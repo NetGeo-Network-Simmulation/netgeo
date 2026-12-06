@@ -113,6 +113,19 @@ def speed_mbps(i) -> int:
     return int(a.bandwidth_bps // 1_000_000) if a else 0
 
 
+def _iface_blocks(s: CliSession) -> dict[str, list[str]]:
+    """Interface name -> its stripped statements in the running config."""
+    out: dict[str, list[str]] = {}
+    cur = None
+    for ln in s.runcfg.lines if s.runcfg else ():
+        if not ln.startswith(" "):
+            w = ln.split()
+            cur = out.setdefault(w[1], []) if w[:1] == ["interface"] and len(w) == 2 else None
+        elif cur is not None:
+            cur.append(ln.strip())
+    return out
+
+
 def stp(s: CliSession) -> dict | None:
     """Root/bridge identity and per-port role/state/cost (None: the device bridges nothing)."""
     dev = s.device
@@ -120,11 +133,12 @@ def stp(s: CliSession) -> dict | None:
         return None
     root_prio, root_mac, cost = dev._current_root(s.net) if dev.stp_enabled else (dev.priority, dev.bridge_mac, 0)
     rows = []
+    portfast = {p for p, lines in _iface_blocks(s).items() if "spanning-tree portfast" in lines}
     for i in ports(s) + lags(s):
         if not i.is_up or i.lag_parent is not None or (getattr(i, "ips", None) and hasattr(dev, "routes")):
             continue
         rows.append({"name": i.name, "role": i.stp_role, "state": i.stp_state, "cost": dev.port_path_cost(i.name),
-                     "prio": 128, "num": list(dev.interfaces).index(i.name) + 1, "vlan": i.access_vlan if i.vlan_mode == "access" else 1})
+                     "prio": getattr(dev, "stp_port_prio", {}).get(i.name, 128), "edge": i.name in portfast, "num": list(dev.interfaces).index(i.name) + 1, "vlan": i.access_vlan if i.vlan_mode == "access" else 1})
     root_port = next((r["name"] for r in rows if r["role"] == "root"), None)
     return {"enabled": dev.stp_enabled, "prio": dev.priority, "mac": str(dev.bridge_mac), "root_prio": root_prio,
             "root_mac": str(root_mac), "cost": cost, "root_port": root_port,
@@ -426,7 +440,7 @@ def ios_stp(s: CliSession, vlan: int | None = None, mode: str = "rstp", eos: boo
             "------------------- ---- --- --------- -------- --------------------------------"]
     for r in rows:
         out.append(f"{_short(r['name']):<19} {_ROLE.get(r['role'], 'Desg'):<4} {_STATE.get(r['state'], 'FWD'):<3} "
-                   f"{r['cost']:<9} {r['prio']}.{r['num']:<4}  P2p")
+                   f"{r['cost']:<9} {r['prio']}.{r['num']:<4}  P2p{' Edge' if r.get('edge') else ''}")
     return "\n".join(out) + "\n"
 
 
@@ -436,10 +450,13 @@ def ios_stp_summary(s: CliSession, mode: str = "rapid-pvst") -> str:
         return "% Invalid input detected: this device has no bridge\n"
     n = {k: sum(1 for r in st["ports"] if r["state"] == k) for k in ("blocking", "listening", "learning", "forwarding")}
     roots = "VLAN0001" if st["is_root"] else ""
+    glob = {ln.strip() for ln in (s.runcfg.lines if s.runcfg else ()) if not ln.startswith(" ")}
     return "\n".join([
         f"Switch is in {mode} mode", f"Root bridge for: {roots or 'none'}",
-        "Extended system ID                      is enabled", "Portfast Default                        is disabled",
-        "PortFast BPDU Guard Default             is disabled", "Portfast BPDU Filter Default            is disabled",
+        "Extended system ID                      is enabled",
+        f"Portfast Default                        is {'enabled' if 'spanning-tree portfast default' in glob else 'disabled'}",
+        f"PortFast BPDU Guard Default             is {'enabled' if 'spanning-tree portfast bpduguard default' in glob else 'disabled'}",
+        "Portfast BPDU Filter Default            is disabled",
         "Loopguard Default                       is disabled", "EtherChannel misconfig guard            is enabled",
         "UplinkFast                              is disabled", "BackboneFast                            is disabled",
         "Pathcost method used                    is long", "",
@@ -949,12 +966,19 @@ def _eos_short(name: str) -> str:
 
 def macflap_notices(s: CliSession) -> str:
     """IOS-family switches log MAC flapping (a bridged loop) to the console: ``%SW_MATM-4-MACFLAP_NOTIF`` (RC23 N-19)."""
+    errdis = [e for e in getattr(s.device, "err_disabled", ()) if e[0] > getattr(s, "_errdis_t", -1.0)]
+    out = ""
+    if errdis and s.device.nos in ("ios", "eos", "nxos"):  # BPDU guard tripped (N-41)
+        s._errdis_t = errdis[-1][0]
+        out = "".join(f"%SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port {_short(n)} with BPDU Guard enabled. Disabling port.\n"
+                      f"%PM-4-ERR_DISABLE: bpduguard error detected on {_short(n)}, putting {_short(n)} in err-disable state\n"
+                      for _t, n in errdis)
     flaps = getattr(s.device, "mac_flaps", None)
     if not flaps or s.device.nos not in ("ios", "eos", "nxos"):
-        return ""
+        return out
     new = [f for f in flaps if f[0] > getattr(s, "_flap_t", -1.0)]
     s._flap_t = flaps[-1][0]
-    return "".join(f"%SW_MATM-4-MACFLAP_NOTIF: Host {_cisco_mac(mac)} in vlan {vlan} is flapping between port "
+    return out + "".join(f"%SW_MATM-4-MACFLAP_NOTIF: Host {_cisco_mac(mac)} in vlan {vlan} is flapping between port "
                    f"{_short(old)} and port {_short(new_)}\n" for _t, vlan, mac, old, new_ in new[-3:])
 
 

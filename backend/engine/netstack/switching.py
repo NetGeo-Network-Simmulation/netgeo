@@ -163,6 +163,10 @@ class Switch(Device):
         self._tc_active_origins: set[str] = set()
         # Admin Port Path Cost overrides (iface name -> cost), else Table 13-4 default.
         self.stp_port_cost: dict[str, int] = {}
+        # Admin port priority (iface -> 0..240, default 128), BPDU guard ports and the ports it err-disabled (N-41).
+        self.stp_port_prio: dict[str, int] = {}
+        self.bpdu_guard: set[str] = set()
+        self.err_disabled: list[tuple[float, str]] = []
         self._mac_moves: dict[tuple[int, str], list[float]] = {}
         self._flood_n, self._flood_sec = 0, -1
         self.mac_flaps: list[tuple[float, int, str, str, str]] = []   # (time, vlan, mac, old port, new port)
@@ -254,7 +258,8 @@ class Switch(Device):
                     root_id=f"{root_prio}.{root_mac}",
                     root_cost=cost,
                     bridge_id=self.bridge_id,
-                    port_id=idx,
+                    # priority then number (802.1D Port Identifier); offset from 128 keeps default ids unchanged
+                    port_id=(self.stp_port_prio.get(iface.name, 128) - 128) * 4096 + idx,
                     port_role=iface.stp_role,
                     learning=iface.stp_state in ("learning", "forwarding"),
                     forwarding=iface.stp_state == "forwarding",
@@ -452,6 +457,11 @@ class Switch(Device):
         self._tc_active_origins.discard(port_name)
 
     def _handle_bpdu(self, net: Network, iface: Interface, bpdu: BpduFrame) -> None:
+        if iface.name in self.bpdu_guard and iface.enabled:  # BPDU guard: a BPDU err-disables the port (N-41)
+            iface.enabled = False
+            self.err_disabled.append((net.now, iface.name))
+            net.log_event("stp.bpduguard", device=self.name, iface=iface.name)
+            return
         if not self.stp_enabled:
             return
         self._not_edge.add(iface.name)  # a bridge exists on the other end

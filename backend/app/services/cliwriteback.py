@@ -71,7 +71,8 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         live = dev.interfaces.get(alias.get(i.name, i.name))
         ips = [str(x) for x in (*live.ips, *getattr(live, "ips6", ()))] if live is not None else i.ip
         upd = {"ip": ips} if ips != list(i.ip) else {}
-        if live is not None and live.enabled != i.admin_enabled:  # console `shutdown` survives a rebuild (N-30)
+        errdis = {n for _t, n in getattr(dev, "err_disabled", ())}  # BPDU guard err-disable is not config (N-41)
+        if live is not None and live.enabled != i.admin_enabled and live.name not in errdis:  # console `shutdown` survives a rebuild (N-30)
             upd["admin_enabled"] = live.enabled
         changed |= bool(upd)
         ifaces.append(i.model_copy(update=upd) if upd else i)

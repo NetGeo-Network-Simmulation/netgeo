@@ -548,8 +548,20 @@ def _sync_stp(s: CliSession) -> None:
     if not isinstance(dev, Switch):
         return
     prio, enabled, root = 32768, True, None
+    cost: dict[str, int] = {}
+    pprio: dict[str, int] = {}
+    guard: set[str] = set()
+    port = None
     for ln in s.runcfg.lines:
         w = ln.split()
+        if not ln.startswith(" "):
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 and w[1] in dev.interfaces else None
+        elif port and w[:1] == ["spanning-tree"] and len(w) == 3 and w[2].isdigit() and w[1] in ("cost", "port-priority"):
+            (cost if w[1] == "cost" else pprio)[port] = int(w[2])  # per-port path cost / port priority (N-41)
+            continue
+        elif port and w == ["spanning-tree", "bpduguard", "enable"]:
+            guard.add(port)
+            continue
         if w[:2] == ["no", "spanning-tree"] and w[2:3] == ["vlan"] and len(w) == 4 and _vlans_in(w[3], 1):
             enabled = False
         elif w[:2] == ["spanning-tree", "vlan"] and len(w) >= 5 and _vlans_in(w[2], 1):
@@ -562,9 +574,10 @@ def _sync_stp(s: CliSession) -> None:
         prio = 24576 if cur > 24576 or (cur, dev.bridge_mac) == (dev.priority, dev.bridge_mac) else max(0, cur - 4096)
     elif root == "secondary":
         prio = 28672
-    if (dev.priority, dev.stp_enabled) == (prio, enabled):
+    dev.bpdu_guard = guard
+    if (dev.priority, dev.stp_enabled, dev.stp_port_cost, dev.stp_port_prio) == (prio, enabled, cost, pprio):
         return
-    dev.priority, dev.stp_enabled = prio, enabled
+    dev.priority, dev.stp_enabled, dev.stp_port_cost, dev.stp_port_prio = prio, enabled, cost, pprio
     dev._port_best.clear()  # re-elect from fresh BPDUs: our own vector changed
     dev._recompute_roles(s.net)
     if enabled and s.net._started:

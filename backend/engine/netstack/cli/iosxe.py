@@ -650,7 +650,11 @@ def _pats_for(s: CliSession, priv: bool, listing: bool = False) -> list[Pat]:
         return [p for p in EXEC if priv or "user" in p.ctxs]
     k = _kind(s)
     # dispatch falls through to global commands from a sub-mode; `?`/Tab list only the sub-mode's own (R19-16)
-    return [p for p in CFG if p.ctxs & {k, "*"} or ("g" in p.ctxs and not (listing and k != "g"))]
+    own = [p for p in CFG if p.ctxs & {k, "*"}]
+    if listing and k != "g":
+        return own
+    # the sub-mode's own rows resolve first: `spanning-tree portfast` under an interface stays there (N-41)
+    return own + [p for p in CFG if "g" in p.ctxs and not p.ctxs & {k, "*"}]
 
 
 def _dispatch(s: CliSession, line: str, base: int, pats: list[Pat], cfg: bool) -> str:

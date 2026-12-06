@@ -99,3 +99,46 @@ async def test_t27_bad_ip_refused_by_patch_and_stored_one_does_not_break_lab(cli
     archive = (await lab.c.get(f"/api/projects/{lab.pid}/archive")).json()
     resp = await lab.c.post("/api/projects/import", json=archive)
     assert resp.status_code == 422 and "h1 eth0: 'abc' is not a valid IP address" in resp.text, resp.text
+
+
+# --- N-41: IOS per-interface spanning-tree statements stay in (config-if), are stored, and drive STP ----------------
+
+C9300 = "switches:cisco-c9300-48p-access"
+
+
+async def _step(lab, seconds=30):
+    resp = await lab.c.post(f"/api/lab/{lab.pid}/step", json={"duration": seconds * 3})
+    assert resp.status_code == 200, resp.text
+
+
+async def test_n41_ios_interface_spanning_tree(client):
+    lab = await _lab(client)
+    await lab.node("s1", C9300)
+    await lab.node("s2", C9300)
+    await lab.link("s1", "GigabitEthernet1/0/1", "s2", "GigabitEthernet1/0/1")
+    await lab.link("s1", "GigabitEthernet1/0/2", "s2", "GigabitEthernet1/0/2")
+    await lab.link("s1", "GigabitEthernet1/0/5", "s2", "GigabitEthernet1/0/5")
+    await lab.cli("s1", "enable", "configure terminal", "spanning-tree vlan 1 priority 4096", "end")
+    await _step(lab)
+    await lab.cli("s2", "enable")
+    root = lambda out: next(ln.split()[0] for ln in out.splitlines() if re.match(r"\S+ +Root ", ln))  # noqa: E731
+    assert root(await lab.cli("s2", "show spanning-tree")) == "Gi1/0/1"
+    await lab.cli("s2", "configure terminal", "interface GigabitEthernet1/0/1", "spanning-tree portfast",
+                  "spanning-tree cost 200000")
+    assert (await lab.cli("s2", "description UPLINK")) == "" and "(config-if)#" in (await lab.c.post(
+        f"/api/lab/{lab.pid}/cli", json={"node": "s2", "command": "spanning-tree port-priority 64"})).json()["prompt"]
+    await lab.cli("s2", "end")
+    run = await lab.cli("s2", "show running-config interface GigabitEthernet1/0/1")
+    for st in ("spanning-tree portfast", "description UPLINK", "spanning-tree cost 200000", "spanning-tree port-priority 64"):
+        assert f" {st}\n" in run, run
+    await _step(lab)
+    assert root(await lab.cli("s2", "show spanning-tree")) == "Gi1/0/2"  # the cost moved the root port
+    await lab.cli("s2", "configure terminal", "interface GigabitEthernet1/0/5", "spanning-tree bpduguard enable", "end")
+    await _step(lab, 10)
+    out = await lab.cli("s2", "show running-config interface GigabitEthernet1/0/5", ok=False)
+    assert "%SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port Gi1/0/5" in out, out
+    assert "Gi1/0/5" not in await lab.cli("s2", "show spanning-tree")  # err-disabled: the port is down
+    await lab.restart()
+    await _step(lab)
+    assert "BLOCK_BPDUGUARD" in await lab.cli("s2", "enable", ok=False)  # still guarded after Stop/Play
+    assert root(await lab.cli("s2", "show spanning-tree")) == "Gi1/0/2"  # Stop/Play keeps the per-port cost
