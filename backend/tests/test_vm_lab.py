@@ -406,6 +406,18 @@ async def test_dynamips_through_the_api(client, vms):
     assert (await call(client, r1, "idle-pc")).json()["candidates"][0]["value"] == "0x60c08728"
     q = await vm_node(client, pid, "q", None)
     assert (await call(client, q, "idle-pc")).json()["error"]["code"] == "VM_UNSUPPORTED"
+    # A Dynamips router and a QEMU VM share the relay: a frame from the router reaches the VM.
+    disk = (await add_image(client, raw_image(vms.images / "d"))).json()["id"]
+    v = await vm_node(client, pid, "v", disk)
+    await call(client, v, "start")
+    await client.post("/api/links", json={"project_id": pid, "a_iface": "r1-i0", "b_iface": "v-i0"})
+    assert vms.relay.ports[(r1, 0)].peer is vms.relay.ports[(v, 0)]
+    vms.relay.send_console(r1, b"send")
+    for _ in range(60):
+        if b"frame:64" in vms.relay.console_text(v):
+            break
+        await asyncio.sleep(0.05)
+    assert b"frame:64" in vms.relay.console_text(v)
 
 
 async def test_nic_map_prefers_native_names_and_leaves_management_last(client, vms):
