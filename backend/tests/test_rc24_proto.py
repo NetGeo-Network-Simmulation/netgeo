@@ -450,3 +450,16 @@ async def test_routeros_firewall_filter_enforced(client):
     await lab.cli("m", "/ip firewall filter remove [find chain=forward]")
     assert await lab.ping("h1", "192.168.20.10") == 3
     assert await lab.ping("h2", "192.168.20.1") == 0
+
+
+# --- FortiOS / PAN-OS policies: stored, and the console says they are not enforced ------------------------------
+
+async def test_fortios_panos_policies_say_not_enforced(client):
+    lab = await _lab(client)
+    await lab.node("f", "firewalls:fortinet-fortigate-120g-utm")
+    await lab.node("pa", "firewalls:paloalto-pa560-ngfw")
+    out = await lab.cli("f", "config firewall policy", "edit 1", "set action deny", "next", "end", ok=False)
+    assert "not enforced" in out, out
+    assert "set action deny" in await lab.cli("f", "show firewall policy")
+    out = await lab.cli("pa", "configure", "set rulebase security rules r1 action deny", ok=False)
+    assert "not enforced" in out, out
