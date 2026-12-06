@@ -21,7 +21,7 @@ import { cn } from '@/lib/cn';
 import { Select } from '@/components/ui/Select';
 import { emulUnavailable } from '@/lib/emulNos';
 import { useVm } from '@/hooks/useVm';
-import { applyCompletion, editLine, NEW_LINE, promptText, redraw, type LineState } from '@/lib/consoleLine';
+import { applyCompletion, editLine, NEW_LINE, PasteQueue, promptText, redraw, type LineState } from '@/lib/consoleLine';
 import { popOutConsole } from '@/lib/consolePopout';
 import { applyTheme } from '@/theme/tokens';
 
@@ -123,6 +123,7 @@ export function ConsoleView({
   const hostRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const lineRef = useRef<LineState>(NEW_LINE);
+  const paste = useRef(new PasteQueue()); // outlives the xterm mount (diff view toggles)
   // Latest PTY plumbing for the long-lived xterm callbacks below.
   const live = useRef({ ptyState, sendPtyInput, resizePty, send, getPrompt, complete });
   live.current = { ptyState, sendPtyInput, resizePty, send, getPrompt, complete };
@@ -130,9 +131,15 @@ export function ConsoleView({
   // A new device is a new session — drop history/diff/errors.
   useEffect(() => {
     lineRef.current = NEW_LINE;
+    paste.current.clear();
     setDiff(null);
     setErr(null);
   }, [nodeId]);
+
+  // No answer will come for lines sent to a dropped session.
+  useEffect(() => {
+    if (state !== 'open') paste.current.clear();
+  }, [state]);
 
   // One xterm per (node, diff-closed) mount; the diff view replaces the host div.
   useEffect(() => {
@@ -178,6 +185,7 @@ export function ConsoleView({
         HISTORY.delete(nodeId);
         term.reset();
         lineRef.current = NEW_LINE;
+        paste.current.clear();
         return;
       }
       if (kind === 'stream') return void put(chunk);
@@ -187,11 +195,45 @@ export function ConsoleView({
         put(`\r\x1b[K${t}${t.endsWith('\n') || !t ? '' : '\r\n'}`);
       }
       put(redraw(prompt(), lineRef.current.cmd, lineRef.current.cursor));
+      if (kind === 'text') {
+        paste.current.answered();
+        pump();
+      }
     });
+
+    const pump = () => {
+      for (let item = paste.current.next(); item; item = paste.current.next()) {
+        const l = live.current;
+        const { cmd, cursor } = lineRef.current;
+        const line = cmd.slice(0, cursor) + item.text + cmd.slice(cursor);
+        const at = cursor + item.text.length;
+        lineRef.current = { ...lineRef.current, cmd: line, cursor: at, idx: -1, draft: '' };
+        put(redraw(l.getPrompt(), line, at));
+        if (item.last) return;
+        if (line.trim().endsWith('?')) { // a help key inside a block must not run or stall the rest
+          lineRef.current = { ...lineRef.current, cmd: '', cursor: 0 };
+          put('\r\n% pasted line ending in "?" was not run\r\n');
+          continue;
+        }
+        const r = editLine(lineRef.current, '\r', l.getPrompt());
+        lineRef.current = r.s;
+        put(r.out);
+        if (r.run) {
+          paste.current.sent();
+          l.send(r.run);
+        }
+      }
+    };
+    paste.current.answered(); // an answer may have arrived while no view was mounted
 
     const keys = term.onData((data) => {
       const l = live.current;
       if (l.ptyState === 'open') return l.sendPtyInput(data);
+      if (data === '\x03') paste.current.clear();
+      else if (paste.current.active || PasteQueue.isBlock(data)) {
+        paste.current.add(data);
+        return pump();
+      }
       const r = editLine(lineRef.current, data, l.getPrompt());
       lineRef.current = r.s;
       if (r.clear) {
@@ -218,6 +260,7 @@ export function ConsoleView({
       if (r.run) l.send(r.run);
       else if (r.out === '\r\n' || r.interrupt) put(prompt()); // empty Enter / Ctrl+C
     });
+    pump();
     const resized = term.onResize(({ cols, rows }) => live.current.ptyState === 'open' && live.current.resizePty(cols, rows));
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refit);
     ro?.observe(host);

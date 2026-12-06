@@ -14,7 +14,7 @@ What is modelled (v3, NG-SIM-08 follow-on — full FSM):
 - AS-path loop prevention + originator-id loop prevention for reflection;
 - **route reflection**: a speaker with ``rr_client`` neighbors reflects
   iBGP-learned routes — client routes to everyone, non-client routes to
-  clients (RFC 4456, single cluster);
+  clients (RFC 4456): ORIGINATOR_ID + CLUSTER_LIST loop checks, cluster-list length tie-break;
 - **communities**: propagated end-to-end; well-known ``no-export`` honoured
   (never advertised to an eBGP peer);
 - **prefix filtering**: per-neighbor in/out prefix lists with ge/le, first
@@ -180,10 +180,11 @@ class BgpAttrs:
                                   # for the non-transitive reset at eBGP
                                   # boundaries (§5.1.4: MED never crosses a
                                   # second AS hop).
+    cluster_list: tuple[str, ...] = ()  # RFC 4456 §8 CLUSTER_LIST, newest reflector first
 
     @property
     def wire_size(self) -> int:
-        return 14 + 2 * len(self.as_path) + 4 * len(self.communities)
+        return 14 + 2 * len(self.as_path) + 4 * len(self.communities) + 4 * len(self.cluster_list)
 
 
 # --- prefix lists ----------------------------------------------------------------
@@ -419,6 +420,7 @@ class _Peer:
     # RFC 4271 §5.1.3: eBGP-learned routes keep their NEXT_HOP toward iBGP
     # peers unless this is set (vendor "neighbor X next-hop-self").
     next_hop_self: bool = False
+    next_hop_self_all: bool = False      # IOS-XE ``next-hop-self all``: reflected iBGP routes too
     route_map_in: RouteMap | None = None
     route_map_out: RouteMap | None = None
     rib_in: dict[IPv4Network, BgpAttrs] = field(default_factory=dict)
@@ -465,6 +467,7 @@ class BgpProcess:
         # (vendor defaults differ, see the note at the top of this module).
         self.ebgp_requires_policy = ebgp_requires_policy
         self.peers: dict[IPv4Address, _Peer] = {}
+        self.cluster_id: str | None = None  # RFC 4456 §7; a reflector without one uses its router-id
         # (prefix, communities, origin) advertised by this speaker
         self.networks: list[tuple[IPv4Network, tuple[str, ...], str]] = []
         self._started = False
@@ -836,6 +839,8 @@ class BgpProcess:
                 continue  # AS-path loop prevention
             if attrs.originator and attrs.originator == self.router_id:
                 continue  # reflection loop prevention (RFC 4456)
+            if self.is_reflector and (self.cluster_id or self.router_id) in attrs.cluster_list:
+                continue  # RFC 4456 §8: our own CLUSTER_ID means the route looped through this cluster
             prefix = IPv4Network(prefix_s)
             if not _plist_permits(peer.plist_in, prefix):
                 continue
@@ -904,16 +909,13 @@ class BgpProcess:
     ) -> bool:
         """RFC 4271 §9.1.2.2 (a)-(j), in order -- each step decides as soon
         as the pair differs, falling through to the next only on an exact
-        tie. Two steps are permanent, documented no-ops in this engine
+        tie. Step (g) is a permanent, documented no-op in this engine
         rather than invented infrastructure:
         (g) route age: rib_in stores only the latest attrs snapshot per
             peer, no per-route receive timestamp -- add one if a slice
-            ever needs real flap-driven stability preference.
-        (i) cluster-list length: this engine reflects within a single
-            cluster only (see module docstring), so every route's
-            cluster-list is the same length (0) -- add a real list if
-            multi-cluster reflection ever lands.
-        Both fall through immediately and never influence the outcome.
+            ever needs real flap-driven stability preference; it falls
+            through immediately and never influences the outcome.
+        Step (i) compares the RFC 4456 §9 CLUSTER_LIST length.
         """
         cur_attrs, cur_peer_ip = cur
         new_peer = self.peers[peer_ip]
@@ -955,7 +957,9 @@ class BgpProcess:
         cur_rid = _rid_key(cur_attrs.originator or cur_peer.router_id)
         if new_rid != cur_rid:
             return new_rid < cur_rid
-        # (i) cluster-list length -- no-op, see docstring above.
+        # (i) shortest cluster-list (RFC 4456 §9)
+        if len(attrs.cluster_list) != len(cur_attrs.cluster_list):
+            return len(attrs.cluster_list) < len(cur_attrs.cluster_list)
         # (j) lowest peer address -- last resort, not first.
         return peer_ip < cur_peer_ip
 
@@ -1046,8 +1050,10 @@ class BgpProcess:
                 if attrs.originator and attrs.originator == peer.router_id:
                     continue  # never reflect a route back to its originator
             # RFC 4271 §5.1.3: to eBGP our own address; to iBGP an eBGP-learned NEXT_HOP is
-            # kept unless next-hop-self; RFC 4456 §10: a reflected (iBGP-learned) route keeps it.
-            keep_nh = is_ibgp_peer and (learned_ibgp or not peer.next_hop_self)
+            # kept unless next-hop-self; RFC 4456 §10: a reflected (iBGP-learned) route keeps it
+            # unless the vendor knob says otherwise (IOS-XE ``next-hop-self all``).
+            keep_nh = is_ibgp_peer and (not peer.next_hop_self_all if learned_ibgp else not peer.next_hop_self)
+            reflected = learned_ibgp and is_ibgp_peer
             offer(
                 prefix,
                 replace(
@@ -1058,6 +1064,9 @@ class BgpProcess:
                     # First injection into the AS stamps the originator;
                     # stripped again when the route leaves the AS.
                     originator=(attrs.originator or self.router_id) if is_ibgp_peer else "",
+                    # RFC 4456 §8: a reflector prepends its CLUSTER_ID; the list never leaves the AS.
+                    cluster_list=((self.cluster_id or self.router_id, *attrs.cluster_list) if reflected
+                                  else attrs.cluster_list if is_ibgp_peer else ()),
                     # MED is non-transitive (§5.1.4): it rides unchanged
                     # through iBGP but is reset at every eBGP hop -- carrying
                     # a neighboring AS's own MED across a second AS boundary

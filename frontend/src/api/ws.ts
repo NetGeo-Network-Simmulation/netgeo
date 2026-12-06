@@ -49,6 +49,8 @@ export class RealtimeChannel<TEvent> {
   private attempt = 0;
   private closedByUser = false;
   private hbTimer: ReturnType<typeof setInterval> | null = null;
+  /** A ping is out and nothing came back since: the next tick declares the link dead. */
+  private awaitingPong = false;
   private readonly maxBackoff: number;
   private readonly heartbeat: number;
 
@@ -57,7 +59,8 @@ export class RealtimeChannel<TEvent> {
     opts: RealtimeOptions = {},
   ) {
     this.maxBackoff = opts.maxBackoff ?? 15_000;
-    this.heartbeat = opts.heartbeat ?? 25_000;
+    // 10 s: a frozen engine (SIGSTOP, hung host) shows "reconnecting" within 10-20 s instead of "online" forever (RC23 T-09).
+    this.heartbeat = opts.heartbeat ?? 10_000;
   }
 
   connect(): this {
@@ -78,6 +81,7 @@ export class RealtimeChannel<TEvent> {
     };
 
     sock.onmessage = (ev) => {
+      this.awaitingPong = false; // any frame proves the engine is alive
       // Ignore heartbeat pongs; forward everything else as a typed event.
       if (ev.data === 'pong') return;
       try {
@@ -122,8 +126,20 @@ export class RealtimeChannel<TEvent> {
   private startHeartbeat(): void {
     if (!this.heartbeat) return;
     this.stopHeartbeat();
+    this.awaitingPong = false;
     this.hbTimer = setInterval(() => {
-      if (this.ws?.readyState === WebSocket.OPEN) this.ws.send('ping');
+      const sock = this.ws;
+      if (sock?.readyState !== WebSocket.OPEN) return;
+      if (this.awaitingPong) {
+        // A TCP link to a stopped process stays "open" and close() waits on a handshake that never comes: drop it now.
+        sock.onclose = sock.onmessage = sock.onerror = null;
+        sock.close();
+        this.stopHeartbeat();
+        this.scheduleReconnect();
+        return;
+      }
+      this.awaitingPong = true;
+      sock.send('ping');
     }, this.heartbeat);
   }
 

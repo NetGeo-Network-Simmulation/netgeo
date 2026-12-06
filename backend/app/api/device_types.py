@@ -194,6 +194,9 @@ _custom: dict[str, DeviceType] = {}
 # Device library packs (drop-in JSON folders, see module docstring)
 # ---------------------------------------------------------------------------
 
+# Data-centre leaf/spine/ToR and campus-core roles are L3 platforms (Arista 7050, Nexus 9300, QFX5120 ...) (N-02).
+_L3_ROLES = {"leaf", "spine", "dc-tor", "datacenter-spine", "datacenter-core", "campus-core"}
+
 # repo-root/network/devices  (backend/app/api/ -> ../../../network/devices)
 _DEVICES_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[3])) / "network" / "devices"
 _PACKS_DIR = _DEVICES_DIR / "packs"
@@ -357,7 +360,8 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         fidelity=dev.get("fidelity") if dev.get("fidelity") in ("verified", "spec-verified") else "preview",
         verification_tier="third-party" if dev.get("verification_tier") == "third-party" else "vendor",
         placement=_placement(dev),
-        l3_capable=bool({"l3", "l3-lite", "layer3"} & set(dev.get("tags") or ())) or str(dev.get("subcategory", "")).endswith("l3"),
+        l3_capable=bool({"l3", "l3-lite", "layer3"} & set(dev.get("tags") or ())) or str(dev.get("subcategory", "")).endswith("l3")
+        or str(dev.get("subcategory", "")) in _L3_ROLES,
         power_source=dev["power_source"] if isinstance(dev.get("power_source"), dict) else None,
         battery=dev["battery"] if isinstance(dev.get("battery"), dict) else None,
         psu_policy=dev.get("psu_policy"),

@@ -831,6 +831,39 @@ class _WindowBridge:
         self._origin = origin  # engine origin, so pop-outs only ever load our own UI
         self._native_secret = native_secret  # per-start launcher claim, re-presented by each pop-out
         self._popouts: list = []
+        self._pdf_pages: list = []  # off-screen pages kept alive until their PDF is written
+
+    def save_pdf(self, html: str, name: str = "netgeo-report.pdf") -> bool:
+        """Report "PDF" (RC23 T-12): window.print() is a no-op in QtWebEngine, so render the report HTML in an
+        off-screen page and printToPdf it to a path the user picks. False = not available here (the UI then tells why)."""
+        if not self._is_qt() or not isinstance(html, str) or not html or len(html) > 1_900_000:  # setHtml caps at 2 MB
+            return False
+        name = os.path.basename(str(name or "netgeo-report.pdf")) or "netgeo-report.pdf"
+
+        def run() -> None:
+            from PySide6.QtCore import QUrl
+            from PySide6.QtWebEngineCore import QWebEnginePage
+            from PySide6.QtWidgets import QApplication, QFileDialog
+
+            path = QFileDialog.getSaveFileName(self._native(), "Save PDF", os.path.join(os.path.expanduser("~"), name), "PDF (*.pdf)")[0]
+            if not path:
+                return
+            if not path.lower().endswith(".pdf"):
+                path += ".pdf"
+            page = QWebEnginePage(QApplication.instance())
+            self._pdf_pages.append(page)
+
+            def done(*_args) -> None:
+                if page in self._pdf_pages:
+                    self._pdf_pages.remove(page)
+                page.deleteLater()
+
+            page.pdfPrintingFinished.connect(done)
+            page.loadFinished.connect(lambda ok: page.printToPdf(path) if ok else done())
+            page.setHtml(html, QUrl("about:blank"))
+
+        self._run_on_gui_thread(run)
+        return True
 
     def open_console(self, path: str) -> bool:
         """Pop a device console (`/console/<id>?...`) into a real second OS window.
@@ -1545,6 +1578,11 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
         print(f"[netgeo-launcher] WebGL: software (SwiftShader) — {gl_reason}", file=sys.stderr)
     else:
         print(f"[netgeo-launcher] WebGL: hardware — {gl_reason}", file=sys.stderr)
+    # The UI runs one full GC after leaving a large topology: without it V8/Oilpan kept the freed canvas
+    # (~600 MB of a 200-node lab) resident until some later pressure (RC23 T-15). A user's own --js-flags win.
+    flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+    if "--js-flags" not in flags:
+        os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = f"{flags} --js-flags=--expose-gc".strip()
     try:
         try:
             import PySide6.QtCore  # noqa: F401
@@ -1764,9 +1802,29 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
     return False
 
 
+def _sweep_stale_runtime_dirs() -> None:
+    """Remove control dirs a killed launcher left behind (kill -9 / SIGTERM skip the cleanup, RC23 T-09).
+    POSIX only: os.kill(pid, 0) is a liveness probe there, but terminates the process on Windows."""
+    if os.name != "posix":
+        return
+    import shutil
+
+    for directory in Path(tempfile.gettempdir()).glob("netgeo-runtime-*-*"):
+        pid = directory.name.split("-")[2]
+        try:
+            if not pid.isdigit() or directory.stat().st_uid != os.getuid():
+                continue
+            os.kill(int(pid), 0)
+        except ProcessLookupError:
+            shutil.rmtree(directory, ignore_errors=True)
+        except OSError:
+            continue  # alive under another uid, or not ours to judge
+
+
 def _run_native_session(url: str) -> tuple[bool, dict | None]:
     """Run one native window and return an optional validated switch request."""
-    with tempfile.TemporaryDirectory(prefix="netgeo-runtime-") as directory:
+    _sweep_stale_runtime_dirs()
+    with tempfile.TemporaryDirectory(prefix=f"netgeo-runtime-{os.getpid()}-") as directory:
         control_path = Path(directory) / shell_contract.CONTROL_FILE_NAME
         opened = _run_webview_in_subprocess(url, control_path)
         return opened, shell_contract.read_switch_command(control_path)
@@ -1823,6 +1881,22 @@ def _print_help() -> None:
     print("       rotating 1 MB x 3, includes the window process stderr and any GUI stall > 2 s")
 
 
+def _refuse_busy_port(host: str, port: int) -> None:
+    """A second start on a taken --engine-port used to pass the readiness probe against the FIRST
+    engine and open a window talking to it (RC23 T-07): say so and stop instead."""
+    family = socket.AF_INET6 if host == "::1" else socket.AF_INET
+    with socket.socket(family, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # same as uvicorn: TIME_WAIT is not "busy"
+        try:
+            s.bind((host, port))
+        except OSError:
+            raise SystemExit(
+                f"[netgeo-launcher] port {port} on {host} is already in use: NetGeo is probably already "
+                f"running there (use its window, or {_origin(host, port)} in a browser), or start with "
+                "another --engine-port."
+            ) from None
+
+
 def _start_runtime(profile: dict, args: list[str], headless_ui: bool = False):
     if profile.get("mode") == "native-remote":
         allow = profile.get("allowInsecureLan") is True
@@ -1841,6 +1915,7 @@ def _start_runtime(profile: dict, args: list[str], headless_ui: bool = False):
         )
         return url, "static", server, thread
     host, port = _local_bind(args)
+    _refuse_busy_port(host, port)
     launch_mode = "headless" if headless_ui else "native-offline"
     url, server, thread = _start_local_backend(host, port, launch_mode)
     print(f"[netgeo-launcher] serving on {_origin(host, port)}")

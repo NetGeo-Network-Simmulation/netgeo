@@ -323,6 +323,8 @@ def _key(stmt: str) -> str | None:
         return f"neighbor {m[1]} {m[2]}" if m[2] in _NBR_KEYED else None
     if st.endswith(" secondary") or st.startswith("ip routing vrf"):
         return None
+    if m := re.fullmatch(r"(ip|ipv6) access-group \S+ (in|out)", st):
+        return f"{m[1]} access-group {m[2]}"  # one list per direction (N-20)
     if st == "switchport":
         return "switchport"
     if re.fullmatch(r"vrf \S+", st):
@@ -1276,8 +1278,8 @@ _CODE = {"connected": "C", "static": "S", "ospf": "O", "isis": "I L2", "ebgp": "
 
 def h_route(s, c):
     dev = s.device
-    if not isinstance(dev, Router):
-        return "! IP routing not enabled\n"
+    if not isinstance(dev, Router) or (isinstance(dev, Switch) and "ip routing" not in s.runcfg.lines):
+        return "! IP routing not enabled\n"  # EOS ships `no ip routing` (N-02)
     vrf = c.w[4] if len(c.w) > 4 else None
     if vrf:
         if not _vrf_known(s, vrf):
@@ -1353,8 +1355,9 @@ def _vlan_table(s: CliSession) -> dict[int, tuple[str, list[str]]]:
             names[int(m[1])] = st.split(None, 1)[1]
     ports: dict[int, list[str]] = {}
     if isinstance(dev, Switch):
-        for i in dev.interfaces.values():
-            if i.vlan_mode == "access":
+        routed = getattr(dev, "is_routed", lambda _i: False)
+        for i in dev.interfaces.values():  # switchports only: not routed ports, SVIs, loopbacks or LAG members (N-02)
+            if i.vlan_mode == "access" and not (i.virtual or i.broadcast or i.lag_parent is not None or routed(i)):
                 ports.setdefault(i.access_vlan, []).append(i.name)
     for v in ports:
         names.setdefault(v, None)
@@ -1465,3 +1468,108 @@ _SHARED = ("noop", "ghost", "cfg", "hostname", "desc", "shut", "vname", "rid", "
            "swnative", "swtrunk", "ipv6addr")
 HANDLERS = {**{n: getattr(iosxe, "h_" + n) for n in _SHARED},
             **{k[2:]: v for k, v in globals().items() if k.startswith("h_") and callable(v)}}
+
+
+# =============================== RC24 N-17: common show commands over vshow ==========================
+from engine.netstack.cli import vshow as _vs  # noqa: E402
+
+EXEC[:0] = _pats([
+    ("show ip bgp", "x_ebgp", "user"), ("show bgp ipv4 unicast", "x_ebgp", "user"), ("show ip bgp <addr>", "x_bgp_pfx", "user"),
+    ("show ip bgp neighbors", "x_bgp_nbr", "user"), ("show ip bgp neighbors <peer>", "x_bgp_nbr", "user"),
+    ("show ip bgp neighbors <peer> advertised-routes", "x_ebgp_adj", "user"),
+    ("show ip bgp neighbors <peer> received-routes", "x_ebgp_adj", "user"), ("show ip bgp neighbors <peer> routes", "x_ebgp_adj", "user"),
+    ("show mac address-table", "x_emac", "user"), ("show mac address-table dynamic", "x_emac", "user"),
+    ("show mac address-table count", "x_mac", "user"),
+    ("show spanning-tree", "x_estp", "user"), ("show spanning-tree summary", "x_stp_sum", "user"),
+    ("show interfaces trunk", "x_iftrunk", "user"), ("show interfaces switchport", "x_ifsw", "user"),
+    ("show interfaces <if> switchport", "x_ifsw", "user"), ("show interfaces description", "x_ifdesc", "user"),
+    ("show interfaces counters", "x_ifcnt", "user"),
+    ("show ip interface", "x_ipif", "user"), ("show ip interface <if>", "x_ipif", "user"),
+    ("show port-channel summary", "x_epo", "user"), ("show port-channel", "x_epo", "user"), ("show lacp neighbor", "x_elacp", "user"),
+    ("show ip ospf database", "x_ospfdb", "user"), ("show ip ospf", "x_eospf", "user"),
+    ("show vrrp", "x_vrrp", "user"), ("show vrrp brief", "x_vrrp", "user"),
+    ("show mlag", "x_mlag", "user"), ("show vxlan vtep", "pass_vtep", "user"),
+    ("show clock", "x_clock", "user"), ("show logging", "x_logging", "user"), ("show inventory", "x_inventory", "user"),
+    ("show environment <rest...>", "x_env", "user"), ("show processes <rest...>", "x_proc", "user"), ("show users", "x_users", "user"),
+    ("show ntp status", "x_ntp", "user"), ("show ntp associations", "x_ntp", "user"), ("show snmp", "x_snmp", "user"),
+    ("show ip route summary", "x_rsum", "user"), ("show ip access-lists", "acls", "user"), ("show ip access-lists <name>", "acls", "user"),
+    ("show ip prefix-list", "x_plist", "user"), ("show ip prefix-list <name>", "x_plist", "user"),
+    ("show route-map", "x_rmap", "user"), ("show route-map <name>", "x_rmap", "user"),
+    ("show hostname", "x_host", "user"), ("show uptime", "x_uptime", "user"), ("show boot-config", "x_boot", "user"),
+    ("show ipv6 route", "pass", "user"), ("show ipv6 interface brief", "pass", "user"),
+    ("clear counters", "x_clrcnt", "priv"), ("clear counters <if>", "x_clrcnt", "priv"),
+    ("clear ip bgp <peer>", "x_clrbgp", "priv"), ("clear ip bgp <peer> soft <rest...>", "x_clrbgp", "priv"),
+    ("clear arp-cache", "x_clrarp", "priv"), ("clear mac address-table dynamic", "x_clrmac", "priv"),
+])
+CFG[:0] = _pats([("spanning-tree <rest...>", "cfg", "g"), ("ip prefix-list <name> <rest...>", "x_plistcfg", "g")])
+
+
+def h_x_ebgp(s, c):
+    return _vs.eos_bgp_table(s)
+
+
+def h_x_ebgp_adj(s, c):
+    if _vs.proc(s, "bgp") is None:
+        return "% BGP inactive\n"
+    rows = _vs.bgp_adj(s, c.w[-2], out=c.w[-1] == "advertised-routes")
+    return "% No such neighbor\n" if rows is None else _vs.eos_bgp_table(s, rows)
+
+
+def h_x_emac(s, c):
+    return _vs.ios_mac_table(s, eos=True)
+
+
+def h_x_estp(s, c):
+    return _vs.ios_stp(s, None, next((ln.split()[2] for ln in s.runcfg.lines if re.fullmatch(r"spanning-tree mode \S+", ln)), "mstp"), eos=True)
+
+
+def h_x_epo(s, c):
+    return _vs.eos_portchannel(s, s.net.now)
+
+
+def h_x_elacp(s, c):
+    return iosxe.cfgsim.ios_lacp_neighbor(s.device, s.net.now)
+
+
+def h_x_eospf(s, c):
+    return iosxe.h_ospf_sum(s, c) or ""
+
+
+def h_x_mlag(s, c):
+    on = any(ln.startswith("mlag configuration") for ln in s.runcfg.lines)
+    return ("MLAG Configuration:\ndomain-id           :                   \nlocal-interface     :                   \n"
+            "peer-address        :           0.0.0.0\npeer-link           :                   \n\nMLAG Status:\n"
+            f"state               :          {'Inactive' if on else 'Disabled'}\nnegotiation status  :                   \n"
+            "peer-link status    :                   \nlocal-int status    :                   \nsystem-id           : 00:00:00:00:00:00\n")
+
+
+def h_pass_vtep(s, c):
+    return s._cisco_show("show vxlan vtep")
+
+
+def h_x_rsum(s, c):
+    dev = s.device
+    rows = dev.route_table_rows() if hasattr(dev, "route_table_rows") else []
+    n = {k: sum(1 for r in rows if r["source"] in ks) for k, ks in
+         (("connected", ("connected",)), ("static", ("static",)), ("ospf", ("ospf",)), ("bgp", ("ebgp", "ibgp")), ("isis", ("isis",)))}
+    return ("VRF: default\n   Route Source                                Number Of Routes\n"
+            "------------------------------------- -------------------------\n"
+            + "".join(f"   {k:<38}{v}\n" for k, v in n.items()) + f"\n   Total Routes                          {len(rows)}\n")
+
+
+def h_x_host(s, c):
+    return f"Hostname: {hostname(s)}\nFQDN:     {hostname(s)}\n"
+
+
+def h_x_uptime(s, c):
+    return f" {_vs.clock_text(s, 'junos')[11:19]} up {_vs.duration(_vs.uptime(s))},  1 user,  load average: 0.10, 0.10, 0.10\n"
+
+
+def h_x_boot(s, c):
+    return "Software image: flash:/EOS.swi\nConsole speed: (not set)\nAboot password (encrypted): (not set)\nMemory test iterations: (not set)\n"
+
+
+HANDLERS.update({k[2:]: v for k, v in globals().items() if k.startswith(("h_x_", "h_pass_")) and callable(v)})
+HANDLERS.update({k: v for k, v in iosxe.HANDLERS.items() if k.startswith("x_") and k not in HANDLERS})
+HANDLERS.setdefault("acls", iosxe.h_acls)
+HANDLERS.setdefault("pass", iosxe.h_pass)

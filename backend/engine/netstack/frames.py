@@ -197,6 +197,7 @@ class DhcpMessage:
     dns: str | None = None
     lease_s: int = 86400
     xid: int = 0
+    giaddr: str | None = None   # relay agent address (RFC 2131 §4.1); set by the first relay, None from a client
 
     @property
     def wire_size(self) -> int:
@@ -730,6 +731,7 @@ class EthernetFrame:
     # Assigned by the Network at first transmit (0 = unassigned) so ids are
     # deterministic per lab — a rebuilt lab replays with identical frame ids.
     id: int = 0
+    l2_hops: int = 0             # bridges crossed (Ethernet has no TTL; see Switch.on_frame's loop cap)
 
     L2_OVERHEAD = 18             # dst+src+type+FCS
     VLAN_OVERHEAD = 4

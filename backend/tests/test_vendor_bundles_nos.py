@@ -42,7 +42,7 @@ ORACLE_LEVELS = {"batfish", "yang", "lint", "none", "vtysh", "birdp"}
 # oracle_level -> test module that runs it (the level's own check for lint/none is below)
 YANG_MODULES = {"sros": "test_sros_yang", "srl": "test_srl_yang"}
 # dialects with their own show-running-config word; every other dialect uses its `running_cmds`
-SHOW_RUN = {"junos": "show configuration", "mikrotik": "/export", "vrp": "display current-configuration", "sros": "info", "srl": "info flat"}
+SHOW_RUN = {"junos": "show configuration", "mikrotik": "/export", "vrp": "display current-configuration", "sros": "info", "srl": "info flat", "vyos": "show configuration"}
 # (vendor, nos) whose bundle lists no device that declares the NOS: bundle data gap, reported not hidden.
 # test_known_no_device_entries_are_current forces removal once a device declares it.
 KNOWN_NO_DEVICE: set[tuple[str, str]] = set()

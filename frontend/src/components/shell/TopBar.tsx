@@ -220,7 +220,7 @@ export function TopBar({ projectName, conn }: TopBarProps) {
             gives up width; xl+ gets its old full size back. */}
         <button
           onClick={() => openModal('command')}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-fg/10 bg-fg/5 text-left text-xs text-fg/40 transition-colors hover:border-fg/20 hover:bg-fg/8 xl:w-28 xl:justify-start xl:gap-2 xl:px-3 2xl:w-64"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-fg/10 bg-fg/5 text-left text-xs text-fg/75 transition-colors hover:border-fg/20 hover:bg-fg/8 xl:w-28 xl:justify-start xl:gap-2 xl:px-3 2xl:w-64"
           aria-label="Open command palette"
         >
           <Search className="h-3.5 w-3.5 shrink-0" />
@@ -270,7 +270,7 @@ export function TopBar({ projectName, conn }: TopBarProps) {
           {/* Lowest-value item in the cluster (Surya QA 2026-09-20 collapse
               order): goes first, at xl, well before the status chip's text
               (lg) — so between 1100–1280 the clock is what gives way. */}
-          <time className="hidden tabular-nums text-fg/50 xl:inline">
+          <time className="hidden tabular-nums text-fg/75 xl:inline">
             {clock.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </time>
         </div>

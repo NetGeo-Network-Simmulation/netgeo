@@ -113,6 +113,7 @@ from app.exceptions.base import SeekUnavailable
 from app.models import Topology, project_capabilities
 from app.models.schemas import NODE_UI_ONLY_FIELDS
 from app.services.events import get_bus
+from app.services.ifnames import sim_name
 
 logger = logging.getLogger("netgeo.netlab")
 
@@ -139,6 +140,15 @@ def _console_config(node):
     if stored := (node.intent or {}).get("console_config"):  # console edits persisted by cliwriteback.node_patch
         rc.lines = stored.rstrip("\n").split("\n")
     return rc
+
+
+def _vendor_cli_nos(device_type_id: str) -> str | None:
+    """The pack's first vendor NOS outside the API enum that has a console dialect (fortios, panos)."""
+    from app.api.device_types import device_index
+    from engine.netstack.cli.dialects import _BY_NOS, canonical_nos
+
+    dt = device_index().get(device_type_id)
+    return next((canonical_nos(str(x)) for x in (dt.nos if dt else []) if canonical_nos(str(x)) in ("fortios", "panos")), None)
 
 
 def _fingerprint(topo: Topology) -> str:
@@ -179,13 +189,22 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
         else:  # router and anything router-like
             dev = Router(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         net.add_device(dev)
+        if str(n.nos) == "forgeos" and n.device_type_id:   # a FortiGate/PA stored as forgeos still gets its vendor CLI (RC24 N-05)
+            dev.cli_nos = _vendor_cli_nos(n.device_type_id)
         if str(n.nos) in _CONSOLE_CONFIG_NOS:
             dev.config_source = partial(_console_config, n)
 
         intent = n.intent or {}
+        if isinstance(dev, Switch) and (stp := intent.get("stp")):
+            dev.priority, dev.stp_enabled = int(stp.get("priority", 32768)), bool(stp.get("enabled", True))
         vlans = intent.get("vlans") or {}
+        siblings = {i.name for i in n.interfaces}
+        dev.iface_alias = {}  # stored pack name -> lab name, where they differ (N-01)
         for i in n.interfaces:
-            iface = net.add_iface(dev, i.name, list(i.ip))
+            name = sim_name(i.name, str(n.nos), siblings)
+            if name != i.name:
+                dev.iface_alias[i.name] = name
+            iface = net.add_iface(dev, name, list(i.ip))
             iface.wants_cable = True
             if i.mac:
                 try:
@@ -194,24 +213,24 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
                     iface.mac = MacAddr(i.mac)
                 except ValueError:
                     pass
-            vcfg = vlans.get(i.name)
-            if isinstance(vcfg, dict):
-                iface.vlan_mode = str(vcfg.get("mode", "access"))
-                if "vlan" in vcfg:
-                    iface.access_vlan = int(vcfg["vlan"])
-                if isinstance(vcfg.get("allowed"), list):
-                    iface.trunk_vlans = {int(v) for v in vcfg["allowed"]}
-                if "native" in vcfg:
-                    iface.native_vlan = int(vcfg["native"])
-            iface_owner[i.id] = (n.id, i.name)
+            iface.enabled = i.admin_enabled  # console `shutdown` is stored here (cliwriteback, N-30)
+            _apply_vlan(iface, vlans.get(name, vlans.get(i.name)))
+            iface_owner[i.id] = (n.id, name)
         for v in intent.get("virtual_ifaces") or []:  # console-made loopbacks/bridges (cliwriteback, N04)
             if isinstance(v, dict) and v.get("name") and v["name"] not in dev.interfaces:
                 if isinstance(dev, L3Switch) and svi_vlan(str(v["name"])):
-                    dev.ensure_svi(net, svi_vlan(str(v["name"])), str(v["name"])).ips = [parse_ip_interface(str(x)) for x in v.get("ip") or [] if ":" not in str(x)]
-                    continue
-                net.add_iface(dev, str(v["name"]), [str(x) for x in v.get("ip") or []]).virtual = True
+                    vif = dev.ensure_svi(net, svi_vlan(str(v["name"])), str(v["name"]))
+                    vif.ips = [parse_ip_interface(str(x)) for x in v.get("ip") or [] if ":" not in str(x)]
+                else:
+                    vif = net.add_iface(dev, str(v["name"]), [str(x) for x in v.get("ip") or []])
+                    vif.virtual = True
+                vif.enabled = not v.get("shutdown")
 
         _apply_intent(net, dev, intent)
+        stored = {dev.iface_alias.get(i.name, i.name) for i in n.interfaces}
+        for name, vcfg in vlans.items():  # port-channels exist only after _apply_intent built them
+            if name not in stored and name in dev.interfaces:
+                _apply_vlan(dev.interfaces[name], vcfg)
 
     unpowered = {n.id for n in topo.nodes if n.power_state == "off"}  # a dead chassis carries nothing
     for l in topo.links:
@@ -232,6 +251,22 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             kind=str(l.type),
         )
     return net
+
+
+def _apply_vlan(iface, vcfg) -> None:
+    if not isinstance(vcfg, dict):
+        return
+    if vcfg.get("mode") == "routed":
+        if isinstance(iface.device, L3Switch):
+            iface.device.routed_ports.add(iface.name)
+        return
+    iface.vlan_mode = str(vcfg.get("mode", "access"))
+    if "vlan" in vcfg:
+        iface.access_vlan = int(vcfg["vlan"])
+    if isinstance(vcfg.get("allowed"), list):
+        iface.trunk_vlans = {int(v) for v in vcfg["allowed"]}
+    if "native" in vcfg:
+        iface.native_vlan = int(vcfg["native"])
 
 
 def _resolve_iface(net: Network, owner: dict, ref: str):
@@ -309,6 +344,9 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
     if ra_cfg.get("enabled"):
         dev.enable_ra(interval=float(ra_cfg.get("interval", 30.0)))
 
+    if isinstance(dev, Router):
+        dev.dhcp_helpers = {str(k): [IPv4Address(x) for x in v] for k, v in (intent.get("dhcp_relay") or {}).items()}
+
     for v in intent.get("vrrp") or []:
         try:
             VrrpProcess(
@@ -319,7 +357,9 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                 priority=int(v.get("priority", 100)),
                 adv_interval=float(v.get("adv_interval", 1.0)),
                 preempt=bool(v.get("preempt", True)),
-            )
+                kind=str(v.get("kind", "vrrp")),
+                hsrp_version=int(v.get("hsrp_version", 1)),
+            ).from_cli = bool(v.get("console"))
         except (KeyError, ValueError) as exc:
             logger.warning("%s: bad vrrp config %r: %s", dev.name, v, exc)
 
@@ -357,14 +397,17 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             metrics = {str(k): int(v) for k, v in ifaces_cfg.items()}
         elif isinstance(ifaces_cfg, list):
             ifaces = [str(i) for i in ifaces_cfg]
-        IsisProcess(
+            metrics = {str(k): int(v) for k, v in (isis_cfg.get("metrics") or {}).items()}
+        proc = IsisProcess(
             dev,
             system_id=isis_cfg.get("system_id"),
             level=int(isis_cfg.get("level", 2)),
             hello_interval=float(isis_cfg.get("hello", 10.0)),
             ifaces=ifaces,
             metrics=metrics,
+            area_id=str(isis_cfg.get("area_id", "49.0001")),
         )
+        proc.from_cli = bool(isis_cfg.get("console"))  # console-owned: removing `router isis` stops it
 
     # Segment Routing (SR-MPLS, NG-SIM-09): rides the node's OSPF process; node_sid is an SRGB index.
     sr_cfg = intent.get("sr") or {}
@@ -402,6 +445,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             keepalive_interval=float(bgp_cfg.get("keepalive", 30.0)),
             ebgp_requires_policy=bool(bgp_cfg.get("ebgp_requires_policy", False)),
         )
+        proc.cluster_id = bgp_cfg.get("cluster_id") or None
         proc.from_cli = bool(bgp_cfg.get("console"))  # the console edits/removes its peers after a rebuild (R02)
         rmaps: dict[str, RouteMap] = {}
         for name, entries in (bgp_cfg.get("route_maps") or {}).items():
@@ -424,6 +468,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                     route_map_in=rmaps.get(rm_in, RouteMap()) if rm_in else None,
                     route_map_out=rmaps.get(rm_out, RouteMap()) if rm_out else None,
                 )
+                proc.peers[IPv4Address(nb["ip"])].next_hop_self_all = bool(nb.get("next_hop_self_all", False))
             except (KeyError, ValueError) as exc:
                 logger.warning("%s: bad bgp neighbor %r: %s", dev.name, nb, exc)
         # networks: "10.0.0.0/24" or {"prefix": ..., "communities": [...]}
@@ -572,6 +617,37 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
     qos_marking = intent.get("qos_marking")
     if qos_marking and isinstance(dev, Router):
         dev.qos_marking = list(qos_marking)
+
+
+def _replay_console_filters(lab: Lab, topo: Topology) -> None:
+    """ACLs live only in the stored console text (``intent.console_config``): re-derive them on the rebuilt lab, or a
+    Stop/Play or restart would forward what the running-config denies (N-20)."""
+    from engine.netstack.cli import acl4, acl6
+
+    for n in topo.nodes:
+        nos = str(n.nos)
+        if nos not in ("ios", "eos", "nxos", "junos", "routeros") or not (n.intent or {}).get("console_config"):
+            continue
+        s = lab.session_for(n.id)
+        if s is None or s.runcfg is None:
+            continue
+        if nos == "routeros":
+            from engine.netstack.cli import routeros
+
+            routeros._sync_filter(s)  # `/ip firewall filter` (N-17 item 10)
+            continue
+        if nos == "junos":
+            from engine.netstack.cli import junos
+
+            junos.sim_filters(s.device, s.j.active)
+            continue
+        if nos == "ios":
+            from engine.netstack.cli import cfgsim
+
+            cfgsim.sync_mtu(s)  # console `mtu`/`ip mtu` bound the cable again (N-29)
+        if nos != "nxos":
+            acl6.sync_cisco(s, "traffic-filter" if nos == "ios" else "access-group", nd_permit=nos == "ios")
+        acl4.sync(s)
 
 
 def _settle_time(net: Network) -> float:
@@ -839,6 +915,7 @@ class LabManager:
         net = build_network(topo, seed=seed)
         net.start()
         lab = Lab(project_id=pid, fingerprint=fp, net=net, seed=seed)
+        _replay_console_filters(lab, topo)
         lab.do_run(until=net.now + _settle_time(net))
         self._labs[pid] = lab
         self._last_used[pid] = time.monotonic()
@@ -878,6 +955,7 @@ class LabManager:
             seed=lab.seed,
             _recording=False,
         )
+        _replay_console_filters(replayed, topo)
         kept: list[dict] = []
         for entry in lab.journal:
             if entry["seq_before"] >= target_seq:

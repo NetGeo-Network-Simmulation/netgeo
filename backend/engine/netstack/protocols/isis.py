@@ -135,8 +135,16 @@ class IsisProcess:
         self._iface_circuit_id: dict[str, int] = {}
         self._seq = 0
         self._started = False
+        self._stopped = False
         self._spf_pending = False
         router.processes.append(self)
+
+    def stop(self) -> None:
+        """A removed/replaced console instance: no more hellos, its learned routes go (RC23 N-33)."""
+        self._stopped = True
+        self.router.withdraw_routes("isis")
+        if self in self.router.processes:
+            self.router.processes.remove(self)
 
     def _pick_system_id(self) -> str:
         """Derive a 6-byte system-id from the highest interface IPv4, the
@@ -159,8 +167,7 @@ class IsisProcess:
         no DIS. ponytail: no explicit network-type config knob (real IS-IS
         has one) — inferred from topology instead, since this repo's link
         model already tells a broadcast segment apart from a P2P wire."""
-        peer = iface.peer()
-        return peer is not None and peer.device.kind == "switch"
+        return iface.on_lan()
 
     def _enabled_ifaces(self) -> list[Interface]:
         out = []
@@ -187,6 +194,8 @@ class IsisProcess:
         self._tick(net)
 
     def _tick(self, net: Network) -> None:
+        if self._stopped:
+            return
         # ponytail: keep the loop alive across power-cycles (F36/F47) — gate
         # the work, not the reschedule, so a power-on self-heals within one
         # interval instead of needing an explicit restart.
@@ -234,6 +243,8 @@ class IsisProcess:
             )
 
     def on_frame(self, net: Network, iface: Interface, pdu) -> None:
+        if self.iface_names is not None and iface.name not in self.iface_names:
+            return  # IS-IS not enabled on this port: its PDUs are ignored, no one-sided adjacency
         if isinstance(pdu, IsisHello):
             self._on_hello(net, iface, pdu)
         elif isinstance(pdu, IsisLsp):

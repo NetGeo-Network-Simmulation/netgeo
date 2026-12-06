@@ -29,6 +29,7 @@ import { TwinWorkspace } from '@/components/twin/TwinWorkspace';
 import { FiberWorkspace } from '@/components/fiber/FiberWorkspace';
 import { PlantWorkspace } from '@/components/plant/PlantWorkspace';
 import { ByoiActionNotice } from '@/components/byoi/ByoiActionNotice';
+import { SaveErrorBanner } from './SaveErrorBanner';
 
 // Education Lab is a self-contained workspace (author editor + student runner);
 // lazy so its bundle stays out of the initial load until the module is opened.
@@ -265,6 +266,7 @@ export function AppShell({ projectName, conn }: { projectName: string; conn: Con
       <CommandPalette />
       <ModalLayer />
       <ByoiActionNotice />
+      <SaveErrorBanner />
     </div>
   );
 }

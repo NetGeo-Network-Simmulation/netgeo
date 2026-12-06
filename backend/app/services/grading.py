@@ -107,7 +107,7 @@ def _check_iface_ip(net, chk: GradeCheck) -> tuple[bool, str]:
     dev = net.find_device(chk.node)
     if dev is None:
         return False, f"device '{chk.node}' not found"
-    iface = dev.interfaces.get(chk.iface)
+    iface = dev.interfaces.get(chk.iface) or dev.interfaces.get(getattr(dev, "iface_alias", {}).get(chk.iface, ""))
     if iface is None:
         return False, f"interface '{chk.iface}' not found on {chk.node}"
     have = [str(i) for i in iface.ips]

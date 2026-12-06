@@ -162,6 +162,15 @@ def pack_port_names(ports: list[dict] | None, nos: str) -> list[tuple[str, int]]
     return names
 
 
+def sim_name(name: str, nos: str, siblings: set[str]) -> str:
+    """The NOS name a stored port runs under in the lab: a pack ``X-sfp`` label is ``X`` unless a copper ``X``
+    exists too (a real combo pair; the console hides the unused twin). One name everywhere the console, the
+    running-config and the exported config meet (RC23 N-01/N-32)."""
+    if name.endswith("-sfp") and name[:-4] not in siblings and nos in _NATIVE and _NATIVE[nos].fullmatch(name[:-4]):
+        return name[:-4]
+    return name
+
+
 def native_name(name: str, nos: str, speed: int = 1000,
                 pack_ports: list[tuple[str, int]] | None = None) -> str:
     """Native interface name for ``nos`` given a vendor-neutral/foreign ``name``.

@@ -210,7 +210,14 @@ def _context(node: Node, version: str, vendor: str | None = None) -> dict:
             for v in intent.get("vrfs", [])]
     isis = intent.get("isis")
     if isis and isis.get("interfaces"):
-        isis = {**isis, "interfaces": [{**c, "name": nm(c["name"])} for c in isis["interfaces"]]}
+        ifs = isis["interfaces"]  # the sim/console schema keeps names (list) or {name: metric}; templates want dicts
+        mets = isis.get("metrics") or (ifs if isinstance(ifs, dict) else {})
+        isis = {**isis, "interfaces": [{**c, "name": nm(c["name"])} if isinstance(c, dict) else {"name": nm(c), "metric": mets.get(c, 10)}
+                                       for c in ifs]}
+    if isis and isis.get("system_id") and not isis.get("net"):  # sim schema: NET = area + system-id + selector 00
+        isis = {**isis, "net": f"{isis.get('area_id') or '49.0001'}.{isis['system_id']}.00"}
+    if isis and isinstance(isis.get("level"), int):
+        isis = {**isis, "level": {1: "level-1", 2: "level-2"}.get(isis["level"], "level-1-2")}
     fhrp = intent.get("fhrp")
     if fhrp and fhrp.get("interface"):
         fhrp = {**fhrp, "interface": nm(fhrp["interface"])}

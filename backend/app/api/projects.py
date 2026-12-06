@@ -42,7 +42,13 @@ async def import_archive(body: dict, r: Annotated[MemoryRepository, Depends(repo
     malformed / unknown-format envelope with a 422 before touching the store."""
     parsed = archive_svc.parse_archive(body)  # raises ValidationError -> 422
     src = parsed["project"]
-    project = await r.create_project(src.name, src.description)
+    # Importing next to the original must not give two identical cards (RC23 N-16): "Lab (imported)", "Lab (imported 2)".
+    taken = {p.name for p in await r.list_projects()}
+    name, n = src.name, 1
+    while name in taken:
+        name = f"{src.name} (imported{'' if n == 1 else f' {n}'})"
+        n += 1
+    project = await r.create_project(name, src.description)
     await r.update_annotations(project.id, src.annotations)
     try:
         remapped = archive_svc.remap(parsed, project.id)

@@ -228,12 +228,13 @@ def resolve_name(s: CliSession, name: str, hosts_path: str) -> IPv4Address | Non
     return dns_lookup(s, name)[0]
 
 
-def probe_ping(s: CliSession, ip: IPv4Address, count: int, source: IPv4Address | None = None) -> dict | None:
+def probe_ping(s: CliSession, ip: IPv4Address, count: int, source: IPv4Address | None = None,
+               size: int = 56, df: bool = True) -> dict | None:
     """Run the simulator's ping; ``None`` when this host has no route at all."""
     dev = s.device
     if dev.egress_for(ip) is None and not dev.owns_ip(ip):
         return None
-    return s.net.ping(dev.name, ip, count=count, source=source).as_dict()
+    return s.net.ping(dev.name, ip, count=count, source=source, size=size, df=df).as_dict()
 
 
 def probe_trace(s: CliSession, ip: IPv4Address, max_hops: int, probes: int = 3) -> tuple[dict[int, list], bool]:

@@ -18,7 +18,7 @@ from engine.netstack.routing import Router
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
 
-_NOS = ("ios", "frr", "junos")
+_NOS = ("ios", "frr", "junos", "eos")
 _HEAD = re.compile(r"router ospf(?: \d+)?")
 
 
@@ -43,7 +43,8 @@ def parse_ospf(lines: list[str]) -> dict | None:
             continue
         if not raw.startswith(" "):
             ctx = st
-            on = on or bool(_HEAD.fullmatch(st))
+            if _HEAD.fullmatch(st):
+                on, out["pid"] = True, out.get("pid") or (st.split()[2:] or ["1"])[0]
             continue
         w = st.split()
         try:
@@ -170,13 +171,17 @@ def _sync_svis(s: CliSession) -> None:
     if not isinstance(dev, L3Switch):
         return
     want: dict[str, tuple[list[IPv4Interface], bool]] = {}
-    name = None
+    routed: set[str] = set()
+    name = port = None
     for raw in s.runcfg.lines:
         w = raw.split()
         if not raw.startswith(" "):
             name = w[1] if w[:1] == ["interface"] and len(w) == 2 and svi_vlan(w[1]) else None
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
             if name:
                 want[name] = ([], True)
+        elif port and w == ["no", "switchport"]:
+            routed.add(port)
         elif name and w[:2] == ["ip", "address"] and len(w) >= 3:
             try:
                 want[name][0].append(IPv4Interface(w[2] if "/" in w[2] else f"{w[2]}/{w[3]}"))
@@ -187,6 +192,7 @@ def _sync_svis(s: CliSession) -> None:
     for name, (ips, enabled) in want.items():
         svi = dev.ensure_svi(s.net, svi_vlan(name), name)
         svi.ips, svi.enabled = ips, enabled
+    dev.routed_ports = {n for n in routed if n in dev.interfaces}  # a routed port stops bridging (N-02)
     dev.sync_connected_routes()
 
 
@@ -239,8 +245,9 @@ def _classful(addr: str) -> IPv4Network:
 
 
 def parse_bgp(lines: list[str]) -> dict | None:
-    """``{"asn", "router_id", "neighbors": {ip: asn}, "networks": [IPv4Network], "connected": bool}`` from ``router bgp``."""
-    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False}
+    """``{"asn", "router_id", "neighbors": {ip: asn}, "networks": [IPv4Network], "connected": bool, "opts": {ip: {flag}},
+    "cluster_id"}`` from ``router bgp``."""
+    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False, "opts": {}, "cluster_id": None}
     ctx = ""
     for raw in lines:
         st = raw.strip()
@@ -255,11 +262,16 @@ def parse_bgp(lines: list[str]) -> dict | None:
         if not ctx.startswith("router bgp "):
             continue
         try:
-            if w[:2] == ["bgp", "router-id"]:
-                out["router_id"] = str(IPv4Address(w[2]))
+            if w[:2] == ["bgp", "router-id"] or w[:1] == ["router-id"]:  # EOS: `router-id` inside `router bgp`
+                out["router_id"] = str(IPv4Address(w[-1]))
             elif w[0] == "neighbor" and w[2:3] == ["remote-as"] and len(w) == 4:
                 ras = out["asn"] if w[3] == "internal" else int(w[3])
                 out["neighbors"][IPv4Address(w[1])] = ras
+            elif w[0] == "neighbor" and len(w) >= 3 and w[2] in ("route-reflector-client", "next-hop-self"):
+                flag = "rr_client" if w[2][0] == "r" else "next_hop_self_all" if w[3:4] == ["all"] else "next_hop_self"
+                out["opts"].setdefault(IPv4Address(w[1]), set()).add(flag)
+            elif w[:2] == ["bgp", "cluster-id"] and len(w) == 3:
+                out["cluster_id"] = str(IPv4Address(int(w[2]) if w[2].isdigit() else w[2]))
             elif w[0] == "network" and len(w) >= 2:
                 out["networks"].append(IPv4Network(w[1]) if "/" in w[1] else
                                        IPv4Network(f"{w[1]}/{w[3]}") if w[2:3] == ["mask"] else _classful(w[1]))
@@ -272,19 +284,37 @@ def parse_bgp(lines: list[str]) -> dict | None:
 
 def parse_junos_bgp(lines: list[str]) -> dict | None:
     """Same shape as :func:`parse_bgp` from ``set routing-options autonomous-system`` + ``set protocols bgp group G ...`` lines.
-    shortcut: networks stay empty (Junos advertises through export policies, not modelled), add when policy-statement is simulated."""
-    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False}
+    ``set protocols bgp group G cluster X`` makes every neighbor of G a route-reflector client with CLUSTER_ID X.
+    ``export`` lists the group export policies' terms (see :func:`junos_export`); networks stay empty here."""
+    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False, "opts": {}, "cluster_id": None}
     groups: dict[str, dict] = {}
+    policies: dict[str, dict[str, dict]] = {}  # name -> term -> {"proto", "filters", "then"}
+    discard: list[IPv4Network] = []
     for raw in lines:
         w = raw.split()
         try:
-            if w[:3] == ["set", "routing-options", "autonomous-system"]:
+            if w[:3] == ["set", "policy-options", "policy-statement"] and len(w) >= 6:
+                term, rest = (w[5], w[6:]) if w[4] == "term" else ("", w[4:])
+                t = policies.setdefault(w[3], {}).setdefault(term, {"proto": set(), "filters": [], "then": None})
+                if rest[:2] == ["from", "protocol"] and len(rest) >= 3:
+                    t["proto"].update(x.strip("[]") for x in rest[2:] if x.strip("[]"))
+                elif rest[:2] == ["from", "route-filter"] and len(rest) >= 4:
+                    t["filters"].append((IPv4Network(rest[2], strict=False), rest[3], rest[4:]))
+                elif rest[:1] == ["then"] and rest[1:2] in (["accept"], ["reject"]):
+                    t["then"] = rest[1]
+            elif w[:4] == ["set", "routing-options", "static", "route"] and w[5:6] in (["discard"], ["reject"]):
+                discard.append(IPv4Network(w[4], strict=False))
+            elif w[:3] == ["set", "routing-options", "autonomous-system"]:
                 out["asn"] = int(w[3])
             elif w[:3] == ["set", "routing-options", "router-id"]:
                 out["router_id"] = str(IPv4Address(w[3]))
             elif w[:4] == ["set", "protocols", "bgp", "group"] and len(w) >= 6:
-                g = groups.setdefault(w[4], {"type": None, "peer-as": None, "nbrs": {}})
-                if w[5] == "type":
+                g = groups.setdefault(w[4], {"type": None, "peer-as": None, "nbrs": {}, "cluster": None, "export": []})
+                if w[5] == "export":
+                    g["export"] += [x.strip("[]") for x in w[6:] if x.strip("[]")]
+                elif w[5] == "cluster":
+                    g["cluster"] = str(IPv4Address(w[6]))
+                elif w[5] == "type":
                     g["type"] = w[6]
                 elif w[5] == "peer-as":
                     g["peer-as"] = int(w[6])
@@ -299,7 +329,53 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
             ras = ras or g["peer-as"] or (out["asn"] if g["type"] == "internal" else None)
             if ras and out["asn"]:
                 out["neighbors"][ip] = ras
+                if g["cluster"]:
+                    out["opts"].setdefault(ip, set()).add("rr_client")
+                    out["cluster_id"] = g["cluster"]
+    # shortcut: one export result for the whole speaker (the engine has one network list, not per-group Adj-RIB-Out policy)
+    out["export"] = [t for g in groups.values() for name in g["export"] for t in policies.get(name, {}).values()]
+    out["discard"] = discard
     return out if out["asn"] and out["neighbors"] else None
+
+
+_JUNOS_PROTO = {"direct": "connected", "static": "static", "ospf": "ospf", "isis": "isis", "rip": "rip"}
+
+
+def _rf_match(p: IPv4Network, flt: IPv4Network, how: str, arg: list[str]) -> bool:
+    """Junos route-filter match types: exact / orlonger / longer / upto /N / prefix-length-range /A-/B."""
+    if not p.subnet_of(flt):
+        return False
+    if how == "exact":
+        return p == flt
+    if how == "orlonger":
+        return True
+    if how == "longer":
+        return p.prefixlen > flt.prefixlen
+    if how == "upto" and arg:
+        return p.prefixlen <= int(arg[0].lstrip("/"))
+    if how == "prefix-length-range" and arg:
+        lo, hi = (int(x) for x in arg[0].lstrip("/").split("-/"))
+        return lo <= p.prefixlen <= hi
+    return False
+
+
+def junos_export(dev: Router, terms: list[dict], discard: list[IPv4Network]) -> list[IPv4Network]:
+    """Non-BGP active routes an export policy accepts (Junos has no ``network`` statement: an export policy that accepts
+    direct/static/IGP routes is how it originates prefixes). Terms run in order; first accept/reject wins."""
+    cands = [(r.prefix, r.source) for r in dev.routes if r.source in _JUNOS_PROTO.values()] + [(p, "static") for p in discard]
+    out: list[IPv4Network] = []
+    for prefix, src in cands:
+        for t in terms:
+            if t["then"] is None:
+                continue
+            if t["proto"] and src not in {_JUNOS_PROTO.get(x) for x in t["proto"]}:
+                continue
+            if t["filters"] and not any(_rf_match(prefix, f, how, arg) for f, how, arg in t["filters"]):
+                continue
+            if t["then"] == "accept" and prefix not in out:
+                out.append(prefix)
+            break
+    return out
 
 
 def stop_bgp(proc: BgpProcess, net) -> None:
@@ -340,6 +416,18 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
         cur.add_neighbor(ip, ras)
         if cur._started:
             cur._begin_connect(net, cur.peers[ip])
+    changed = mine and cur.cluster_id != cfg.get("cluster_id")
+    cur.cluster_id = cfg.get("cluster_id") if mine else cfg.get("cluster_id") or cur.cluster_id
+    for ip in cfg["neighbors"]:
+        flags, peer = cfg.get("opts", {}).get(ip, set()), cur.peers[ip]
+        new = ("rr_client" in flags, "next_hop_self" in flags or "next_hop_self_all" in flags, "next_hop_self_all" in flags)
+        if not mine:  # intent.bgp flags stay; the console only adds
+            new = tuple(a or b for a, b in zip(new, (peer.rr_client, peer.next_hop_self, peer.next_hop_self_all)))
+        if (peer.rr_client, peer.next_hop_self, peer.next_hop_self_all) != new:
+            peer.rr_client, peer.next_hop_self, peer.next_hop_self_all = new
+            changed = True
+    if changed and cur._started:
+        cur._advertise_all(net)
     nets = list(dict.fromkeys(cfg["networks"]))
     if cfg["connected"]:
         nets += [i.network for ifc in dev.interfaces.values() if not ifc.uncabled for i in ifc.ips if i.network not in nets]
@@ -355,6 +443,253 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
         cur.start(net)
 
 
+def parse_fhrp(lines: list[str], junos: bool) -> dict[tuple[str, int, str], dict]:
+    """HSRP / VRRP groups typed in the console -> ``{(iface, group, kind): {"vip", "priority", "preempt", "version"}}``.
+
+    IOS/EOS interface lines: ``standby [N] ip|priority|preempt``, ``standby version 2``, ``vrrp N ip|ipv4 X``,
+    ``vrrp N priority|priority-level P``, ``[no] vrrp N preempt``. Junos: ``set interfaces IF unit 0 family inet address A
+    vrrp-group N virtual-address|priority|preempt|no-preempt``. HSRP does not preempt unless told to; VRRP does."""
+    out: dict[tuple[str, int, str], dict] = {}
+    hsrp_v2: set[str] = set()
+    port = None
+
+    def grp(ifn: str, n: int, kind: str) -> dict:
+        return out.setdefault((ifn, n, kind), {"vip": None, "priority": 100, "preempt": kind == "vrrp", "version": 1})
+
+    for raw in lines:
+        w = raw.split()
+        try:
+            if junos:
+                if w[:2] == ["set", "interfaces"] and "vrrp-group" in w and w[3:5] == ["unit", "0"]:
+                    i = w.index("vrrp-group")
+                    g, rest = grp(w[2], int(w[i + 1]), "vrrp"), w[i + 2:]
+                    if rest[:1] == ["virtual-address"]:
+                        g["vip"] = str(IPv4Address(rest[1]))
+                    elif rest[:1] == ["priority"]:
+                        g["priority"] = int(rest[1])
+                    elif rest[:1] in (["preempt"], ["no-preempt"]):
+                        g["preempt"] = rest[0] == "preempt"
+                continue
+            if not raw.startswith(" "):
+                port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
+                continue
+            if port is None:
+                continue
+            neg = w[:1] == ["no"]
+            w = w[1:] if neg else w
+            if w[:1] == ["standby"] and len(w) >= 2:
+                if w[1] == "version":
+                    (hsrp_v2.discard if neg or w[2:3] != ["2"] else hsrp_v2.add)(port)
+                    continue
+                n, rest = (int(w[1]), w[2:]) if w[1].isdigit() else (0, w[1:])
+                kind = "hsrp"
+            elif w[:1] == ["vrrp"] and len(w) >= 3 and w[1].isdigit():
+                n, rest, kind = int(w[1]), w[2:], "vrrp"
+            else:
+                continue
+            g = grp(port, n, kind)
+            if rest[:1] in (["ip"], ["ipv4"]) and len(rest) >= 2 and not neg:
+                g["vip"] = str(IPv4Address(rest[1]))
+            elif rest[:1] in (["priority"], ["priority-level"]) and len(rest) >= 2:
+                g["priority"] = 100 if neg else int(rest[1])
+            elif rest[:1] == ["preempt"]:
+                g["preempt"] = not neg
+        except (ValueError, IndexError):
+            continue
+    for (ifn, _n, kind), g in out.items():
+        if kind == "hsrp" and ifn in hsrp_v2:
+            g["version"] = 2
+    return {k: v for k, v in out.items() if v["vip"]}
+
+
+def _sync_fhrp(s: CliSession) -> None:
+    """Make the device's console-built HSRP/VRRP groups match the running config (RC23 N-26)."""
+    from engine.netstack.protocols.vrrp import VrrpProcess
+
+    if isinstance(s.device, Router):
+        apply_fhrp(s, parse_fhrp(s.runcfg.lines, s.device.nos == "junos"))
+
+
+def apply_fhrp(s: CliSession, want: dict[tuple[str, int, str], dict]) -> None:
+    from engine.netstack.protocols.vrrp import VrrpProcess
+
+    dev, net = s.device, s.net
+    procs = [p for p in dev.processes if p.proto == "vrrp" and getattr(p, "from_cli", False)]
+    have = {(p.iface_name, p.vrid, p.kind): {"vip": str(p.vip), "priority": p.configured_priority, "preempt": p.preempt,
+                                             "version": p.hsrp_version} for p in procs}
+    if have == {k: v for k, v in want.items() if k[0] in dev.interfaces}:
+        return
+    for p in procs:
+        p.stop(net)
+    for (ifn, n, kind), g in want.items():
+        if ifn not in dev.interfaces:
+            continue
+        p = VrrpProcess(dev, iface_name=ifn, vrid=n, vip=IPv4Address(g["vip"]), priority=g["priority"], preempt=g["preempt"],
+                        adv_interval=3.0 if kind == "hsrp" else 1.0, kind=kind, hsrp_version=g["version"])
+        p.from_cli = True
+        if net._started:
+            p.start(net)
+
+
+def _vlans_in(text: str, vlan: int) -> bool:
+    for part in text.split(","):
+        lo, _, hi = part.partition("-")
+        if lo.isdigit() and int(lo) <= vlan <= int(hi or lo):
+            return True
+    return False
+
+
+def _sync_stp(s: CliSession) -> None:
+    """IOS ``spanning-tree vlan 1 priority|root`` / ``no spanning-tree vlan 1`` -> the bridge's STP (RC23 N-19).
+    shortcut: the engine runs one spanning tree for all VLANs (like MST0/CST), so VLAN 1's statements drive it."""
+    from engine.netstack.switching import Switch
+
+    dev = s.device
+    if not isinstance(dev, Switch):
+        return
+    prio, enabled, root = 32768, True, None
+    for ln in s.runcfg.lines:
+        w = ln.split()
+        if w[:2] == ["no", "spanning-tree"] and w[2:3] == ["vlan"] and len(w) == 4 and _vlans_in(w[3], 1):
+            enabled = False
+        elif w[:2] == ["spanning-tree", "vlan"] and len(w) >= 5 and _vlans_in(w[2], 1):
+            if w[3] == "priority" and w[4].isdigit():
+                prio = int(w[4])
+            elif w[3] == "root":
+                root = w[4]
+    if root == "primary":  # IOS: 24576, or 4096 below the current root when that is already lower
+        cur = dev._current_root(s.net)[0] if dev.stp_enabled else 32768
+        prio = 24576 if cur > 24576 or (cur, dev.bridge_mac) == (dev.priority, dev.bridge_mac) else max(0, cur - 4096)
+    elif root == "secondary":
+        prio = 28672
+    if (dev.priority, dev.stp_enabled) == (prio, enabled):
+        return
+    dev.priority, dev.stp_enabled = prio, enabled
+    dev._port_best.clear()  # re-elect from fresh BPDUs: our own vector changed
+    dev._recompute_roles(s.net)
+    if enabled and s.net._started:
+        dev.start(s.net)
+
+
+def _sync_helpers(s: CliSession) -> None:
+    """``ip helper-address X`` under an interface makes it a DHCP relay toward X (RC23 N-27)."""
+    dev = s.device
+    if not isinstance(dev, Router):
+        return
+    want: dict[str, list[IPv4Address]] = {}
+    port = None
+    for raw in s.runcfg.lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
+        elif port in dev.interfaces and w[:2] == ["ip", "helper-address"] and len(w) == 3:
+            try:
+                want.setdefault(port, []).append(IPv4Address(w[2]))
+            except ValueError:
+                continue
+    dev.dhcp_helpers = want
+
+
+def parse_isis(lines: list[str], junos: bool) -> dict | None:
+    """IOS ``router isis`` + ``net`` + interface ``ip router isis`` / Junos ``set protocols isis interface X`` (with
+    ``family iso`` on the port and an ISO ``address`` on lo0) -> ``{"net", "level", "ifaces": {port: metric}}`` (RC23 N-33).
+    None when the instance cannot run: IOS without ``router isis``/``net``, Junos without an isis interface."""
+    out: dict = {"net": None, "level": 2, "ifaces": {}}
+    on, port, iso = False, None, set()
+    for raw in lines:
+        w = raw.split()
+        if junos:
+            if w[:2] == ["set", "interfaces"] and w[3:7] == ["unit", "0", "family", "iso"] and len(w) >= 7:
+                iso.add(w[2])
+                if w[7:8] == ["address"] and len(w) == 9:
+                    out["net"] = w[8]
+            elif w[:4] == ["set", "protocols", "isis", "interface"] and len(w) >= 5:
+                on = True
+                name = re.sub(r"\.0$", "", w[4])
+                metric = int(w[8]) if w[5:8] == ["level", "2", "metric"] and len(w) == 9 and w[8].isdigit() else None
+                cur = out["ifaces"].get(name)
+                out["ifaces"][name] = metric if metric is not None else cur
+            continue
+        if not raw.startswith(" "):
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
+            if w[:2] == ["router", "isis"]:
+                on = True
+                port = "<isis>"
+        elif port == "<isis>":
+            if w[:1] == ["net"] and len(w) == 2:
+                out["net"] = w[1]
+            elif w[:1] == ["is-type"] and len(w) == 2:
+                out["level"] = {"level-1": 1}.get(w[1], 2)
+        elif port and w[:3] == ["ip", "router", "isis"]:
+            out["ifaces"].setdefault(port, None)
+        elif port and w[:2] == ["isis", "metric"] and len(w) >= 3 and w[2].isdigit():
+            out["ifaces"][port] = int(w[2])
+    if junos:
+        out["ifaces"] = {n: m for n, m in out["ifaces"].items() if n in iso}  # Junos: no family iso, no IS-IS on the port
+    if not on or (not junos and not out["net"]):
+        return None
+    return out
+
+
+def _sync_isis(s: CliSession) -> None:
+    from engine.netstack.protocols.isis import IsisProcess
+
+    dev = s.device
+    cfg = parse_isis(s.runcfg.lines, dev.nos == "junos")
+    cur = next((p for p in dev.processes if p.proto == "isis"), None)
+    if cfg is None:
+        if cur is not None and getattr(cur, "from_cli", False):
+            cur.stop()
+        return
+    parts = (cfg["net"] or "").split(".")
+    sysid = ".".join(parts[-4:-1]) if len(parts) >= 6 else None
+    area = ".".join(parts[:-4]) if len(parts) >= 6 else "49.0001"
+    ifaces = sorted(n for n in cfg["ifaces"] if n in dev.interfaces)
+    metrics = {n: m for n, m in cfg["ifaces"].items() if n in ifaces and m is not None}
+    if cur is not None and (cur.system_id, cur.area_id, cur.level, sorted(cur.iface_names or ()), cur.metrics) == (
+            sysid or cur.system_id, area, cfg["level"], ifaces, metrics):
+        return
+    if cur is not None:
+        cur.stop()
+    proc = IsisProcess(dev, system_id=sysid, level=cfg["level"], ifaces=ifaces, metrics=metrics, area_id=area)
+    proc.from_cli = True
+    if s.net._started:
+        proc.start(s.net)
+
+
+def sync_mtu(s: CliSession) -> None:
+    """IOS ``mtu N`` / ``ip mtu N`` on a port bound the cable's MTU (the smaller end wins: a bigger frame is a giant at
+    the receiver), so pings with DF set and OSPF see it (RC23 N-29). The cable's own MTU (link setting) is the ceiling."""
+    want: dict[str, int] = {}
+    port = None
+    for raw in s.runcfg.lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
+        elif port in s.device.interfaces and len(w) in (2, 3) and w[-2] == "mtu" and w[:-2] in ([], ["ip"]) and w[-1].isdigit():
+            want[port] = min(want.get(port, 1 << 30), int(w[-1]))
+    old = getattr(s.device, "cfg_mtu", {})
+    s.device.cfg_mtu = want
+    for name, iface in s.device.interfaces.items():
+        att = iface.attachment
+        if att is None:
+            continue
+        if att.base_mtu is None:
+            att.base_mtu = att.mtu
+        peer = att.peer(iface)
+        att.mtu = min(att.base_mtu, want.get(name, att.base_mtu), getattr(peer.device, "cfg_mtu", {}).get(peer.name, att.base_mtu))
+        if old.get(name) != want.get(name):  # the port resets (IOS-XE bounces it): OSPF re-forms and re-checks the MTU
+            for end in (iface, peer):
+                for proc in getattr(end.device, "processes", ()):
+                    if proc.proto == "ospf":
+                        hit = {n.area for n in proc.neighbors.values() if n.iface_name == end.name and n.state != "init"}
+                        for n in proc.neighbors.values():
+                            if n.iface_name == end.name:
+                                n.state = "init"
+                        for area in hit:
+                            proc._originate_lsa(s.net, area)
+
+
 def sync(s: CliSession) -> None:
     dev, rc = s.device, s.runcfg
     if rc is None or rc.text() == s.sim_text:
@@ -362,15 +697,27 @@ def sync(s: CliSession) -> None:
     s.sim_text = rc.text()
     if dev.nos == "ios":
         _sync_lags(s)
-    if dev.nos in ("ios", "frr", "junos"):
+    if dev.nos in ("ios", "frr", "junos", "eos"):
         _sync_loopbacks(s)
     if dev.nos in ("ios", "eos", "nxos"):
         _sync_svis(s)
     if dev.nos == "ios":
         _sync_nat_dhcp_ios(s)
+    if dev.nos in ("ios", "eos", "junos"):
+        _sync_fhrp(s)
+    if dev.nos in ("ios", "eos"):
+        _sync_helpers(s)
+    if dev.nos == "ios":
+        _sync_stp(s)
+        sync_mtu(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return
-    apply_bgp(s, parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines))
+    if dev.nos in ("ios", "junos"):
+        _sync_isis(s)
+    bgp = parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines)
+    if bgp and dev.nos == "junos":
+        bgp["networks"] = junos_export(dev, bgp.pop("export"), bgp.pop("discard"))
+    apply_bgp(s, bgp)
     cfg = parse_junos(rc.lines) if dev.nos == "junos" else parse_ospf(rc.lines)
     cur = next((p for p in dev.processes if p.proto == "ospf"), None)
     if cfg is None:
@@ -382,6 +729,8 @@ def sync(s: CliSession) -> None:
     hello = cfg["hello"] or 10.0
     dead = cfg["dead"] or hello * 4
     default = cfg.get("default")
+    if cur is not None and getattr(cur, "pid", "1") != (cfg.get("pid") or "1"):
+        cur.pid = cfg.get("pid") or "1"
     if cur is not None and (cur.router_id == (cfg["router_id"] or cur.router_id) and cur.areas == joined and cur.default_info == default
                             and (cur.hello_interval, cur.dead_interval) == (hello, dead)
                             and set(cur.iface_names or ()) == set(joined)):
@@ -394,6 +743,7 @@ def sync(s: CliSession) -> None:
     proc.default_info = default
     proc.from_cli = True
     proc.passive = cfg["passive"]  # recorded only; the engine still sends hellos
+    proc.pid = cfg.get("pid") or "1"  # the configured process id, shown by `show ip ospf ...` (N-35)
     if s.net._started:
         proc.start(s.net)
 
@@ -401,7 +751,7 @@ def sync(s: CliSession) -> None:
 def ospf_summary(proc, ios: bool) -> str:
     """``show ip ospf`` over the live process (shape replica, not device-exact)."""
     areas = proc.my_areas()
-    head = (f' Routing Process "ospf 1" with ID {proc.router_id}' if ios else f" OSPF Routing Process, Router ID: {proc.router_id}")
+    head = (f' Routing Process "ospf {getattr(proc, "pid", "1")}" with ID {proc.router_id}' if ios else f" OSPF Routing Process, Router ID: {proc.router_id}")
     out = [head, f" Number of areas in this router is {len(areas)}", f" Hello interval {proc.hello_interval:g}s, Dead interval {proc.dead_interval:g}s"]
     for a in areas:
         ifs = [i.name for i in proc._enabled_ifaces() if proc.iface_area(i.name) == a]
@@ -418,7 +768,7 @@ def ospf_interfaces(proc, brief: bool) -> str:
         out = ["Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C"]
         for i, a, d in rows:
             n = sum(1 for x in proc.neighbors.values() if x.iface_name == i.name)
-            out.append(f"{i.name:<12} 1     {a:<15} {str(i.ip) if i.ip else '-':<18} {proc._iface_cost(i):<5} "
+            out.append(f"{i.name:<12} {getattr(proc, 'pid', '1'):<5} {a:<15} {str(i.ip) if i.ip else '-':<18} {proc._iface_cost(i):<5} "
                        f"{(d['state'].upper() if d else 'P2P'):<5} {full(i)}/{n}")
         return "\n".join(out) + "\n"
     out = []

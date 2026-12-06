@@ -1,0 +1,41 @@
+"""Real vendor statements the console keeps in the config but the engine does not simulate (RC23 N-21, N-29, N-34).
+
+Founder rule: a command behaves like the vendor's, or it is refused or clearly marked; never accepted silently with no
+effect. A dialect that accepts one of these lines (empty output) gets a one-line ``NetGeo`` note after it."""
+from __future__ import annotations
+
+import re
+
+_OSPF3 = "OSPFv3 (IPv6 OSPF) is not simulated; IPv6 runs on static routes only"
+_BGP6 = "the BGP/VRF IPv6 address family is not simulated; BGP carries IPv4 unicast (and VPNv4) only"
+_GRE = "GRE/IP tunnels are not simulated; the tunnel carries no traffic"
+_ISIS = "IS-IS is simulated from the IOS and Junos consoles only; on this NOS it forms no adjacency"
+
+_CISCO = [
+    (r"(ipv6 router ospf|router ospfv3|ipv6 ospf \S+ area|ospfv3 \S+ ipv6 area)\b", _OSPF3),
+    (r"address-family ipv6\b", _BGP6),
+    (r"(tunnel mode gre|interface tunnel\S*)\b", _GRE),
+]
+_RULES: dict[str, list[tuple[str, str]]] = {
+    "ios": _CISCO, **dict.fromkeys(("eos", "nxos", "iosxr"), [*_CISCO, (r"(router isis|ip router isis)\b", _ISIS)]),
+    "frr": [(r"(router ospf6|ipv6 ospf6)\b", _OSPF3), (r"address-family ipv6\b", _BGP6), (r"(router isis|ip router isis)\b", _ISIS)],
+    "junos": [(r"set protocols ospf3\b", _OSPF3), (r"set protocols bgp .*family inet6\b", _BGP6),
+              (r"set interfaces (gr|ip)-\S+", _GRE)],
+    "vrp": [(r"(ospfv3|ospfv3 \S+ area)\b", _OSPF3), (r"ipv6-family\b", _BGP6), (r"(tunnel-protocol gre|interface tunnel\S*)\b", _GRE),
+            (r"(isis( \d+)?|isis enable( \d+)?)$", _ISIS)],
+    "routeros": [(r"/?(routing ospf instance) (add|set) .*version=3\b", _OSPF3)],
+}
+_COMPILED = {nos: [(re.compile(rx, re.I), msg) for rx, msg in rules] for nos, rules in _RULES.items()}
+
+
+def note(s, line: str, out: str) -> str:
+    """The note for ``line`` when the dialect accepted it (no output) and the engine has no model for it, else ''."""
+    if out.strip():
+        return ""
+    low = line.strip().lower()
+    if low.startswith(("no ", "delete ", "undo ")):
+        return ""
+    for rx, msg in _COMPILED.get(s.device.nos, ()):
+        if rx.match(low):
+            return ("! " if s.device.nos == "eos" else "% ") + f"NetGeo: {msg}; the line is kept in the configuration\n"
+    return ""

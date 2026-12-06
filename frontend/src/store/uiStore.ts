@@ -205,7 +205,8 @@ export const useUiStore = create<UiState>((set, get) => ({
     }),
   setProject: (projectId) => {
     rememberProject(projectId);
-    set({ projectId });
+    // The transport bar and clock belong to the open project: never show another project's run (RC24 T-02).
+    set((s) => (s.projectId === projectId ? { projectId } : { projectId, simState: 'idle', simTime: 0, simMetrics: null }));
   },
   setViewMode: (viewMode) => {
     syncPath(viewMode);

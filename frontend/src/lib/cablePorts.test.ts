@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Interface } from '@/api/types';
-import { candidatePorts } from './cablePorts';
+import { candidatePorts, sharedMedia as shared } from './cablePorts';
 
 const port = (name: string, peer: string | null): Interface => ({
   id: `n1-${name}`, node_id: 'n1', name, type: 'eth', ip: [], mac: '', speed: 1000, mtu: 1500,
@@ -17,5 +17,14 @@ describe('candidatePorts', () => {
 
   it('lists only the real ports while one is free', () => {
     expect(candidatePorts([port('eth0', 'l1'), port('eth1', null)], 'n1').map((p) => p.name)).toEqual(['eth0', 'eth1']);
+  });
+});
+
+describe('sharedMedia (link Inspector cable type, RC23 T-04)', () => {
+  const port = (type: 'eth' | 'sfp' | 'gpon') => ({ id: type, node_id: 'n', name: type, type, ip: [], mac: '', speed: 1000, mtu: 1500, peer_link_id: null, admin_enabled: true }) as never;
+  it('offers only media both ports take', () => {
+    expect(shared(port('eth'), port('eth'))).toEqual(['cat5e', 'cat6', 'cat6a']);
+    expect(shared(port('sfp'), port('gpon'))).toEqual(['smf_os2']);
+    expect(shared(port('eth'), port('sfp'))).toEqual([]);
   });
 });

@@ -132,9 +132,9 @@ async def test_e01_ios_and_routeros_ping_use_the_requested_source(client, monkey
     original = Host._send_echo
     sources = []
 
-    def record_source(self, net, dst, ident, seq, size, ttl, source):
+    def record_source(self, net, dst, ident, seq, size, ttl, source, *rest):  # rest: df (RC23 N-29)
         sources.append(source)
-        return original(self, net, dst, ident, seq, size, ttl, source)
+        return original(self, net, dst, ident, seq, size, ttl, source, *rest)
 
     monkeypatch.setattr(Host, "_send_echo", record_source)
     ios_ip = await _ok(

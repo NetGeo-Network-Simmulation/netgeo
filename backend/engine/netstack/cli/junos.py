@@ -86,7 +86,7 @@ from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address, ip_ne
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
-from engine.netstack.cli import acl6
+from engine.netstack.cli import acl4, acl6
 from engine.netstack.cli.iosxe import Err, _pats, _resolve, _slot, _walk
 from engine.netstack.cli.runcfg import RunningConfig
 from engine.netstack.protocols.bgp import uptime_text
@@ -865,7 +865,7 @@ OP = _pats([
     ("show ospf neighbor", "ospf_nbr", "*"), ("show ospf <rest...>", "ghost", "*"),
     ("show bgp summary", "bgp_sum", "*"), ("show bgp neighbor", "bgp_nbr", "*"), ("show bgp neighbor <peer>", "bgp_nbr", "*"),
     ("show bgp <rest...>", "ghost", "*"),
-    ("show isis adjacency", "isis_adj", "*"), ("show isis <rest...>", "ghost", "*"),
+    ("show isis adjacency", "isis_adj", "*"), ("show isis database", "isis_db", "*"), ("show isis <rest...>", "ghost", "*"),
     ("show vlans", "vlans", "*"), ("show version", "version", "*"), ("show arp", "arp", "*"),
     ("show arp no-resolve", "arp", "*"), ("show lldp neighbors", "lldp", "*"),
     *[(f"show {g} <rest...>", "ghost", "*") for g in _GHOST_SHOW],
@@ -1108,7 +1108,7 @@ def _vrf_names(s: CliSession) -> set[str]:
     return names
 
 
-def _route_table(s: CliSession, table: str | None, v6: bool, protocol: str | None, pfx) -> str:
+def _route_table(s: CliSession, table: str | None, v6: bool, protocol: str | None, pfx, exact: bool = False) -> str:
     dev = s.device
     rows: list[dict] = []
     if isinstance(dev, Router):
@@ -1129,7 +1129,7 @@ def _route_table(s: CliSession, table: str | None, v6: bool, protocol: str | Non
         if protocol and name.lower().replace("-", "") != protocol.replace("-", "") and not (
                 protocol == "direct" and name == "Direct"):
             continue
-        if pfx is not None and not (pfx.version == net.version and pfx.subnet_of(net)):
+        if pfx is not None and not (pfx.version == net.version and (net == pfx if exact else pfx.subnet_of(net))):
             continue
         groups.setdefault(net, []).append((pref, name, r))
     title = ("inet6.0" if v6 else "inet.0") if table is None else f"{table}.inet.0"
@@ -1307,6 +1307,15 @@ def h_isis_adj(s, w):
     for n in proc.neighbor_rows():
         out.append(f"{_lif(n['iface']):<22}{n['system_id']:<15}{2:<3}{str(n['state']).capitalize():<12}{'-':<12}")
     return "\n".join(out) + "\n"
+
+
+def h_isis_db(s, w):
+    proc = s._proc("isis")
+    if proc is None:
+        return "IS-IS instance is not running\n"
+    out = ["IS-IS level 2 link-state database:", f"{'LSP ID':<25}{'Sequence':<12}{'Links':<8}"]
+    out += [f"{r['system_id'] + '.00-00':<25}{hex(r['seq']):<12}{r['links']:<8}" for r in proc.lsdb_rows()]
+    return "\n".join(out) + f"\n  {len(proc.lsdb)} LSPs\n"
 
 
 def h_vlans(s, w):
@@ -1765,12 +1774,14 @@ def _facts(root: N) -> dict[str, set]:
     return f
 
 
-def _filters6(root: N) -> tuple[dict, dict]:
-    """``firewall family inet6 filter`` bound by ``family inet6 filter input|output`` -> (acl6_in, acl6_out)."""
+def _filters6(root: N, family: str = "inet6") -> tuple[dict, dict]:
+    """``firewall family inet6 filter`` bound by ``family inet6 filter input|output`` -> (acl6_in, acl6_out).
+    ``family="inet"``: the IPv4 filters, same shape (RC23 N-20)."""
     filters: dict[str, list] = {}
+    term_rules = acl6.junos_term if family == "inet6" else acl4.junos_term
     for _, fw in _kids(root, "firewall"):
         for fk, fam in _kids(fw, "family"):
-            if fk[1:] != ("inet6",) or fam.inactive:
+            if fk[1:] != (family,) or fam.inactive:
                 continue
             for (_f, name), flt in _kids(fam, "filter"):
                 rules = []
@@ -1783,7 +1794,7 @@ def _filters6(root: N) -> tuple[dict, dict]:
                             frm.setdefault(k[0], []).extend(k[1:])
                     then = {k[0] for _k, tn in _kids(term, "then") for k in tn.kids}
                     action = "deny" if then & {"discard", "reject"} else "permit"
-                    rules += acl6.junos_term(frm, action)
+                    rules += term_rules(frm, action)
                 filters[name] = rules
     acl_in: dict[str, list] = {}
     acl_out: dict[str, list] = {}
@@ -1791,7 +1802,7 @@ def _filters6(root: N) -> tuple[dict, dict]:
         for (ifname, *_r), ic in ifs.kids.items():
             for u, un in _units(ic):
                 for fk, fam in _kids(un, "family"):
-                    if u != "0" or fk[1:] != ("inet6",):
+                    if u != "0" or fk[1:] != (family,):
                         continue
                     for _k, fl in _kids(fam, "filter"):
                         for d, *name in fl.kids:
@@ -1800,11 +1811,21 @@ def _filters6(root: N) -> tuple[dict, dict]:
     return acl_in, acl_out
 
 
+def sim_filters(dev, root: N) -> None:
+    """Committed inet / inet6 firewall filters -> the device's ACL tables (also replayed on a lab rebuild)."""
+    if not isinstance(dev, Router):
+        return
+    dev.acl6_in, dev.acl6_out = _filters6(root)
+    acl_in, acl_out = _filters6(root, "inet")
+    tables = (("in", acl_in), ("out", acl_out))
+    acl4.apply(dev, {f"{d}:{i}": [(f"#{k}", r) for k, r in enumerate(rules)] for d, t in tables for i, rules in t.items()},
+               [(i, f"{d}:{i}", d) for d, t in tables for i in t])
+
+
 def _sim(s: CliSession, old: N, new: N) -> None:
     """Push the difference between two active configurations into the simulator."""
     dev, a, b = s.device, _facts(old), _facts(new)
-    if isinstance(dev, Router):
-        dev.acl6_in, dev.acl6_out = _filters6(new)
+    sim_filters(dev, new)
     ifs = dev.interfaces
     for name, addr in a["addr"] - b["addr"]:
         if name in ifs:
@@ -1855,3 +1876,204 @@ def _sim(s: CliSession, old: N, new: N) -> None:
             if not inst:
                 dev.add_static_route6(pfx, nh)
         dev.sync_connected_routes()
+
+
+# =============================== RC24 N-17/N-04: common operational commands ======================
+from engine.netstack.cli import vshow as _vs  # noqa: E402
+
+OP[:0] = _pats([
+    ("show route <pfx> exact", "x_rexact", "*"),
+    ("show route advertising-protocol bgp <peer>", "x_radv", "*"), ("show route receive-protocol bgp <peer>", "x_radv", "*"),
+    ("show ethernet-switching table", "x_esw", "*"), ("show spanning-tree bridge", "x_stpb", "*"),
+    ("show spanning-tree interface", "x_stpi", "*"), ("show lacp interfaces", "x_lacp", "*"),
+    ("show ospf database", "x_ospfdb", "*"), ("show vrrp", "x_vrrp", "*"), ("show vrrp summary", "x_vrrp", "*"),
+    ("show system uptime", "x_uptime", "*"), ("show system information", "x_sysinfo", "*"), ("show system alarms", "x_alarms", "*"),
+    ("show chassis alarms", "x_alarms", "*"), ("show chassis hardware", "x_chw", "*"), ("show chassis environment", "x_cenv", "*"),
+    ("show log messages", "x_log", "*"), ("show system users", "x_users", "*"), ("show ntp associations", "x_ntp", "*"),
+    ("show system storage", "x_storage", "*"), ("show system commit", "x_commits", "*"), ("show bfd session", "x_bfd", "*"),
+    ("show system processes", "x_procs", "*"), ("clear interfaces statistics all", "x_clrif", "*"),
+    ("clear interfaces statistics <if>", "x_clrif", "*"),
+])
+
+
+def h_x_rexact(s, w):
+    try:
+        pfx = ip_network(w[2], strict=False)
+    except ValueError:
+        return f"error: invalid destination {w[2]}\n"
+    return _route_table(s, None, pfx.version == 6, None, pfx, exact=True)
+
+
+def h_x_radv(s, w):
+    out = w[2] == "advertising-protocol"
+    if s._proc("bgp") is None:
+        return ""
+    rows = _vs.bgp_adj(s, w[4], out=out)
+    if rows is None:
+        return ""
+    lines = [f"inet.0: {len(rows)} destinations, {len(rows)} routes ({len(rows)} active, 0 holddown, 0 hidden)",
+             "  Prefix                  Nexthop              MED     Lclpref    AS path"]
+    for r in rows:
+        path = " ".join(str(a) for a in (r["path"][1:] if out and not r["ibgp"] else r["path"]))
+        nh = "Self" if out else r["nh"]
+        lp = str(r["lp"]) if r["ibgp"] else ""
+        lines.append(f"* {str(r['prefix']):<23} {nh:<20} {r['med'] or '':<7} {lp:<10} {path + ' ' if path else ''}{r['origin'][0].upper()}")
+    return "\n".join(lines) + "\n"
+
+
+def h_x_esw(s, w):
+    rows = _vs.mac_rows(s)
+    if rows is None:
+        return "error: the ethernet-switching subsystem is not running\n"
+    out = ["", "MAC flags (S - static MAC, D - dynamic MAC, L - locally learned, P - Persistent static",
+           "           SE - statistics enabled, NM - non configured MAC, R - remote PE MAC, O - ovsdb MAC)", "",
+           f"Ethernet switching table : {len(rows)} entries, {len(rows)} learned", "Routing instance : default-switch",
+           "   Vlan                MAC                 MAC         Age    Logical                NH        RTR ",
+           "   name                address             flags              interface              Index     ID"]
+    out += [f"   {('vlan-' + str(r['vlan'])):<19} {str(r['mac']):<19} {'D':<11} {'-':<6} {_lif(r['port']):<22} 0         0" for r in rows]
+    return "\n".join(out) + "\n"
+
+
+def h_x_stpb(s, w):
+    st = _vs.stp(s)
+    if st is None or not st["enabled"]:
+        return "error: spanning-tree is not enabled\n" if st is None else "STP is not configured\n"
+    return "\n".join([
+        "STP bridge parameters", "Routing instance name               : GLOBAL", "Context ID                          : 0",
+        "Enabled protocol                    : RSTP",
+        f"  Root ID                           : {st['root_prio']}.{st['root_mac']}",
+        *([] if st["is_root"] else [f"  Root cost                         : {st['cost']}", f"  Root port                         : {st['root_port']}"]),
+        "  Hello time                        : 2 seconds", "  Maximum age                       : 20 seconds",
+        "  Forward delay                     : 15 seconds", f"  Local parameters ",
+        f"    Bridge ID                       : {st['prio']}.{st['mac']}", "    Extended system ID              : 0"]) + "\n"
+
+
+def h_x_stpi(s, w):
+    st = _vs.stp(s)
+    if st is None or not st["enabled"]:
+        return "error: spanning-tree is not enabled\n" if st is None else "STP is not configured\n"
+    out = ["", "Spanning tree interface parameters for instance 0", "",
+           "Interface                  Port ID    Designated         Designated         Port    State  Role",
+           "                                       port ID           bridge ID          Cost"]
+    role = {"root": "ROOT", "designated": "DESG", "alternate": "ALT", "backup": "BKUP", "blocked": "ALT"}
+    state = {"forwarding": "FWD", "blocking": "BLK", "learning": "LRN", "listening": "LIS"}
+    for r in st["ports"]:
+        out.append(f"{r['name']:<26} 128:{r['num']:<6} 128:{r['num']:<14} {st['root_prio']}.{st['root_mac']:<10} "
+                   f"{r['cost']:<7} {state.get(r['state'], 'FWD'):<6} {role.get(r['role'], 'DESG')}")
+    return "\n".join(out) + "\n"
+
+
+def h_x_lacp(s, w):
+    ls = _vs.lags(s)
+    if not ls:
+        return "warning: lacp subsystem not running - not needed by configuration.\n"
+    out = []
+    for lag in ls:
+        r = lag.status_row(s.net.now)
+        out += [f"Aggregated interface: {lag.name}", "    LACP state:       Role   Exp   Def  Dist  Col  Syn  Aggr  Timeout  Activity"]
+        for m in r["members"]:
+            yes = "Yes" if m["bundled"] else "No"
+            out.append(f"      {m['name']:<16}Actor    No    No   {yes:<4} {yes:<4} {yes:<4} Yes   Fast    {'Active' if lag.mode == 'lacp' else 'Passive'}")
+        out += ["    LACP protocol:        Receive State  Transmit State          Mux State "]
+        out += [f"      {m['name']:<16} {'Current' if m['bundled'] else 'Defaulted':<14} Fast periodic {'Collecting distributing' if m['bundled'] else 'Detached'}"
+                for m in r["members"]]
+    return "\n".join(out) + "\n"
+
+
+def h_x_ospfdb(s, w):
+    db = _vs.lsdb(s)
+    if db is None:
+        return "OSPF instance is not running\n"
+    names = {1: "Router", 2: "Network", 3: "Summary", 4: "ASBRSum", 5: "Extern"}
+    out = []
+    for area, rows in db.items():
+        out += ["", f"    OSPF database, Area {_junos_area(area)}", " Type       ID               Adv Rtr           Seq      Age  Opt  Cksum  Len "]
+        p = s._proc("ospf")
+        out += [f"{names[r['type']]:<8}{'*' if r['adv'] == p.router_id else ' '}  {r['lsid']:<16} {r['adv']:<17} {_vs.seqhex(r['seq']).lower():<8} "
+                f"{1:>5}  0x22 0x0    {36 + 12 * r.get('links', 0):<4}" for r in rows if r["type"] != 5]
+    ext = [r for rows in db.values() for r in rows if r["type"] == 5]
+    if ext:
+        out += ["", "    OSPF AS SCOPE link state database", " Type       ID               Adv Rtr           Seq      Age  Opt  Cksum  Len "]
+        out += [f"Extern     {r['lsid']:<16} {r['adv']:<17} {_vs.seqhex(r['seq']).lower():<8} {1:>5}  0x22 0x0    36" for r in ext]
+    return "\n".join(out) + "\n"
+
+
+def h_x_vrrp(s, w):
+    rows = _vs.vrrp_rows(s)
+    if not rows:
+        return ""
+    out = ["Interface     State       Group   VR state       VR Mode    Timer    Type   Address"]
+    for r in rows:
+        out.append(f"{_lif(r['iface']):<13} up {r['vrid']:>13}   {r['state']:<14} Active     A  {r['adv_interval']:.3f} vip    {r['vip']}")
+    return "\n".join(out) + "\n"
+
+
+def h_x_uptime(s, w):
+    up = _vs.duration(_vs.uptime(s))
+    now = _vs.clock_text(s, "junos")
+    return (f"Current time: {now}\nTime Source:  LOCAL CLOCK \nSystem booted: 2026-01-01 00:00:00 UTC ({up} ago)\n"
+            f"Protocols started: 2026-01-01 00:00:00 UTC ({up} ago)\n"
+            f"Last configured: {now} by netgeo\n {now[11:16]}  up {up}, 1 user, load averages: 0.10, 0.10, 0.10\n")
+
+
+def h_x_sysinfo(s, w):
+    return (f"Model: {_vs.model_name(s)}\nFamily: junos\nJunos: {_version_of(s)}\nHostname: {hostname(s)}\n")
+
+
+def _version_of(s) -> str:
+    m = re.search(r"Junos: (\S+)", h_version(s, ["show", "version"]))
+    return m[1] if m else "unknown"
+
+
+def h_x_alarms(s, w):
+    return "No alarms currently active\n"
+
+
+def h_x_chw(s, w):
+    return ("Hardware inventory:\nItem             Version  Part number  Serial number     Description\n"
+            f"Chassis                                NG{__import__('zlib').crc32(s.device.name.encode()) % 10**8:08d}        {_vs.model_name(s)}\n"
+            "Routing Engine 0                       (simulated)       NetGeo routing engine\n")
+
+
+def h_x_cenv(s, w):
+    return ("Class Item                           Status     Measurement\nTemp  Routing Engine                 OK         40 degrees C / 104 degrees F\n"
+            "Fans  Fan Tray 0 Fan 0               OK         Spinning at normal speed\n"
+            "(NetGeo: fixed defaults, the simulation has no sensors)\n")
+
+
+def h_x_log(s, w):
+    return f"{_vs.clock_text(s, 'junos')[5:19].replace('-', ' ')}  {hostname(s)} mgd: UI_COMMIT: User 'netgeo' requested 'commit' operation\n"
+
+
+def h_x_users(s, w):
+    return (f" {_vs.clock_text(s, 'junos')[11:16]}  up {_vs.duration(_vs.uptime(s))}, 1 user, load averages: 0.10, 0.10, 0.10\n"
+            "USER     TTY      FROM                              LOGIN@  IDLE WHAT\nnetgeo   u0       -                                 00:00       - cli\n")
+
+
+def h_x_ntp(s, w):
+    return "ntpq: read: Connection refused\n"   # no NTP server configured: ntpd is not running
+
+
+def h_x_storage(s, w):
+    return ("Filesystem              Size       Used      Avail  Capacity  Mounted on\n"
+            "/dev/gpt/junos           20G       2.1G        16G       12%  /.mount\n")
+
+
+def h_x_commits(s, w):
+    return f"0   {_vs.clock_text(s, 'junos')} by netgeo via cli\n"
+
+
+def h_x_bfd(s, w):
+    return "\n0 sessions, 0 clients\nCumulative transmit rate 0.0 pps, cumulative receive rate 0.0 pps\n"
+
+
+def h_x_procs(s, w):
+    return "  PID  TT  STAT        TIME COMMAND\n    1  -   ILs      0:00.01 /sbin/init --\n"
+
+
+def h_x_clrif(s, w):
+    _vs.clear_counters(s)
+    return ""
+
+
+OPH.update({k[2:]: v for k, v in globals().items() if k.startswith("h_x_") and callable(v)})
