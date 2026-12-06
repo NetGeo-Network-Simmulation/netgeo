@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NodeResizer, type Node, type NodeProps } from '@xyflow/react';
 import type { Annotation } from '@/api/types';
 import { useTopologyStore } from '@/store/topologyStore';
-import { annotationToken } from './annotationLogic';
+import { annotationToken, freshTextAnnotations } from './annotationLogic';
 
 export interface AnnotationNodeData extends Record<string, unknown> {
   annotation: Annotation;
@@ -19,7 +19,8 @@ const FONT_CLASS = {
 function AnnotationNodeImpl({ id, data, selected }: NodeProps<AnnotationFlowNode>) {
   const { annotation } = data;
   const updateAnnotation = useTopologyStore((s) => s.updateAnnotation);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(() => freshTextAnnotations.has(annotation.id));
+  useEffect(() => { freshTextAnnotations.delete(annotation.id); }, [annotation.id]);
   const [draft, setDraft] = useState(annotation.label);
   const [keepAspect, setKeepAspect] = useState(false);
   const [liveSize, setLiveSize] = useState<{ w: number; h: number } | null>(null);
