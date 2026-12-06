@@ -113,7 +113,7 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
         </div>
 
         {/* Body: fixed height so Back/Next stay put on every step (RC23 first-user journey) */}
-        <div className="min-h-[9.5rem] px-8 pb-2">
+        <div className="min-h-[11rem] px-8 pb-2">
           <p className="text-center text-sm leading-relaxed text-fg/70">
             {current.description}
           </p>
