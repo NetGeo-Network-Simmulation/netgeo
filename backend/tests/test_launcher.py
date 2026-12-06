@@ -1398,7 +1398,7 @@ def test_try_webview_leaves_flags_unset_when_gl_mode_hw(monkeypatch):
     monkeypatch.setitem(sys.modules, "webview", fake_webview)
 
     launcher._try_webview("http://127.0.0.1:1")
-    assert "QTWEBENGINE_CHROMIUM_FLAGS" not in os.environ
+    assert "swiftshader" not in os.environ["QTWEBENGINE_CHROMIUM_FLAGS"]  # only the gc() hook (RC23 T-15)
 
 
 def test_windows_webview_keeps_native_graphics_defaults(monkeypatch):
