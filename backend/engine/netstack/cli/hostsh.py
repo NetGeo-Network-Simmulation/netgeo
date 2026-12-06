@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 import shlex
 from datetime import datetime, timedelta
-from ipaddress import IPv4Address, ip_address
+from ipaddress import IPv4Address, IPv6Address, ip_address
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -228,16 +228,23 @@ def resolve_name(s: CliSession, name: str, hosts_path: str) -> IPv4Address | Non
     return dns_lookup(s, name)[0]
 
 
-def probe_ping(s: CliSession, ip: IPv4Address, count: int, source: IPv4Address | None = None,
-               size: int = 56, df: bool = True) -> dict | None:
-    """Run the simulator's ping; ``None`` when this host has no route at all."""
+def routable(s: CliSession, ip: IPv4Address | IPv6Address) -> bool:
+    """This host has a route to ``ip`` (either family) or owns it."""
     dev = s.device
-    if dev.egress_for(ip) is None and not dev.owns_ip(ip):
+    if isinstance(ip, IPv6Address):
+        return dev.egress_for6(ip) is not None or dev.owns_ip6(ip)
+    return dev.egress_for(ip) is not None or dev.owns_ip(ip)
+
+
+def probe_ping(s: CliSession, ip: IPv4Address | IPv6Address, count: int, source: IPv4Address | None = None,
+               size: int = 56, df: bool = True, ttl: int = 64) -> dict | None:
+    """Run the simulator's ping (IPv4 or IPv6, by ``ip``); ``None`` when this host has no route at all."""
+    if not routable(s, ip):
         return None
-    return s.net.ping(dev.name, ip, count=count, source=source, size=size, df=df).as_dict()
+    return s.net.ping(s.device.name, ip, count=count, source=source, size=size, df=df, ttl=ttl).as_dict()
 
 
-def probe_trace(s: CliSession, ip: IPv4Address, max_hops: int, probes: int = 3) -> tuple[dict[int, list], bool]:
+def probe_trace(s: CliSession, ip: IPv4Address | IPv6Address, max_hops: int, probes: int = 3) -> tuple[dict[int, list], bool]:
     """``probes`` simulator traceroutes -> {hop: [(addr, rtt_ms) | None per probe]}, reached."""
     hops: dict[int, list] = {}
     reached = False

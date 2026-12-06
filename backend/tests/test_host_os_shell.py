@@ -148,7 +148,8 @@ def test_linux_sudo_root_prompt_systemctl_and_apt(lin):
 
 
 def test_linux_tab_completion_and_help(lin):
-    assert lin.complete("tracer", 6)["insert_text"] == "traceroute "
+    assert lin.complete("tracer", 6)["insert_text"] == "traceroute"  # traceroute6 too, as on Ubuntu: no space yet
+    assert lin.complete("tracerou", 8)["items"] == ["traceroute", "traceroute6"]
     assert lin.complete("ip ad", 5)["insert_text"] == "addr "
     assert "eth0" in lin.complete("ip link set dev ", 16)["items"]
     assert lin.complete("cat /etc/res", 12)["insert_text"] == "/etc/resolv.conf "
@@ -279,3 +280,81 @@ def test_ws_banner_for_host_names_its_shell_not_the_nos_dialect():
 def test_windows_ping_loopback_replies(win):
     out = win.execute("ping -n 2 127.0.0.1")
     assert "General failure" not in out and "Reply from 127.0.0.1" in out and "0% loss" in out
+
+
+# ------------------------- gaps found against VPCS 0.8.5 (Dec 2026) -------------------------
+def lab6() -> Network:
+    """h1 (Linux) and h2 (Windows) on one dual-stack LAN; h3 behind r1 on IPv6."""
+    net = Network(seed=1)
+    h1, h2, r1, h3 = (net.add_device(Host("h1")), net.add_device(Host("h2")), net.add_device(Router("r1")),
+                      net.add_device(Host("h3")))
+    lan = [net.add_iface(h1, "eth0", ["192.168.1.10/24", "2001:db8:1::10/64"]),
+           net.add_iface(h2, "eth0", ["192.168.1.20/24", "2001:db8:1::20/64"])]
+    from engine.netstack.switching import Switch
+
+    sw = net.add_device(Switch("sw"))
+    for n, i in enumerate([*lan, net.add_iface(r1, "eth0", ["192.168.1.1/24", "2001:db8:1::1/64"])]):
+        net.connect(f"l{n}", i, net.add_iface(sw, f"p{n}"))
+    net.connect("lan2", net.add_iface(r1, "eth1", ["2001:db8:2::1/64"]), net.add_iface(h3, "eth0", ["2001:db8:2::30/64"]))
+    for h, gw in ((h1, "2001:db8:1::1"), (h2, "2001:db8:1::1"), (h3, "2001:db8:2::1")):
+        h.default_gateway6 = __import__("ipaddress").IPv6Address(gw)
+    h1.default_gateway = IPv4Address("192.168.1.1")
+    h1.os, h2.os, h3.os = "linux", "windows", "linux"
+    net.start()
+    return net
+
+
+def test_linux_ping_and_traceroute_over_ipv6():
+    net = lab6()
+    s = CliSession(net, net.devices["h1"])
+    out = s.execute("ping -c 2 2001:db8:1::20")
+    assert out.startswith("PING 2001:db8:1::20(2001:db8:1::20) 56 data bytes\n")
+    assert "64 bytes from 2001:db8:1::20: icmp_seq=1 ttl=64" in out and "2 received, 0% packet loss" in out
+    assert "2 received" in s.execute("ping6 -c 2 2001:db8:2::30")
+    assert "Address family for hostname not supported" in s.execute("ping -4 -c 1 2001:db8:1::20")
+    tr = s.execute("traceroute 2001:db8:2::30")
+    assert tr.startswith("traceroute to 2001:db8:2::30 (2001:db8:2::30), 30 hops max, 80 byte packets")
+    assert " 1  2001:db8:1::1 (2001:db8:1::1)" in tr and " 2  2001:db8:2::30 (2001:db8:2::30)" in tr
+    assert "connect: Network is unreachable" in s.execute("ping6 -c 1 2001:db8:99::1") or \
+        "100% packet loss" in s.execute("ping6 -c 1 2001:db8:99::1")
+
+
+def test_linux_ping_ttl_reaches_only_so_far(lin):
+    out = lin.execute("ping -c 1 -t 1 192.168.2.10")
+    assert "From 192.168.1.1 icmp_seq=1 Time to live exceeded" in out
+    assert "1 received" in lin.execute("ping -c 1 -t 2 192.168.2.10")
+    assert "out of range" in lin.execute("ping -t 0 192.168.2.10")
+
+
+def test_linux_neighbour_tables_show_both_families_and_flush(lin):
+    lin.execute("ping -c 1 192.168.2.10")
+    assert "192.168.1.1 dev eth0 lladdr" in lin.execute("ip neigh")
+    assert "? (192.168.1.1) at " in lin.execute("arp -a")
+    assert "Operation not permitted" in lin.execute("ip neigh flush all")
+    assert "Operation not permitted" in lin.execute("arp -d 192.168.1.1")
+    lin.execute("sudo -i")
+    assert lin.execute("arp -d 192.168.1.1") == "" and "192.168.1.1" not in lin.execute("ip neigh")
+    lin.execute("ping -c 1 192.168.2.10")
+    assert lin.execute("ip neigh flush dev eth0") == "" and lin.execute("ip -4 neigh") == ""
+    assert "Flush requires arguments" in lin.execute("ip neigh flush")
+
+
+def test_windows_ping_ipv6_ttl_and_arp_delete():
+    net = lab6()
+    s = CliSession(net, net.devices["h2"])
+    out = s.execute("ping -n 2 2001:db8:1::10")
+    assert "Pinging 2001:db8:1::10 with 32 bytes of data:" in out
+    assert "Reply from 2001:db8:1::10: time<1ms\n" in out and "TTL=" not in out
+    assert "Received = 2, Lost = 0" in s.execute("ping -6 -n 2 2001:db8:2::30")
+    assert "could not find host" in s.execute("ping -4 2001:db8:1::10")
+    assert "  1    <1 ms    <1 ms    <1 ms  2001:db8:1::1\n  2 " in s.execute("tracert 2001:db8:2::30")
+    net4 = lab()
+    w = CliSession(net4, net4.devices["h2"])
+    assert "Reply from 192.168.2.1: TTL expired in transit." in w.execute("ping -n 1 -i 1 192.168.1.10")
+    assert "TTL=" in w.execute("ping -n 1 -i 2 192.168.1.10")
+    assert "valid range is from 1 to 255" in w.execute("ping -i 300 192.168.1.10")
+    assert "  192.168.2.1 " in w.execute("arp -a")
+    assert w.execute("arp -d 192.168.2.1") == "" and "  192.168.2.1 " not in w.execute("arp -a")
+    assert "Element not found" in w.execute("arp -d 192.168.2.1")
+    w.execute("ping -n 1 192.168.1.10")
+    assert w.execute("arp -d *") == "" and "dynamic" not in w.execute("arp -a")

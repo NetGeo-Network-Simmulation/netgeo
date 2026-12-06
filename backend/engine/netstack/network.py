@@ -345,6 +345,7 @@ class Network:
         source: IPv4Address | IPv6Address | None = None,
         size: int = 56,
         df: bool = True,
+        ttl: int = 64,
     ) -> PingReport:
         """Convenience: ping from a device and (optionally) run the sim until
         done. Dual stack — the destination's address family picks the path."""
@@ -355,7 +356,7 @@ class Network:
         if settle > 0:
             self.run_for(settle)
         ident = _pingable(dev).ping(
-            self, ip_address(dst_ip), count=count, interval=interval, source=source, size=size, df=df
+            self, ip_address(dst_ip), count=count, interval=interval, source=source, size=size, df=df, ttl=ttl
         )
         if run_after and self.auto_run:
             self.run_for(count * interval + 5.0)

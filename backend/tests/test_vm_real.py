@@ -8,6 +8,7 @@ import os
 import shutil
 import socket
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -216,3 +217,49 @@ async def test_real_chr_pair_boots_links_and_keeps_config(client, real_lab):
     await chr_login(ca, "ngtest-pw1")
     await ca.send("/ip/address/print", "] >")
     assert "10.99.0.1/30" in ca.text()[-600:]
+
+
+@pytest.mark.skipif(not CHR or not VJUNOS, reason="NETGEO_VM_TEST_CHR and NETGEO_VM_TEST_VJUNOS not set")
+async def test_real_vjunos_and_chr_link(client, real_lab):
+    lab = real_lab
+    pid = (await client.post("/api/projects", json={"name": "real-j"})).json()["id"]
+    chr_image, j_image = await _image(client, CHR, "chr"), await _image(client, VJUNOS, "vjunos-router")
+    c = await _node(client, pid, "c", chr_image, "chr", ["ether1"], ram_mb=256)
+    j = await _node(client, pid, "j", j_image, "vjunos-router", ["fxp0", "ge-0/0/0"], ram_mb=5120, vcpus=4)
+    await client.post("/api/links", json={"project_id": pid, "a_iface": "c-ether1", "b_iface": "j-ge-0/0/0"})
+    started = time.monotonic()
+    for n in (j, c):
+        r = await client.post(f"/api/nodes/{n}/vm/start")
+        assert r.json()["state"] == "running", r.text
+    cc, cj = Con(lab, c), Con(lab, j)
+    await chr_login(cc)
+    await cc.send("/ip/address/add address=10.98.0.1/30 interface=ether1", "] >")
+    await cj.expect("login:", timeout=1200)
+    print(f"REAL vjunos login prompt after {time.monotonic() - started:.0f} s")
+    await cj.send("root", ("# ", "assword:"))
+    await cj.send("cli", "> ", timeout=120)
+    await cj.send("configure", "# ")
+    await cj.send("set system root-authentication plain-text-password", "assword:")
+    await cj.send("Ngtest-pw1x", "assword:")
+    await cj.send("Ngtest-pw1x", "# ")
+    for line in ("delete chassis auto-image-upgrade", "set interfaces ge-0/0/0 unit 0 family inet address 10.98.0.2/30"):
+        await cj.send(line, "# ")
+    await cj.send("commit and-quit", ("commit complete", "error"), timeout=300)
+    assert "commit complete" in cj.text()[-400:], cj.text()[-800:]
+    for _ in range(40):  # the forwarding plane comes up minutes after the control plane
+        if "received=3" in await cc.send("/ping 10.98.0.2 count=3", ("received=3", "received=0", "received=1",
+                                                                          "received=2"), timeout=30):
+            break
+        await asyncio.sleep(10)
+    else:
+        raise AssertionError(cc.text()[-800:])
+    print(f"REAL vjunos ping after {time.monotonic() - started:.0f} s", (await client.get(f"/api/nodes/{j}/vm")).json()["rss_mb"], "MB")
+    await client.post(f"/api/nodes/{j}/vm/stop")
+    assert (await client.post(f"/api/nodes/{j}/vm/start")).json()["state"] == "running"
+    cj = Con(lab, j)
+    await cj.expect("login:", timeout=1200)
+    await cj.send("root", "assword:")
+    await cj.send("Ngtest-pw1x", "# ", timeout=60)
+    await cj.send("cli", "> ", timeout=120)
+    await cj.send("show configuration interfaces ge-0/0/0 | display set", "> ")
+    assert "10.98.0.2/30" in cj.text()[-600:]
