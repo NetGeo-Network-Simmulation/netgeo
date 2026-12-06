@@ -494,6 +494,8 @@ class QemuAdaptor(VmAdaptor):
             "-chardev", f"socket,id=qmp0,path={run}/qmp,server=on,wait=off", "-mon", "chardev=qmp0,mode=control",
             "-blockdev", json.dumps(blockdev),
         ]
+        if kind.smbios:
+            argv += ["-smbios", kind.smbios]
         if kind.nested is False and self.kvm:  # hide hardware virtualisation from guests that do not need it
             argv[argv.index("host")] = "host,vmx=off,svm=off"
         bus = {"virtio": ["-device", "virtio-blk-pci,drive=disk0,bootindex=1"],

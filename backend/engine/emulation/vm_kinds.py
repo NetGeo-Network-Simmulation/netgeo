@@ -29,6 +29,7 @@ class VmKind:
     ports: tuple[str, ...] = ()  # one "{n}" pattern per leading NIC, the last one repeats
     first: int = 0  # number the repeating pattern starts at
     nested: bool = False  # the guest itself needs hardware virtualisation
+    smbios: str = ""  # QEMU -smbios value the guest reads to know what it is
     vendor_url: str = ""  # the vendor's official image/licence page
     doc: str = ""
     verified: bool = False
@@ -67,9 +68,11 @@ VM_KINDS: dict[str, VmKind] = {
                            note="Runs for 24 hours without a licence."),
     # doc (search result of the KVM deployment guide): 5 GB and four cores minimum, VT-x.
     # UNVERIFIED: the NIC order (first NIC = fxp0, then ge-0/0/0..) is the common lab recipe, not read on that page.
-    "vjunos-switch": VmKind("Juniper vJunos-switch", doc="https://www.juniper.net/documentation/us/en/software/vjunos/"
+    # UNVERIFIED: the smbios values (Juniper's XML says only "do not modify this smbios stanza"; these are the common
+    # lab ones). vjunos-router measured booting with them, see packaging/nos/vm/README.md.
+    "vjunos-switch": VmKind("Juniper vJunos-switch", smbios="type=1,product=VM-VEX", doc="https://www.juniper.net/documentation/us/en/software/vjunos/"
                             "vjunos-switch-kvm/topics/vjunos-switch-hardware-software-requirements-kvm.html", **_JUNOS),
-    "vjunos-router": VmKind("Juniper vJunos-router", doc="https://www.juniper.net/documentation/us/en/software/"
+    "vjunos-router": VmKind("Juniper vJunos-router", smbios="type=1,product=VM-VMX,family=lab", doc="https://www.juniper.net/documentation/us/en/software/"
                             "vjunos-router/vjunos-router-kvm/topics/vjunos-router-kvm-hw-requirements.html", **_JUNOS),
     # UNVERIFIED: Arista's page could not be read; values are the usual lab ones.
     "veos": VmKind("Arista vEOS-lab", "qemu", "eos", 2048, vcpus=2, nic_model="e1000", nics=9, disk_bus="ide",

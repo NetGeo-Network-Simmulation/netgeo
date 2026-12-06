@@ -100,3 +100,119 @@ async def test_real_dynamips_hypervisor_in_its_sandbox(tmp_path):
         shutil.rmtree(run, ignore_errors=True)
     assert not dyn.hvs and hv.proc.poll() is not None
     assert any(p.name.endswith("_rom") for p in dyn.data_dir("r1").iterdir())
+
+
+# --- the founder's own images through the API (opt-in; nothing here is downloaded or written into an image) -----------
+CHR = os.environ.get("NETGEO_VM_TEST_CHR", "")  # a RouterOS CHR .img
+VJUNOS = os.environ.get("NETGEO_VM_TEST_VJUNOS", "")  # a vJunos-router .qcow2 (5 GB RAM, 4 vCPUs)
+
+
+class Con:
+    """Type into a VM's console and wait for its answers, through the same relay the console window uses."""
+
+    def __init__(self, lab, node: str) -> None:
+        self.lab, self.node, self.seen = lab, node, 0
+
+    def text(self) -> str:
+        return self.lab.relay.console_text(self.node).decode(errors="replace")
+
+    async def expect(self, *words: str, timeout: float = 120) -> str:
+        for _ in range(int(timeout * 4)):
+            new = self.text()[self.seen:]
+            for w in words:
+                if w in new:
+                    self.seen += new.index(w) + len(w)
+                    return w
+            await asyncio.sleep(0.25)
+        raise AssertionError(f"none of {words} on {self.node}: {self.text()[-600:]!r}")
+
+    async def send(self, line: str, wait: str | tuple = (), timeout: float = 60) -> str:
+        self.seen = len(self.text())
+        self.lab.relay.send_console(self.node, line.encode() + b"\r")
+        return await self.expect(*([wait] if isinstance(wait, str) else wait), timeout=timeout) if wait else ""
+
+
+async def chr_login(con: Con, password: str = "") -> None:
+    await con.send("", ("Login:", "login:"), timeout=180)
+    await con.send("admin", "assword:")
+    word = await con.send(password, ("[Y/n]", "new password>", "] >"))
+    if word == "[Y/n]":  # first boot: the licence question, then a new password
+        word = await con.send("n", ("new password>", "] >"))
+    if word == "new password>":
+        await con.send("ngtest-pw1", "new password>")
+        await con.send("ngtest-pw1", "] >")
+
+
+@pytest.fixture
+async def real_lab(monkeypatch, tmp_path):
+    from app.core.config import get_settings
+    from app.services import byoi, emul_lab, vm_lab
+    from app.services.byoi import ImageRegistry
+
+    folder = Path(CHR or VJUNOS).parent
+    run = Path(tempfile.mkdtemp(prefix="ngvm"))
+    monkeypatch.setattr(emul_lab, "LEASE_PATH", run / "lease.lock")
+    monkeypatch.setattr(emul_lab, "socket_reachable", lambda: False)
+    monkeypatch.setattr(byoi, "_registry", ImageRegistry(tmp_path / "reg" / "images.json"))
+    s = get_settings()
+    for key, value in (("NETGEO_VM", "on"), ("NETGEO_VM_IMAGE_DIR", str(folder)), ("NETGEO_VM_STORE", str(tmp_path / "vms")),
+                       ("EMUL_VM_RAM_MB", 6144), ("EMUL_VM_VCPUS", 4), ("EMUL_VM_MAX", 3)):
+        monkeypatch.setattr(s, key, value)
+    lab = vm_lab.VmLab()
+    monkeypatch.setattr(vm_lab, "_lab", lab)
+    manager = emul_lab.get_emul_lab_manager()
+    monkeypatch.setattr(manager, "_lease_fd", None)
+    yield lab
+    await lab.shutdown_all()
+    manager.release_lease()
+    shutil.rmtree(run, ignore_errors=True)
+
+
+async def _image(client, path: str, kind: str) -> str:
+    r = await client.post("/api/emulation/images", json={"image_ref": path, "kind": kind})
+    assert r.status_code == 201, r.text
+    image = r.json()["id"]
+    await client.post(f"/api/emulation/images/{image}/ack",
+                      json={"accepted": True, "text": "test run by the image owner", "url": "https://example.invalid/eula"})
+    return image
+
+
+async def _node(client, pid, name, image, kind, names, **vm):
+    r = await client.post("/api/nodes", json={
+        "project_id": pid, "name": name, "kind": "router", "nos": "routeros", "mode": "emul",
+        "vm": {"kind": kind, "image": image, "nics": len(names), **vm},
+        "interfaces": [{"id": f"{name}-{n}", "node_id": "", "name": n} for n in names]})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+@pytest.mark.skipif(not CHR, reason="NETGEO_VM_TEST_CHR not set")
+async def test_real_chr_pair_boots_links_and_keeps_config(client, real_lab):
+    lab = real_lab
+    pid = (await client.post("/api/projects", json={"name": "real"})).json()["id"]
+    image = await _image(client, CHR, "chr")
+    a = await _node(client, pid, "a", image, "chr", ["ether1", "ether2"], ram_mb=256)
+    b = await _node(client, pid, "b", image, "chr", ["ether1", "ether2"], ram_mb=256)
+    await client.post("/api/links", json={"project_id": pid, "a_iface": "a-ether1", "b_iface": "b-ether1"})
+    for n in (a, b):
+        r = await client.post(f"/api/nodes/{n}/vm/start")
+        assert r.json()["state"] == "running", r.text
+    ca, cb = Con(lab, a), Con(lab, b)
+    for con, ip in ((ca, "10.99.0.1/30"), (cb, "10.99.0.2/30")):
+        await chr_login(con)
+        await con.send(f"/ip/address/add address={ip} interface=ether1", "] >")
+    assert (await client.get(f"/api/nodes/{a}/vm")).json()["ports"][0]["connected"]
+    for _ in range(5):
+        if "received=3" in await ca.send("/ping 10.99.0.2 count=3", ("received=3", "received=0", "received=1",
+                                                                           "received=2"), timeout=30):
+            break
+    else:
+        raise AssertionError(ca.text()[-800:])
+    stats = (await client.get(f"/api/nodes/{a}/vm")).json()
+    print("REAL chr a:", {k: stats[k] for k in ("rss_mb", "disk_mb")}, stats["ports"][0])
+    await client.post(f"/api/nodes/{a}/vm/stop")
+    assert (await client.post(f"/api/nodes/{a}/vm/start")).json()["state"] == "running"
+    ca = Con(lab, a)
+    await chr_login(ca, "ngtest-pw1")
+    await ca.send("/ip/address/print", "] >")
+    assert "10.99.0.1/30" in ca.text()[-600:]
