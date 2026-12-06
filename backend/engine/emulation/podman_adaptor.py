@@ -931,9 +931,12 @@ class PodmanAdaptor(EmulationAdaptor):
 
     def netns_pid(self, node_id: str) -> int:
         """Host pid whose network namespace is this node's, for a VM link (tap). Routing kinds that take any
-        interface name only: SR Linux and OVS attach their ports themselves."""
-        kinds = tuple(k for k in routing_kinds() if not KINDS[k].port_name)
+        interface name, and SR Linux (the tap carries its port's Linux name, made once it is ready: ports present
+        while it boots crash its datapath). cEOS and OVS attach their ports themselves."""
+        kinds = tuple(k for k in routing_kinds() if not KINDS[k].port_name or k == "srl")
         container = self._owned_container(node_id, kind=kinds)
+        if container.labels.get("netgeo.kind") == "srl":
+            self._srl_wait_ready(container)
         return int(((container.attrs or {}).get("State") or {}).get("Pid") or 0)
 
     async def open_pty(self, node_id: str, cols: int = 80, rows: int = 24) -> PtyExec:

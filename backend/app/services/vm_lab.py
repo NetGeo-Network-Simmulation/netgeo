@@ -18,6 +18,7 @@ from app.core.native_session import native_session_enabled
 from app.exceptions.base import NotFound, SimulationError
 from app.models import LinkStatus, Node, NodeMode, Topology
 from app.services import byoi
+from engine.emulation.kinds import KINDS
 from engine.emulation.netns_tap import TapFailed, open_tap
 from engine.emulation.vm_adaptor import (
     DynamipsAdaptor,
@@ -387,7 +388,13 @@ class VmLab:
             return key
         self._untap(iface_id)
         used = {t[2] for t in self._taps.values() if t[1] == pid}
-        name = next(f"vm{n}" for n in range(len(used) + 1) if f"vm{n}" not in used)  # podman owns the ethN names
+        spec, iface = KINDS.get(str(node.nos)), next((i for i in node.interfaces if i.id == iface_id), None)
+        try:  # a kind that names its own ports (SR Linux: e1-N) sees the tap under that name
+            name = spec.port_name(iface.name) if spec and spec.port_name and iface else None
+        except ValueError:
+            self._tap_errors[iface_id] = f"{iface.name} is not a data port of {node.name}"
+            return None
+        name = name or next(f"vm{n}" for n in range(len(used) + 1) if f"vm{n}" not in used)  # podman owns ethN
         try:
             self.relay.add_tap(key, open_tap(pid, name))
         except (TapFailed, OSError) as exc:

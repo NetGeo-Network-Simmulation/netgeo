@@ -283,3 +283,45 @@ async def test_real_vjunos_and_chr_link(client, real_lab):
     await cj.ask("cli", "> ")
     await cj.ask("show configuration interfaces ge-0/0/0 | display set", "> ")
     assert "10.98.0.2/30" in cj.text()[-600:]
+
+
+@pytest.mark.skipif(not CHR or not os.environ.get("NETGEO_VM_TEST_SRL"), reason="NETGEO_VM_TEST_CHR and NETGEO_VM_TEST_SRL")
+async def test_real_chr_links_to_sr_linux_through_a_tap(tmp_path):
+    """A CHR VM and the user's SR Linux container: the VM's NIC meets a tap named e1-1 inside SR Linux."""
+    from engine.emulation.netns_tap import open_tap
+    from engine.emulation.podman_adaptor import PodmanAdaptor
+    from tests.srl_live_support import remove_lab, srl_image_id
+
+    node = "vmnos-srl-a"
+    srl = PodmanAdaptor(project_id="vmnos-srl", lab_id="a", lease_guard=lambda: True, ram_budget_mb=4096,
+                        image_overrides={"srl": srl_image_id()})
+    run = Path(tempfile.mkdtemp(prefix="ngvm"))
+    relay = Relay()
+    qemu = QemuAdaptor(run, tmp_path / "vms", relay, bwrap=bwrap_path())
+    try:
+        await srl.spawn(Device(name="srl-a", node_id=node, nos="srl", mode="emul"))
+        pid = await asyncio.to_thread(srl.netns_pid, node)  # waits until SR Linux is ready
+        relay.add_tap(("tap", 0), open_tap(pid, "e1-1"))
+        qemu.prepare("c", VmSpec("chr", check_disk(CHR, shutil.which("qemu-img")), 256, nics=1))
+        await qemu.spawn(Device(name="c", node_id="c", nos="vm", mode="emul"))
+        relay.set_links([(("c", 0), ("tap", 0))], {"c"})
+        config = ("set / interface ethernet-1/1 admin-state enable\n"
+                  "set / interface ethernet-1/1 subinterface 0 admin-state enable\n"
+                  "set / interface ethernet-1/1 subinterface 0 ipv4 admin-state enable\n"
+                  "set / interface ethernet-1/1 subinterface 0 ipv4 address 10.97.0.2/30\n"
+                  "set / network-instance default interface ethernet-1/1.0\n")
+        assert (await srl.push_config(node, config))["applied"]
+        con = Con(type("L", (), {"relay": relay})(), "c")
+        await chr_login(con)
+        await con.send("/ip/address/add address=10.97.0.1/30 interface=ether1", "] >")
+        for _ in range(10):
+            if "received=3" in await con.send("/ping 10.97.0.2 count=3", ("received=3", "received=0", "received=1",
+                                                                           "received=2"), timeout=30):
+                break
+        else:
+            raise AssertionError(con.text()[-800:])
+        print("REAL srl<->chr ping ok;", (await srl.command(node, "show interface ethernet-1/1"))[:300])
+    finally:
+        await qemu.stop("c")
+        remove_lab([node], [])
+        shutil.rmtree(run, ignore_errors=True)

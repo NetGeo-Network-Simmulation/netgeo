@@ -508,6 +508,38 @@ async def test_vm_to_container_link_is_a_tap_that_follows_the_container(client, 
         end.close()
 
 
+async def test_vm_to_sr_linux_tap_takes_the_port_name(client, vms, monkeypatch):
+    import socket
+
+    from app.store import get_repo
+
+    pid = await project(client)
+    a = await vm_node(client, pid, "a", (await add_image(client, raw_image(vms.images / "a"))).json()["id"])
+    srl = (await client.post("/api/nodes", json={
+        "project_id": pid, "name": "srl", "nos": "srl", "mode": "emul",
+        "interfaces": [{"id": "s1", "node_id": "", "name": "ethernet-1/1"}]})).json()["id"]
+    await client.post("/api/links", json={"project_id": pid, "a_iface": "a-i0", "b_iface": "s1"})
+    opened = []
+
+    def tap(container_pid, name):
+        opened.append(name)
+        ours, _theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+        opened.append(_theirs)
+        return ours.detach()
+
+    class Adaptor:
+        def netns_pid(self, node_id):
+            return 100
+
+    monkeypatch.setattr(vm_lab, "open_tap", tap)
+    monkeypatch.setattr(emul_lab.get_emul_lab_manager(), "container_lab", lambda p: (Adaptor(), [srl]))
+    await call(client, a, "start")
+    await vms.sync(await get_repo().topology(pid))
+    assert opened[0] == "e1-1" and vms.relay.linked((a, 0))
+    assert "interface e1-1" in (await client.get(f"/api/nodes/{a}/vm")).json()["ports"][0]["why"]
+    opened[1].close()
+
+
 async def test_tap_helper_refuses_bad_input():
     from engine.emulation.netns_tap import TapFailed, open_tap
 
