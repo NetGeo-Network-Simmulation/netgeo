@@ -34,9 +34,12 @@ and everything else works as before.
 
 ## Limits
 
-- VM to VM: works. VM to FRR, BIRD or VyOS container: works through a tap named `vm0`, `vm1`, ... in the container (give it
-  its address there). VM to SR Linux, cEOS or OVS containers: not yet. VM to simulated devices: not possible, the simulator
-  has no packet-to-bytes codec and runs on its own clock.
+- VM to VM (QEMU and Dynamips in any mix): works, every NIC is a port of the same relay. VM to FRR, BIRD or VyOS
+  container: works through a tap named `vm0`, `vm1`, ... in the container (give it its address there). VM to SR Linux,
+  cEOS or OVS containers: not yet (they name and attach their own ports).
+- VM to simulated devices: not possible yet. Design: a relay port owned by the simulator, a codec between simulator
+  packets and Ethernet bytes (Ethernet, ARP, IPv4/IPv6, ICMP, UDP, TCP), and the simulator running on the wall clock
+  while any of its devices is linked to a VM (today it runs on its own virtual clock).
 - Link bandwidth, delay and loss are not applied to VM links; link up/down is. VM captures take the frames inside NetGeo.
 - Deleting a device keeps its saved disk (a delete can be undone); erase disks in Properties.
 - Dynamips is untested with a real router image (only a stand-in file and a fake hypervisor are used in development).
