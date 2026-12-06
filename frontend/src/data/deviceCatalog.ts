@@ -13,6 +13,8 @@ export interface DeviceTemplate {
   /** Interface bay: how many of each type the device ships with. */
   ports: { type: IfaceType; count: number; speed: number }[];
   description: string;
+  /** Extra palette search terms (aliases users type that the label lacks). */
+  keywords?: string;
 }
 
 export interface DeviceGroup {
@@ -102,6 +104,7 @@ export const deviceCatalog: DeviceGroup[] = [
         defaultNos: 'forgeos',
         ports: [{ type: 'eth', count: 1, speed: 1_000 }],
         description: 'Generic endpoint for connectivity & traffic tests.',
+        keywords: 'windows pc linux laptop desktop workstation',
       },
       {
         key: 'server',
@@ -133,3 +136,10 @@ export const deviceCatalog: DeviceGroup[] = [
 export const deviceByKey: Record<string, DeviceTemplate> = Object.fromEntries(
   deviceCatalog.flatMap((g) => g.devices.map((d) => [d.key, d])),
 );
+
+/** Palette text filter: label, kind, default NOS, description or alias keywords. */
+export const deviceMatches = (d: DeviceTemplate, query: string): boolean => {
+  const q = query.trim().toLowerCase();
+  return !q || d.label.toLowerCase().includes(q) || d.kind.includes(q) || d.defaultNos.includes(q)
+    || d.description.toLowerCase().includes(q) || (d.keywords?.includes(q) ?? false);
+};

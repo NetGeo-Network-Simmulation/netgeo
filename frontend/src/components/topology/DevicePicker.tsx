@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { deviceCatalog, deviceByKey, type DeviceTemplate } from '@/data/deviceCatalog';
+import { deviceCatalog, deviceByKey, deviceMatches, type DeviceTemplate } from '@/data/deviceCatalog';
 import { NetworkDeviceIcon, networkIconKind } from '@/components/icons/NetworkDeviceIcon';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { useUiStore } from '@/store/uiStore';
@@ -75,12 +75,7 @@ export function DevicePicker() {
 
   const packHits = (packsQ.data ?? []).filter((dt) => dt.vendor && packMatches(dt, q)).slice(0, 12);
   const showRecent = !query && recent.length > 0;
-  const matches = (d: DeviceTemplate) =>
-    !query ||
-    d.label.toLowerCase().includes(query) ||
-    d.kind.includes(query) ||
-    d.defaultNos.includes(query) ||
-    d.description.toLowerCase().includes(query);
+  const matches = (d: DeviceTemplate) => deviceMatches(d, query);
 
   return (
     <div
