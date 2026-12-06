@@ -51,7 +51,8 @@ export function SimulationBar() {
       <CtrlButton label={running ? 'Pause' : 'Play'} onClick={running ? onPause : onPlay} active={running}>
         {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
       </CtrlButton>
-      <CtrlButton label="Step" onClick={onStep}>
+      {/* One step = one engine batch (128 events): between protocol timers that can be ~50 s of sim time (RC23 T-13). */}
+      <CtrlButton label="Step" hint="Step: run the next 128 events, then pause. Idle protocol timers can make the clock jump tens of seconds; to go one event at a time use Step 1 event in the Event Ledger." onClick={onStep}>
         <StepForward className="h-4 w-4" />
       </CtrlButton>
       <CtrlButton label="Stop" onClick={onStop}>
@@ -71,11 +72,13 @@ export function SimulationBar() {
 
 function CtrlButton({
   label,
+  hint,
   onClick,
   active,
   children,
 }: {
   label: string;
+  hint?: string;
   onClick: () => void;
   active?: boolean;
   children: React.ReactNode;
@@ -84,7 +87,7 @@ function CtrlButton({
     <button
       onClick={onClick}
       aria-label={label}
-      title={label}
+      title={hint ?? label}
       className={cn(
         'grid h-7 w-7 place-items-center rounded transition-colors',
         active ? 'bg-fg/15 text-fg' : 'text-fg/80 hover:bg-fg/10',
