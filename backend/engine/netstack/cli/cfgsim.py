@@ -19,7 +19,7 @@ from engine.netstack.routing import Router
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
 
-_NOS = ("ios", "frr", "junos", "eos")
+_NOS = ("ios", "frr", "junos", "eos", "nxos", "iosxr", "vrp")
 _HEAD = re.compile(r"router ospf(?: \d+)?")
 
 
@@ -37,7 +37,7 @@ def _net(addr: str, mask: str | None) -> IPv4Network:
 def parse_ospf(lines: list[str]) -> dict | None:
     """``{"router_id", "nets": [(IPv4Network, area)], "hello", "dead", "iface_timers"}`` or None without ``router ospf``."""
     out: dict = {"router_id": None, "nets": [], "hello": None, "dead": None, "passive": set(), "default": None,
-                 "iface": {}, "area_auth": {}}
+                 "iface": {}, "area_auth": {}, "ifaces": {}}
     on, ctx = False, ""
     for raw in lines:
         st = raw.strip()
@@ -63,6 +63,8 @@ def parse_ospf(lines: list[str]) -> dict | None:
                 elif w[:2] == ["default-information", "originate"]:
                     out["default"] = ("always" in w, int(w[w.index("metric") + 1]) if "metric" in w else 1,
                                       int(w[w.index("metric-type") + 1]) if "metric-type" in w else 2)
+            elif ctx.startswith("interface ") and w[:2] == ["ip", "ospf"] and len(w) == 5 and w[3] == "area":
+                out["ifaces"][ctx.split()[1]] = _area(w[4])  # `ip ospf PID area A` (IOS; NX-OS/XR via as_ios)
             elif ctx.startswith("interface ") and w[:2] == ["ip", "ospf"] and len(w) >= 3:
                 d = out["iface"].setdefault(ctx.split()[1], {})
                 if w[2] in ("hello-interval", "dead-interval") and len(w) == 4:
@@ -78,6 +80,54 @@ def parse_ospf(lines: list[str]) -> dict | None:
         except ValueError:
             continue  # a statement the console accepted but that is not an address: no sim effect
     return out if on else None
+
+
+def as_ios(nos: str, lines: list[str]) -> list[str]:
+    """NX-OS / IOS-XR / VRP running-config -> the flat IOS statements :func:`parse_ospf` / :func:`parse_bgp` read (N-63).
+
+    NX-OS ``ip router ospf N area A``, XR ``router ospf N / area A / interface IF`` and nested ``neighbor X / remote-as Y``,
+    VRP ``ospf N [router-id X] / area A / network ADDR WILDCARD`` and ``bgp ASN / peer X as-number Y``."""
+    if nos not in ("nxos", "iosxr", "vrp"):
+        return lines
+    out: list[str] = []
+    tail: list[str] = []
+    top, area, nbr = "", "", ""
+    for raw in lines:
+        st = raw.strip()
+        w = st.split()
+        if not w or st[0] in "!#":
+            continue
+        if not raw.startswith(" "):
+            top, area, nbr = st, "", ""
+            if nos == "vrp" and w[0] == "ospf":
+                pid = w[1] if len(w) > 1 and w[1].isdigit() else "1"
+                top = f"router ospf {pid}"
+                out += [top, *([f" router-id {w[w.index('router-id') + 1]}"] if "router-id" in w[:-1] else [])]
+            elif nos == "vrp" and w[0] == "bgp" and len(w) == 2:
+                top = f"router bgp {w[1]}"
+                out.append(top)
+            else:
+                out.append(st)
+            continue
+        if top.startswith("router ospf") and w[0] == "area" and len(w) == 2:
+            area = w[1]
+        elif area and nos == "iosxr" and w[0] == "interface" and len(w) == 2:
+            tail += [f"interface {w[1]}", f" ip ospf {(top.split()[2:] or ['1'])[0]} area {area}"]
+        elif area and nos == "vrp" and w[0] == "network" and len(w) == 3:
+            out.append(f" network {w[1]} {w[2]} area {area}")
+        elif top.startswith("interface ") and w[:3] == ["ip", "router", "ospf"] and w[4:5] == ["area"] and len(w) == 6:
+            out.append(f" ip ospf {w[3]} area {w[5]}")
+        elif top.startswith("router bgp") and nos == "vrp" and w[0] == "peer" and w[2:3] == ["as-number"] and len(w) == 4:
+            out.append(f" neighbor {w[1]} remote-as {w[3]}")
+        elif top.startswith("router bgp") and nos == "vrp" and w[0] == "network" and len(w) == 3:
+            out.append(f" network {w[1]}/{w[2]}" if w[2].isdigit() else f" network {w[1]} mask {w[2]}")
+        elif top.startswith("router bgp") and w[0] == "neighbor" and len(w) == 2:
+            nbr = w[1]
+        elif top.startswith("router bgp") and nbr and w[0] == "remote-as" and len(w) == 2:
+            out.append(f" neighbor {nbr} remote-as {w[1]}")
+        else:
+            out.append(" " + st)
+    return out + tail
 
 
 def parse_junos(lines: list[str]) -> dict | None:
@@ -741,11 +791,19 @@ def sync(s: CliSession) -> None:
         return
     if dev.nos in ("ios", "junos"):
         _sync_isis(s)
-    bgp = parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines)
+    apply_routing(s, rc.lines)
+
+
+def apply_routing(s: CliSession, lines: list[str]) -> None:
+    """BGP + OSPF from running-config statements: IOS shape, Junos ``set`` lines, NX-OS/XR/VRP through :func:`as_ios`."""
+    dev = s.device
+    if dev.nos != "junos":
+        lines = as_ios(dev.nos, lines)
+    bgp = parse_junos_bgp(lines) if dev.nos == "junos" else parse_bgp(lines)
     if bgp and dev.nos == "junos":
         bgp["networks"] = junos_export(dev, bgp.pop("export"), bgp.pop("discard"))
     apply_bgp(s, bgp)
-    cfg = parse_junos(rc.lines) if dev.nos == "junos" else parse_ospf(rc.lines)
+    cfg = parse_junos(lines) if dev.nos == "junos" else parse_ospf(lines)
     cur = next((p for p in dev.processes if p.proto == "ospf"), None)
     if cfg is None:
         if cur is not None and getattr(cur, "from_cli", False):

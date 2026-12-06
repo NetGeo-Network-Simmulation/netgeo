@@ -1,7 +1,7 @@
 """Real vendor statements the console keeps in the config but the engine does not simulate (RC23 N-21, N-29, N-34).
 
 Founder rule: a command behaves like the vendor's, or it is refused or clearly marked; never accepted silently with no
-effect. A dialect that accepts one of these lines (empty output) gets a one-line ``NetGeo`` note after it."""
+effect. A dialect that accepts one of these lines (empty output) gets a one-line ``NetGeo`` note after it, once per session."""
 from __future__ import annotations
 
 import re
@@ -11,6 +11,8 @@ _BGP6 = "the BGP/VRF IPv6 address family is not simulated; BGP carries IPv4 unic
 _GRE = "GRE/IP tunnels are not simulated; the tunnel carries no traffic"
 _JPOL = ("Junos BGP import policies and attribute actions (local-preference, metric, as-path-prepend) are not "
          "simulated; a BGP export policy's accept/reject is")
+_SRL = ("SR Linux OSPF/BGP is not simulated (no adjacency or session forms); use static routes, or IOS, Junos, EOS, "
+        "NX-OS, IOS-XR or VRP for dynamic routing")
 _ISIS = "IS-IS is simulated from the IOS and Junos consoles only; on this NOS it forms no adjacency"
 
 _CISCO = [
@@ -40,5 +42,18 @@ def note(s, line: str, out: str) -> str:
         return ""
     for rx, msg in _COMPILED.get(s.device.nos, ()):
         if rx.match(low):
+            seen = s.__dict__.setdefault("nosim_seen", set())  # once per console session, like a vendor banner
+            if msg in seen:
+                return ""
+            seen.add(msg)
             return ("! " if s.device.nos == "eos" else "% ") + f"NetGeo: {msg}; the line is kept in the configuration\n"
     return ""
+
+
+def commit_note(s, added) -> str:
+    """SR Linux: the note comes with the commit that adds OSPF/BGP lines (typing or a paste stays quiet), once a session."""
+    seen = s.__dict__.setdefault("nosim_seen", set())
+    if _SRL in seen or not any(re.search(r"\bprotocols (bgp|ospf)\b", ln) for ln in added):
+        return ""
+    seen.add(_SRL)
+    return f"% NetGeo: {_SRL}; the configuration is kept\n"

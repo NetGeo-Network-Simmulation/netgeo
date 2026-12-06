@@ -18,7 +18,7 @@ import re
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from typing import TYPE_CHECKING
 
-from engine.netstack.cli import vshow
+from engine.netstack.cli import cfgsim, vshow
 from engine.netstack.routing import Route, Router
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -566,6 +566,40 @@ def _vy_apply(s: CliSession, old: list[list[str]], new: list[list[str]]) -> None
             s.fw_host = c[2]
         if c[:3] == ["protocols", "static", "route"] and len(c) >= 6 and c[4] == "next-hop":
             _set_static(s, c[3], c[3], c[5], None)
+    if isinstance(s.device, Router):
+        cfgsim.apply_routing(s, _vy_frr(new))
+
+
+def _vy_frr(cmds: list[list[str]]) -> list[str]:
+    """VyOS ``set protocols ospf|bgp`` paths -> the FRR statements :func:`cfgsim.apply_routing` reads (N-42; VyOS runs FRR)."""
+    ospf: list[str] = []
+    ifs: list[str] = []
+    bgp: list[str] = []
+    asn = None
+    for c in cmds:
+        r = c[2:]
+        if c[:2] == ["protocols", "ospf"]:
+            if r[:2] == ["parameters", "router-id"] and len(r) == 3:
+                ospf.append(f" router-id {r[2]}")
+            elif r[:1] == ["area"] and r[2:3] == ["network"] and len(r) == 4:
+                ospf.append(f" network {r[3]} area {r[1]}")
+            elif r[:1] == ["interface"] and len(r) == 4 and r[2] in ("area", "hello-interval", "dead-interval", "cost"):
+                ifs += [f"interface {r[1]}", f" ip ospf 1 area {r[3]}" if r[2] == "area" else f" ip ospf {r[2]} {r[3]}"]
+        elif c[:2] == ["protocols", "bgp"]:
+            if r[:1] and r[0].isdigit():  # VyOS 1.3 `protocols bgp ASN ...`
+                asn, r = r[0], r[1:]
+            if r[:1] == ["system-as"] and len(r) == 2:
+                asn = r[1]
+            elif r[:2] == ["parameters", "router-id"] and len(r) == 3:
+                bgp.append(f" bgp router-id {r[2]}")
+            elif r[:1] == ["neighbor"] and r[2:3] == ["remote-as"] and len(r) == 4:
+                bgp.append(f" neighbor {r[1]} remote-as {r[3]}")
+            elif r[:3] == ["address-family", "ipv4-unicast", "network"] and len(r) == 4:
+                bgp.append(f" network {r[3]}")
+            elif r[:4] == ["address-family", "ipv4-unicast", "redistribute", "connected"]:
+                bgp.append(" redistribute connected")
+    on = any(c[:2] == ["protocols", "ospf"] for c in cmds)
+    return (["router ospf", *ospf] if on else []) + ifs + ([f"router bgp {asn}", *bgp] if asn else [])
 
 
 def _vy_op(s: CliSession, w: list[str]) -> str:

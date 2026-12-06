@@ -292,7 +292,7 @@ async def test_n71_junos_policy_attribute_actions_say_not_simulated(client):
     await lab.node("j", "routers:juniper-mx204-edge")
     out = await lab.cli("j", "configure", "set policy-options policy-statement LP then local-preference 200",
                         "set protocols bgp group EXT import LP", ok=False)
-    assert out.count("NetGeo: Junos BGP import policies") == 2, out
+    assert out.count("NetGeo: Junos BGP import policies") == 1, out  # once per console session
 
 
 # --- N-73: a RouterOS bridge switches L2 between its ports ---------------------------------------------------------
@@ -324,3 +324,47 @@ async def test_n73_routeros_bridge_switches_between_ports(client):
     await lab.restart()
     await _step(lab, 5)
     assert await lab.ping("h1", "10.0.0.2") == 3  # Stop/Play: rebuilt from the stored console config
+
+
+# --- N-63 / N-42: OSPF/BGP typed on IOS-XR, VRP, NX-OS and VyOS run the engines; SR Linux says it does not ---------
+
+def _ifs(*pairs):
+    return [{"id": "", "node_id": "", "name": n, "type": "eth", "ip": [ip]} for n, ip in pairs]
+
+
+async def test_n63_n42_ospf_bgp_on_xr_vrp_nxos_vyos(client):
+    lab = await _lab(client)
+    await lab.node("xr", kind="router", nos="iosxr", interfaces=_ifs(("TenGigE0/0/0/0", "10.1.1.1/30")))
+    await lab.node("vrp", kind="router", nos="vrp", interfaces=_ifs(("10GE0/1/0", "10.1.1.2/30"), ("10GE0/1/1", "10.2.2.1/30")))
+    await lab.node("nx", kind="router", nos="nxos", interfaces=_ifs(("Ethernet1/1", "10.2.2.2/30"), ("Ethernet1/2", "10.3.3.1/30")))
+    await lab.node("vy", kind="router", nos="vyos", interfaces=_ifs(("eth0", "10.3.3.2/30")))
+    await lab.link("xr", "TenGigE0/0/0/0", "vrp", "10GE0/1/0")
+    await lab.link("vrp", "10GE0/1/1", "nx", "Ethernet1/1")
+    await lab.link("nx", "Ethernet1/2", "vy", "eth0")
+    assert await lab.ping("xr", "10.3.3.2") == 0
+    await lab.cli("xr", "configure", "router ospf 1", "router-id 1.1.1.1", "area 0", "interface TenGigE0/0/0/0", "exit", "exit",
+                  "exit", "router bgp 65001", "bgp router-id 1.1.1.1", "neighbor 10.1.1.2", "remote-as 65002", "commit", "end")
+    await lab.cli("vrp", "system-view", "ospf 1 router-id 2.2.2.2", "area 0", "network 10.1.1.0 0.0.0.3", "network 10.2.2.0 0.0.0.3",
+                  "quit", "quit", "bgp 65002", "router-id 2.2.2.2", "peer 10.1.1.1 as-number 65001", "quit", "commit")
+    await lab.cli("nx", "configure terminal", "feature ospf", "router ospf 1", "router-id 3.3.3.3", "exit", "interface Ethernet1/1",
+                  "ip router ospf 1 area 0.0.0.0", "exit", "interface Ethernet1/2", "ip router ospf 1 area 0.0.0.0", "end")
+    await lab.cli("vy", "configure", "set protocols ospf area 0 network 10.3.3.0/30", "set protocols ospf parameters router-id 4.4.4.4",
+                  "commit", "exit")
+    for _ in range(2):  # converged now, and again after Stop/Play from the stored console config
+        await _step(lab, 60)
+        assert await lab.ping("xr", "10.3.3.2") == 3  # XR -> VRP -> NX-OS -> VyOS over OSPF
+        assert re.search(r"10\.2\.2\.0/30 \[110/2\] via 10\.1\.1\.2", await lab.cli("xr", "show route"))
+        assert re.search(r"2\.2\.2\.2 .*FULL.*4\.4\.4\.4 .*FULL", await lab.cli("nx", "show ip ospf neighbors"), re.S)
+        assert "3.3.3.3" in await lab.cli("vy", "show ip ospf neighbor")
+        assert re.search(r"10\.1\.1\.1 .*65001 .*Established", await lab.cli("vrp", "display bgp peer"))
+        await lab.restart()
+
+
+async def test_n63_srl_dynamic_routing_is_marked_once(client):
+    lab = await _lab(client)
+    await lab.node("sr", kind="router", nos="srl", interfaces=_ifs(("ethernet-1/1", "10.1.1.1/30")))
+    out = await lab.cli("sr", "enter candidate", "set / network-instance default protocols bgp autonomous-system 65001",
+                        "set / network-instance default protocols ospf instance main admin-state enable")
+    assert out == "", out  # typing (or pasting) stays quiet, like the device
+    out = await lab.cli("sr", "commit stay", "set / network-instance default protocols bgp router-id 1.1.1.1", "commit now")
+    assert out.count("NetGeo: SR Linux OSPF/BGP is not simulated") == 1, out
