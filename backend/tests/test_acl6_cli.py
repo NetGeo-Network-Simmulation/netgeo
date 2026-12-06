@@ -147,7 +147,7 @@ def test_junos_inet6_filter_applies_on_commit_only():
              "set interfaces ge-0/0/0 unit 0 family inet6 filter input F6")
     assert not r.acl6_in                      # candidate only
     assert "commit complete" in s.execute("commit")
-    assert len(r.acl6_in["ge-0/0/0"]) == 4    # 2 ND types + noping + rest
+    assert len(r.acl6_in["ge-0/0/0"]) == 5    # 2 ND types + noping + rest + the implicit end-of-filter discard (N-66)
     assert net.ping("a", B, count=1).received == 0
     assert IPv6Address("2001:db8:a::1") in a.nd_cache
     assert net.ping("a", "10.0.2.10", count=1).received == 1

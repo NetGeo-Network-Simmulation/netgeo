@@ -431,3 +431,30 @@ async def test_n48_junos_routeros_mtu_and_df_ping(client):
         assert _rx(await lab.cli("m", mfrag), False) == 2
         assert _rx(await lab.cli("m", "/ping 10.1.1.1 size=1400 do-not-fragment count=2"), False) == 2
         await lab.restart()
+
+
+# --- N-66: Junos output filter also drops what the router sends; discard is silent, reject answers ----------------
+
+async def test_n66_junos_output_filter_and_silent_discard(client):
+    lab = await _lab(client)
+    await lab.node("j", "routers:juniper-mx204-edge")
+    await lab.node("r", C8235)
+    jif = next(i["name"] for i in lab.nodes["j"]["interfaces"] if i["name"].startswith("xe-"))
+    await lab.link("j", jif, "r", "GigabitEthernet0/0/1-sfp")
+    await lab.cli("r", "enable", "configure terminal", *_ios_if("GigabitEthernet0/0/1", "10.5.5.1"), "end")
+    flt = ["set firewall family inet filter BLK term T1 from protocol icmp", "set firewall family inet filter BLK term T1 then discard",
+           "set firewall family inet filter BLK term T2 then accept"]
+    await lab.cli("j", "configure", f"set interfaces {jif} unit 0 family inet address 10.5.5.2/30", *flt,
+                  f"set interfaces {jif} unit 0 family inet filter input BLK", "commit and-quit")
+    ping = "ping 10.5.5.2 repeat 3"
+    assert "..." in await lab.cli("r", ping) and "U" not in await lab.cli("r", ping)  # discard: no unreachable
+    await lab.cli("j", "configure", f"delete interfaces {jif} unit 0 family inet filter input",
+                  f"set interfaces {jif} unit 0 family inet filter output BLK", "commit and-quit")
+    out = await lab.cli("r", ping)
+    assert "!" not in out, out  # the echo reply leaves through the output filter
+    await lab.cli("j", "configure", f"delete interfaces {jif} unit 0 family inet filter output",
+                  f"set interfaces {jif} unit 0 family inet filter input BLK", "set firewall family inet filter BLK term T1 then reject",
+                  "delete firewall family inet filter BLK term T1 then discard", "commit and-quit")
+    assert "U" in await lab.cli("r", ping)  # reject answers with an unreachable
+    await lab.cli("j", "configure", f"delete interfaces {jif} unit 0 family inet filter input", "commit and-quit")
+    assert "!!!" in await lab.cli("r", ping)

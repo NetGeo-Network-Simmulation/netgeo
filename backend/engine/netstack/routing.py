@@ -327,7 +327,7 @@ class AclRule:
     ``permit``) gets a chance to match.
     """
 
-    action: str = "permit"                     # permit | deny
+    action: str = "permit"                     # permit | deny | discard (deny without the ICMP unreachable)
     proto: str | None = None                   # icmp|icmpv6|tcp|udp|ospf
     src: IPv4Network | None = None
     dst: IPv4Network | None = None
@@ -692,6 +692,8 @@ class Router(L3Device):
     """A router: LPM forwarding, ICMP errors, NAT44, ACLs, DHCP/DNS server."""
 
     kind = "router"
+    acl_out_local = False  # Junos: output filters also see what the router itself sends (N-66)
+    acl_quiet = False      # the last ACL verdict was a silent `discard`
 
     def __init__(
         self, name: str, node_id: str | None = None, nos: str = "forgeos", mode: str = "sim"
@@ -941,7 +943,8 @@ class Router(L3Device):
         # Ingress ACL.
         if not self._acl_permits(self.acl_in.get(iface.name), pkt):
             net.record_drop("acl_deny_in")
-            self._send_icmp_error(net, pkt, icmp_type=3, code=13)  # admin prohibited
+            if not self.acl_quiet:
+                self._send_icmp_error(net, pkt, icmp_type=3, code=13)  # admin prohibited
             return
 
         # NAT64 return traffic: an IPv4 reply addressed to this router's own
@@ -1031,7 +1034,8 @@ class Router(L3Device):
 
         if not self._acl_permits(self.acl_out.get(out.name), pkt):
             net.record_drop("acl_deny_out")
-            self._send_icmp_error(net, pkt, icmp_type=3, code=13)
+            if not self.acl_quiet:
+                self._send_icmp_error(net, pkt, icmp_type=3, code=13)
             return
 
         # QoS marking: mutate DSCP before egress enqueue (§2.3).
@@ -1202,6 +1206,7 @@ class Router(L3Device):
             self._forward(net, iface, mpls.inner)
 
     def _acl_permits(self, rules: list[AclRule] | None, pkt: Ipv4Packet | Ipv6Packet) -> bool:
+        self.acl_quiet = False
         if not rules:
             return True
         # RFC 7112 evasion guard: an extension-header chain this engine can't
@@ -1215,8 +1220,16 @@ class Router(L3Device):
         for rule in rules:
             if rule.matches(pkt):
                 rule.hits += 1
+                self.acl_quiet = rule.action == "discard"
                 return rule.action == "permit"
         return False  # implicit deny at the end of a configured ACL
+
+    def send_ip(self, net: Network, packet: Ipv4Packet) -> None:
+        if self.acl_out_local and (route := self.egress_for(packet.dst)) is not None \
+                and not self._acl_permits(self.acl_out.get(route[0].name), packet):
+            net.record_drop("acl_deny_out")
+            return
+        super().send_ip(net, packet)
 
     # ----- local delivery ------------------------------------------------------------
     def _local_deliver(self, net: Network, iface: Interface, pkt: Ipv4Packet) -> None:
@@ -1343,7 +1356,7 @@ class Router(L3Device):
             # ND/RA here means it silently doesn't happen, exactly as a
             # real filtered link behaves; a denied unicast packet (e.g. an
             # echo) still gets the usual prohibited-unreachable.
-            if not pkt.dst.is_multicast:
+            if not pkt.dst.is_multicast and not self.acl_quiet:
                 self._send_icmpv6_error(net, pkt, icmp_type=1, code=1)
             return
         if (
@@ -1422,7 +1435,8 @@ class Router(L3Device):
 
         if not self._acl_permits(self.acl6_out.get(out.name, self.acl_out.get(out.name)), pkt):
             net.record_drop("acl_deny_out")
-            self._send_icmpv6_error(net, pkt, icmp_type=1, code=1)
+            if not self.acl_quiet:
+                self._send_icmpv6_error(net, pkt, icmp_type=1, code=1)
             return
 
         self.forwarded += 1
