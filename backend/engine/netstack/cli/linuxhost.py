@@ -57,7 +57,7 @@ UNITS = {"ssh": "OpenBSD Secure Shell server", "nginx": "A high performance web 
 UNIT_PROC = {"ssh": "sshd", "nginx": "nginx", "apache2": "apache2", "vsftpd": "vsftpd", "bind9": "named", "mariadb": "mariadbd",
              "postgresql": "postgres", "cron": "cron", "rsyslog": "rsyslogd"}
 GATE = {"ifconfig": "net-tools", "arp": "net-tools", "route": "net-tools", "dig": "dnsutils", "nslookup": "dnsutils",
-        "traceroute": "traceroute", "ping": "iputils-ping", "ip": "iproute2", "curl": "curl", "wget": "wget", "vim": "vim",
+        "traceroute": "traceroute", "traceroute6": "traceroute", "ping": "iputils-ping", "ping6": "iputils-ping", "ip": "iproute2", "curl": "curl", "wget": "wget", "vim": "vim",
         "nano": "nano", "htop": "htop", "tcpdump": "tcpdump", "nmap": "nmap", "telnet": "telnet", "git": "git"}
 HELP = {
     "ip": "Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }\nwhere  OBJECT := { address | link | neighbor | route }\n       OPTIONS := { -4 | -6 | -br[ief] }\n",
@@ -406,9 +406,21 @@ def c_ip(s, a, inp):
             return _set_gw(s, rest[rest.index("via") + 1], replace=sub == "replace")
         return f'Command "{sub}" is unknown, try "ip route help".\n'
     sub = rest[0] if rest else "show"
+    only = rest[rest.index("dev") + 1] if "dev" in rest[:-1] else None
+    tables = [t for f, t in ((4, dev.arp_table), (6, getattr(dev, "nd_cache", {}))) if fam in (0, f)]
+    if sub == "flush":
+        if not only and "all" not in rest:
+            return "Flush requires arguments.\n"
+        if (err := _need_root(s)):
+            return err
+        for table in tables:
+            for ip in [ip for ip, (_m, ifn) in table.items() if only in (None, ifn)]:
+                del table[ip]
+        return ""
     if sub not in ("show", "list", "ls", "s"):
         return f'Command "{sub}" is unknown, try "ip neigh help".\n'
-    return "".join(f"{ip} dev {ifn} lladdr {mac} REACHABLE\n" for ip, (mac, ifn) in dev.arp_table.items())
+    return "".join(f"{ip} dev {ifn} lladdr {mac} REACHABLE\n" for t in tables for ip, (mac, ifn) in t.items()
+                   if only in (None, ifn))
 
 
 def _set_gw(s: CliSession, gw: str, replace: bool = False) -> str:
@@ -508,6 +520,20 @@ def c_route(s, a, inp):
 
 @cmd("arp")
 def c_arp(s, a, inp):
+    table = s.device.arp_table
+    if "-d" in a:
+        who = a[a.index("-d") + 1] if a.index("-d") + 1 < len(a) else None
+        if who is None:
+            return "arp: need host name\n"
+        if not s.hs.root:
+            return "SIOCDARP(dontpub): Operation not permitted\n"
+        try:
+            key = IPv4Address(who)
+        except ValueError:
+            return f"{who}: Unknown host\n"
+        return "" if table.pop(key, None) else "No ARP entry for " + who + "\n"
+    if "-a" in a:  # BSD style
+        return "".join(f"? ({ip}) at {mac} [ether] on {ifn}\n" for ip, (mac, ifn) in table.items())
     rows = [f"{str(ip):<24}{'ether':<9}{mac:<20}{'C':<6}{'':<7}{ifn}\n" for ip, (mac, ifn) in s.device.arp_table.items()]
     return f"{'Address':<24}{'HWtype':<9}{'HWaddress':<20}{'Flags':<6}{'Mask':<7}Iface\n" + "".join(rows) if rows else ""
 
@@ -516,10 +542,13 @@ def _ms(t: float) -> str:
     return f"{t:.0f}" if t >= 100 else f"{t:.1f}" if t >= 10 else f"{t:.2f}" if t >= 1 else f"{t:.3f}"
 
 
-def _resolve(s: CliSession, who: str, cmdname: str) -> tuple[IPv4Address | None, str]:
+def _resolve(s: CliSession, who: str, cmdname: str, v6: bool = False):
+    """``who`` as an address: IPv4 or a name from /etc/hosts or DNS; an IPv6 literal too when ``v6``.
+
+    shortcut: names resolve to IPv4 only (no AAAA lookup), upgrade when the hosts file and DNS carry IPv6."""
     try:
         ip = ip_address(who)
-        if isinstance(ip, IPv4Address):
+        if isinstance(ip, IPv4Address) or v6:
             return ip, ""
         return None, f"{cmdname}: connect: Network is unreachable\n"
     except ValueError:
@@ -534,12 +563,19 @@ def _resolve(s: CliSession, who: str, cmdname: str) -> tuple[IPv4Address | None,
 
 @cmd("ping")
 def c_ping(s, a, inp):
-    count, src, dest, i, size, df = 4, None, None, 0, 56, True  # Linux sets DF by default (-M want, PMTU discovery)
+    count, src, dest, i, size, df, ttl = 4, None, None, 0, 56, True, 64  # Linux sets DF by default (-M want, PMTU discovery)
+    family = 0
     while i < len(a):
         o = a[i]
+        if o in ("-4", "-6"):
+            family = int(o[1])
         if o in ("-c", "-I", "-i", "-W", "-s", "-t", "-w", "-M") and i + 1 < len(a):
             val = a[i + 1]
-            if o == "-s":  # payload bytes (RC23 N-29)
+            if o == "-t":  # IP time to live / IPv6 hop limit
+                if not val.isdigit() or not 1 <= int(val) <= 255:
+                    return f"ping: invalid argument: '{val}': out of range: 1 <= value <= 255\n"
+                ttl = int(val)
+            elif o == "-s":  # payload bytes (RC23 N-29)
                 if not val.isdigit() or int(val) > 65507:
                     return f"ping: invalid argument: '{val}'\n"
                 size = int(val)
@@ -569,9 +605,13 @@ def c_ping(s, a, inp):
         i += 1
     if dest is None:
         return "ping: usage error: Destination address required\n"
-    ip, err = _resolve(s, dest, "ping")
+    ip, err = _resolve(s, dest, "ping", v6=True)
     if ip is None:
         return err
+    if family and ip.version != family:
+        return f"ping: {dest}: Address family for hostname not supported\n"
+    if ip.version == 6:
+        return _ping6(s, ip, count, size, ttl)
     label = f"{dest} ({ip})" if dest != str(ip) else f"{ip} ({ip})"
     head = f"PING {label} {size}({size + 28}) bytes of data.\n"
     eg = s.device.egress_for(ip)
@@ -580,7 +620,7 @@ def c_ping(s, a, inp):
         return (head + f"ping: local error: message too long, mtu={att.mtu}\n" * count
                 + f"\n--- {dest} ping statistics ---\n{count} packets transmitted, 0 received, +{count} errors, 100% packet loss, "
                 f"time {(count - 1) * 1000}ms\n")
-    rep = hostsh.probe_ping(s, ip, count, src, size=size, df=df)
+    rep = hostsh.probe_ping(s, ip, count, src, size=size, df=df, ttl=ttl)
     if rep is None:
         return "ping: connect: Network is unreachable\n"
     out = [head]
@@ -605,19 +645,54 @@ def c_ping(s, a, inp):
     return "".join(out)
 
 
+def _ping6(s: CliSession, ip, count: int, size: int, hlim: int) -> str:
+    """iputils ping to an IPv6 address."""
+    rep = hostsh.probe_ping(s, ip, count, size=size, ttl=hlim)
+    if rep is None:
+        return "ping: connect: Network is unreachable\n"
+    out = [f"PING {ip}({ip}) {size} data bytes\n"]
+    for n, (rtt, hl) in enumerate(zip(rep["rtts_ms"], rep["reply_ttls"]), 1):
+        out.append(f"{size + 8} bytes from {ip}: icmp_seq={n} ttl={hl} time={_ms(rtt)} ms\n")
+    for n, e in enumerate(rep["errors"], rep["received"] + 1):
+        what = "Time exceeded: Hop limit" if e.startswith("time-exceeded") else "Destination unreachable: Address unreachable"
+        out.append(f"From {e.rsplit(' from ', 1)[-1]} icmp_seq={n} {what}\n")
+    sent, got, errs = rep["sent"], rep["received"], len(rep["errors"])
+    out.append(f"\n--- {ip} ping statistics ---\n{sent} packets transmitted, {got} received, "
+               + (f"+{errs} errors, " if errs else "") + f"{100 - round(100 * got / sent) if sent else 0}% packet loss, "
+               f"time {int((count - 1) * 1000 + (rep['max_ms'] or 0))}ms\n")
+    if got:
+        r = rep["rtts_ms"]
+        avg = sum(r) / len(r)
+        out.append(f"rtt min/avg/max/mdev = {min(r):.3f}/{avg:.3f}/{max(r):.3f}/"
+                   f"{(sum((x - avg) ** 2 for x in r) / len(r)) ** 0.5:.3f} ms\n")
+    return "".join(out)
+
+
+@cmd("ping6")
+def c_ping6(s, a, inp):
+    return c_ping(s, ["-6", *a], inp)
+
+
+@cmd("traceroute6")
+def c_traceroute6(s, a, inp):
+    return c_traceroute(s, ["-6", *a], inp)
+
+
 @cmd("traceroute")
 def c_traceroute(s, a, inp):
     maxh = int(a[a.index("-m") + 1]) if "-m" in a[:-1] and a[a.index("-m") + 1].isdigit() else 30
     dest = next((x for x in a if not x.startswith("-") and not x.isdigit()), None)
     if dest is None:
         return "Usage:\n  traceroute [ -46dFITnreAUDV ] [ -f first_ttl ] [ -g gate,... ] [ -i device ] [ -m max_ttl ] host [ packetlen ]\n"
-    ip, err = _resolve(s, dest, "traceroute")
+    ip, err = _resolve(s, dest, "traceroute", v6=True)
     if ip is None:
         return err.replace("traceroute: ", "")
-    if s.device.egress_for(ip) is None:
+    if ("-6" in a and ip.version != 6) or ("-4" in a and ip.version != 4):
+        return f"{dest}: Address family for hostname not supported\nCannot handle \"host\" cmdline arg `{dest}' on position 1 (argc 2)\n"
+    if not hostsh.routable(s, ip):
         return "connect: Network is unreachable\n"
     hops, reached = hostsh.probe_trace(s, ip, maxh)
-    out = [f"traceroute to {dest} ({ip}), {maxh} hops max, 60 byte packets\n"]
+    out = [f"traceroute to {dest} ({ip}), {maxh} hops max, {80 if ip.version == 6 else 60} byte packets\n"]
     last = max(hops) if hops else 0
     for h in range(1, (last if reached else maxh) + 1):
         parts, prev = [], None

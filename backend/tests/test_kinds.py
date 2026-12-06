@@ -26,7 +26,7 @@ def test_no_cisco_kind_registered():
 
 # --- declarative dispatch (slice 2.1) -----------------------------------------
 def test_every_routing_kind_has_a_registered_push_strategy_and_console():
-    assert routing_kinds() == ("frr", "bird", "vyos", "srl")
+    assert routing_kinds() == ("frr", "bird", "vyos", "srl", "eos")
     for name in routing_kinds():
         assert KINDS[name].push_strategy in PUSH_STRATEGIES, name
         assert KINDS[name].console_cmd, name

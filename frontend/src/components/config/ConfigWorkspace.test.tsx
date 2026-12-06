@@ -117,7 +117,7 @@ describe('Config Center emulated apply', () => {
     api.mode = 'pure-emul'; api.nodes[0]!.nos = 'ios';
     button = await mount();
     expect(button.disabled).toBe(true);
-    expect(container.textContent).toContain('Select an FRR, BIRD, VyOS or SR Linux device.');
+    expect(container.textContent).toContain('Select an FRR, BIRD, VyOS, SR Linux or Arista EOS device.');
   });
 
   it('applies to a BIRD router and labels the button neutrally', async () => {
@@ -137,7 +137,7 @@ describe('Config Center emulated apply', () => {
     act(() => root.unmount()); container.remove();
     api.nodes[0]!.nos = 'ovs';
     expect((await mount()).disabled).toBe(true);
-    expect(container.textContent).toContain('Select an FRR, BIRD, VyOS or SR Linux device.');
+    expect(container.textContent).toContain('Select an FRR, BIRD, VyOS, SR Linux or Arista EOS device.');
   });
 
   it('sanitizes failures', async () => {

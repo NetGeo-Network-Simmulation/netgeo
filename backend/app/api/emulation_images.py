@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.deps import get_current_user
@@ -20,7 +20,7 @@ User = Annotated[dict, Depends(get_current_user)]
 
 class RegisterImage(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    image_ref: str = Field(min_length=1, max_length=256)
+    image_ref: str = Field(min_length=1, max_length=1024)  # container reference, or full path of a VM image file
     kind: str = Field(min_length=1, max_length=32)
 
 
@@ -33,17 +33,24 @@ class AckEula(BaseModel):
 
 @router.get("")
 async def list_images(user: User) -> list[ImageRow]:
-    return get_registry().list(user["sub"])
+    return [r.public() for r in get_registry().list(user["sub"])]
 
 
 @router.post("", status_code=201)
 async def register_image(body: RegisterImage, user: User) -> ImageRow:
     # lookup talks to the podman socket: keep it off the event loop
-    return await asyncio.to_thread(get_registry().register, user["sub"], body.image_ref, body.kind)
+    return (await asyncio.to_thread(get_registry().register, user["sub"], body.image_ref, body.kind)).public()
+
+
+@router.delete("/{row_id}", status_code=204)
+async def forget_image(row_id: str, user: User) -> Response:
+    """Remove an image from the list; the file itself stays where it is."""
+    get_registry().forget(user["sub"], row_id)
+    return Response(status_code=204)
 
 
 @router.post("/{row_id}/ack")
 async def ack_eula(row_id: str, body: AckEula, user: User) -> ImageRow:
     if not body.accepted:
         raise ByoiRefused("the EULA was not accepted", code="BYOI_ACK_REQUIRED", status_code=403)
-    return get_registry().ack(user["sub"], row_id, body.text, body.url)
+    return get_registry().ack(user["sub"], row_id, body.text, body.url).public()

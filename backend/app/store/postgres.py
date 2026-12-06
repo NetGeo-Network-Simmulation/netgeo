@@ -128,6 +128,7 @@ class NodeRow(Base):
     site_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     device_type_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     mount: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    vm: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     # None (SQL NULL) = default_module berlaku; [] = sengaja kosong.
     installed_modules: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     power_state: Mapped[str] = mapped_column(String(3), default="on")

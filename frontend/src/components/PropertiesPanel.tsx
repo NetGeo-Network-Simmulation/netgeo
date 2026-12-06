@@ -14,6 +14,7 @@ import { useUiStore } from '@/store/uiStore';
 import { nodesApi, configsApi, deviceTypesApi, physicalApi } from '@/api/client';
 import { patchNodeNow } from '@/lib/canvasEdits';
 import { recordEdit } from '@/store/historyStore';
+import { VmPanel } from '@/components/VmPanel';
 import { CloudUplink } from '@/components/CloudUplink';
 import { LinkInspector } from '@/components/LinkInspector';
 import { Select } from '@/components/ui/Select';
@@ -312,12 +313,16 @@ export function PropertiesPanel() {
         </Field>
       </div>
 
+      {node.mode === 'emul' && <VmPanel key={node.id} node={node} patch={patch} />}
+
+      {!(node.mode === 'emul' && node.vm) && (
       <Field label="Status">
         <span className="inline-flex items-center gap-1.5 rounded-md bg-fg/5 px-2.5 py-1 text-xs text-fg/80">
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: statusColor }} />
           {effectiveStatus}
         </span>
       </Field>
+      )}
 
       <Field label="Icon">
         <button

@@ -1,4 +1,4 @@
-"""Persistent NOS containers (FRR, BIRD, OVS, VyOS, SR Linux) for one active pure-emulation project lab."""
+"""Persistent NOS containers (FRR, BIRD, OVS, VyOS, SR Linux, cEOS) for one active pure-emulation project lab."""
 from __future__ import annotations
 
 import asyncio
@@ -16,6 +16,7 @@ from app.exceptions.base import Conflict, NotFound, SimulationError
 from app.models import NodeMode, Topology
 from app.models.schemas import NODE_UI_ONLY_FIELDS
 from app.services import byoi, configgen
+from app.services.vm_lab import get_vm_lab, is_vm
 from engine.emulation.ip_alloc import segment_plan
 from engine.emulation.kinds import KINDS, is_routing, routing_kinds_text, srl_chassis
 from engine.emulation.podman_adaptor import (
@@ -79,6 +80,8 @@ class EmulQuotaExceeded(SimulationError):
 
 
 CAPTURE_IO_GRACE_SECONDS = 5
+VM_VIEWERS = 4  # consoles open at once on one VM
+VM_CONSOLE_SECONDS = 24 * 3600
 OVS_UNSUPPORTED = "console/capture not supported for ovs nodes yet"
 BIRD_CAPTURE_UNSUPPORTED = "capture not supported for bird nodes: the capture image is FRR-only"
 
@@ -94,6 +97,21 @@ class CaptureSession:
     state: str = "running"
     pcap: bytes | None = None
     error: str | None = None
+    vm_adaptor: object | None = None  # set for a VM node: its adaptor, not the project's container lab
+
+
+def _containers(topo: Topology) -> Topology:
+    """The project without its VM nodes and their links: what the container lab builds."""
+    if not any(is_vm(n) for n in topo.nodes):
+        return topo
+    nodes = [n for n in topo.nodes if not is_vm(n)]
+    ifaces = {i.id for n in nodes for i in n.interfaces}
+    return topo.model_copy(update={
+        "nodes": nodes, "links": [l for l in topo.links if l.a_iface in ifaces and l.b_iface in ifaces]})
+
+
+def _vm_node(topo: Topology, node_id: str) -> bool:
+    return any(n.id == node_id and is_vm(n) for n in topo.nodes)
 
 
 class EmulLabManager:
@@ -152,6 +170,7 @@ class EmulLabManager:
     async def shutdown_all(self) -> None:
         """Try every lab even if one project fails to clean up."""
         errors = []
+        await get_vm_lab().shutdown_all()
         try:
             for project_id in list(self._labs):
                 try:
@@ -182,6 +201,7 @@ class EmulLabManager:
         runs multi-worker.
         """
         self.acquire_lease()
+        get_vm_lab().reap()
         if not socket_reachable():
             return 0
         adaptor = PodmanAdaptor()
@@ -219,11 +239,11 @@ class EmulLabManager:
         return len(containers)
 
     async def _destroy(self, project_id: str) -> None:
-        for (pid, _), pty in list(self._ptys.items()):
-            if pid == project_id:
+        for (pid, nid), pty in list(self._ptys.items()):
+            if pid == project_id and not get_vm_lab().is_live(nid.split("#")[0]):  # a VM outlives container lab rebuilds
                 pty.close()
         for capture_id, session in list(self._captures.items()):
-            if session.project_id == project_id:
+            if session.project_id == project_id and session.vm_adaptor is None:
                 await self.cancel_capture(project_id, capture_id)
         lab = self._labs.get(project_id)
         if lab is None:
@@ -254,6 +274,7 @@ class EmulLabManager:
         return byoi.get_registry().resolve(byoi.acting_user.get(), kinds) if kinds else {}
 
     async def _get(self, topo: Topology) -> PodmanAdaptor:
+        full, topo = topo, _containers(topo)
         check_l3vpn_chassis(topo)  # pure, so it fails before the lease / podman are touched
         images = self._byoi_images(topo)
         if not self._holds_lease():
@@ -310,6 +331,8 @@ class EmulLabManager:
                     InterfaceModel(id=b.id, node_id=b_node.id, name=b_name),
                     **({"segment_addresses": members} if members else {}),
                 )
+            if any(KINDS[str(n.nos)].start_after_links for n in topo.nodes if str(n.nos) in KINDS):
+                await adaptor.start_deferred()
         except QuotaExceeded as exc:
             await self._destroy(pid)
             raise EmulQuotaExceeded(str(exc)) from exc
@@ -319,7 +342,13 @@ class EmulLabManager:
         except Exception:
             await self._destroy(pid)
             raise
+        await get_vm_lab().sync(full)  # plug running VMs into the new containers
         return adaptor
+
+    def container_lab(self, project_id: str) -> tuple[PodmanAdaptor, list[str]] | None:
+        """The project's running container lab: (adaptor, node ids)."""
+        lab = self._labs.get(project_id)
+        return (lab[1], lab[2]) if lab else None
 
     @staticmethod
     def _port_name(node, iface) -> str:
@@ -358,6 +387,7 @@ class EmulLabManager:
     def _lab_fingerprint(self, topo: Topology) -> str:
         """The fingerprint ``_get`` would build now. A caller without an acknowledged image resolves
         nothing, so its fingerprint differs from the lab's and the lab reads as expired for it."""
+        topo = _containers(topo)
         try:
             images = self._byoi_images(topo)
         except byoi.ByoiRefused:
@@ -371,6 +401,8 @@ class EmulLabManager:
 
     async def start_capture(self, topo: Topology, node_id: str, interface_id: str, duration: int = 15) -> str:
         pid = topo.project.id
+        if _vm_node(topo, node_id):
+            return await self._start_vm_capture(topo, node_id, interface_id, duration)
         if any(n.id == node_id and str(n.nos) == "ovs" for n in topo.nodes):
             raise SimulationError(OVS_UNSUPPORTED)
         if any(n.id == node_id and str(n.nos) == "bird" for n in topo.nodes):
@@ -394,15 +426,32 @@ class EmulLabManager:
                     "emulated capture unavailable in this lab: build the local FRR capture image, "
                     f"then POST /api/lab/{pid}/rebuild to use it"
                 )
-            if sum(s.project_id == pid for s in self._captures.values()) >= 4 or len(self._captures) >= 32:
-                raise SimulationError("capture session limit reached; delete an earlier capture")
-            if any(s.project_id == pid and s.node_id == node_id and s.state in ("running", "stopping", "cancelling")
-                   for s in self._captures.values()):
-                raise SimulationError("one active capture per node is allowed")
+            self._check_capture_limits(pid, node_id)
             interface = await asyncio.to_thread(adaptor.capture_interface, node_id, link.id)
             capture_id = uuid.uuid4().hex
             path = f"/tmp/netgeo-capture-{capture_id}.pcap"
             session = CaptureSession(pid, node_id, interface_id, self._lab_fingerprint(topo), path)
+            self._captures[capture_id] = session
+            session.task = asyncio.create_task(self._run_capture(adaptor, session, interface, duration))
+            return capture_id
+
+    def _check_capture_limits(self, pid: str, node_id: str) -> None:
+        if sum(s.project_id == pid for s in self._captures.values()) >= 4 or len(self._captures) >= 32:
+            raise SimulationError("capture session limit reached; delete an earlier capture")
+        if any(s.project_id == pid and s.node_id == node_id and s.state in ("running", "stopping", "cancelling")
+               for s in self._captures.values()):
+            raise SimulationError("one active capture per node is allowed")
+
+    async def _start_vm_capture(self, topo: Topology, node_id: str, interface_id: str, duration: int) -> str:
+        """Capture on a VM port: taken where the frames pass through NetGeo, so any image works."""
+        if not 1 <= duration <= 15:
+            raise SimulationError("capture duration must be 1 to 15 seconds")
+        pid = topo.project.id
+        async with self._lock(pid):
+            adaptor, interface = get_vm_lab().capture_target(topo, node_id, interface_id)
+            self._check_capture_limits(pid, node_id)
+            capture_id = uuid.uuid4().hex
+            session = CaptureSession(pid, node_id, interface_id, "", "", vm_adaptor=adaptor)
             self._captures[capture_id] = session
             session.task = asyncio.create_task(self._run_capture(adaptor, session, interface, duration))
             return capture_id
@@ -437,7 +486,7 @@ class EmulLabManager:
         session = self._captures.get(capture_id)
         if session is None or session.project_id != topo.project.id:
             raise NotFound("capture not found in this project")
-        if session.fingerprint != self._lab_fingerprint(topo) or not self._holds_lease():
+        if (session.vm_adaptor is None and session.fingerprint != self._lab_fingerprint(topo)) or not self._holds_lease():
             await self.cancel_capture(topo.project.id, capture_id)
             raise Conflict("capture expired with the lab topology or lease")
         return {"id": capture_id, "node_id": session.node_id, "interface_id": session.interface_id,
@@ -456,8 +505,9 @@ class EmulLabManager:
         session.state = "cancelling"
         session.pcap = None
         lab = self._labs.get(project_id)
-        if lab and self._holds_lease():
-            worker = asyncio.create_task(asyncio.to_thread(lab[1].stop_capture, session.node_id, session.path))
+        adaptor = session.vm_adaptor or (lab[1] if lab else None)
+        if adaptor and self._holds_lease():
+            worker = asyncio.create_task(asyncio.to_thread(adaptor.stop_capture, session.node_id, session.path))
             try:
                 await asyncio.wait_for(
                     asyncio.shield(worker),
@@ -493,6 +543,8 @@ class EmulLabManager:
     @staticmethod
     def _require_routing(topo: Topology, node_id: str, what: str) -> None:
         node = next((n for n in topo.nodes if n.id == node_id), None)
+        if node is not None and is_vm(node):
+            raise SimulationError("this device is a virtual machine: type in its interactive console")
         if node is not None and str(node.nos) == "ovs":
             raise SimulationError(OVS_UNSUPPORTED)
         if not EmulLabManager._is_routing_target(topo, node_id):
@@ -501,7 +553,7 @@ class EmulLabManager:
     @staticmethod
     def _is_routing_target(topo: Topology, node_id: str) -> bool:
         return topo.project.mode == "pure-emul" and any(
-            n.id == node_id and n.mode == NodeMode.emul and is_routing(n.nos) for n in topo.nodes
+            n.id == node_id and n.mode == NodeMode.emul and not is_vm(n) and is_routing(n.nos) for n in topo.nodes
         )
 
     async def command(self, topo: Topology, node_id: str, command: str) -> str:
@@ -514,23 +566,31 @@ class EmulLabManager:
 
     def pty_supported(self, topo: Topology, node_id: str) -> bool:
         """Advertised in the console banner; False means command-per-request only."""
-        return self._is_routing_target(topo, node_id) and socket_reachable()
+        return _vm_node(topo, node_id) or (self._is_routing_target(topo, node_id) and socket_reachable())
 
     async def open_pty(self, topo: Topology, node_id: str, cols: int = 80, rows: int = 24) -> PtySession:
         """Open the node's one interactive session. Holds the project lock only to
         open it, never for the session's lifetime. Ends with the lab (``_destroy``)."""
         pid = topo.project.id
         async with self._lock(pid):
-            self._require_routing(topo, node_id, "console")
-            adaptor = await self._get(topo)  # first: a rebuild closes a stale session
             key = (pid, node_id)
-            if key in self._ptys:
-                raise Conflict("an interactive console is already open for this node")
-            exe = await adaptor.open_pty(node_id, cols, rows)
             settings = get_settings()
+            idle = settings.EMUL_PTY_IDLE_TIMEOUT_S
+            longest = settings.EMUL_PTY_MAX_SECONDS
+            if _vm_node(topo, node_id):  # a serial line: several viewers, no process to pin
+                if sum(k[0] == pid and k[1].split("#")[0] == node_id for k in self._ptys) >= VM_VIEWERS:
+                    raise Conflict("this console is already open in several windows; close one first")
+                key = (pid, f"{node_id}#{uuid.uuid4().hex}")
+                exe = get_vm_lab().open_console(topo, node_id)
+                idle = longest = VM_CONSOLE_SECONDS
+            else:
+                self._require_routing(topo, node_id, "console")
+                adaptor = await self._get(topo)  # first: a rebuild closes a stale session
+                if key in self._ptys:
+                    raise Conflict("an interactive console is already open for this node")
+                exe = await adaptor.open_pty(node_id, cols, rows)
             session = PtySession(
-                exe, settings.EMUL_PTY_IDLE_TIMEOUT_S, settings.EMUL_PTY_MAX_SECONDS,
-                settings.EMUL_PTY_MAX_BUFFER_BYTES,
+                exe, idle, longest, settings.EMUL_PTY_MAX_BUFFER_BYTES,
                 on_close=lambda s: self._ptys.pop(key, None) if self._ptys.get(key) is s else None,
             )
             self._ptys[key] = session

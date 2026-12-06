@@ -95,6 +95,21 @@ export interface Radio {
 
 export type HostOS = 'linux' | 'windows';
 
+/** The virtual machine behind a `mode: 'emul'` node; `image` is a registry row id, never a path. */
+export interface VmConfig {
+  kind: string;
+  image: string | null;
+  ram_mb: number;
+  vcpus: number;
+  nic_model: 'virtio-net-pci' | 'e1000' | 'vmxnet3' | 'rtl8139';
+  nics: number;
+  disk_bus: 'virtio' | 'ide' | 'sata';
+  chassis?: string | null;
+  slots?: (string | null)[];
+  wics?: string[];
+  idle_pc?: string | null;
+}
+
 export interface NodeModel {
   id: string;
   project_id: string;
@@ -132,6 +147,7 @@ export interface NodeModel {
    *  ceiling + install height. null for every node before this field existed
    *  or for a racked/plain-canvas node. */
   mount?: NodeMount | null;
+  vm?: VmConfig | null;
   /** Slot modules + cage transceivers (backend: network/devices/packs/MODULES.md).
    *  null = untouched (the device's default_module slots apply). Written only via
    *  POST/DELETE /api/nodes/{id}/modules, never through the node PATCH. */
@@ -271,7 +287,7 @@ export type TopologyEvent =
 
 /** Console frames over /ws/console/{node_id}. */
 export type ConsoleEvent =
-  | { type: 'banner'; node_id?: string; text: string; prompt?: string; pty?: boolean }
+  | { type: 'banner'; node_id?: string; text: string; prompt?: string; pty?: boolean; vm?: boolean }
   | { type: 'output'; node_id?: string; data?: string; text?: string; prompt?: string }
   | { type: 'prompt'; node_id: string; prompt: string }
   | {

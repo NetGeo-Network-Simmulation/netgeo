@@ -100,7 +100,7 @@ def box_adaptor(box):
 # --- registry / enum ---------------------------------------------------------
 def test_bird_is_a_valid_nos_and_routing_kind():
     assert Nos("bird") is Nos.bird and "bird" in KINDS
-    assert ROUTING_KINDS == ("frr", "bird", "vyos", "srl")
+    assert ROUTING_KINDS == ("frr", "bird", "vyos", "srl", "eos")
     assert is_routing("bird") and is_routing(Nos.frr.value) and not is_routing("ovs")
 
 
@@ -242,7 +242,7 @@ async def test_ping_rejects_switch_endpoint_but_names_both_routing_kinds(client,
     sw = await _node(client, pid, "sw", "switch", "ovs")
     await _link(client, pid, b1["interfaces"][0]["id"], sw["interfaces"][0]["id"])
     resp = await client.post(f"/api/lab/{pid}/ping", json={"src": "b1", "dst": "sw", "count": 1})
-    assert resp.status_code == 422 and "routing nodes (frr, bird, vyos, srl)" in resp.text
+    assert resp.status_code == 422 and "routing nodes (frr, bird, vyos, srl, eos)" in resp.text
     assert not lab.store
 
 
@@ -333,7 +333,7 @@ async def test_api_apply_refuses_artifact_of_another_vendor(client, lab):
     node = await _node(client, pid, "b1", "router", "bird")
     art = await client.post("/api/configs/generate", json={"node_id": node["id"], "vendor": "frr"})
     resp = await client.post(f"/api/projects/{pid}/nodes/{node['id']}/configs/{art.json()['id']}/apply")
-    assert resp.status_code == 422 and "own routing kind (frr, bird, vyos, srl)" in resp.text
+    assert resp.status_code == 422 and "own routing kind (frr, bird, vyos, srl, eos)" in resp.text
     assert not lab.store
 
 

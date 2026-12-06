@@ -147,7 +147,8 @@ export function ConfigWorkspace() {
   const pendingApply = applyState?.status === 'applying';
   const applyReason = project?.mode !== 'pure-emul' ? 'Requires a pure-emul project.'
     : selected?.mode !== 'emul' ? 'Select an emulated device.'
-    : !isEmulatedRouterNos(selected.nos) ? 'Select an FRR, BIRD, VyOS or SR Linux device.'
+    : selected.vm ? 'A virtual machine is configured in its own console.'
+    : !isEmulatedRouterNos(selected.nos) ? 'Select an FRR, BIRD, VyOS, SR Linux or Arista EOS device.'
     : !artifact ? 'Generate and store a config first.'
     : artifact.vendor.toLowerCase() !== selected.nos || artifact.format !== 'cli' ? `Requires a stored ${NOS_LABEL[selected.nos]} CLI config.`
     : null;

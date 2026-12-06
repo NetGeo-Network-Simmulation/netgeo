@@ -45,7 +45,7 @@ from app.models import (
     Topology,
     derive_project_mode,
 )
-from app.models.schemas import IGNORE_UNKNOWN_FIELDS
+from app.models.schemas import IGNORE_UNKNOWN_FIELDS, VmConfig
 from app.services.physical import apply_physical, apply_power
 from app.utils.ids import new_id
 
@@ -407,7 +407,7 @@ class MemoryRepository:
     # Node fields whose value may legitimately be None (i.e. "clear this field"),
     # as opposed to fields where None simply means "not provided in this PATCH".
     _NULLABLE_NODE_FIELDS: frozenset[str] = frozenset(
-        {"lat", "lon", "radio", "intent", "config_ref", "site_id", "device_type_id", "mount", "nos_type"}
+        {"lat", "lon", "radio", "intent", "config_ref", "site_id", "device_type_id", "mount", "nos_type", "vm"}
     )
 
     async def update_node(self, nid: str, patch: dict) -> Node:
@@ -482,6 +482,8 @@ class MemoryRepository:
             if "interfaces" in filtered:  # PATCH bodies carry plain dicts; model_copy would store them raw
                 filtered["interfaces"] = [Interface.model_validate(i) if isinstance(i, dict) else i
                                           for i in filtered["interfaces"]]
+            if isinstance(filtered.get("vm"), dict):
+                filtered["vm"] = VmConfig.model_validate(filtered["vm"])
             updated = node.model_copy(update=filtered)
             self._nodes[nid] = updated
             if "interfaces" in filtered:

@@ -1,0 +1,68 @@
+# Virtual machine nodes (QEMU/KVM and Dynamips)
+
+A device with mode `emul` can run the network operating system image **you** supply. NetGeo ships, downloads, copies and
+exports no image and no licence. Add the file in Settings, Network OS, "Add image" (full path, kind), accept the vendor's
+licence, then choose it in the device's Properties.
+
+## Needs
+
+Linux, `qemu-system-x86_64`, `qemu-img`, access to `/dev/kvm` (group `kvm`), `bubblewrap` (recommended for QEMU, required
+for Dynamips), `util-linux` (`prlimit`, `nsenter`). Without them, or on Windows and macOS, NetGeo explains what is missing
+and everything else works as before.
+
+## Settings (environment)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `NETGEO_VM` | `auto` | `auto`: only in the native desktop window. `on`: also on a server. `off`: never |
+| `NETGEO_VM_IMAGE_DIR` | empty | The only folder images may come from. **Required when `NETGEO_VM=on` on a server**, where any signed-in user can start VMs and could otherwise attach any file the server can read |
+| `NETGEO_VM_STORE` | `~/.local/share/netgeo/vms` | Saved disks (qcow2 overlays, Dynamips NVRAM) |
+| `EMUL_VM_MAX`, `EMUL_VM_RAM_MB`, `EMUL_VM_VCPUS`, `EMUL_VM_DISK_GB` | 8, 0, 0, 20 | Per user: running VMs, total RAM (0 = 60 % of the computer), CPUs per VM (0 = all; twice that in total), saved disks |
+| `EMUL_VM_RAM_RESERVE_MB` | 512 | Kept free, checked before every start |
+
+## How it is isolated
+
+- One process per VM, as the user, own process group, argv lists only. With bubblewrap: no network, no home directory,
+  only the image (read-only), the VM's disk folder and its runtime folder are visible.
+- QEMU runs with `-nodefaults`, `-no-user-config` and its seccomp sandbox. No SLIRP, bridge, tap, VNC or file sharing.
+- NICs, console and QMP are unix sockets in a 0700 runtime folder. Links are a table inside NetGeo.
+- Your image is opened read-only under a qcow2 overlay. It must be a plain file, raw (with a boot sector), qcow2 or a
+  single-file VMDK, with no backing, data or parent file and no encryption. If the file changes it must be added again.
+- A VM linked to a *container* reaches only what the lab routes. Podman gives each container a NATed `eth0`; traffic that
+  enters through the VM's tap is refused the container's default route and podman's subnet (policy rules on the tap).
+  NetGeo has no NAT/cloud node yet, so a lab has no way out.
+
+## Limits
+
+- VM to VM (QEMU and Dynamips in any mix): works, every NIC is a port of the same relay. VM to FRR, BIRD or VyOS
+  container: works through a tap named `vm0`, `vm1`, ... in the container (give it its address there). VM to SR Linux:
+  a tap named after the port (`ethernet-1/1` -> `e1-1`), made once SR Linux is ready; UNVERIFIED live (on the
+  development machine every SR Linux commit failed in `log_mgr`, with or without a tap). VM to cEOS or OVS: not yet.
+- VM to simulated devices: not possible yet. Design: a relay port owned by the simulator, a codec between simulator
+  packets and Ethernet bytes (Ethernet, ARP, IPv4/IPv6, ICMP, UDP, TCP), and the simulator running on the wall clock
+  while any of its devices is linked to a VM (today it runs on its own virtual clock).
+- Link bandwidth, delay and loss are not applied to VM links; link up/down is. VM captures take the frames inside NetGeo.
+- Deleting a device keeps its saved disk (a delete can be undone); erase disks in Properties.
+- Dynamips is untested with a real router image (only a stand-in file and a fake hypervisor are used in development).
+
+## Dynamips: how it runs
+
+The GNS3 architecture, written from the hypervisor protocol documentation (`README.hypervisor` shipped with dynamips,
+plus replies measured on dynamips 0.2.23); no GNS3 or dynamips code is in NetGeo.
+
+- `dynamips -H 127.0.0.1:<port>` runs as a *hypervisor*, one per user and image (GNS3's "one hypervisor per IOS"
+  setting): many routers in one process, driven by text commands (`vm create`, `vm set_ios`, `vm slot_add_binding`,
+  `nio create_unix`, `vm set_con_tcp_port`, `vm start`, ...). Replies: `101 <data>` lines, then `100-<text>` (OK) or
+  `2xx-<text>` (error).
+- It runs in bubblewrap with no network of its own: its control port and the routers' console ports exist only inside
+  its namespace. NetGeo connects there with `nsenter` and receives the connected socket; nothing listens on this
+  computer's loopback. It sees its image read-only, its runtime folder and `<store>/dynamips/` (router files) only.
+- Links are unix NIOs to NetGeo's relay, like QEMU's NICs. Consoles are telnet streams; NetGeo drops the telnet
+  commands and never forwards byte 0xff from a user.
+- NVRAM, ROM and flash stay in `<store>/dynamips/<router>/`; when a router stops NetGeo also writes its configuration
+  as text to `startup-config.cfg` there (`vm extract_config`).
+- Ghost RAM: the first router of a hypervisor makes the ghost file (a throw-away router started with ghost status 1);
+  later routers with the same RAM share it read-only.
+- Idle-PC: "Find idle-PC" asks `vm get_idle_pc_prop` (about 10 s of sampling), applies the best value at once
+  (`vm set_idle_pc_online`) and lists the others; click one to keep it after a restart.
+- A router crash takes down its hypervisor and so the other routers of the same image: start them again.

@@ -4,7 +4,7 @@ Prompt ``C:\\Users\\user>``. Commands are case-insensitive; adapters are named `
 node's port order. The prompt behaves as an elevated one (``netsh``/``route`` need no UAC step). Output wording is
 our own, shaped like Windows 11 (ipconfig, ping, tracert, route, arp, netsh, netstat, systeminfo, tasklist).
 
-shortcut: IPv4 only; only a default route can be added; ping ``-t`` sends 4; ``dir`` ignores sort/attribute switches;
+shortcut: IPv4 only for routes and names (ping/tracert also take an IPv6 address); only a default route can be added; ping ``-t`` sends 4; ``dir`` ignores sort/attribute switches;
 no batch files, ``%VAR%`` beyond a few built-ins and ``set``. Upgrade when students need them.
 """
 from __future__ import annotations
@@ -24,11 +24,11 @@ CMDS: dict[str, Callable[[CliSession, list[str], str | None], str]] = {}
 NOCMD = "'{}' is not recognized as an internal or external command,\noperable program or batch file.\n"
 HELP = {
     "ipconfig": "\nUSAGE:\n    ipconfig [/allcompartments] [/? | /all |\n                                 /renew [adapter] | /release [adapter] |\n                                 /flushdns | /displaydns]\n",
-    "ping": "\nUsage: ping [-t] [-a] [-n count] [-l size] [-w timeout] [-S srcaddr] target_name\n\nOptions:\n    -t   Ping the specified host until stopped (the simulated console sends 4).\n    -n count   Number of echo requests to send.\n    -l size    Send buffer size.\n    -w timeout Timeout in milliseconds to wait for each reply.\n    -S srcaddr Source address to use.\n",
+    "ping": "\nUsage: ping [-t] [-a] [-n count] [-l size] [-w timeout] [-S srcaddr] [-f] [-i TTL] [-4] [-6] target_name\n\nOptions:\n    -t   Ping the specified host until stopped (the simulated console sends 4).\n    -n count   Number of echo requests to send.\n    -l size    Send buffer size.\n    -w timeout Timeout in milliseconds to wait for each reply.\n    -S srcaddr Source address to use.\n    -f         Set Don't Fragment flag in packet (IPv4-only).\n    -i TTL     Time To Live.\n    -4         Force using IPv4.\n    -6         Force using IPv6.\n",
     "tracert": "\nUsage: tracert [-d] [-h maximum_hops] [-w timeout] target_name\n",
     "route": "\nManipulates network routing tables.\n\nROUTE [-f] [-p] [-4|-6] command [destination] [MASK netmask] [gateway] [METRIC metric] [IF interface]\n\n    PRINT    Prints a route\n    ADD      Adds a route\n    DELETE   Deletes a route\n",
     "netsh": "\nUsage: netsh [-r remotecomputer] [-c context] [command | -f scriptfile]\n\nThe following commands are available:\n\ninterface  - Changes to the `netsh interface' context.\n",
-    "arp": "\nDisplays and modifies the IP-to-Physical address translation tables.\n\nARP -a [inet_addr] [-N if_addr] [-v]\n",
+    "arp": "\nDisplays and modifies the IP-to-Physical address translation tables.\n\nARP -a [inet_addr] [-N if_addr] [-v]\nARP -d inet_addr [if_addr]\n",
 }
 
 
@@ -218,22 +218,29 @@ def c_ipconfig(s, a, inp):
 
 
 # =============================== ping / tracert ===================================
-def _resolve(s: CliSession, who: str) -> IPv4Address | None:
+def _resolve(s: CliSession, who: str, family: int = 0):
+    """IPv4/IPv6 literal or a hosts/DNS name (IPv4 only: shortcut, no AAAA lookup yet)."""
     try:
         ip = ip_address(who)
-        return ip if isinstance(ip, IPv4Address) else None
+        return ip if family in (0, ip.version) else None
     except ValueError:
-        return hostsh.resolve_name(s, who, HOSTS)
+        return hostsh.resolve_name(s, who, HOSTS) if family != 6 else None
 
 
 @cmd("ping")
 def c_ping(s, a, inp):
-    count, size, src, dest, i = 4, 32, None, None, 0
+    count, size, src, dest, i, ttl, family = 4, 32, None, None, 0, 128, 0
     while i < len(a):
-        o = a[i].lower()
+        o = a[i].lower().replace("/", "-", 1)
+        if o in ("-4", "-6"):
+            family = int(o[1])
         if o in ("-n", "-l", "-w", "-s", "-i", "-v", "-h") and i + 1 < len(a):
             val = a[i + 1]
-            if o == "-n":
+            if o == "-i":
+                if not val.isdigit() or not 1 <= int(val) <= 255:
+                    return "Bad value for option -i, valid range is from 1 to 255.\n"
+                ttl = int(val)
+            elif o == "-n":
                 if not val.isdigit() or int(val) < 1:
                     return f"Bad value for option -n, valid range is from 1 to 4294967295.\n"
                 count = min(int(val), 100)
@@ -248,22 +255,23 @@ def c_ping(s, a, inp):
         i += 1
     if dest is None:
         return HELP["ping"]
-    ip = _resolve(s, dest)
+    ip = _resolve(s, dest, family)
     if ip is None:
         return f"Ping request could not find host {dest}. Please check the name and try again.\n"
     label = f"{dest} [{ip}]" if dest != str(ip) else str(ip)
     out = f"\nPinging {label} with {size} bytes of data:\n"
-    rep = None if ip.is_loopback else hostsh.probe_ping(s, ip, count)
+    rep = None if ip.is_loopback else hostsh.probe_ping(s, ip, count, size=size, ttl=ttl,
+                                                                df=any(x.lower() in ("-f", "/f") for x in a))
     if rep is None and ip.is_loopback:   # the host's own stack answers 127/8 (RC20 N-02)
         rep = {"sent": count, "received": count, "rtts_ms": [0.0] * count, "reply_ttls": [128] * count, "errors": []}
     if rep is None:
         return out + "PING: transmit failed. General failure.\n" * count + f"\nPing statistics for {ip}:\n    Packets: Sent = {count}, Received = 0, Lost = {count} (100% loss),\n"
-    ttls = rep["reply_ttls"]
-    for rtt, ttl in zip(rep["rtts_ms"], ttls):
-        out += f"Reply from {ip}: bytes={size} time{'<1ms' if rtt < 1 else f'={int(rtt)}ms'} TTL={ttl}\n"
+    for rtt, rttl in zip(rep["rtts_ms"], rep["reply_ttls"]):
+        out += (f"Reply from {ip}: time{'<1ms' if rtt < 1 else f'={int(rtt)}ms'}\n" if ip.version == 6 else  # no TTL shown
+                f"Reply from {ip}: bytes={size} time{'<1ms' if rtt < 1 else f'={int(rtt)}ms'} TTL={rttl}\n")
     for e in rep["errors"]:
         frm = e.rsplit(" from ", 1)[-1]
-        what = "TTL expired in transit." if e.startswith("time-exceeded") else "Destination net unreachable." if "code=0" in e else "Destination host unreachable."
+        what = "TTL expired in transit." if e.startswith("time-exceeded") else "Packet needs to be fragmented but DF set." if "code=4" in e else "Destination net unreachable." if "code=0" in e else "Destination host unreachable."
         out += f"Reply from {frm}: {what}\n"
     lost_n = rep["sent"] - rep["received"] - len(rep["errors"])
     out += "Request timed out.\n" * lost_n
@@ -285,12 +293,12 @@ def c_tracert(s, a, inp):
     dest = next((x for x in a if not x.startswith("-") and not x.isdigit()), None)
     if dest is None:
         return HELP["tracert"]
-    ip = _resolve(s, dest)
+    ip = _resolve(s, dest, 6 if "-6" in a else 4 if "-4" in a else 0)
     if ip is None:
         return f"Unable to resolve target system name {dest}.\n"
     label = f"{dest} [{ip}]" if dest != str(ip) else str(ip)
     out = f"\nTracing route to {label}\nover a maximum of {maxh} hops:\n\n"
-    if s.device.egress_for(ip) is None:
+    if not hostsh.routable(s, ip):
         return out + "  1  General failure.\n\nTrace complete.\n"
     hops, reached = hostsh.probe_trace(s, ip, maxh)
     last = max(hops) if hops else 0
@@ -351,6 +359,16 @@ def c_route(s, a, inp):
 
 @cmd("arp")
 def c_arp(s, a, inp):
+    if a and a[0].lower() == "-d":  # the prompt is elevated (see the module doc)
+        table = s.device.arp_table
+        if len(a) < 2 or a[1] == "*":
+            table.clear()
+            return ""
+        try:
+            key = IPv4Address(a[1])
+        except ValueError:
+            return "The ARP entry deletion failed: The parameter is incorrect.\n"
+        return "" if table.pop(key, None) else "The ARP entry deletion failed: Element not found.\n"
     if not a or a[0].lower() not in ("-a", "-g"):
         return HELP["arp"]
     out = ""

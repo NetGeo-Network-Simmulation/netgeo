@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sys
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import field_validator, model_validator
@@ -87,6 +88,21 @@ class Settings(BaseSettings):
     # Path of the user's own Nokia SR Linux licence file (never shipped). Mounted read-only into every
     # SR Linux node; required by the 7250 IXR types (the ones with IP-VPN). Empty = none.
     EMUL_SRL_LICENSE_FILE: str = ""
+
+    # Virtual machines (QEMU/Dynamips) that run the user's own NOS image.
+    # "auto" = on only in the native desktop window (one user, loopback). "on" = also on a server: every
+    # signed-in user may then start VMs, so NETGEO_VM_IMAGE_DIR must name the one folder images may come
+    # from (otherwise any file the server can read could be attached as a disk). "off" = never.
+    NETGEO_VM: Literal["auto", "on", "off"] = "auto"
+    NETGEO_VM_IMAGE_DIR: str = ""
+    # Saved VM disks (qcow2 overlays, Dynamips NVRAM). Kept apart from state.json: never in an export.
+    NETGEO_VM_STORE: str = "~/.local/share/netgeo/vms"
+    # Per-user limits. 0 RAM/vCPU = 60 % of the computer's RAM / its CPU count.
+    EMUL_VM_MAX: int = 8
+    EMUL_VM_RAM_MB: int = 0
+    EMUL_VM_VCPUS: int = 0
+    EMUL_VM_DISK_GB: int = 20
+    EMUL_VM_RAM_RESERVE_MB: int = 512  # left free for the desktop, checked before every start
 
     # Interactive FRR console (PTY). One session per node; an idle or overlong
     # session is closed so a forgotten browser tab cannot pin a vtysh forever.

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { emulationImagesApi, type EmulationImage } from '@/api/client';
+import { emulationImagesApi, vmApi, type EmulationImage, type VmHost } from '@/api/client';
 import { ByoiImagesPanel } from './ByoiImagesPanel';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -24,7 +24,16 @@ const row = (acknowledged: boolean): EmulationImage => ({
     : null,
 });
 
-async function renderPanel() {
+const host: VmHost = {
+  enabled: true, reason: null, qemu: true, kvm: 'ok', dynamips: false, sandbox: true,
+  kinds: [
+    { key: 'chr', label: 'MikroTik RouterOS CHR', engine: 'qemu', nos: 'routeros', ram_mb: 1024, vcpus: 1, nic_model: 'virtio-net-pci', nics: 8, disk_bus: 'virtio', vendor_url: 'https://vendor.example/chr', doc: '', verified: true, note: '' },
+    { key: 'c3725', label: 'Dynamips c3725', engine: 'dynamips', nos: 'ios', ram_mb: 128, vcpus: 1, nic_model: 'virtio-net-pci', nics: 0, disk_bus: 'virtio', vendor_url: '', doc: '', verified: false, note: '' },
+  ],
+};
+
+async function renderPanel(vmHost: VmHost = { enabled: false, reason: 'Virtual machines need Linux.', kinds: [] }) {
+  vi.spyOn(vmApi, 'host').mockResolvedValue(vmHost);
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -101,5 +110,42 @@ describe('ByoiImagesPanel', () => {
     expect(container!.textContent).toContain('Ready');
     expect(container!.textContent).toContain('EULA acknowledged');
     expect(button('Review EULA')).toBeUndefined();
+  });
+
+  it('explains why VM images are not offered on this system', async () => {
+    vi.spyOn(emulationImagesApi, 'list').mockResolvedValue([]);
+    await renderPanel();
+    expect(container!.textContent).toContain('Virtual machines need Linux.');
+    expect(button('Add image')).toBeUndefined();
+  });
+
+  it('adds a VM image by path, shows the rejection, then asks for the vendor licence', async () => {
+    vi.spyOn(emulationImagesApi, 'list').mockResolvedValue([]);
+    const register = vi.spyOn(emulationImagesApi, 'register')
+      .mockRejectedValueOnce({ status: 422, code: 'VM_IMAGE_REJECTED', message: 'chr.zip is a compressed archive; extract it and choose the disk inside' })
+      .mockResolvedValue({ ...row(false), kind: 'chr', image_ref: 'chr.img' });
+    await renderPanel(host);
+    await act(async () => { button('Add image').click(); });
+    const form = container!.querySelector('form')!;
+    const path = form.querySelector('input')!;
+    await act(async () => { input(path, ' /home/me/chr.zip '); });
+    await act(async () => { form.requestSubmit(); await Promise.resolve(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); });
+    expect(register).toHaveBeenCalledWith('/home/me/chr.zip', 'chr');
+    expect(container!.querySelector('[role="alert"]')!.textContent).toContain('compressed archive');
+    await act(async () => { input(path, '/home/me/chr.img'); });
+    await act(async () => { form.requestSubmit(); await new Promise((r) => setTimeout(r, 10)); });
+    expect((document.querySelector('input[type="url"]') as HTMLInputElement).value).toBe('https://vendor.example/chr');
+    expect((document.querySelector('textarea') as HTMLTextAreaElement).value).toContain('I accept that licence (vendor page: https://vendor.example/chr)');
+  });
+
+  it('removes an image from the list only after confirmation', async () => {
+    vi.spyOn(emulationImagesApi, 'list').mockResolvedValue([row(true)]);
+    const forget = vi.spyOn(emulationImagesApi, 'forget').mockResolvedValue(undefined);
+    await renderPanel(host);
+    await act(async () => { (container!.querySelector('button[aria-label^="Remove "]') as HTMLButtonElement).click(); });
+    expect(forget).not.toHaveBeenCalled();
+    await act(async () => { button('Remove').click(); await Promise.resolve(); });
+    expect(forget).toHaveBeenCalledWith('image-1');
   });
 });
