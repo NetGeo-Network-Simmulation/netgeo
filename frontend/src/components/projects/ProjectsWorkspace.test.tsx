@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 import type { Topology } from '@/api/types';
-import { TopologyThumb } from './ProjectsWorkspace';
+import { projectStatus, TopologyThumb } from './ProjectsWorkspace';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -22,5 +22,14 @@ describe('TopologyThumb', () => {
     expect(container.querySelectorAll('circle')).toHaveLength(2);
     expect(container.querySelectorAll('line')).toHaveLength(1);
     act(() => root.unmount());
+  });
+});
+
+describe('projectStatus (T-20)', () => {
+  it('a running simulation shows Running even when the project is not open', () => {
+    expect(projectStatus(false, 'running', 5)[0]).toBe('Running');
+    expect(projectStatus(false, 'idle', 5)[0]).toBe('Ready');
+    expect(projectStatus(true, 'idle', 5)[0]).toBe('Open');
+    expect(projectStatus(false, undefined, 0)[0]).toBe('Empty');
   });
 });

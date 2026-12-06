@@ -20,7 +20,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, ExternalLink, FolderKanban, Loader2, MoreHorizontal, Network, Plus, Upload } from 'lucide-react';
-import { projectsApi } from '@/api/client';
+import { projectsApi, simApi } from '@/api/client';
 import type { Project, Topology } from '@/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
@@ -281,14 +281,26 @@ export function ProjectsWorkspace() {
   );
 }
 
+/** Card status chip: a simulation still running in the background outranks Open/Ready/Empty (T-20). */
+export function projectStatus(isOpen: boolean, runState: string | undefined, nodes: number | undefined): [string, string, string] {
+  if (runState === 'running') return ['Running', 'bg-warning', 'text-warning'];
+  if (isOpen) return ['Open', 'bg-success', 'text-success'];
+  return nodes === 0 ? ['Empty', 'bg-fg-muted', 'text-fg-muted'] : ['Ready', 'bg-info', 'text-info'];
+}
+
 function ProjectCard({ project, onOpen, onExport, onDelete }: { project: Project; onOpen: () => void; onExport: () => void; onDelete: () => void }) {
   const topology = useTopology(project.id);
   const counts = topology ? { nodes: topology.nodes.length, links: topology.links.length } : null;
   const isOpen = useUiStore((s) => s.projectId === project.id);
+  // A project left running keeps simulating in the background; polled so its card says so (T-20).
+  const runState = useQuery({
+    queryKey: ['run-status', project.id],
+    queryFn: () => simApi.status(project.id) as Promise<{ state?: string }>,
+    refetchInterval: 5_000,
+    retry: false,
+  }).data?.state;
   // Status is derived from what we know: no archive flag exists on Project.
-  const [statusLabel, dot, tone] = isOpen
-    ? ['Open', 'bg-success', 'text-success']
-    : counts?.nodes === 0 ? ['Empty', 'bg-fg-muted', 'text-fg-muted'] : ['Ready', 'bg-info', 'text-info'];
+  const [statusLabel, dot, tone] = projectStatus(isOpen, runState, counts?.nodes);
   return (
     <div className="group relative flex flex-col gap-4 rounded-xl border border-fg/10 bg-panel-2 p-5 text-left shadow-soft transition-colors hover:border-fg/40">
       <div className="flex items-center gap-3">
