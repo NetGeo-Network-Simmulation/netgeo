@@ -26,12 +26,20 @@ def _watts(kind: str) -> int:
     return _KIND_WATTS.get(kind, 150)
 
 
-def build_bom(topo: Topology, fiber_paths: list[FiberPath]) -> list[BomItem]:
-    """Tally a project's bill of materials, deterministically ordered."""
+def build_bom(topo: Topology, fiber_paths: list[FiberPath], devices: dict | None = None) -> list[BomItem]:
+    """Tally a project's bill of materials, deterministically ordered.
+
+    Devices are one line per catalog model (name, vendor/SKU in notes); nodes without a resolvable
+    ``device_type_id`` fall back to one line per kind (T-17).
+    """
     items: list[BomItem] = []
 
-    for kind, n in sorted(Counter(node.kind for node in topo.nodes).items()):
-        items.append(BomItem(category="Devices", item=str(kind), qty=n, unit="pcs"))
+    def _model(node):
+        dev = (devices or {}).get(node.device_type_id or "")
+        return (str(node.kind), dev.name if dev else "", " ".join(x for x in (dev.vendor, dev.sku) if x) if dev else "")
+
+    for (kind, name, note), n in sorted(Counter(_model(node) for node in topo.nodes).items()):
+        items.append(BomItem(category="Devices", item=name or kind, qty=n, unit="pcs", notes=note))
 
     # cables by media: count + total length
     cable_len: dict[str, float] = {}
@@ -163,9 +171,9 @@ def render_report_html(
     )
 
 
-def project_report(project, topo: Topology, fiber_paths: list[FiberPath]) -> tuple[list[BomItem], str]:
+def project_report(project, topo: Topology, fiber_paths: list[FiberPath], devices: dict | None = None) -> tuple[list[BomItem], str]:
     """BOM + rendered HTML for a project (reuses fiber loss_budget)."""
-    bom = build_bom(topo, fiber_paths)
+    bom = build_bom(topo, fiber_paths, devices)
     budgets = [(p, loss_budget(p)) for p in fiber_paths]
     return bom, render_report_html(project, topo, budgets, bom)
 
