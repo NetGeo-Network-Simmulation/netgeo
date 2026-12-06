@@ -27,6 +27,7 @@ export function TopologyToolbar() {
   const openPicker = useTopoUiStore((s) => s.openPicker);
   const deleteSelected = useTopoUiStore((s) => s.deleteSelected);
   const selectedNodeId = useTopologyStore((s) => s.selectedNodeId);
+  const multiCount = useTopologyStore((s) => (s.selectedNodeIds.length > 1 ? s.selectedNodeIds.length : 0));
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
   const selectedAnnotationId = useTopologyStore((s) => s.selectedAnnotationId);
   const projectId = useUiStore((s) => s.projectId);
@@ -35,8 +36,10 @@ export function TopologyToolbar() {
   const busy = useHistoryStore((s) => s.busy);
   const undo = useHistoryStore((s) => s.undo);
   const redo = useHistoryStore((s) => s.redo);
-  const hasSelection = Boolean(selectedNodeId || selectedLinkId || selectedAnnotationId);
-  const deleteLabel = selectedNodeId
+  const hasSelection = Boolean(selectedNodeId || selectedLinkId || selectedAnnotationId || multiCount);
+  const deleteLabel = multiCount
+    ? `Delete ${multiCount} devices`
+    : selectedNodeId
     ? 'Delete device'
     : selectedLinkId
       ? 'Delete link'
@@ -59,7 +62,7 @@ export function TopologyToolbar() {
 
         <span className="mx-0.5 h-6 w-px bg-fg/10" aria-hidden />
 
-        <ToolButton active={tool === 'select'} onClick={() => setTool('select')} icon={MousePointer2} label="Select" hint="Select (V)" />
+        <ToolButton active={tool === 'select'} onClick={() => setTool('select')} icon={MousePointer2} label="Select" hint="Select (V). Shift+drag a box or Ctrl/Shift+click to select several, Ctrl+A for all; right-click for actions" />
         <ToolButton active={tool === 'link'} onClick={() => setTool('link')} icon={Spline} label="Link" hint="Link mode (L) — drag between device ports" />
         <ToolButton active={tool === 'rectangle'} onClick={() => setTool('rectangle')} icon={Square} label="Rectangle" hint="Rectangle zone — drag on the canvas to draw (click for default size), Esc to cancel" />
         <ToolButton active={tool === 'ellipse'} onClick={() => setTool('ellipse')} icon={Circle} label="Ellipse" hint="Ellipse zone — drag on the canvas to draw (click for default size), Esc to cancel" />
@@ -83,7 +86,7 @@ export function TopologyToolbar() {
           <span className="hidden lg:inline">Delete</span>
         </button>
 
-        <ToolButton active={false} onClick={() => void undo()} disabled={!undoLabel || busy} icon={Undo2} label="Undo" compact hint={undoLabel ? `Undo ${undoLabel} (Ctrl+Z)` : 'Nothing to undo'} />
+        <ToolButton active={false} onClick={() => void undo()} disabled={!undoLabel || busy} icon={Undo2} label="Undo" compact hint={undoLabel ? `Undo ${undoLabel} (Ctrl+Z)` : 'Nothing to undo: the history keeps this session\'s edits and starts empty when the app or page reloads'} />
         <ToolButton active={false} onClick={() => void redo()} disabled={!redoLabel || busy} icon={Redo2} label="Redo" compact hint={redoLabel ? `Redo ${redoLabel} (Ctrl+Shift+Z)` : 'Nothing to redo'} />
 
         <span className="mx-0.5 h-6 w-px bg-fg/10" aria-hidden />

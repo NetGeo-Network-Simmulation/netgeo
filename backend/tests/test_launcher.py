@@ -11,6 +11,7 @@ import importlib.util
 import json
 import inspect
 import os
+import subprocess
 import socket
 import sys
 import threading
@@ -1397,7 +1398,7 @@ def test_try_webview_leaves_flags_unset_when_gl_mode_hw(monkeypatch):
     monkeypatch.setitem(sys.modules, "webview", fake_webview)
 
     launcher._try_webview("http://127.0.0.1:1")
-    assert "QTWEBENGINE_CHROMIUM_FLAGS" not in os.environ
+    assert "swiftshader" not in os.environ["QTWEBENGINE_CHROMIUM_FLAGS"]  # only the gc() hook (RC23 T-15)
 
 
 def test_windows_webview_keeps_native_graphics_defaults(monkeypatch):
@@ -1417,7 +1418,7 @@ def test_windows_webview_keeps_native_graphics_defaults(monkeypatch):
     monkeypatch.setitem(sys.modules, "webview", fake_webview)
     assert launcher._try_webview("http://127.0.0.1:1") is True
     assert "QT_QUICK_BACKEND" not in os.environ
-    assert "QTWEBENGINE_CHROMIUM_FLAGS" not in os.environ
+    assert os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] == "--js-flags=--expose-gc"  # no graphics flag, only the gc() hook (RC23 T-15)
     assert "LIBGL_DRIVERS_PATH" not in os.environ
     assert window_options["transparent"] is False
     assert window_options["width"] == 1100
@@ -1701,9 +1702,11 @@ def test_window_child_dies_with_parent(tmp_path):
 # ---- GL mode drives the Qt Quick backend; startup crash retries once in software ----------------
 
 
-def _run_try_webview(monkeypatch, mode, reason="stub"):
+def _run_try_webview(monkeypatch, mode, reason="stub", flags=None):
     for name in ("NETGEO_GL", "QT_QUICK_BACKEND", "QTWEBENGINE_CHROMIUM_FLAGS", "LIBGL_DRIVERS_PATH"):
         monkeypatch.delenv(name, raising=False)
+    if flags is not None:
+        monkeypatch.setenv("QTWEBENGINE_CHROMIUM_FLAGS", flags)
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(launcher, "_decide_gl_mode", lambda: (mode, reason))
     monkeypatch.setattr(launcher, "_dri_driver_path", lambda: None)
@@ -1725,7 +1728,13 @@ def test_software_scene_graph_only_forced_in_software_gl_mode(monkeypatch):
     monkeypatch.delenv("QTWEBENGINE_CHROMIUM_FLAGS")
     _run_try_webview(monkeypatch, "hw")
     assert "QT_QUICK_BACKEND" not in os.environ
-    assert "QTWEBENGINE_CHROMIUM_FLAGS" not in os.environ
+    # Hardware GL gets no SwiftShader/ANGLE forcing; only the gc() hook the canvas uses after a big lab (RC23 T-15).
+    assert os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] == "--js-flags=--expose-gc"
+
+
+def test_users_own_js_flags_are_kept(monkeypatch):
+    _run_try_webview(monkeypatch, "hw", flags="--js-flags=--max-old-space-size=512")
+    assert os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] == "--js-flags=--max-old-space-size=512"
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
@@ -1756,3 +1765,82 @@ def test_console_popout_reclaims_native_session_and_dies_with_main(monkeypatch):
     assert bridge.open_console("//evil") is False
     bridge.close_popouts()
     assert created[-1] == "destroyed"
+
+
+def test_report_pdf_renders_html_offscreen_and_prints_to_the_chosen_path(monkeypatch, tmp_path):
+    """RC23 T-12: window.print() is a no-op in QtWebEngine; the bridge prints the report HTML to a PDF file."""
+    import types
+
+    events = []
+
+    class Signal:
+        def __init__(self):
+            self.slots = []
+
+        def connect(self, fn):
+            self.slots.append(fn)
+
+        def emit(self, *a):
+            for fn in self.slots:
+                fn(*a)
+
+    class Page:
+        def __init__(self, parent):
+            self.loadFinished, self.pdfPrintingFinished = Signal(), Signal()
+
+        def setHtml(self, html, base):
+            events.append(("html", html))
+            self.loadFinished.emit(True)
+
+        def printToPdf(self, path):
+            events.append(("pdf", path))
+            self.pdfPrintingFinished.emit(path, True)
+
+        def deleteLater(self):
+            events.append(("freed",))
+
+    chosen = str(tmp_path / "bom")
+    dialog = types.SimpleNamespace(getSaveFileName=lambda *a: (chosen, "PDF (*.pdf)"))
+    monkeypatch.setitem(sys.modules, "PySide6", types.ModuleType("PySide6"))
+    monkeypatch.setitem(sys.modules, "PySide6.QtCore", types.SimpleNamespace(QUrl=lambda u: u))
+    monkeypatch.setitem(sys.modules, "PySide6.QtWebEngineCore", types.SimpleNamespace(QWebEnginePage=Page))
+    monkeypatch.setitem(sys.modules, "PySide6.QtWidgets", types.SimpleNamespace(QFileDialog=dialog, QApplication=types.SimpleNamespace(instance=lambda: None)))
+    bridge = launcher._WindowBridge(None)
+    monkeypatch.setattr(bridge, "_is_qt", lambda: True)
+    monkeypatch.setattr(bridge, "_native", lambda: None)
+    monkeypatch.setattr(bridge, "_run_on_gui_thread", lambda callback: callback())
+
+    assert bridge.save_pdf("<h1>BOM</h1>", "../netgeo-bom.pdf") is True
+    assert events == [("html", "<h1>BOM</h1>"), ("pdf", chosen + ".pdf"), ("freed",)]
+    assert bridge._pdf_pages == []
+    assert bridge.save_pdf("", "x.pdf") is False
+    monkeypatch.setattr(bridge, "_is_qt", lambda: False)
+    assert bridge.save_pdf("<p>x</p>") is False  # not Qt: the UI falls back / explains
+
+
+def test_second_start_on_a_taken_engine_port_refuses_with_a_clear_message():
+    """RC23 T-07: the second instance must not open a window against the first engine."""
+    import socket as _socket
+
+    with _socket.socket() as held:
+        held.bind(("127.0.0.1", 0))
+        held.listen()
+        port = held.getsockname()[1]
+        with pytest.raises(SystemExit, match="already in use: NetGeo is probably already running"):
+            launcher._refuse_busy_port("127.0.0.1", port)
+    launcher._refuse_busy_port("127.0.0.1", port)  # released: free again
+
+
+@pytest.mark.skipif(os.name != "posix", reason="liveness probe is POSIX-only")
+def test_stale_runtime_dirs_of_dead_launchers_are_swept(tmp_path, monkeypatch):
+    """RC23 T-09: kill -9 left /tmp/netgeo-runtime-* behind; a live launcher's dir stays."""
+    monkeypatch.setattr(launcher.tempfile, "gettempdir", lambda: str(tmp_path))
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait()
+    stale = tmp_path / f"netgeo-runtime-{dead.pid}-abc"
+    live = tmp_path / f"netgeo-runtime-{os.getpid()}-def"
+    legacy = tmp_path / "netgeo-runtime-xyz"
+    for d in (stale, live, legacy):
+        d.mkdir()
+    launcher._sweep_stale_runtime_dirs()
+    assert not stale.exists() and live.exists() and legacy.exists()

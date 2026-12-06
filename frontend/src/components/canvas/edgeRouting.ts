@@ -46,13 +46,18 @@ export function avoidNodes(
   radius = 56,
 ): Map<string, number> {
   const out = new Map(bends);
+  const obstacles = Array.from(centers, ([id, c]) => ({ owner: id.split('#')[0], x: c.x, y: c.y }));
+  // The widest bow tried below (160) moves the curve midpoint 160 px off the chord: nothing farther can matter.
+  const reach = 160 + radius;
   for (const l of links) {
     const a = centers.get(l.source), b = centers.get(l.target);
     if (!a || !b || out.get(l.id)) continue;
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     if (len < 1) continue;
     const nx = (b.x - a.x) / len, ny = (b.y - a.y) / len;
-    const others = [...centers].filter(([id]) => { const o = id.split('#')[0]; return o !== l.source && o !== l.target; }).map(([, c]) => c);
+    // Only obstacles near this link's box: O(links x nodes) hypot sampling took ~0.6 s on 200 nodes (RC23 T-03).
+    const x0 = Math.min(a.x, b.x) - reach, x1 = Math.max(a.x, b.x) + reach, y0 = Math.min(a.y, b.y) - reach, y1 = Math.max(a.y, b.y) + reach;
+    const others = obstacles.filter((o) => o.owner !== l.source && o.owner !== l.target && o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1);
     // Smallest distance from the bowed curve (midpoint offset `bend` along (-ny, nx), 4t(1-t) profile) to any obstacle centre.
     const gap = (bend: number) => {
       let m = Infinity;

@@ -18,8 +18,12 @@ export interface PortCompatibility {
   linkType: LinkType;
 }
 
+/** Cable media both ports take. */
+export const sharedMedia = (a: Interface, b: Interface): CableChoice[] =>
+  (MEDIA_BY_PORT[a.type] ?? []).filter((media) => (MEDIA_BY_PORT[b.type] ?? []).includes(media));
+
 export function portCompatibility(a: Interface, b: Interface, choice: CableChoice): PortCompatibility {
-  const shared = MEDIA_BY_PORT[a.type].filter((media) => MEDIA_BY_PORT[b.type].includes(media));
+  const shared = sharedMedia(a, b);
   const picked = choice === 'auto' ? shared[0] : choice;
   if (!picked || picked === 'auto' || !shared.includes(picked)) {
     return {

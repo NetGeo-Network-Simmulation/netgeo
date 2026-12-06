@@ -385,6 +385,29 @@ class SecurityHeadersMiddleware:
         await self.app(scope, receive, send_with_headers)
 
 
+class SaveStatusMiddleware:
+    """RC24 T-08: a write the disk refused (permission, disk full) still answers 2xx (the change is
+    held in memory and retried), so flag it on that response for the UI's persistent banner."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] != "http" or scope.get("method") in ("GET", "HEAD", "OPTIONS"):
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_status(message: dict) -> None:
+            if message["type"] == "http.response.start":
+                error = get_repo().save_status().get("error")
+                if error:
+                    value = error[:300].encode("ascii", "backslashreplace")
+                    message.setdefault("headers", []).append((b"x-netgeo-save-error", value))
+            await send(message)
+
+        await self.app(scope, receive, send_with_status)
+
+
 # ---------------------------------------------------------------------------
 # Admin user initialisation helper
 # ---------------------------------------------------------------------------
@@ -479,6 +502,7 @@ def create_app() -> FastAPI:
 
     # RB-09: baseline security response headers (+ HSTS when ENABLE_HSTS=1)
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(SaveStatusMiddleware)
 
     # RB-09: tightened CORS — explicit methods and headers instead of wildcards
     app.add_middleware(
@@ -488,6 +512,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],  # PUT: annotations, ui-prefs, update settings (remote shell is cross-origin)
         allow_headers=["Authorization", "Content-Type", "X-API-Key", "X-Request-ID"],
+        expose_headers=["X-NetGeo-Save-Error"],
     )
 
     # NG-NFR-04: /api/v2 alias — rewrites the path before rate limiting and

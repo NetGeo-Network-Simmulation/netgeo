@@ -112,8 +112,8 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
           <h2 className="text-lg font-semibold text-fg">{current.title}</h2>
         </div>
 
-        {/* Body */}
-        <div className="px-8 pb-2">
+        {/* Body: fixed height so Back/Next stay put on every step (RC23 first-user journey) */}
+        <div className="min-h-[11rem] px-8 pb-2">
           <p className="text-center text-sm leading-relaxed text-fg/70">
             {current.description}
           </p>
@@ -157,14 +157,14 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
           {isLast ? (
             <button
               onClick={onClose}
-              className="flex items-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-soft"
+              className="flex min-w-[7.5rem] items-center justify-center gap-1.5 rounded-md bg-accent px-4 py-1.5 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-soft"
             >
               Get started
             </button>
           ) : (
             <button
               onClick={() => setStep((s) => s + 1)}
-              className="flex items-center gap-1.5 rounded-md bg-fg/10 px-3 py-1.5 text-sm text-fg transition-colors hover:bg-fg/15"
+              className="flex min-w-[7.5rem] items-center justify-center gap-1.5 rounded-md bg-fg/10 px-3 py-1.5 text-sm text-fg transition-colors hover:bg-fg/15"
             >
               Next <ChevronRight className="h-4 w-4" />
             </button>

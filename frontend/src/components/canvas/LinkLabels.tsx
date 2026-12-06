@@ -63,6 +63,7 @@ export function LinkLabels({ edges, activeId, moving }: { edges: Edge[]; activeI
   const detail = showEdgeDetail(zoom);
 
   const placed = useMemo(() => {
+    if (!detail && !activeId) return []; // zoomed out with nothing hovered: no label to place, skip the obstacle scan (RC23 T-03)
     // shortcut: viewport-culled O(labels x boxes) scan; add a grid index if a canvas ever shows >1k links at once.
     const m = 80 / zoom;
     const view = { x: -vx / zoom - m, y: -vy / zoom - m, w: width / zoom + 2 * m, h: height / zoom + 2 * m };
@@ -129,7 +130,7 @@ export function LinkLabels({ edges, activeId, moving }: { edges: Edge[]; activeI
           className={
             l.tip
               ? 'pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-md border border-fg/15 bg-panel text-center text-[11px] leading-[18px] text-fg/80 shadow-glass'
-              : 'ng-port-label pointer-events-none absolute left-0 top-0 whitespace-nowrap text-center text-[10px] leading-[13px] text-fg/75'
+              : 'ng-port-label pointer-events-none absolute left-0 top-0 whitespace-nowrap text-center text-[10px] leading-[13px] text-fg/85'
           }
         >
           {l.text}

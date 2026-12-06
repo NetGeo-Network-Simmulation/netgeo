@@ -128,3 +128,91 @@ export async function patchNodeNow(id: string, patch: Partial<NodeModel>): Promi
   const updated = await nodesApi.update(id, patch);
   useTopologyStore.getState().upsertNode(updated);
 }
+
+/* --- Several devices at once (RC24 T-01 copy/paste/duplicate, T-11 multi-delete) --- */
+
+/** Undo step for devices added (paste/duplicate) or deleted together: devices come back first, then every link
+ * among or to them once, so a link between two of them is never tried before both ends exist. */
+export function nodesEntry(label: string, first: NodeSnapshot[], added: boolean): HistoryEntry {
+  let snaps = first;
+  const projectId = first[0]?.node.project_id ?? '';
+  const remove = async () => {
+    snaps = snaps.map((s) => nodeSnapshot(s.node.id) ?? s);
+    await deleteNodesNow(snaps.map((s) => s.node.id));
+  };
+  const add = async () => {
+    await restoreNodes(snaps);
+    refresh(projectId);
+  };
+  return added ? { label, undo: remove, redo: add } : { label, undo: add, redo: remove };
+}
+
+export async function deleteNodesNow(ids: readonly string[]): Promise<void> {
+  for (const id of ids) await deleteNodeNow(id);
+}
+
+export async function restoreNodes(snaps: readonly NodeSnapshot[]): Promise<void> {
+  for (const s of snaps) await restoreNode({ ...s, links: [], cables: [] });
+  const links = new Map(snaps.flatMap((s) => s.links.map((l) => [l.id, l] as const)));
+  const cables = snaps.flatMap((s) => s.cables);
+  for (const l of links.values()) await restoreLink(l, cables.find((c) => c.link_id === l.id));
+}
+
+/** What Ctrl+C holds: the devices (config, IPs and intent live on the node) and the links among them. */
+export interface CanvasClip {
+  nodes: NodeModel[];
+  links: LinkModel[];
+  cables: Cable[];
+}
+
+export function copyNodes(ids: readonly string[]): CanvasClip | null {
+  const snaps = ids.flatMap((id) => nodeSnapshot(id) ?? []);
+  if (snaps.length === 0) return null;
+  const ifaces = new Set(snaps.flatMap((s) => s.node.interfaces.map((i) => i.id)));
+  const inside = new Map(snaps.flatMap((s) => s.links).filter((l) => ifaces.has(l.a_iface) && ifaces.has(l.b_iface)).map((l) => [l.id, l] as const));
+  const cables = snaps.flatMap((s) => s.cables).filter((c) => inside.has(c.link_id));
+  return { nodes: snaps.map((s) => s.node), links: [...inside.values()], cables };
+}
+
+const uuid = () => crypto.randomUUID();
+
+/** Create copies of the clip's devices `offset` px down-right, with fresh ids and their inner links recabled.
+ * Names are made unique by the backend ("r1" -> "r1-1"). Returns the copies as snapshots for one undo step. */
+export async function pasteClip(clip: CanvasClip, projectId: string, offset: number): Promise<NodeSnapshot[]> {
+  const ifaceMap = new Map<string, string>();
+  const created: NodeModel[] = [];
+  const links: LinkModel[] = [];
+  try {
+    for (const n of clip.nodes) {
+      const id = uuid();
+      const copy = await nodesApi.create({
+        id, project_id: projectId, name: n.name, kind: n.kind, nos: n.nos, os: n.os,
+        nos_type: (n as { nos_type?: string | null }).nos_type, mode: n.mode, x: n.x + offset, y: n.y + offset,
+        radio: n.radio, intent: n.intent, device_type_id: n.device_type_id, mount: n.mount,
+        interfaces: n.interfaces.map((i) => {
+          const ifaceId = uuid();
+          ifaceMap.set(i.id, ifaceId);
+          return { ...i, id: ifaceId, node_id: id, peer_link_id: null };
+        }),
+      } as Partial<NodeModel>);
+      useTopologyStore.getState().upsertNode(copy);
+      created.push(copy);
+    }
+    for (const l of clip.links) {
+      const a = ifaceMap.get(l.a_iface), b = ifaceMap.get(l.b_iface);
+      if (!a || !b) continue;
+      const cable = clip.cables.find((c) => c.link_id === l.id);
+      links.push(await restoreLink({ ...l, id: uuid(), project_id: projectId, a_iface: a, b_iface: b }, cable && { ...cable, project_id: projectId }));
+    }
+  } catch (err) {
+    // All or nothing: a half-pasted group would be on the canvas without an undo step.
+    await deleteNodesNow(created.map((n) => n.id)).catch(() => undefined);
+    throw err;
+  } finally {
+    refresh(projectId);
+  }
+  return created.map((node) => {
+    const ifaces = new Set(node.interfaces.map((i) => i.id));
+    return { node, links: links.filter((l) => ifaces.has(l.a_iface) || ifaces.has(l.b_iface)), cables: [] };
+  });
+}

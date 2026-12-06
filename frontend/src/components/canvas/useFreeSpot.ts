@@ -50,7 +50,9 @@ export function useFreeSpot(area: RefObject<HTMLElement | null>, box: { w: numbe
       setLift((cur) => (cur === nextLift ? cur : nextLift));
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(measure); };
-    const mo = new MutationObserver(schedule);
+    // Node/edge/viewport changes inside the graph (every drag and zoom frame) never move an occupant; re-measuring on them
+    // forced a full layout of the canvas each frame (RC23 T-03).
+    const mo = new MutationObserver((recs) => { if (recs.some((r) => !(r.target as Element).closest?.('.react-flow__renderer'))) schedule(); });
     mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class', 'data-collapsed'] });
     window.addEventListener('resize', schedule);
     schedule();
