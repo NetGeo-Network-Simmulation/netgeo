@@ -130,7 +130,7 @@ export function LinkLabels({ edges, activeId, moving }: { edges: Edge[]; activeI
           className={
             l.tip
               ? 'pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-md border border-fg/15 bg-panel text-center text-[11px] leading-[18px] text-fg/80 shadow-glass'
-              : 'ng-port-label pointer-events-none absolute left-0 top-0 whitespace-nowrap text-center text-[10px] leading-[13px] text-fg/75'
+              : 'ng-port-label pointer-events-none absolute left-0 top-0 whitespace-nowrap text-center text-[10px] leading-[13px] text-fg/85'
           }
         >
           {l.text}

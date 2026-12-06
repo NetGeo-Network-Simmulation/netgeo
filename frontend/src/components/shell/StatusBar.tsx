@@ -44,7 +44,7 @@ export function StatusBar({ conn }: { conn: ConnState }) {
   const selection = selectedCount > 1 ? `${selectedCount} devices selected` : selectedNode ? selectedNode.name : selectedLinkId ? 'Link selected' : 'No selection';
 
   return (
-    <footer className="panel flex h-6 shrink-0 items-center gap-4 border-t border-fg/10 px-3 text-[11px] text-fg/50">
+    <footer className="panel flex h-6 shrink-0 items-center gap-4 border-t border-fg/10 px-3 text-[11px] text-fg/65">
       <span className="flex items-center gap-1.5">
         <CircleDot className={cn('h-3 w-3', simState === 'running' ? 'text-success' : 'text-fg/40')} />
         {SIM_LABEL[simState] ?? simState}
@@ -66,7 +66,7 @@ export function StatusBar({ conn }: { conn: ConnState }) {
                 title={label}
                 className={cn(
                   'grid h-6 w-6 place-items-center rounded transition-colors',
-                  active ? 'bg-fg/10 text-fg' : 'text-fg/45 hover:bg-fg/10 hover:text-fg/80',
+                  active ? 'bg-fg/10 text-fg' : 'text-fg/60 hover:bg-fg/10 hover:text-fg/80',
                 )}
               >
                 <Icon className="h-3 w-3" />

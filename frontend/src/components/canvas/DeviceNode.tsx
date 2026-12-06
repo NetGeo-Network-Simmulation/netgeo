@@ -112,8 +112,8 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
         <p className="max-w-[136px] text-[13px] font-semibold leading-[17px] text-fg/90 group-hover:max-w-none group-hover:overflow-visible">
           <DeviceName name={d.name} />
         </p>
-        {d.ip && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/70">{d.ip}</span>}
-        {d.gateway && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/60">gw {d.gateway}</span>}
+        {d.ip && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/80">{d.ip}</span>}
+        {d.gateway && <span className="max-w-full truncate text-[11px] leading-[14px] text-fg/75">gw {d.gateway}</span>}
       </div>
     </div>
   );
