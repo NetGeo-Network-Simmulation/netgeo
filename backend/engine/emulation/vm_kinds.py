@@ -67,9 +67,9 @@ VM_KINDS: dict[str, VmKind] = {
                            ports=("ether{n}",), first=1, vendor_url="https://help.mikrotik.com/docs/spaces/ROS/pages/18350234/Cloud+Hosted+Router+CHR", verified=True,
                            note="Runs for 24 hours without a licence."),
     # doc (search result of the KVM deployment guide): 5 GB and four cores minimum, VT-x.
-    # UNVERIFIED: the NIC order (first NIC = fxp0, then ge-0/0/0..) is the common lab recipe, not read on that page.
-    # UNVERIFIED: the smbios values (Juniper's XML says only "do not modify this smbios stanza"; these are the common
-    # lab ones). vjunos-router measured booting with them, see packaging/nos/vm/README.md.
+    # Measured on vjunos-router 26.2R1-S2.3 (tests/test_vm_real.py): with this smbios and NIC order (first NIC = fxp0,
+    # second = ge-0/0/0) it boots, commits and pings CHR over ge-0/0/0 (5120 MB, 4 vCPU, ~505 s to commit).
+    # UNVERIFIED for vjunos-switch: the same NIC order and smbios (the common lab values, not read in Juniper's docs).
     "vjunos-switch": VmKind("Juniper vJunos-switch", smbios="type=1,product=VM-VEX", doc="https://www.juniper.net/documentation/us/en/software/vjunos/"
                             "vjunos-switch-kvm/topics/vjunos-switch-hardware-software-requirements-kvm.html", **_JUNOS),
     "vjunos-router": VmKind("Juniper vJunos-router", smbios="type=1,product=VM-VMX,family=lab", doc="https://www.juniper.net/documentation/us/en/software/"
