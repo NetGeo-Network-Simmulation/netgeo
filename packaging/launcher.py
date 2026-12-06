@@ -1578,6 +1578,11 @@ def _try_webview(url: str, control_path: Path | None = None) -> bool:
         print(f"[netgeo-launcher] WebGL: software (SwiftShader) — {gl_reason}", file=sys.stderr)
     else:
         print(f"[netgeo-launcher] WebGL: hardware — {gl_reason}", file=sys.stderr)
+    # The UI runs one full GC after leaving a large topology: without it V8/Oilpan kept the freed canvas
+    # (~600 MB of a 200-node lab) resident until some later pressure (RC23 T-15). A user's own --js-flags win.
+    flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+    if "--js-flags" not in flags:
+        os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = f"{flags} --js-flags=--expose-gc".strip()
     try:
         try:
             import PySide6.QtCore  # noqa: F401

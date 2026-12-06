@@ -466,6 +466,12 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     endInteraction('topology');
     endInteraction('topology-node');
   }, []);
+  // Leaving a project (switch or unmount): collect the dropped graph now. The native window exposes gc() for this;
+  // otherwise a 200-node canvas stayed resident (~600 MB) after going back to the project list (RC23 T-15).
+  useEffect(() => () => {
+    const gc = (window as { gc?: () => void }).gc;
+    if (gc) window.setTimeout(gc, 1500);
+  }, [projectId]);
 
   /* --- Auto-layout (E3): explicit, destructive, never runs on its own ------ */
   // Rewrites x,y for every node via the same move path drag-stop already uses
