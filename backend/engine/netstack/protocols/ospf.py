@@ -688,6 +688,9 @@ class OspfProcess:
                     and hello.network_mask != iface.ip.network.prefixlen)):
             net.record_drop("ospf_hello_mismatch")
             return
+        if iface.ips and not any(src in ip.network for ip in iface.ips):
+            net.record_drop("ospf_subnet_mismatch")  # IOS "not on common subnet", FRR/Junos the same: no adjacency (N-03)
+            return
         key = (hello.router_id, area)
         nbr = self.neighbors.get(key)
         if nbr is None:

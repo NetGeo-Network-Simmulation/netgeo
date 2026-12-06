@@ -328,3 +328,33 @@ async def test_n27_routeros_dhcp_relay_to_ios_server(client):
     await lease()
     await lab.restart()
     await lease()
+
+
+# --- N-03: OSPF hellos from another subnet form no adjacency ---------------------------------------------------
+
+async def test_n03_ospf_subnet_mismatch_forms_no_adjacency(client):
+    lab = await _lab(client)
+    await lab.node("j", MX204)
+    await lab.node("m", CCR)
+    await lab.node("sw", "switches:arista-7050sx3-48yc8c-leaf")
+    await lab.link("j", "xe-0/1/0", "sw", "Ethernet1")
+    await lab.link("m", "sfp-sfpplus1", "sw", "Ethernet2")
+    await lab.cli("j", "configure", "set interfaces xe-0/1/0 unit 0 family inet address 10.23.0.1/30",
+                  "set routing-options router-id 2.2.2.2", "set protocols ospf area 0.0.0.0 interface xe-0/1/0.0", "commit", "exit")
+    await lab.cli("m", "/ip address add address=10.34.0.2/30 interface=sfp-sfpplus1",
+                  "/routing ospf instance add name=default router-id=4.4.4.4",
+                  "/routing ospf area add name=backbone area-id=0.0.0.0 instance=default",
+                  "/routing ospf interface-template add area=backbone networks=10.34.0.0/30,10.23.0.0/30")
+
+    async def adj(want: bool):
+        await _run(lab, 40)
+        jn = await lab.cli("j", "show ospf neighbor")
+        assert ("Full" in jn) is want, jn
+        rn = await lab.cli("m", "/routing ospf neighbor print")
+        assert ("Full" in rn or "full" in rn) is want, rn
+
+    await adj(False)
+    await lab.restart()
+    await adj(False)
+    await lab.cli("m", "/ip address set [find address=10.34.0.2/30] address=10.23.0.2/30")
+    await adj(True)
