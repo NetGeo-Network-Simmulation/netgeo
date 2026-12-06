@@ -28,7 +28,9 @@ and everything else works as before.
 - NICs, console and QMP are unix sockets in a 0700 runtime folder. Links are a table inside NetGeo.
 - Your image is opened read-only under a qcow2 overlay. It must be a plain file, raw (with a boot sector), qcow2 or a
   single-file VMDK, with no backing, data or parent file and no encryption. If the file changes it must be added again.
-- A VM linked to a *container* can reach whatever that container can: podman gives each container a NATed `eth0`.
+- A VM linked to a *container* reaches only what the lab routes. Podman gives each container a NATed `eth0`; traffic that
+  enters through the VM's tap is refused the container's default route and podman's subnet (policy rules on the tap).
+  NetGeo has no NAT/cloud node yet, so a lab has no way out.
 
 ## Limits
 

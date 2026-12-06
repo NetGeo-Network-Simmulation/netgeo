@@ -2,6 +2,10 @@
 
 A short helper enters the container's user and network namespaces (this user owns both), creates the tap there
 and sends its descriptor back over a socketpair. Nothing is created on the host: no bridge, no host interface.
+
+Podman gives the container a NATed ``eth0`` with a default route. Traffic that enters through the tap must not use
+it: policy rules (iif = the tap) send the default route and the management subnet to ``prohibit``, so a VM reaches
+only what the lab itself routes. NetGeo has no NAT/cloud node yet; when it does, that node is the way out.
 """
 from __future__ import annotations
 
@@ -20,6 +24,20 @@ fcntl.ioctl(fd, 0x400454CA, struct.pack("16sH22x", name, 0x0002 | 0x1000))  # TU
 ctl = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 flags = struct.unpack("16sH", fcntl.ioctl(ctl, 0x8913, struct.pack("16sH22x", name, 0))[:18])[1]
 fcntl.ioctl(ctl, 0x8914, struct.pack("16sH22x", name, flags | 1))  # SIOCSIFFLAGS: IFF_UP
+import json, subprocess
+iif = name.decode()
+def ip(*a, check=True):
+    return subprocess.run(["ip", *a], capture_output=True, text=True, check=check).stdout
+for fam in ("-4", "-6"):
+    while subprocess.run(["ip", fam, "rule", "del", "iif", iif], capture_output=True).returncode == 0:
+        pass  # rules of an earlier tap with this name
+    devs = {r["dev"] for r in json.loads(ip(fam, "-j", "route", "show", "default") or "[]") if "dev" in r}
+    nets = {f"{a['local']}/{a['prefixlen']}" for d in devs for l in json.loads(ip(fam, "-j", "addr", "show", "dev", d) or "[]")
+            for a in l.get("addr_info", []) if a.get("scope") == "global"}
+    for net in nets:  # the management subnet, gateway included (the host side of podman)
+        ip(fam, "rule", "add", "pref", "90", "iif", iif, "to", net, "prohibit")
+    ip(fam, "rule", "add", "pref", "91", "iif", iif, "lookup", "main", "suppress_prefixlength", "0")
+    ip(fam, "rule", "add", "pref", "92", "iif", iif, "prohibit")  # what only the default route would reach
 socket.send_fds(sock, [b"t"], [fd])
 """
 
