@@ -463,3 +463,30 @@ async def test_fortios_panos_policies_say_not_enforced(client):
     assert "set action deny" in await lab.cli("f", "show firewall policy")
     out = await lab.cli("pa", "configure", "set rulebase security rules r1 action deny", ok=False)
     assert "not enforced" in out, out
+
+
+# --- N-18: the same address twice on one LAN is reported --------------------------------------------------------
+
+async def test_n18_duplicate_ip_on_one_lan_is_reported(client):
+    lab = await _lab(client)
+    await lab.node("r1", C8235)
+    await lab.node("m", CCR)
+    await lab.node("sw", "switches:arista-7050sx3-48yc8c-leaf")
+    await lab.link("r1", "GigabitEthernet0/0/1-sfp", "sw", "Ethernet1")
+    await lab.link("m", "sfp-sfpplus1", "sw", "Ethernet2")
+    await lab.cli("m", "/ip address add address=10.23.0.2/30 interface=sfp-sfpplus1")
+    out = await lab.cli("r1", "enable", "configure terminal", "interface GigabitEthernet0/0/1",
+                        "ip address 10.23.0.2 255.255.255.252", "no shutdown", "end", ok=False)
+    assert re.search(r"%IP-4-DUPADDR: Duplicate address 10\.23\.0\.2 on GigabitEthernet0/0/1, sourced by [0-9a-f]{4}\.", out), out
+
+    async def warned():
+        st = (await lab.c.get(f"/api/lab/{lab.pid}/status")).json()
+        w = st.get("warnings") or st.get("data", {}).get("warnings")
+        assert any(x["kind"] == "duplicate_ip" and x["ip"] == "10.23.0.2" for x in w), st
+
+    await warned()
+    await lab.restart()
+    await warned()
+    await lab.cli("m", "/ip address set [find address=10.23.0.2/30] address=10.23.0.1/30")
+    st = (await lab.c.get(f"/api/lab/{lab.pid}/status")).json()
+    assert not (st.get("warnings") or st.get("data", {}).get("warnings")), st

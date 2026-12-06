@@ -450,6 +450,36 @@ class Network:
         return tr
 
     # ----- reporting -------------------------------------------------------------------------------
+    def duplicate_ips(self, dev: Device | None = None) -> list[dict]:
+        """IPv4 addresses claimed by two devices on one broadcast domain (IOS ``%IP-4-DUPADDR``, RC23 N-18).
+
+        The domain is walked over cables and bridging switchports. shortcut: VLANs are not separated (every port of a
+        switch is one domain) and the check is static (no gratuitous ARP on the wire), upgrade with a VLAN-aware walk."""
+        seen: set[tuple[int, int]] = set()
+        out: list[dict] = []
+        for d in ([dev] if dev is not None else list(self.devices.values())):
+            for iface in d.interfaces.values():
+                if not iface.ips or iface.attachment is None:
+                    continue
+                domain, todo, visited = [], [iface.peer()], set()
+                while todo:
+                    p = todo.pop()
+                    if p is None or id(p) in visited:
+                        continue
+                    visited.add(id(p))
+                    pd = p.device
+                    if isinstance(pd, Switch) and not (hasattr(pd, "is_routed") and pd.is_routed(p)):
+                        todo += [o.peer() for o in pd.interfaces.values() if o is not p and o.attachment is not None]
+                    elif p.ips:
+                        domain.append(p)
+                for ip in iface.ips:
+                    for o in domain:
+                        if o.device is not d and any(x.ip == ip.ip for x in o.ips) and (key := (id(iface), id(o))) not in seen:
+                            seen.add(key)
+                            out.append({"ip": str(ip.ip), "device": d.name, "iface": iface.name,
+                                        "other_device": o.device.name, "other_iface": o.name, "other_mac": str(o.mac)})
+        return out
+
     def stats(self) -> dict:
         return {
             "devices": len(self.devices),

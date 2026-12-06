@@ -956,3 +956,22 @@ def macflap_notices(s: CliSession) -> str:
     s._flap_t = flaps[-1][0]
     return "".join(f"%SW_MATM-4-MACFLAP_NOTIF: Host {_cisco_mac(mac)} in vlan {vlan} is flapping between port "
                    f"{_short(old)} and port {_short(new_)}\n" for _t, vlan, mac, old, new_ in new[-3:])
+
+
+def dupaddr_notices(s: CliSession) -> str:
+    """A device sharing one of its addresses on the same LAN logs it once (IOS ``%IP-4-DUPADDR``; RC23 N-18)."""
+    dups = s.net.duplicate_ips(s.device)
+    new = [d for d in dups if (d["ip"], d["iface"], d["other_mac"]) not in getattr(s, "_dup_seen", set())]
+    s._dup_seen = {(d["ip"], d["iface"], d["other_mac"]) for d in dups}
+    nos = s.device.nos
+    out = []
+    for d in new:
+        if nos in ("ios", "eos", "nxos", "iosxr"):
+            out.append(f"%IP-4-DUPADDR: Duplicate address {d['ip']} on {d['iface']}, sourced by {_cisco_mac(d['other_mac'])}")
+        elif nos == "junos":
+            out.append(f"KERNEL_ARP_DUPLICATE_ADDR: duplicate IP address {d['ip']}! sent from address: {d['other_mac']} "
+                       f"(error count = 1)")
+        else:
+            out.append(f"NetGeo: duplicate address {d['ip']} on {d['iface']}, also used by {d['other_device']} {d['other_iface']} "
+                       f"({d['other_mac']})")
+    return "".join(x + "\n" for x in out)

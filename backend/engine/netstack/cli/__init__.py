@@ -95,6 +95,8 @@ class CliSession:
                 return self.complete(line[:-1], len(line) - 1, "question")["help_text"]
             res = self.dialect.run(self, line)
             out = vshow.macflap_notices(self) + res + nosim.note(self, line, res)
+            if isinstance(self.device, Router):
+                out += vshow.dupaddr_notices(self)
             cfgsim.sync(self)
             if self.device.nos in ("ios", "eos", "nxos"):
                 out += acl4.sync(self)  # every line, after acl6.sync_cisco rewrote the IPv6 tables
