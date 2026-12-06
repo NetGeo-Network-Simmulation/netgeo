@@ -244,3 +244,52 @@ async def test_n70_play_first_then_configure_converges(client):
         assert st.get("data", st)["state"] == "running"
     finally:
         await get_lab_run_manager().stop(lab.pid)
+
+
+# --- N-71: IOS route-map set local-preference / as-path prepend / metric on BGP neighbors ------------------------
+
+async def test_n71_ios_bgp_route_map_sets(client):
+    lab = await _lab(client)
+    for n in ("r1", "r2", "r3"):
+        await lab.node(n, C8235)
+    await lab.link("r1", "GigabitEthernet0/0/1-sfp", "r2", "GigabitEthernet0/0/1-sfp")
+    await lab.link("r1", "GigabitEthernet0/0/2-sfp", "r3", "GigabitEthernet0/0/1-sfp")
+    await lab.cli("r1", "enable", "configure terminal", *_ios_if("GigabitEthernet0/0/1", "10.0.12.1"),
+                  *_ios_if("GigabitEthernet0/0/2", "10.0.13.1"), "router bgp 65001", "bgp router-id 1.1.1.1",
+                  "neighbor 10.0.12.2 remote-as 65002", "neighbor 10.0.13.2 remote-as 65003", "end")
+    for n, asn, ip in (("r2", 65002, "10.0.12.2"), ("r3", 65003, "10.0.13.2")):
+        await lab.cli(n, "enable", "configure terminal", *_ios_if("GigabitEthernet0/0/1", ip),
+                      "interface Loopback9", "ip address 9.9.9.9 255.255.255.255", "exit",
+                      f"router bgp {asn}", f"bgp router-id {asn - 65000}.{asn - 65000}.{asn - 65000}.{asn - 65000}",
+                      f"neighbor {ip[:-1]}1 remote-as 65001", "network 9.9.9.9 mask 255.255.255.255", "end")
+    await _step(lab, 30)
+    best = lambda out: re.search(r"\* (10\.0\.1\d\.2)", out)[1]  # noqa: E731
+    assert best(await lab.cli("r1", "show ip route 9.9.9.9")) == "10.0.12.2"  # tie: lower router-id
+    # outbound prepend on r2 makes its path longer: r1 moves to r3 (applies at once)
+    await lab.cli("r2", "configure terminal", "route-map PP permit 10", "set as-path prepend 65002 65002", "exit",
+                  "router bgp 65002", "neighbor 10.0.12.1 route-map PP out", "end")
+    await _step(lab, 10)
+    assert best(await lab.cli("r1", "show ip route 9.9.9.9")) == "10.0.13.2"
+    assert re.search(r"10\.0\.12\.2 .*65002 65002 65002 i", await lab.cli("r1", "show ip bgp")), \
+        await lab.cli("r1", "show ip bgp")
+    # inbound local-preference 200 (+ metric) on r1 beats the longer AS path, after a soft-in refresh as on IOS
+    await lab.cli("r1", "configure terminal", "route-map LP permit 10", "set local-preference 200", "set metric 50", "exit",
+                  "router bgp 65001", "neighbor 10.0.12.2 route-map LP in", "end")
+    await _step(lab, 5)
+    assert best(await lab.cli("r1", "show ip route 9.9.9.9")) == "10.0.13.2"  # not yet: inbound waits for the refresh
+    await lab.cli("r1", "clear ip bgp * soft in")
+    await _step(lab, 5)
+    assert best(await lab.cli("r1", "show ip route 9.9.9.9")) == "10.0.12.2"
+    assert re.search(r"\*> +(9\.9\.9\.9/32 +)?10\.0\.12\.2 +50 +200 ", await lab.cli("r1", "show ip bgp")), await lab.cli("r1", "show ip bgp")
+    await lab.restart()
+    await _step(lab, 40)
+    await lab.cli("r1", "enable")
+    assert best(await lab.cli("r1", "show ip route 9.9.9.9")) == "10.0.12.2"  # Stop/Play keeps the policy
+
+
+async def test_n71_junos_policy_attribute_actions_say_not_simulated(client):
+    lab = await _lab(client)
+    await lab.node("j", "routers:juniper-mx204-edge")
+    out = await lab.cli("j", "configure", "set policy-options policy-statement LP then local-preference 200",
+                        "set protocols bgp group EXT import LP", ok=False)
+    assert out.count("NetGeo: Junos BGP import policies") == 2, out

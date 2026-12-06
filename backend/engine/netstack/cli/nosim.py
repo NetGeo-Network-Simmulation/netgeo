@@ -9,6 +9,8 @@ import re
 _OSPF3 = "OSPFv3 (IPv6 OSPF) is not simulated; IPv6 runs on static routes only"
 _BGP6 = "the BGP/VRF IPv6 address family is not simulated; BGP carries IPv4 unicast (and VPNv4) only"
 _GRE = "GRE/IP tunnels are not simulated; the tunnel carries no traffic"
+_JPOL = ("Junos BGP import policies and attribute actions (local-preference, metric, as-path-prepend) are not "
+         "simulated; a BGP export policy's accept/reject is")
 _ISIS = "IS-IS is simulated from the IOS and Junos consoles only; on this NOS it forms no adjacency"
 
 _CISCO = [
@@ -20,7 +22,8 @@ _RULES: dict[str, list[tuple[str, str]]] = {
     "ios": _CISCO, **dict.fromkeys(("eos", "nxos", "iosxr"), [*_CISCO, (r"(router isis|ip router isis)\b", _ISIS)]),
     "frr": [(r"(router ospf6|ipv6 ospf6)\b", _OSPF3), (r"address-family ipv6\b", _BGP6), (r"(router isis|ip router isis)\b", _ISIS)],
     "junos": [(r"set protocols ospf3\b", _OSPF3), (r"set protocols bgp .*family inet6\b", _BGP6),
-              (r"set interfaces (gr|ip)-\S+", _GRE)],
+              (r"set interfaces (gr|ip)-\S+", _GRE), (r"set protocols bgp .*\bimport\b", _JPOL),
+              (r"set policy-options policy-statement .* then (local-preference|metric|as-path-prepend)\b", _JPOL)],
     "vrp": [(r"(ospfv3|ospfv3 \S+ area)\b", _OSPF3), (r"ipv6-family\b", _BGP6), (r"(tunnel-protocol gre|interface tunnel\S*)\b", _GRE),
             (r"(isis( \d+)?|isis enable( \d+)?)$", _ISIS)],
     "routeros": [(r"/?(routing ospf instance) (add|set) .*version=3\b", _OSPF3)],

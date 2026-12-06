@@ -683,6 +683,10 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
             from engine.netstack.cli import cfgsim
 
             cfgsim.replay_ospf_iface(s)  # per-interface OSPF hello/dead/cost/auth (N-65)
+        if nos in ("ios", "eos", "nxos"):
+            from engine.netstack.cli import vshow
+
+            vshow.sync_plists(s)  # BGP prefix-lists / route-maps bound to neighbors (N-71)
         if nos != "nxos":
             acl6.sync_cisco(s, "traffic-filter" if nos == "ios" else "access-group", nd_permit=nos == "ios")
         acl4.sync(s)

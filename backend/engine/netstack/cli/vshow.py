@@ -43,7 +43,7 @@ def bgp_paths(s: CliSession) -> tuple[object | None, list[dict]]:
         ibgp = peer.remote_asn == p.asn
         for prefix, a in peer.rib_in.items():
             win = prefix not in local and prefix in best and best[prefix][1] == peer.ip
-            rows.append({"prefix": prefix, "nh": a.next_hop, "med": a.med, "lp": a.local_pref if ibgp else None,
+            rows.append({"prefix": prefix, "nh": a.next_hop, "med": a.med, "lp": a.local_pref if ibgp or a.local_pref != 100 else None,
                          "weight": 0, "path": a.as_path, "origin": a.origin, "best": win, "peer": str(peer.ip),
                          "ibgp": ibgp, "local": False, "originator": a.originator if a.cluster_list else "",
                          "cluster": a.cluster_list, "rr_client": peer.rr_client})
@@ -836,6 +836,7 @@ def clear_bgp(s: CliSession, soft: bool) -> str:
     if soft:
         for peer in p.peers.values():
             peer.adj_out = None
+            p.refresh_in(s.net, peer)  # route refresh: a changed inbound route-map/prefix-list applies now (N-71)
         p._advertise_all(s.net)
     else:  # Cease to every peer, then reconnect: the sessions come back by themselves like on the device
         for peer in list(p.peers.values()):
@@ -846,15 +847,21 @@ def clear_bgp(s: CliSession, soft: bool) -> str:
 
 
 def sync_plists(s: CliSession) -> None:
-    """``ip prefix-list`` + ``neighbor X prefix-list NAME in|out`` from the running config onto the live BGP peers."""
+    """``ip prefix-list`` + ``neighbor X prefix-list NAME in|out`` and IOS-style ``route-map`` (match ip address
+    prefix-list, set local-preference / metric / as-path prepend / community) + ``neighbor X route-map NAME in|out`` from
+    the running config onto the live BGP peers (N-71). Like IOS, a changed inbound policy applies at ``clear ip bgp ...
+    soft [in]`` (or a session reset); outbound applies at once."""
     rc = s.runcfg
     p = proc(s, "bgp")
-    if rc is None or p is None or not any("prefix-list" in ln for ln in rc.lines):
+    if rc is None or p is None or not any("prefix-list" in ln or "route-map" in ln for ln in rc.lines):
         return
-    from engine.netstack.protocols.bgp import PrefixRule
+    from engine.netstack.protocols.bgp import PrefixRule, RouteMap, RouteMapEntry
 
     lists: dict[str, list] = {}
     binds: dict[tuple[str, str], str] = {}
+    rmaps: dict[str, list[dict]] = {}
+    rbinds: dict[tuple[str, str], str] = {}
+    entry: dict | None = None
     ctx: list[str] = []
     for raw in rc.lines:
         depth = (len(raw) - len(raw.lstrip())) // max(1, getattr(s.dialect, "step", 1))
@@ -868,14 +875,48 @@ def sync_plists(s: CliSession) -> None:
             except ValueError:
                 pass
             continue
+        if depth == 0:
+            m = re.fullmatch(r"route-map (\S+) (permit|deny)(?: (\d+))?", st)
+            entry = {"action": m[2], "seq": int(m[3] or 10), "set": {}, "plist": None} if m else None
+            if m:
+                rmaps.setdefault(m[1], []).append(entry)
+        elif entry is not None:
+            w = st.split()
+            try:
+                if w[:2] == ["set", "local-preference"] and len(w) == 3:
+                    entry["set"]["local_pref"] = int(w[2])
+                elif w[:2] == ["set", "metric"] and len(w) == 3:
+                    entry["set"]["med"] = int(w[2])
+                elif w[:3] == ["set", "as-path", "prepend"] and len(w) > 3:
+                    entry["set"]["as_path_prepend"] = [int(a) for a in w[3:]]
+                elif w[:4] == ["match", "ip", "address", "prefix-list"] and len(w) == 5:
+                    entry["plist"] = w[4]
+            except ValueError:
+                pass
+        m = re.fullmatch(r"neighbor (\S+) route-map (\S+) (in|out)", st)
+        if m:
+            rbinds[(m[1], m[3])] = m[2]
+            continue
         m = re.fullmatch(r"neighbor (\S+) prefix-list (\S+) (in|out)", st) or (
             (n := next((c for c in reversed(ctx[:-1]) if c.startswith("neighbor ")), None))
             and re.fullmatch(r"prefix-list (\S+) (in|out)", st) and re.fullmatch(r"(\S+) (\S+) (in|out)", f"{n.split()[1]} {st.split()[1]} {st.split()[2]}"))
         if m:
             binds[(m[1], m[3])] = m[2]
+    def rmap(name: str) -> RouteMap:  # IOS: a route-map that does not exist denies everything
+        return RouteMap(tuple(RouteMapEntry(
+            action=e["action"], seq=e["seq"], set_local_pref=e["set"].get("local_pref"), set_med=e["set"].get("med"),
+            set_as_path_prepend=tuple(e["set"].get("as_path_prepend", ())),
+            match_prefix_list=tuple(r for _, r in sorted(lists.get(e["plist"], []), key=lambda x: x[0])) if e["plist"] else None)
+            for e in rmaps.get(name, [])))
+
     changed = False
     for peer in p.peers.values():
         for d in ("in", "out"):
+            name = rbinds.get((str(peer.ip), d))
+            want_rm = rmap(name) if name else None
+            if getattr(peer, f"route_map_{d}") != want_rm:
+                setattr(peer, f"route_map_{d}", want_rm)
+                changed |= d == "out"  # inbound waits for `clear ip bgp ... soft in`, as on IOS
             name = binds.get((str(peer.ip), d))
             want = tuple(r for _, r in sorted(lists.get(name, []), key=lambda x: x[0])) if name else ()
             if name and name not in lists:
