@@ -331,6 +331,26 @@ export function ConfigTabs({
   );
 }
 
+const V4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+
+/** Why `s` is not an interface address (`10.0.0.1/24`, `2001:db8::1/64`), else null. Same rule as PATCH /nodes (T-27). */
+export function cidrError(s: string): string | null {
+  const m = /^([^/]+)\/(\d{1,3})$/.exec(s);
+  if (!m) return s.includes('/') ? `'${s}' is not a valid IP address` : `'${s}' needs a prefix length, for example 10.0.0.1/24`;
+  const addr = m[1] ?? '';
+  const len = m[2] ?? '';
+  const v6 = addr.includes(':');
+  let ok = Number(len) <= (v6 ? 128 : 32) && (v6 || V4.test(addr));
+  if (ok && v6) {
+    try {
+      new URL(`http://[${addr}]/`);
+    } catch {
+      ok = false;
+    }
+  }
+  return ok ? null : `'${s}' is not a valid IP address; write it as address/length, for example 10.0.0.1/24`;
+}
+
 function IpRow({
   iface,
   patchInterface,
@@ -339,6 +359,7 @@ function IpRow({
   patchInterface: (ifaceId: string, p: Partial<Interface>) => void;
 }) {
   const [text, setText] = useState(iface.ip.join(', '));
+  const [error, setError] = useState<string | null>(null);
 
   return (
     <tr>
@@ -347,6 +368,8 @@ function IpRow({
         <input
           value={text}
           aria-label={`IP address for ${iface.name}`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `ip-err-${iface.id}` : undefined}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           onBlur={() => {
@@ -354,11 +377,27 @@ function IpRow({
               .split(',')
               .map((s) => s.trim())
               .filter(Boolean);
+            const bad = next.map(cidrError).find(Boolean);
+            if (bad) {
+              // A bad address would break the whole lab (T-27): say why and keep the stored value.
+              setError(bad);
+              setText(iface.ip.join(', '));
+              return;
+            }
+            setError(null);
             if (next.join(', ') !== iface.ip.join(', ')) patchInterface(iface.id, { ip: next });
           }}
           placeholder="unassigned"
-          className="w-full rounded border border-transparent bg-transparent px-1 py-0.5 font-mono text-fg/90 outline-none transition-colors focus:border-fg/50 focus:bg-recess/20"
+          className={cn(
+            'w-full rounded border border-transparent bg-transparent px-1 py-0.5 font-mono text-fg/90 outline-none transition-colors focus:border-fg/50 focus:bg-recess/20',
+            error && 'border-danger/60',
+          )}
         />
+        {error && (
+          <p id={`ip-err-${iface.id}`} role="alert" className="mt-0.5 px-1 text-[11px] text-danger">
+            {error}
+          </p>
+        )}
       </td>
       <td className="px-2.5 py-1.5">
         <div className="flex justify-center">

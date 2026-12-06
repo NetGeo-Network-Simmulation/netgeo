@@ -3,7 +3,8 @@
 ``router ospf`` + ``network`` statements (and ``ip ospf hello-interval``/``dead-interval`` under an interface) become the
 device's :class:`OspfProcess`, the same way RouterOS' ``_sync_ospf`` does it from its rows. Re-run whenever the text changed.
 
-shortcut: one Hello/Dead pair per process (the engine has no per-interface timers); the last interface value wins.
+Interface ``ip ospf hello-interval|dead-interval|cost|authentication|message-digest-key|authentication-key`` and
+``area A authentication [message-digest]`` are per-interface on the live process (:func:`apply_ospf_iface`, N-65).
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ from engine.netstack.routing import Router
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
 
-_NOS = ("ios", "frr", "junos", "eos")
+_NOS = ("ios", "frr", "junos", "eos", "nxos", "iosxr", "vrp")
 _HEAD = re.compile(r"router ospf(?: \d+)?")
 
 
@@ -35,7 +36,8 @@ def _net(addr: str, mask: str | None) -> IPv4Network:
 
 def parse_ospf(lines: list[str]) -> dict | None:
     """``{"router_id", "nets": [(IPv4Network, area)], "hello", "dead", "iface_timers"}`` or None without ``router ospf``."""
-    out: dict = {"router_id": None, "nets": [], "hello": None, "dead": None, "passive": set(), "default": None}
+    out: dict = {"router_id": None, "nets": [], "hello": None, "dead": None, "passive": set(), "default": None,
+                 "iface": {}, "area_auth": {}, "ifaces": {}}
     on, ctx = False, ""
     for raw in lines:
         st = raw.strip()
@@ -56,14 +58,76 @@ def parse_ospf(lines: list[str]) -> dict | None:
                     out["nets"].append((_net(w[1], w[2] if a == 3 else None), _area(w[a + 1])))
                 elif w[0] == "passive-interface":
                     out["passive"].add(w[-1])
+                elif w[0] == "area" and len(w) >= 3 and w[2] == "authentication":
+                    out["area_auth"][_area(w[1])] = "md5" if w[3:4] == ["message-digest"] else "text"
                 elif w[:2] == ["default-information", "originate"]:
                     out["default"] = ("always" in w, int(w[w.index("metric") + 1]) if "metric" in w else 1,
                                       int(w[w.index("metric-type") + 1]) if "metric-type" in w else 2)
-            elif ctx.startswith("interface ") and w[:2] == ["ip", "ospf"] and len(w) == 4 and w[2] in ("hello-interval", "dead-interval"):
-                out["hello" if w[2][0] == "h" else "dead"] = float(w[3])
+            elif ctx.startswith("interface ") and w[:2] == ["ip", "ospf"] and len(w) == 5 and w[3] == "area":
+                out["ifaces"][ctx.split()[1]] = _area(w[4])  # `ip ospf PID area A` (IOS; NX-OS/XR via as_ios)
+            elif ctx.startswith("interface ") and w[:2] == ["ip", "ospf"] and len(w) >= 3:
+                d = out["iface"].setdefault(ctx.split()[1], {})
+                if w[2] in ("hello-interval", "dead-interval") and len(w) == 4:
+                    d[w[2][0]] = float(w[3])
+                elif w[2] == "cost" and len(w) == 4:
+                    d["cost"] = int(w[3])
+                elif w[2] == "authentication":
+                    d["type"] = {"message-digest": "md5", "null": "null"}.get(w[3] if len(w) > 3 else "", "text")
+                elif w[2] == "message-digest-key" and len(w) >= 6 and w[4] == "md5":
+                    d["md5"] = f"{w[3]}:{w[-1]}"
+                elif w[2] == "authentication-key" and len(w) >= 4:
+                    d["key"] = w[-1]
         except ValueError:
             continue  # a statement the console accepted but that is not an address: no sim effect
     return out if on else None
+
+
+def as_ios(nos: str, lines: list[str]) -> list[str]:
+    """NX-OS / IOS-XR / VRP running-config -> the flat IOS statements :func:`parse_ospf` / :func:`parse_bgp` read (N-63).
+
+    NX-OS ``ip router ospf N area A``, XR ``router ospf N / area A / interface IF`` and nested ``neighbor X / remote-as Y``,
+    VRP ``ospf N [router-id X] / area A / network ADDR WILDCARD`` and ``bgp ASN / peer X as-number Y``."""
+    if nos not in ("nxos", "iosxr", "vrp"):
+        return lines
+    out: list[str] = []
+    tail: list[str] = []
+    top, area, nbr = "", "", ""
+    for raw in lines:
+        st = raw.strip()
+        w = st.split()
+        if not w or st[0] in "!#":
+            continue
+        if not raw.startswith(" "):
+            top, area, nbr = st, "", ""
+            if nos == "vrp" and w[0] == "ospf":
+                pid = w[1] if len(w) > 1 and w[1].isdigit() else "1"
+                top = f"router ospf {pid}"
+                out += [top, *([f" router-id {w[w.index('router-id') + 1]}"] if "router-id" in w[:-1] else [])]
+            elif nos == "vrp" and w[0] == "bgp" and len(w) == 2:
+                top = f"router bgp {w[1]}"
+                out.append(top)
+            else:
+                out.append(st)
+            continue
+        if top.startswith("router ospf") and w[0] == "area" and len(w) == 2:
+            area = w[1]
+        elif area and nos == "iosxr" and w[0] == "interface" and len(w) == 2:
+            tail += [f"interface {w[1]}", f" ip ospf {(top.split()[2:] or ['1'])[0]} area {area}"]
+        elif area and nos == "vrp" and w[0] == "network" and len(w) == 3:
+            out.append(f" network {w[1]} {w[2]} area {area}")
+        elif top.startswith("interface ") and w[:3] == ["ip", "router", "ospf"] and w[4:5] == ["area"] and len(w) == 6:
+            out.append(f" ip ospf {w[3]} area {w[5]}")
+        elif top.startswith("router bgp") and nos == "vrp" and w[0] == "peer" and w[2:3] == ["as-number"] and len(w) == 4:
+            out.append(f" neighbor {w[1]} remote-as {w[3]}")
+        elif top.startswith("router bgp") and nos == "vrp" and w[0] == "network" and len(w) == 3:
+            out.append(f" network {w[1]}/{w[2]}" if w[2].isdigit() else f" network {w[1]} mask {w[2]}")
+        elif top.startswith("router bgp") and w[0] == "neighbor" and len(w) == 2:
+            nbr = w[1]
+        elif top.startswith("router bgp") and nbr and w[0] == "remote-as" and len(w) == 2:
+            out.append(f" neighbor {nbr} remote-as {w[1]}")
+        else:
+            out.append(" " + st)
+    return out + tail
 
 
 def parse_junos(lines: list[str]) -> dict | None:
@@ -548,8 +612,20 @@ def _sync_stp(s: CliSession) -> None:
     if not isinstance(dev, Switch):
         return
     prio, enabled, root = 32768, True, None
+    cost: dict[str, int] = {}
+    pprio: dict[str, int] = {}
+    guard: set[str] = set()
+    port = None
     for ln in s.runcfg.lines:
         w = ln.split()
+        if not ln.startswith(" "):
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 and w[1] in dev.interfaces else None
+        elif port and w[:1] == ["spanning-tree"] and len(w) == 3 and w[2].isdigit() and w[1] in ("cost", "port-priority"):
+            (cost if w[1] == "cost" else pprio)[port] = int(w[2])  # per-port path cost / port priority (N-41)
+            continue
+        elif port and w == ["spanning-tree", "bpduguard", "enable"]:
+            guard.add(port)
+            continue
         if w[:2] == ["no", "spanning-tree"] and w[2:3] == ["vlan"] and len(w) == 4 and _vlans_in(w[3], 1):
             enabled = False
         elif w[:2] == ["spanning-tree", "vlan"] and len(w) >= 5 and _vlans_in(w[2], 1):
@@ -562,9 +638,10 @@ def _sync_stp(s: CliSession) -> None:
         prio = 24576 if cur > 24576 or (cur, dev.bridge_mac) == (dev.priority, dev.bridge_mac) else max(0, cur - 4096)
     elif root == "secondary":
         prio = 28672
-    if (dev.priority, dev.stp_enabled) == (prio, enabled):
+    dev.bpdu_guard = guard
+    if (dev.priority, dev.stp_enabled, dev.stp_port_cost, dev.stp_port_prio) == (prio, enabled, cost, pprio):
         return
-    dev.priority, dev.stp_enabled = prio, enabled
+    dev.priority, dev.stp_enabled, dev.stp_port_cost, dev.stp_port_prio = prio, enabled, cost, pprio
     dev._port_best.clear()  # re-elect from fresh BPDUs: our own vector changed
     dev._recompute_roles(s.net)
     if enabled and s.net._started:
@@ -659,15 +736,31 @@ def _sync_isis(s: CliSession) -> None:
 
 def sync_mtu(s: CliSession) -> None:
     """IOS ``mtu N`` / ``ip mtu N`` on a port bound the cable's MTU (the smaller end wins: a bigger frame is a giant at
-    the receiver), so pings with DF set and OSPF see it (RC23 N-29). The cable's own MTU (link setting) is the ceiling."""
+    the receiver), so pings with DF set and OSPF see it (RC23 N-29). The cable's own MTU (link setting) is the ceiling.
+    Junos ``set interfaces X mtu N`` is the media MTU (14-byte Ethernet header included), ``family inet mtu N`` the IP
+    MTU; RouterOS ``/interface ethernet set [ find default-name=X ] mtu=N`` is the L3 MTU (N-48)."""
     want: dict[str, int] = {}
     port = None
+    nos = s.device.nos
     for raw in s.runcfg.lines:
         w = raw.split()
+        if nos == "junos":
+            if w[:2] == ["set", "interfaces"] and len(w) >= 5 and w[-2] == "mtu" and w[-1].isdigit():
+                inet = len(w) == 9 and w[3] == "unit" and w[5:7] == ["family", "inet"]
+                if len(w) == 5 or inet:
+                    port, n = w[2], int(w[-1]) - (0 if inet else 14)
+                    want[port] = min(want.get(port, 1 << 30), n)
+            continue
+        if nos == "routeros":
+            m = re.match(r"/interface (?:ethernet )?set \[ find default-name=(\S+) \].*\bmtu=(\d+)", raw)
+            if m:
+                want[m[1]] = int(m[2])
+            continue
         if not raw.startswith(" "):
             port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
         elif port in s.device.interfaces and len(w) in (2, 3) and w[-2] == "mtu" and w[:-2] in ([], ["ip"]) and w[-1].isdigit():
             want[port] = min(want.get(port, 1 << 30), int(w[-1]))
+    want = {k: v for k, v in want.items() if k in s.device.interfaces}
     old = getattr(s.device, "cfg_mtu", {})
     s.device.cfg_mtu = want
     for name, iface in s.device.interfaces.items():
@@ -709,16 +802,25 @@ def sync(s: CliSession) -> None:
         _sync_helpers(s)
     if dev.nos == "ios":
         _sync_stp(s)
+    if dev.nos in ("ios", "junos", "routeros"):
         sync_mtu(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return
     if dev.nos in ("ios", "junos"):
         _sync_isis(s)
-    bgp = parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines)
+    apply_routing(s, rc.lines)
+
+
+def apply_routing(s: CliSession, lines: list[str]) -> None:
+    """BGP + OSPF from running-config statements: IOS shape, Junos ``set`` lines, NX-OS/XR/VRP through :func:`as_ios`."""
+    dev = s.device
+    if dev.nos != "junos":
+        lines = as_ios(dev.nos, lines)
+    bgp = parse_junos_bgp(lines) if dev.nos == "junos" else parse_bgp(lines)
     if bgp and dev.nos == "junos":
         bgp["networks"] = junos_export(dev, bgp.pop("export"), bgp.pop("discard"))
     apply_bgp(s, bgp)
-    cfg = parse_junos(rc.lines) if dev.nos == "junos" else parse_ospf(rc.lines)
+    cfg = parse_junos(lines) if dev.nos == "junos" else parse_ospf(lines)
     cur = next((p for p in dev.processes if p.proto == "ospf"), None)
     if cfg is None:
         if cur is not None and getattr(cur, "from_cli", False):
@@ -734,6 +836,7 @@ def sync(s: CliSession) -> None:
     if cur is not None and (cur.router_id == (cfg["router_id"] or cur.router_id) and cur.areas == joined and cur.default_info == default
                             and (cur.hello_interval, cur.dead_interval) == (hello, dead)
                             and set(cur.iface_names or ()) == set(joined)):
+        apply_ospf_iface(s.net, cur, cfg)
         return
     if cur is not None:
         cur.stop()
@@ -744,8 +847,44 @@ def sync(s: CliSession) -> None:
     proc.from_cli = True
     proc.passive = cfg["passive"]  # recorded only; the engine still sends hellos
     proc.pid = cfg.get("pid") or "1"  # the configured process id, shown by `show ip ospf ...` (N-35)
+    apply_ospf_iface(s.net, proc, cfg)
     if s.net._started:
         proc.start(s.net)
+
+
+def apply_ospf_iface(net, proc, cfg: dict) -> None:
+    """Per-interface Hello/Dead, cost and authentication on the live process (N-65): a timer or key mismatch drops only
+    that interface's adjacency, a cost re-runs SPF."""
+    names = set(proc.router.interfaces)
+    want: dict[str, dict] = {"iface_hello": {}, "iface_dead": {}, "costs": {}, "auth": {}}
+    for port in {*cfg.get("iface", {}), *(i.name for i in proc._enabled_ifaces())} & names:
+        d = cfg.get("iface", {}).get(port, {})
+        if "h" in d:
+            want["iface_hello"][port] = d["h"]
+        if "d" in d:
+            want["iface_dead"][port] = d["d"]
+        if "cost" in d:
+            want["costs"][port] = d["cost"]
+        kind = d.get("type") or cfg.get("area_auth", {}).get(proc.iface_area(port))
+        if kind == "md5":
+            want["auth"][port] = "md5:" + d.get("md5", "")
+        elif kind == "text":
+            want["auth"][port] = "text:" + d.get("key", "")
+    cost_changed = want["costs"] != proc.costs
+    for k, v in want.items():
+        setattr(proc, k, v)
+    if cost_changed and proc._started and not proc._stopped:
+        for area in proc.my_areas():
+            proc._originate_lsa(net, area)
+        proc._schedule_spf(net)
+
+
+def replay_ospf_iface(s: CliSession) -> None:
+    """A rebuilt lab (Stop/Play) runs OSPF from the stored intent: put the console's per-interface settings back."""
+    proc = next((p for p in getattr(s.device, "processes", ()) if p.proto == "ospf"), None)
+    cfg = parse_ospf(s.runcfg.lines) if proc is not None and s.runcfg is not None else None
+    if cfg is not None:
+        apply_ospf_iface(s.net, proc, cfg)
 
 
 def ospf_summary(proc, ios: bool) -> str:
@@ -759,10 +898,10 @@ def ospf_summary(proc, ios: bool) -> str:
     return "\n".join(out) + "\n"
 
 
-def ospf_interfaces(proc, brief: bool) -> str:
-    """IOS ``show ip ospf interface brief`` / FRR ``show ip ospf interface`` over the live process (shape replica)."""
+def ospf_interfaces(proc, brief: bool, only: str | None = None) -> str:
+    """IOS ``show ip ospf interface [brief|IF]`` / FRR ``show ip ospf interface`` over the live process (shape replica)."""
     dr = {r["iface"]: r for r in proc.dr_rows()}
-    rows = [(i, proc.iface_area(i.name), dr.get(i.name)) for i in proc._enabled_ifaces()]
+    rows = [(i, proc.iface_area(i.name), dr.get(i.name)) for i in proc._enabled_ifaces() if only in (None, i.name)]
     full = lambda i: sum(1 for n in proc.neighbors.values() if n.iface_name == i.name and n.state == "full")  # noqa: E731
     if brief:
         out = ["Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C"]
@@ -775,7 +914,10 @@ def ospf_interfaces(proc, brief: bool) -> str:
     for i, a, d in rows:
         out += [f"{i.name} is {'up' if i.is_up else 'down'}", f"  Internet Address {i.ip}, Area {a}",
                 f"  Router ID {proc.router_id}, Network Type {'BROADCAST' if d else 'POINTOPOINT'}, Cost: {proc._iface_cost(i)}",
-                f"  Timer intervals configured, Hello {proc.hello_interval:g}s, Dead {proc.dead_interval:g}s",
+                f"  Timer intervals configured, Hello {proc.hello_for(i.name):g}, Dead {proc.dead_for(i.name):g}, "
+                f"Wait {proc.dead_for(i.name):g}, Retransmit 5",
+                *({"md5": ["  Cryptographic authentication enabled", f"    Youngest key id is {proc.auth.get(i.name, '')[4:].split(':')[0]}"],
+                   "tex": ["  Simple password authentication enabled"]}.get(proc.auth.get(i.name, "")[:3], [])),
                 f"  Neighbor Count is {sum(1 for x in proc.neighbors.values() if x.iface_name == i.name)}, Adjacent neighbor count is {full(i)}"]
     return "\n".join(out) + "\n"
 

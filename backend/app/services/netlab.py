@@ -105,8 +105,8 @@ from engine.netstack.routing import (
     Router,
 )
 from engine.netstack.switching import Switch
-from engine.netstack.addr import parse_ip_interface
-from engine.netstack.l3switch import L3Switch, svi_vlan
+from engine.netstack.addr import cidr_error, parse_ip_interface
+from engine.netstack.l3switch import BridgeRouter, L3Switch, svi_vlan
 from fastapi.concurrency import run_in_threadpool
 
 from app.exceptions.base import SeekUnavailable
@@ -151,6 +151,34 @@ def _vendor_cli_nos(device_type_id: str) -> str | None:
     return next((canonical_nos(str(x)) for x in (dt.nos if dt else []) if canonical_nos(str(x)) in ("fortios", "panos")), None)
 
 
+def _ros_bridge_plan(node) -> dict | None:
+    """The RouterOS bridge the stored console config declares, when it has ports (N-73); else None."""
+    if str(node.nos) != "routeros" or str(node.kind) in _L2_KINDS | _HOST_KINDS:
+        return None
+    if "bridge port" not in ((node.intent or {}).get("console_config") or ""):
+        return None
+    from engine.netstack.cli import routeros
+
+    rc = _console_config(node)
+    plan = routeros.bridge_plan(rc) if rc is not None else None
+    return plan if plan and plan["ports"] else None
+
+
+def lab_shape(node) -> tuple:
+    """What decides a node's device class in the lab: a change needs a rebuild, not an in-place write-back."""
+    return _routes_ip(node), _ros_bridge_plan(node)
+
+
+def native_console_text(node) -> str | None:
+    """FortiOS/PAN-OS text of a node whose console was never used (Export, N-55): that console's own render."""
+    if str(node.nos) != "forgeos" or not node.device_type_id or _vendor_cli_nos(node.device_type_id) is None:
+        return None
+    from app.models import Project
+
+    net = build_network(Topology(project=Project(id=node.project_id, name="export"), nodes=[node]))
+    return CliSession(net, net.find_device(node.id)).runcfg.text()
+
+
 def _fingerprint(topo: Topology) -> str:
     # canvas annotations are decoration: moving one must not rebuild the lab
     blob = topo.model_dump_json(exclude={"nodes": {"__all__": NODE_UI_ONLY_FIELDS}, "annotations": True, "project": {"annotations"}})
@@ -169,14 +197,33 @@ def _routes_ip(n) -> bool:
     return str(n.kind) == "switch" and bool(dt and dt.l3_capable)
 
 
+def _good_ips(net: Network, node: str, iface: str, ips) -> list[str]:
+    """The addresses the lab can run; a bad stored one (an old state file, an import) is left out and reported (T-27)."""
+    out = []
+    for ip in ips or []:
+        if why := cidr_error(str(ip), need_prefix=False):
+            net.bad_ips.append({"node": node, "iface": iface, "ip": str(ip), "message": f"{node} {iface}: {why}"})
+        else:
+            out.append(str(ip))
+    return out
+
+
+def bad_ip_error(net: Network) -> str | None:
+    """Play refuses a lab with a bad stored address and says which one (T-27)."""
+    bad = getattr(net, "bad_ips", None)
+    return (f"Cannot run the lab: {bad[0]['message']}. Fix the address in the Inspector." if bad else None)
+
+
 def build_network(topo: Topology, seed: int = 0) -> Network:
     """Construct a runnable lab from a stored topology."""
     net = Network(seed=seed)
+    net.bad_ips = []
     iface_owner: dict[str, tuple[str, str]] = {}  # iface id -> (node id, iface name)
 
     for n in topo.nodes:
         kind = str(n.kind)
         mode = str(n.mode)
+        ros_bridge = None
         if kind == "switch" and _routes_ip(n):
             dev: Device = L3Switch(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         elif kind in _L2_KINDS:
@@ -186,6 +233,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
         elif kind in _HOST_KINDS:
             dev = Host(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
             dev.os = n.os   # picks the simulated Linux/Windows shell for the console
+        elif (ros_bridge := _ros_bridge_plan(n)) is not None:  # a RouterOS bridge switches L2 between its ports (N-73)
+            dev = BridgeRouter(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         else:  # router and anything router-like
             dev = Router(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         net.add_device(dev)
@@ -193,6 +242,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             dev.cli_nos = _vendor_cli_nos(n.device_type_id)
         if str(n.nos) in _CONSOLE_CONFIG_NOS:
             dev.config_source = partial(_console_config, n)
+        else:  # FortiOS/PAN-OS/VyOS keep their own config model and replay this text (N-54)
+            dev.console_text = (n.intent or {}).get("console_config")
 
         intent = n.intent or {}
         if isinstance(dev, Switch) and (stp := intent.get("stp")):
@@ -204,7 +255,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             name = sim_name(i.name, str(n.nos), siblings)
             if name != i.name:
                 dev.iface_alias[i.name] = name
-            iface = net.add_iface(dev, name, list(i.ip))
+            iface = net.add_iface(dev, name, _good_ips(net, n.name, i.name, i.ip))
             iface.wants_cable = True
             if i.mac:
                 try:
@@ -218,15 +269,21 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             iface_owner[i.id] = (n.id, name)
         for v in intent.get("virtual_ifaces") or []:  # console-made loopbacks/bridges (cliwriteback, N04)
             if isinstance(v, dict) and v.get("name") and v["name"] not in dev.interfaces:
-                if isinstance(dev, L3Switch) and svi_vlan(str(v["name"])):
+                if isinstance(dev, L3Switch) and (svi_vlan(str(v["name"])) or v["name"] in (ros_bridge or {}).get("bridges", {})):
                     vif = dev.ensure_svi(net, svi_vlan(str(v["name"])), str(v["name"]))
-                    vif.ips = [parse_ip_interface(str(x)) for x in v.get("ip") or [] if ":" not in str(x)]
+                    vif.ips = [parse_ip_interface(x) for x in _good_ips(net, n.name, v["name"], v.get("ip")) if ":" not in x]
                 else:
-                    vif = net.add_iface(dev, str(v["name"]), [str(x) for x in v.get("ip") or []])
+                    vif = net.add_iface(dev, str(v["name"]), _good_ips(net, n.name, v["name"], v.get("ip")))
                     vif.virtual = True
                 vif.enabled = not v.get("shutdown")
 
         _apply_intent(net, dev, intent)
+        if ros_bridge is not None:
+            from engine.netstack.cli import routeros
+
+            for br in ros_bridge["bridges"]:
+                dev.ensure_svi(net, 1, br)
+            routeros.apply_bridge(dev, ros_bridge)
         stored = {dev.iface_alias.get(i.name, i.name) for i in n.interfaces}
         for name, vcfg in vlans.items():  # port-channels exist only after _apply_intent built them
             if name not in stored and name in dev.interfaces:
@@ -626,11 +683,18 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
 
     for n in topo.nodes:
         nos = str(n.nos)
+        if getattr(lab.net.find_device(n.id), "console_text", None):
+            lab.session_for(n.id)  # FortiOS/PAN-OS/VyOS replay their stored text into the sim at session start (N-54)
+            continue
         if nos not in ("ios", "eos", "nxos", "junos", "routeros") or not (n.intent or {}).get("console_config"):
             continue
         s = lab.session_for(n.id)
         if s is None or s.runcfg is None:
             continue
+        if nos in ("routeros", "junos"):
+            from engine.netstack.cli import cfgsim
+
+            cfgsim.sync_mtu(s)  # console MTU bounds the cable again (N-48)
         if nos == "routeros":
             from engine.netstack.cli import routeros
 
@@ -645,6 +709,15 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
             from engine.netstack.cli import cfgsim
 
             cfgsim.sync_mtu(s)  # console `mtu`/`ip mtu` bound the cable again (N-29)
+            cfgsim._sync_stp(s)  # per-port STP cost / port-priority / BPDU guard (N-41)
+        if nos in ("ios", "eos"):
+            from engine.netstack.cli import cfgsim
+
+            cfgsim.replay_ospf_iface(s)  # per-interface OSPF hello/dead/cost/auth (N-65)
+        if nos in ("ios", "eos", "nxos"):
+            from engine.netstack.cli import vshow
+
+            vshow.sync_plists(s)  # BGP prefix-lists / route-maps bound to neighbors (N-71)
         if nos != "nxos":
             acl6.sync_cisco(s, "traffic-filter" if nos == "ios" else "access-group", nd_permit=nos == "ios")
         acl4.sync(s)
@@ -1061,6 +1134,7 @@ class _LabRun:
     speed: float = 1.0              # sim-seconds per wall-second
     base: tuple[float, float] | None = None  # (sim now, monotonic) the pacing is measured from
     offset: float = 0.0             # footer clock = lab clock + offset, so a mid-run rebuild keeps counting up (M02)
+    error: str | None = None        # why the run stopped in state "error" (shown by the UI, T-27)
     # gate is *set* while running, *cleared* while paused; the driver awaits it.
     gate: asyncio.Event = field(default_factory=asyncio.Event)
 
@@ -1087,6 +1161,7 @@ class _LabRun:
             "state": self.state,
             "sim_time": round(self.now, 6),
             "metrics": _lab_metrics(self.lab.net),
+            **({"message": self.error} if self.error else {}),
         }
 
 
@@ -1108,6 +1183,7 @@ class LabRunManager:
                     "t": round(run.now, 6),
                     "metrics": _lab_metrics(run.lab.net),
                     "state": run.state,
+                    **({"message": run.error} if run.error else {}),
                 },
                 run.project_id,
             )
@@ -1160,6 +1236,8 @@ class LabRunManager:
         pid = topo.project.id
         await self._cancel(pid)
         lab = await run_in_threadpool(get_lab_manager().get, topo)
+        if err := bad_ip_error(lab.net):
+            raise ValueError(err)
         run = _LabRun(project_id=pid, lab=lab, state="running", speed=max(0.1, min(speed, 100.0)))
         run.gate.set()
         self._runs[pid] = run
@@ -1185,15 +1263,16 @@ class LabRunManager:
                 if n < 0 and not await self._rebuild(run):
                     run.stopped = True
                 self._publish(run)
-                if run.stopped or not run.lab.net.kernel.pending:  # dropped, or nothing left queued
+                if run.stopped:  # an empty queue is not the end: Play keeps the lab alive until Stop (N-70)
                     break
                 await asyncio.sleep(0 if n >= _LAB_TICK_BATCH else _LAB_PACE_S)  # caught up -> wait
             run.state = "stopped" if run.stopped else "completed"
             self._publish(run)
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as exc:
             run.state = "error"
+            run.error = run.error or f"The simulation stopped: {exc}"
             self._publish(run)
             logger.exception("lab driver crashed for %s", run.project_id)
 
@@ -1204,7 +1283,11 @@ class LabRunManager:
             topo = await get_repo().topology(run.project_id)
         except NotFound:
             return False
-        run.follow(await run_in_threadpool(get_lab_manager().get, topo))
+        lab = await run_in_threadpool(get_lab_manager().get, topo)
+        if err := bad_ip_error(lab.net):  # an edit stored a bad address mid-run: stop and say so, never "running" (T-27)
+            run.error = err
+            raise ValueError(err)
+        run.follow(lab)
         return True
 
     def pause(self, project_id: str) -> dict:
@@ -1231,6 +1314,8 @@ class LabRunManager:
         run = self._runs.get(pid)
         if run is None or run.state in ("completed", "stopped", "error"):
             lab = await run_in_threadpool(get_lab_manager().get, topo)
+            if err := bad_ip_error(lab.net):
+                raise ValueError(err)
             run = _LabRun(project_id=pid, lab=lab, state="paused")
             run.gate.clear()
             self._runs[pid] = run

@@ -54,6 +54,7 @@ from __future__ import annotations
 import re
 from ipaddress import IPv4Interface, IPv6Interface, ip_address
 
+from engine.netstack.cli import nosim
 from engine.netstack.cli import pathcfg as pc
 from engine.netstack.cli.ciscofam import route_rows
 from engine.netstack.cli.pathcfg import BOOL, IP4, IPPFX4, Cfg, E, Keyed, Leaf, N, R, S
@@ -371,13 +372,14 @@ def _commit(s, st, a: list[str]) -> str:
     before = list(s.runcfg.lines)
     pc.push(s, st, list(cand.lines), facts)
     st.confirm = (s.net.now + secs, before) if secs else None
+    note = nosim.commit_note(s, set(s.runcfg.lines) - set(before))
     if a[0] == "now":
         s.mode, s.candidate, s.sctx = "running", None, ()
-        return "All changes have been committed. Leaving candidate mode.\n"
+        return "All changes have been committed. Leaving candidate mode.\n" + note
     if a[0] == "stay":
-        return "All changes have been committed. Starting new transaction.\n"
+        return "All changes have been committed. Starting new transaction.\n" + note
     s.candidate = RunningConfig(s.runcfg.text(), s.runcfg.shapes, s.runcfg.comment)
-    return f"All changes have been committed. Confirm within {secs} seconds or the configuration will be reverted.\n"
+    return f"All changes have been committed. Confirm within {secs} seconds or the configuration will be reverted.\n" + note
 
 
 def _tools(s, st, a: list[str]) -> str:

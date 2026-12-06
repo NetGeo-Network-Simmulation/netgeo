@@ -95,6 +95,12 @@ def parse_archive(env: dict) -> dict:
         raise
     except Exception as exc:  # pydantic / type errors on a broken entity payload
         raise ValidationError(f"malformed archive entity: {exc}") from exc
+    from engine.netstack.addr import cidr_error
+
+    for n in parsed.get("nodes", []):  # an address the lab cannot run is refused, not imported (T-27)
+        for i in n.interfaces:
+            if why := next((w for ip in i.ip if (w := cidr_error(ip, need_prefix=False))), None):
+                raise ValidationError(f"malformed archive entity: {n.name} {i.name}: {why}")
     return parsed
 
 

@@ -71,7 +71,8 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         live = dev.interfaces.get(alias.get(i.name, i.name))
         ips = [str(x) for x in (*live.ips, *getattr(live, "ips6", ()))] if live is not None else i.ip
         upd = {"ip": ips} if ips != list(i.ip) else {}
-        if live is not None and live.enabled != i.admin_enabled:  # console `shutdown` survives a rebuild (N-30)
+        errdis = {n for _t, n in getattr(dev, "err_disabled", ())}  # BPDU guard err-disable is not config (N-41)
+        if live is not None and live.enabled != i.admin_enabled and live.name not in errdis:  # console `shutdown` survives a rebuild (N-30)
             upd["admin_enabled"] = live.enabled
         changed |= bool(upd)
         ifaces.append(i.model_copy(update=upd) if upd else i)
@@ -91,7 +92,7 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         intent["lag"] = lags  # a console-built port-channel is rebuilt from here after a restart
         if not lags:
             del intent["lag"]
-    if isinstance(dev, Switch):
+    if isinstance(dev, Switch) and dev.nos != "routeros":  # a RouterOS bridge is rebuilt from its console config (N-73)
         vlans = {n: v for n, i in dev.interfaces.items() if (v := _vlan(i)) is not None}
         if vlans != (intent.get("vlans") or {}):
             intent["vlans"] = vlans  # access/trunk/native are rebuilt from here after Stop/Play or a restart (N-30)
@@ -165,6 +166,7 @@ async def persist(r, project_id: str, lab, stored: Node | None, patch: dict | No
     from app.services.events import get_bus
 
     node = await r.update_node(stored.id, patch)
-    if netlab._routes_ip(node) == netlab._routes_ip(stored):  # a multilayer switch gaining its first address becomes a router: rebuild
+    # a multilayer switch gaining its first address becomes a router, a RouterOS bridge port makes it switch: rebuild
+    if netlab.lab_shape(node) == netlab.lab_shape(stored):
         lab.fingerprint = netlab._fingerprint(await r.topology(project_id))
     get_bus().publish({"type": "node.updated", "node": node.model_dump(mode="json")}, project_id)

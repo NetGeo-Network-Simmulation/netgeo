@@ -18,7 +18,7 @@ import re
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from typing import TYPE_CHECKING
 
-from engine.netstack.cli import vshow
+from engine.netstack.cli import cfgsim, vshow
 from engine.netstack.routing import Route, Router
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -59,7 +59,8 @@ def _set_static(s: CliSession, key: str, dst: str | None, gw: str | None, dev: s
     except ValueError as e:
         return str(e)
     mine[key] = r
-    d.routes.append(r)
+    # the stored topology (intent.static_routes) may already hold this route: one row, owned by this CLI entry
+    d.routes = [x for x in d.routes if not (x.source == "static" and x.prefix == r.prefix and x.next_hop == r.next_hop)] + [r]
     return None
 
 
@@ -99,9 +100,33 @@ def _routes(s: CliSession) -> list[dict]:
 
 
 # =============================== FortiOS ===========================================
+def _stored(s: CliSession) -> list[str]:
+    """Console text persisted by cliwriteback (``intent.console_config``): replayed so Stop/Play keeps it (N-54)."""
+    return [ln.strip() for ln in (getattr(s.device, "console_text", None) or "").splitlines() if ln.strip() and not ln.startswith("#")]
+
+
+def _static_rows(s: CliSession) -> list[tuple[str, str, str | None]]:
+    return [(str(r.prefix), str(r.next_hop), r.iface_name) for r in getattr(s.device, "routes", ()) if r.source == "static" and r.next_hop]
+
+
 def fg_start(s: CliSession) -> None:
     s.fg_path, s.fg_edit = [], None
     s.fg_cfg = {}      # (path, key) -> {attr: value}
+    stored = _stored(s)
+    if not stored:      # first console: the stored topology's hostname and static routes, as FortiOS shows them
+        s.fg_cfg[(("system", "global"), "")] = {"hostname": f'"{s.device.name}"'}
+        for n, (dst, gw, dev) in enumerate(_static_rows(s), 1):
+            s.fg_cfg[(("router", "static"), str(n))] = {"dst": f"{IPv4Network(dst).network_address} {IPv4Network(dst).netmask}",
+                                                         "gateway": gw, **({"device": f'"{dev}"'} if dev else {})}
+    for ln in stored:
+        fg_run(s, ln)
+    s.fg_path, s.fg_edit = [], None
+
+
+def fg_text(s: CliSession) -> str:
+    """The whole FortiOS configuration (``show`` of every table): what cliwriteback stores and Export writes (N-55)."""
+    paths = [("system", "global"), ("system", "interface"), *(p for p, _ in s.fg_cfg)]
+    return "".join(_fg_show(s, p) for p in dict.fromkeys(paths))
 
 
 def fg_prompt(s: CliSession) -> str:
@@ -284,6 +309,22 @@ def _fg_show(s: CliSession, path: tuple, only: str | None = None) -> str:
 # =============================== PAN-OS ============================================
 def pa_start(s: CliSession) -> None:
     s.pa_run, s.pa_cand, s.pa_jobs = [], None, 1
+    stored = _stored(s)
+    if stored:
+        s.pa_run = [ln.split()[1:] for ln in stored if ln.startswith("set ")]
+        _pa_apply(s, s.pa_run)
+        return
+    s.pa_run.append(["deviceconfig", "system", "hostname", s.device.name])
+    for i in s.device.interfaces.values():
+        s.pa_run += [["network", "interface", "ethernet", i.name, "layer3", "ip", str(ip)] for ip in i.ips]
+    for n, (dst, gw, _dev) in enumerate(_static_rows(s), 1):
+        s.pa_run.append(["network", "virtual-router", "default", "routing-table", "ip", "static-route", f"route{n}",
+                         "destination", dst, "nexthop", "ip-address", gw])
+
+
+def pa_text(s: CliSession) -> str:
+    """Committed PAN-OS configuration as ``set`` commands (cliwriteback / Export, N-54/N-55)."""
+    return "".join(f"set {' '.join(c)}\n" for c in s.pa_run)
 
 
 def pa_prompt(s: CliSession) -> str:
@@ -438,6 +479,10 @@ def _pa_op(s: CliSession, w: list[str], low: str) -> str:
 # =============================== VyOS ==============================================
 def vy_start(s: CliSession) -> None:
     s.vy_run, s.vy_cand = [], None
+    if stored := _stored(s):
+        s.vy_run = [[w.strip("'") for w in ln.split()[1:]] for ln in stored if ln.startswith("set ")]
+        _vy_apply(s, [], s.vy_run)
+        return
     if s.runcfg is not None:   # config-gen's set-command render is the running config
         s.vy_run = [[w.strip("'") for w in ln.split()[1:]] for ln in s.runcfg.lines if ln.startswith("set ")]
         host = next((c[2] for c in s.vy_run if c[:2] == ["system", "host-name"] and len(c) == 3), None)
@@ -448,6 +493,10 @@ def vy_start(s: CliSession) -> None:
         for ip in i.ips:
             s.vy_run.append(["interfaces", "ethernet" if i.name.startswith("eth") else "loopback", i.name, "address", str(ip)])
     s.vy_run.append(["system", "host-name", s.device.name])
+
+
+def vy_text(s: CliSession) -> str:
+    return "".join(f"set {' '.join(c)}\n" for c in s.vy_run)
 
 
 def vy_prompt(s: CliSession) -> str:
@@ -517,6 +566,40 @@ def _vy_apply(s: CliSession, old: list[list[str]], new: list[list[str]]) -> None
             s.fw_host = c[2]
         if c[:3] == ["protocols", "static", "route"] and len(c) >= 6 and c[4] == "next-hop":
             _set_static(s, c[3], c[3], c[5], None)
+    if isinstance(s.device, Router):
+        cfgsim.apply_routing(s, _vy_frr(new))
+
+
+def _vy_frr(cmds: list[list[str]]) -> list[str]:
+    """VyOS ``set protocols ospf|bgp`` paths -> the FRR statements :func:`cfgsim.apply_routing` reads (N-42; VyOS runs FRR)."""
+    ospf: list[str] = []
+    ifs: list[str] = []
+    bgp: list[str] = []
+    asn = None
+    for c in cmds:
+        r = c[2:]
+        if c[:2] == ["protocols", "ospf"]:
+            if r[:2] == ["parameters", "router-id"] and len(r) == 3:
+                ospf.append(f" router-id {r[2]}")
+            elif r[:1] == ["area"] and r[2:3] == ["network"] and len(r) == 4:
+                ospf.append(f" network {r[3]} area {r[1]}")
+            elif r[:1] == ["interface"] and len(r) == 4 and r[2] in ("area", "hello-interval", "dead-interval", "cost"):
+                ifs += [f"interface {r[1]}", f" ip ospf 1 area {r[3]}" if r[2] == "area" else f" ip ospf {r[2]} {r[3]}"]
+        elif c[:2] == ["protocols", "bgp"]:
+            if r[:1] and r[0].isdigit():  # VyOS 1.3 `protocols bgp ASN ...`
+                asn, r = r[0], r[1:]
+            if r[:1] == ["system-as"] and len(r) == 2:
+                asn = r[1]
+            elif r[:2] == ["parameters", "router-id"] and len(r) == 3:
+                bgp.append(f" bgp router-id {r[2]}")
+            elif r[:1] == ["neighbor"] and r[2:3] == ["remote-as"] and len(r) == 4:
+                bgp.append(f" neighbor {r[1]} remote-as {r[3]}")
+            elif r[:3] == ["address-family", "ipv4-unicast", "network"] and len(r) == 4:
+                bgp.append(f" network {r[3]}")
+            elif r[:4] == ["address-family", "ipv4-unicast", "redistribute", "connected"]:
+                bgp.append(" redistribute connected")
+    on = any(c[:2] == ["protocols", "ospf"] for c in cmds)
+    return (["router ospf", *ospf] if on else []) + ifs + ([f"router bgp {asn}", *bgp] if asn else [])
 
 
 def _vy_op(s: CliSession, w: list[str]) -> str:

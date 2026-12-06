@@ -116,6 +116,7 @@ MENUS: dict[tuple[str, ...], Menu] = {
     ("interface", "bridge"): _m("list", _BRIDGE, "name"),
     ("interface", "bridge", "vlan"): _m("list", None, "bridge vlan-ids tagged untagged"),
     ("interface", "bridge", "port"): _m("list", None, "interface bridge pvid"),
+    ("interface", "bridge", "host"): _m("view"),
     ("interface", "vlan"): _m("list", None, "name vlan-id interface"),
     ("interface", "vxlan"): _m("list", None, "name vni interface", sim_print=True),
     ("interface", "vrrp"): _m("list", None, "name interface vrid priority", sim_print=True),
@@ -266,6 +267,42 @@ def _cfg_rows(rc: RunningConfig, path: tuple[str, ...], m: Menu) -> list[Row]:
                 st = {"name": unq(p[3][0]), **st}
             rows.append(Row(st, flags="X" if st.get("disabled") in _YES else "", line=i))
     return rows
+
+
+def bridge_plan(rc: RunningConfig) -> dict:
+    """``{"bridges": {name: vlan_filtering}, "ports": {iface: (bridge, pvid)}, "tagged": {iface: {vid}},
+    "untagged": {iface: {vid}}}`` from the enabled ``/interface bridge`` rows (N-73)."""
+    def rows(path):
+        return [r.stored for r in _cfg_rows(rc, path, MENUS[path]) if not r.off]
+
+    bridges = {r["name"]: r.get("vlan-filtering") in _YES for r in rows(("interface", "bridge")) if r.get("name")}
+    ports = {r["interface"]: (r["bridge"], int(r.get("pvid", "1")) if r.get("pvid", "1").isdigit() else 1)
+             for r in rows(("interface", "bridge", "port")) if r.get("interface") and r.get("bridge") in bridges}
+    tagged: dict[str, set[int]] = {}
+    untagged: dict[str, set[int]] = {}
+    for r in rows(("interface", "bridge", "vlan")):
+        vids = {int(v) for v in re.split(r"[,\s]+", r.get("vlan-ids", "")) if v.isdigit()}
+        for key, out in (("tagged", tagged), ("untagged", untagged)):
+            for name in filter(None, re.split(r"[,\s]+", r.get(key, ""))):
+                out.setdefault(name, set()).update(vids)
+    return {"bridges": bridges, "ports": ports, "tagged": tagged, "untagged": untagged}
+
+
+def apply_bridge(dev, plan: dict) -> None:
+    """Bridge ports switch; every other physical port routes; with vlan-filtering a port's pvid is its access VLAN and its
+    tagged VLANs make it a trunk (N-73)."""
+    dev.routed_ports = {n for n, i in dev.interfaces.items() if n not in plan["ports"] and not getattr(i, "virtual", False)}
+    for name, (br, pvid) in plan["ports"].items():
+        i = dev.interfaces.get(name)
+        if i is None:
+            continue
+        if not plan["bridges"].get(br):  # no vlan-filtering: the bridge carries every frame as it is
+            i.vlan_mode, i.access_vlan = "access", 1
+        elif name in plan["tagged"]:
+            i.vlan_mode, i.native_vlan = "trunk", pvid
+            i.trunk_vlans = set(plan["tagged"][name]) | ({pvid} if pvid in plan["untagged"].get(name, {pvid}) else set())
+        else:
+            i.vlan_mode, i.access_vlan = "access", pvid
 
 
 def _iface(s: CliSession, name: str | None):
@@ -1010,18 +1047,26 @@ def _ms(ms: float) -> str:
     return f"{us // 1000}ms{us % 1000}us" if us >= 1000 else f"{us}us"
 
 
-_PING_KEYS = ("count", "size", "interval", "ttl", "src-address", "interface")
+_PING_KEYS = ("count", "size", "interval", "ttl", "src-address", "interface", "do-not-fragment")
 
 
 def _ping(s: CliSession, args: list[tuple[str, int]]) -> str:
     if not args:
         raise Ros("missing value(s) of argument(s) address")
-    target, count, source = args[0][0], 4, None  # the device pings until interrupted, the sim sends 4
+    target, count, source, size, df = args[0][0], 4, None, 28, False  # sends 4 (the device: until ^C); 56-byte packets
     for tok, col in args[1:]:
+        if tok == "do-not-fragment":  # a flag, no value (N-48)
+            df = True
+            continue
         kv = _KV.fullmatch(tok)
         hit = [k for k in _PING_KEYS if kv and k.startswith(kv[1])]
         if len(hit) != 1:
             raise Ros(f"expected end of command (line 1 column {col + 1})")
+        if hit[0] == "size":
+            if not kv[2].isdigit() or not 14 <= int(kv[2]) <= 65535:
+                raise Ros("invalid value for argument size")
+            size = max(0, int(kv[2]) - 28)  # RouterOS size is the whole IP packet
+        df = df or hit[0] == "do-not-fragment"
         if hit[0] == "count":
             if not kv[2].isdigit():
                 raise Ros("invalid value for argument count")
@@ -1033,14 +1078,14 @@ def _ping(s: CliSession, args: list[tuple[str, int]]) -> str:
                 raise Ros("invalid value for argument src-address") from None
     try:
         dst = ip_address(target)
-        rep = s.net.ping(s.device.name, dst, count=count, source=source)
+        rep = s.net.ping(s.device.name, dst, count=count, source=source, size=size, df=df)
     except ValueError as exc:
         return f"failure: {exc}\n"
     d = rep.as_dict()
     out = ["  SEQ HOST                                     SIZE TTL TIME       STATUS"]
     ttls = d.get("reply_ttls") or [64] * len(d["rtts_ms"])
     out += [
-        f"{n:>5} {dst!s:<40} {56:>4} {ttl:>3} {_ms(r)}"
+        f"{n:>5} {dst!s:<40} {size + 28:>4} {ttl:>3} {_ms(r)}"
         for n, (r, ttl) in enumerate(zip(d["rtts_ms"], ttls))
     ]
     out += [f"{n:>5} {dst!s:<40}                 timeout" for n in range(len(d["rtts_ms"]), d["sent"])]

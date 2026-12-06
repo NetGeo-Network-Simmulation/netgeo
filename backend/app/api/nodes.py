@@ -18,6 +18,7 @@ from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
 from engine.emulation.kinds import check_nos_type
+from engine.netstack.addr import cidr_error
 from engine.netstack.cli.dialects import canonical_nos
 
 router = APIRouter(tags=["nodes"])
@@ -28,6 +29,15 @@ def _check_nos_type(nos, nos_type) -> None:
         check_nos_type(str(nos), nos_type)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def _check_ips(ifaces) -> None:
+    """A bad interface address is refused at the API (422) instead of being stored and breaking the lab (T-27)."""
+    for i in ifaces or []:
+        name, ips = (i["name"], i.get("ip") or []) if isinstance(i, dict) else (i.name, i.ip)
+        for ip in ips:
+            if why := cidr_error(ip):
+                raise ValidationError(f"{name}: {why}", code="bad_ip")
 
 
 _GENERIC_PORTS = [(IfaceType.eth, 1_000)] * 8 + [(IfaceType.sfp, 10_000)] * 4 + [(IfaceType.qsfp, 100_000)] * 2
@@ -50,6 +60,7 @@ async def _exists(get, oid: str) -> bool:
 @router.post("/nodes", response_model=Node, status_code=201)
 async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(repo)]):
     _check_nos_type(body.nos, body.nos_type)
+    _check_ips(body.interfaces)
     nid = str(body.id) if body.id else new_id()
     if body.id and await _exists(r.get_node, nid):
         raise Conflict(f"node {nid} already exists")
@@ -118,6 +129,7 @@ async def update_node(
     node_id: str, patch: NodeUpdate, r: Annotated[MemoryRepository, Depends(repo)]
 ):
     fields = patch.model_dump(exclude_unset=True)
+    _check_ips(fields.get("interfaces"))
     if {"rack_id", "ru_start", "ru_span", "device_type_id"} & fields.keys():
         try:
             current = await r.get_node(node_id)

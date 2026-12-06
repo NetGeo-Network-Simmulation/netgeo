@@ -66,8 +66,8 @@ LSA P-1c):
 Not modelled (documented): NSSA/stub area types and Type-7 (NSSA External)
 LSAs -- not to be confused with *opaque type* 7 above, a same-numbered but
 unrelated field, see ``OpaqueLsa``'s docstring -- LSA aging/refresh, virtual
-links, authentication, OSPFv3, ExStart/Exchange/Loading (LSAs sync in one
-shot on Full), non-zero Type-5 forwarding address, and external route tags.
+links, cryptographic authentication (a Hello carries the configured type/key and a mismatch drops it, so the
+adjacency behaves right without a digest), OSPFv3, ExStart/Exchange/Loading (LSAs sync in one shot on Full), non-zero Type-5 forwarding address, and external route tags.
 """
 from __future__ import annotations
 
@@ -117,6 +117,7 @@ class OspfHello:
     bdr: str = ""  # router-id the sender believes is BDR ("" = none yet)
     network_mask: int | None = None   # sending iface prefix length (RFC 2328 §A.3.2)
     mtu: int | None = None   # sender's interface MTU; real OSPF carries it in the DBD (§A.3.3), the sim has no DBD
+    auth: str | None = None   # "md5:<key-id>:<key>" / "text:<key>"; the sim compares it instead of computing a digest
 
     @property
     def wire_size(self) -> int:
@@ -359,6 +360,12 @@ class OspfProcess:
         self.hello_interval = hello_interval
         self.dead_interval = dead_interval if dead_interval is not None else hello_interval * 4
         self.iface_names = ifaces  # None = all L3 interfaces
+        # per-interface overrides (IOS `ip ospf hello-interval|dead-interval|cost|authentication`, N-65): iface -> value
+        self.iface_hello: dict[str, float] = {}
+        self.iface_dead: dict[str, float] = {}
+        self.costs: dict[str, int] = {}
+        self.auth: dict[str, str] = {}
+        self._last_hello: dict[str, float] = {}
         self.areas = {k: int(v) for k, v in (areas or {}).items()}  # iface -> area
         self.default_originate = default_originate
         # `default-information originate [always] [metric M] [metric-type T]`: (always, metric, metric_type) or None
@@ -407,6 +414,13 @@ class OspfProcess:
 
     def iface_area(self, iface_name: str) -> int:
         return self.areas.get(iface_name, BACKBONE)
+
+    def hello_for(self, iface_name: str) -> float:
+        return self.iface_hello.get(iface_name, self.hello_interval)
+
+    def dead_for(self, iface_name: str) -> float:
+        """An interface hello without an explicit dead interval gets 4x hello, as IOS does."""
+        return self.iface_dead.get(iface_name, 4 * self.iface_hello[iface_name] if iface_name in self.iface_hello else self.dead_interval)
 
     def iface_priority(self, iface_name: str) -> int:
         return self.priorities.get(iface_name, 1)
@@ -480,7 +494,7 @@ class OspfProcess:
             self._expire_neighbors(net)
             self._send_hellos(net)
         net.scheduler.schedule_after(
-            self.hello_interval,
+            min([self.hello_interval, *self.iface_hello.values()]),  # the fastest interface hello paces the loop
             SimEvent(
                 time=0.0,
                 type=EventType.TIMER,
@@ -520,7 +534,7 @@ class OspfProcess:
         st.wait_seq += 1
         seq = st.wait_seq
         net.scheduler.schedule_after(
-            self.dead_interval,
+            self.dead_for(iface_name),
             SimEvent(
                 time=0.0,
                 type=EventType.TIMER,
@@ -648,6 +662,11 @@ class OspfProcess:
         for iface in self._enabled_ifaces():
             if not iface.is_up or not iface.ip:
                 continue
+            if self.iface_hello:  # a per-interface hello: this port's own pace (the loop ticks at the fastest one)
+                last = self._last_hello.get(iface.name)
+                if last is not None and net.now - last < self.hello_for(iface.name) - 1e-6:
+                    continue
+                self._last_hello[iface.name] = net.now
             area = self.iface_area(iface.name)
             seen = [
                 n.router_id for n in self.neighbors.values() if n.area == area
@@ -668,14 +687,15 @@ class OspfProcess:
                         payload=OspfHello(
                             router_id=self.router_id,
                             neighbors_seen=seen,
-                            hello_interval=self.hello_interval,
-                            dead_interval=self.dead_interval,
+                            hello_interval=self.hello_for(iface.name),
+                            dead_interval=self.dead_for(iface.name),
                             area=area,
                             priority=self.iface_priority(iface.name),
                             dr=st.dr if st else "",
                             bdr=st.bdr if st else "",
                             network_mask=iface.ip.network.prefixlen,
                             mtu=_iface_mtu(iface),
+                            auth=self.auth.get(iface.name),
                         ),
                     ),
                 ),
@@ -701,7 +721,10 @@ class OspfProcess:
             return
         # RFC 2328 §10.5: HelloInterval and RouterDeadInterval must match, and on
         # broadcast/NBMA (not point-to-point) the Network Mask too, else drop.
-        if (hello.hello_interval != self.hello_interval or hello.dead_interval != self.dead_interval
+        if hello.auth != self.auth.get(iface.name):  # RFC 2328 §D.3: authentication type/key mismatch drops the packet
+            net.record_drop("ospf_auth_mismatch")
+            return
+        if (hello.hello_interval != self.hello_for(iface.name) or hello.dead_interval != self.dead_for(iface.name)
                 or (iface.name in self._iface_dr and hello.network_mask is not None and iface.ip is not None
                     and hello.network_mask != iface.ip.network.prefixlen)):
             net.record_drop("ospf_hello_mismatch")
@@ -761,7 +784,7 @@ class OspfProcess:
         dead = [
             key
             for key, n in self.neighbors.items()
-            if n.last_seen and net.now - n.last_seen > self.dead_interval
+            if n.last_seen and net.now - n.last_seen > self.dead_for(n.iface_name)
         ]
         if not dead:
             return
@@ -784,6 +807,8 @@ class OspfProcess:
 
     # ----- LSA origination / flooding -----------------------------------------------
     def _iface_cost(self, iface: Interface) -> int:
+        if iface.name in self.costs:
+            return self.costs[iface.name]
         att = iface.attachment
         bw = att.bandwidth_bps if att else 1e9
         return max(1, int(REF_BANDWIDTH / max(bw, 1.0)))

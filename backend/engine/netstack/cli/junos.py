@@ -90,7 +90,7 @@ from engine.netstack.cli import acl4, acl6
 from engine.netstack.cli.iosxe import Err, _pats, _resolve, _slot, _walk
 from engine.netstack.cli.runcfg import RunningConfig
 from engine.netstack.protocols.bgp import uptime_text
-from engine.netstack.routing import Route, Router
+from engine.netstack.routing import AclRule, Route, Router
 from engine.netstack.switching import Switch
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -1375,10 +1375,11 @@ def h_ping(s, w):
     if dst is None:
         return f"ping: cannot resolve {w[1]}: Name or service not known\n"
     count, size, rapid, source, i, rest = 5, 56, False, None, 0, w[2:]
+    df = "do-not-fragment" in rest  # Junos pings fragment unless told not to (N-48)
     while i < len(rest):
         k = rest[i]
-        if k == "rapid":
-            rapid = True
+        if k in ("rapid", "do-not-fragment"):
+            rapid = rapid or k == "rapid"
         elif k in ("count", "size") and i + 1 < len(rest) and rest[i + 1].isdigit() and int(rest[i + 1]) > 0:
             if k == "count":
                 count = int(rest[i + 1])
@@ -1405,7 +1406,7 @@ def h_ping(s, w):
             i += 1
         i += 1
     try:
-        d = s.net.ping(s.device.name, dst, count=count, source=source).as_dict()
+        d = s.net.ping(s.device.name, dst, count=count, source=source, size=size, df=df).as_dict()
     except ValueError:
         return "ping: sendto: No route to host\n"
     out = [f"PING {dst} ({dst}): {size} data bytes"]
@@ -1793,9 +1794,9 @@ def _filters6(root: N, family: str = "inet6") -> tuple[dict, dict]:
                         for k in fn.kids:
                             frm.setdefault(k[0], []).extend(k[1:])
                     then = {k[0] for _k, tn in _kids(term, "then") for k in tn.kids}
-                    action = "deny" if then & {"discard", "reject"} else "permit"
+                    action = "deny" if "reject" in then else "discard" if "discard" in then else "permit"
                     rules += term_rules(frm, action)
-                filters[name] = rules
+                filters[name] = [*rules, AclRule("discard")]  # the implicit end of a Junos filter is a silent discard
     acl_in: dict[str, list] = {}
     acl_out: dict[str, list] = {}
     for _, ifs in _kids(root, "interfaces"):
@@ -1815,6 +1816,7 @@ def sim_filters(dev, root: N) -> None:
     """Committed inet / inet6 firewall filters -> the device's ACL tables (also replayed on a lab rebuild)."""
     if not isinstance(dev, Router):
         return
+    dev.acl_out_local = True
     dev.acl6_in, dev.acl6_out = _filters6(root)
     acl_in, acl_out = _filters6(root, "inet")
     tables = (("in", acl_in), ("out", acl_out))

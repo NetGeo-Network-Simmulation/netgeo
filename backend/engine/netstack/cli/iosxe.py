@@ -209,6 +209,7 @@ EXEC = _pats([
     ("show ip route <addr>", "route_q", "user"), ("show ip route <addr> <mask>", "route_q", "user"),
     ("show ip ospf neighbor", "ospf_nbr", "user"), ("show ip ospf", "ospf_sum", "user"),
     ("show ip ospf interface brief", "ospf_if", "user"), ("show ip ospf interface", "ospf_if_all", "user"),
+    ("show ip ospf interface <if>", "ospf_if_all", "user"),
     ("show etherchannel summary", "etherchannel", "user"), ("show lacp neighbor", "lacp_nbr", "user"),
     ("show ip protocols", "ip_protocols", "user"), ("show ip route ospf", "route", "user"),
     ("show ip route connected", "route", "user"), ("show ip route static", "route", "user"),
@@ -650,7 +651,11 @@ def _pats_for(s: CliSession, priv: bool, listing: bool = False) -> list[Pat]:
         return [p for p in EXEC if priv or "user" in p.ctxs]
     k = _kind(s)
     # dispatch falls through to global commands from a sub-mode; `?`/Tab list only the sub-mode's own (R19-16)
-    return [p for p in CFG if p.ctxs & {k, "*"} or ("g" in p.ctxs and not (listing and k != "g"))]
+    own = [p for p in CFG if p.ctxs & {k, "*"}]
+    if listing and k != "g":
+        return own
+    # the sub-mode's own rows resolve first: `spanning-tree portfast` under an interface stays there (N-41)
+    return own + [p for p in CFG if "g" in p.ctxs and not p.ctxs & {k, "*"}]
 
 
 def _dispatch(s: CliSession, line: str, base: int, pats: list[Pat], cfg: bool) -> str:
@@ -1782,7 +1787,9 @@ def h_ospf_if(s, c):
 
 def h_ospf_if_all(s, c):
     proc = s._proc("ospf")
-    return cfgsim.ospf_interfaces(proc, False) if proc else ""
+    one = c.w[4] if len(c.w) > 4 else None
+    out = cfgsim.ospf_interfaces(proc, False, one) if proc else ""
+    return out if out or one is None else f"%OSPF: OSPF not enabled on {one}\n"
 
 
 def h_etherchannel(s, c):

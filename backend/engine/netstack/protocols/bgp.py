@@ -424,6 +424,7 @@ class _Peer:
     route_map_in: RouteMap | None = None
     route_map_out: RouteMap | None = None
     rib_in: dict[IPv4Network, BgpAttrs] = field(default_factory=dict)
+    raw_in: dict = field(default_factory=dict)  # the last UPDATE before import policy: a soft-in refresh re-runs it (N-71)
     # Last Adj-RIB-Out snapshot actually sent — updates go out only on
     # change, otherwise two speakers ping-pong identical UPDATEs forever
     # and the storm tail-drops real traffic in the egress queues.
@@ -647,6 +648,7 @@ class BgpProcess:
         # about to arm a fresh one below.
         peer.connect_retry_seq += 1
         peer.rib_in.clear()
+        peer.raw_in = {}
         peer.adj_out = None          # a new session must get a fresh UPDATE
         peer.lport = peer.rport = BGP_PORT  # the next session opens a new TCP connection
         self._set_state(net, peer, "idle")
@@ -832,7 +834,13 @@ class BgpProcess:
             return False
         return not (peer.plist_out or peer.route_map_out) if out else not (peer.plist_in or peer.route_map_in)
 
+    def refresh_in(self, net: Network, peer: _Peer) -> None:
+        """``clear ip bgp ... soft in``: re-run import policy over what the peer last sent (route refresh, RFC 2918)."""
+        if peer.state == "established":
+            self._on_update(net, peer, BgpUpdate(routes=dict(peer.raw_in)))
+
     def _on_update(self, net: Network, peer: _Peer, update: BgpUpdate) -> None:
+        peer.raw_in = update.routes
         rib: dict[IPv4Network, BgpAttrs] = {}
         for prefix_s, attrs in update.routes.items() if not self._no_policy(peer, out=False) else ():
             if self.asn in attrs.as_path:

@@ -9,6 +9,7 @@ import { simApi } from '@/api/client';
 import type { ConnState } from '@/api/ws';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useUiStore } from '@/store/uiStore';
+import { NOTIFY_ERROR_EVENT } from '@/components/ui/Toast';
 
 export function useTopologyChannel(enabled: boolean, projectId?: string | null): ConnState {
   const applyEvent = useTopologyStore((s) => s.applyEvent);
@@ -24,6 +25,8 @@ export function useTopologyChannel(enabled: boolean, projectId?: string | null):
     const offMsg = channel.onMessage((ev) => {
       if (ev.type === 'sim.tick') {
         applySimTick(ev.t, ev.metrics, ev.state);
+        // A run that stops on its own (e.g. a bad address stored mid-run, T-27) says why.
+        if (ev.state === 'error') window.dispatchEvent(new CustomEvent(NOTIFY_ERROR_EVENT, { detail: ev.message || 'The simulation stopped with an error.' }));
         return;
       }
       applyEvent(ev);
