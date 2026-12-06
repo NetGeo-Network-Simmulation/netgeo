@@ -865,7 +865,7 @@ OP = _pats([
     ("show ospf neighbor", "ospf_nbr", "*"), ("show ospf <rest...>", "ghost", "*"),
     ("show bgp summary", "bgp_sum", "*"), ("show bgp neighbor", "bgp_nbr", "*"), ("show bgp neighbor <peer>", "bgp_nbr", "*"),
     ("show bgp <rest...>", "ghost", "*"),
-    ("show isis adjacency", "isis_adj", "*"), ("show isis <rest...>", "ghost", "*"),
+    ("show isis adjacency", "isis_adj", "*"), ("show isis database", "isis_db", "*"), ("show isis <rest...>", "ghost", "*"),
     ("show vlans", "vlans", "*"), ("show version", "version", "*"), ("show arp", "arp", "*"),
     ("show arp no-resolve", "arp", "*"), ("show lldp neighbors", "lldp", "*"),
     *[(f"show {g} <rest...>", "ghost", "*") for g in _GHOST_SHOW],
@@ -1307,6 +1307,15 @@ def h_isis_adj(s, w):
     for n in proc.neighbor_rows():
         out.append(f"{_lif(n['iface']):<22}{n['system_id']:<15}{2:<3}{str(n['state']).capitalize():<12}{'-':<12}")
     return "\n".join(out) + "\n"
+
+
+def h_isis_db(s, w):
+    proc = s._proc("isis")
+    if proc is None:
+        return "IS-IS instance is not running\n"
+    out = ["IS-IS level 2 link-state database:", f"{'LSP ID':<25}{'Sequence':<12}{'Links':<8}"]
+    out += [f"{r['system_id'] + '.00-00':<25}{hex(r['seq']):<12}{r['links']:<8}" for r in proc.lsdb_rows()]
+    return "\n".join(out) + f"\n  {len(proc.lsdb)} LSPs\n"
 
 
 def h_vlans(s, w):

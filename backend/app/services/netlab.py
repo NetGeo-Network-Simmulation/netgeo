@@ -195,6 +195,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             dev.config_source = partial(_console_config, n)
 
         intent = n.intent or {}
+        if isinstance(dev, Switch) and (stp := intent.get("stp")):
+            dev.priority, dev.stp_enabled = int(stp.get("priority", 32768)), bool(stp.get("enabled", True))
         vlans = intent.get("vlans") or {}
         siblings = {i.name for i in n.interfaces}
         dev.iface_alias = {}  # stored pack name -> lab name, where they differ (N-01)
@@ -342,6 +344,9 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
     if ra_cfg.get("enabled"):
         dev.enable_ra(interval=float(ra_cfg.get("interval", 30.0)))
 
+    if isinstance(dev, Router):
+        dev.dhcp_helpers = {str(k): [IPv4Address(x) for x in v] for k, v in (intent.get("dhcp_relay") or {}).items()}
+
     for v in intent.get("vrrp") or []:
         try:
             VrrpProcess(
@@ -352,7 +357,9 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                 priority=int(v.get("priority", 100)),
                 adv_interval=float(v.get("adv_interval", 1.0)),
                 preempt=bool(v.get("preempt", True)),
-            )
+                kind=str(v.get("kind", "vrrp")),
+                hsrp_version=int(v.get("hsrp_version", 1)),
+            ).from_cli = bool(v.get("console"))
         except (KeyError, ValueError) as exc:
             logger.warning("%s: bad vrrp config %r: %s", dev.name, v, exc)
 
@@ -390,14 +397,17 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             metrics = {str(k): int(v) for k, v in ifaces_cfg.items()}
         elif isinstance(ifaces_cfg, list):
             ifaces = [str(i) for i in ifaces_cfg]
-        IsisProcess(
+            metrics = {str(k): int(v) for k, v in (isis_cfg.get("metrics") or {}).items()}
+        proc = IsisProcess(
             dev,
             system_id=isis_cfg.get("system_id"),
             level=int(isis_cfg.get("level", 2)),
             hello_interval=float(isis_cfg.get("hello", 10.0)),
             ifaces=ifaces,
             metrics=metrics,
+            area_id=str(isis_cfg.get("area_id", "49.0001")),
         )
+        proc.from_cli = bool(isis_cfg.get("console"))  # console-owned: removing `router isis` stops it
 
     # Segment Routing (SR-MPLS, NG-SIM-09): rides the node's OSPF process; node_sid is an SRGB index.
     sr_cfg = intent.get("sr") or {}
@@ -435,6 +445,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             keepalive_interval=float(bgp_cfg.get("keepalive", 30.0)),
             ebgp_requires_policy=bool(bgp_cfg.get("ebgp_requires_policy", False)),
         )
+        proc.cluster_id = bgp_cfg.get("cluster_id") or None
         proc.from_cli = bool(bgp_cfg.get("console"))  # the console edits/removes its peers after a rebuild (R02)
         rmaps: dict[str, RouteMap] = {}
         for name, entries in (bgp_cfg.get("route_maps") or {}).items():
@@ -457,6 +468,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                     route_map_in=rmaps.get(rm_in, RouteMap()) if rm_in else None,
                     route_map_out=rmaps.get(rm_out, RouteMap()) if rm_out else None,
                 )
+                proc.peers[IPv4Address(nb["ip"])].next_hop_self_all = bool(nb.get("next_hop_self_all", False))
             except (KeyError, ValueError) as exc:
                 logger.warning("%s: bad bgp neighbor %r: %s", dev.name, nb, exc)
         # networks: "10.0.0.0/24" or {"prefix": ..., "communities": [...]}
@@ -614,16 +626,25 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
 
     for n in topo.nodes:
         nos = str(n.nos)
-        if nos not in ("ios", "eos", "nxos", "junos") or not (n.intent or {}).get("console_config"):
+        if nos not in ("ios", "eos", "nxos", "junos", "routeros") or not (n.intent or {}).get("console_config"):
             continue
         s = lab.session_for(n.id)
         if s is None or s.runcfg is None:
+            continue
+        if nos == "routeros":
+            from engine.netstack.cli import routeros
+
+            routeros._sync_filter(s)  # `/ip firewall filter` (N-17 item 10)
             continue
         if nos == "junos":
             from engine.netstack.cli import junos
 
             junos.sim_filters(s.device, s.j.active)
             continue
+        if nos == "ios":
+            from engine.netstack.cli import cfgsim
+
+            cfgsim.sync_mtu(s)  # console `mtu`/`ip mtu` bound the cable again (N-29)
         if nos != "nxos":
             acl6.sync_cisco(s, "traffic-filter" if nos == "ios" else "access-group", nd_permit=nos == "ios")
         acl4.sync(s)

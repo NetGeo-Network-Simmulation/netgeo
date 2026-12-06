@@ -82,6 +82,8 @@ if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.network import Network
 
 STP_HELLO = 2.0
+L2_LOOP_HOPS = 16          # bridge hops before a frame is treated as circulating in a loop (802.1D diameter is 7)
+FLOOD_BUDGET = 500         # flooded frames per bridge per sim-second before storm drops (a melted LAN)
 STP_MAX_AGE = 20.0
 # Forward Delay (802.1Q-2022 cl. 13): derived from STP_HELLO (one Hello Time per
 # Listening/Learning phase) rather than a new hardcoded constant, so a
@@ -161,6 +163,9 @@ class Switch(Device):
         self._tc_active_origins: set[str] = set()
         # Admin Port Path Cost overrides (iface name -> cost), else Table 13-4 default.
         self.stp_port_cost: dict[str, int] = {}
+        self._mac_moves: dict[tuple[int, str], list[float]] = {}
+        self._flood_n, self._flood_sec = 0, -1
+        self.mac_flaps: list[tuple[float, int, str, str, str]] = []   # (time, vlan, mac, old port, new port)
 
     # ----- identity ----------------------------------------------------------
     @property
@@ -191,8 +196,8 @@ class Switch(Device):
         self._recompute_roles(net)
         root_prio, root_mac, cost = self._current_root(net)
         for idx, iface in enumerate(self.interfaces.values()):
-            if not iface.is_up or iface.lag_parent is not None:
-                continue
+            if not self.stp_enabled or not iface.is_up or iface.lag_parent is not None:
+                continue  # a bridge with STP off sends no BPDUs
             # Only designated ports originate BPDUs (root port listens).
             if iface.stp_role != "designated":
                 continue
@@ -539,6 +544,9 @@ class Switch(Device):
         # Learn source MAC — Learning does this, just doesn't forward yet.
         src = str(frame.src_mac)
         if not MacAddr(src).is_multicast:
+            old = self.mac_table.get((vlan, src))
+            if old is not None and old != iface.name:
+                self._note_move(net, vlan, src, old, iface.name)
             self.mac_table[(vlan, src)] = iface.name
 
         if iface.stp_state == "learning":
@@ -546,6 +554,14 @@ class Switch(Device):
             return
 
         if self._svi_rx(net, frame, vlan):
+            return
+
+        # A bridged loop with no STP: Ethernet has no TTL, so a real network melts down (broadcast storm, MAC flapping).
+        # shortcut: the storm is cut after L2_LOOP_HOPS bridge hops (drop "l2_loop") so the DES terminates; every
+        # frame still circulates that many times, hosts see duplicates and MAC tables flap (MACFLAP notices).
+        frame.l2_hops += 1
+        if frame.l2_hops > L2_LOOP_HOPS:
+            net.record_drop("l2_loop")
             return
 
         # Forward.
@@ -562,6 +578,13 @@ class Switch(Device):
 
         # Flood: broadcast, multicast, or unknown unicast. LAG members are
         # skipped — their logical port floods once for the whole bundle.
+        if frame.l2_hops > 7:  # past the 802.1D diameter: a looping copy, counted against the storm budget
+            sec = int(net.now)
+            self._flood_n = self._flood_n + 1 if self._flood_sec == sec else 1
+            self._flood_sec = sec
+        if frame.l2_hops > 7 and self._flood_n > FLOOD_BUDGET:
+            net.record_drop("l2_loop")  # storm: the bridge's flooding saturates, like a real loop melting a LAN
+            return
         for name, out in self.interfaces.items():
             if name == iface.name or out.lag_parent is not None or not out.is_up:
                 continue
@@ -581,6 +604,13 @@ class Switch(Device):
         else:
             frame.vlan = None
         out.transmit(net, frame)
+
+    def _note_move(self, net: Network, vlan: int, mac: str, old: str, new: str) -> None:
+        """A MAC seen on a new port; three moves within 10 s is a flap (IOS ``%SW_MATM-4-MACFLAP_NOTIF``)."""
+        hist = [t for t in self._mac_moves.get((vlan, mac), []) if net.now - t < 10.0] + [net.now]
+        self._mac_moves[(vlan, mac)] = hist
+        if len(hist) >= 3 and (not self.mac_flaps or self.mac_flaps[-1][2] != mac or net.now - self.mac_flaps[-1][0] >= 10.0):
+            self.mac_flaps = [*self.mac_flaps[-49:], (net.now, vlan, mac, old, new)]
 
     # ----- introspection ---------------------------------------------------------------
     def mac_table_rows(self) -> list[dict]:

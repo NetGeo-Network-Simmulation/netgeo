@@ -105,7 +105,9 @@ MENUS: dict[tuple[str, ...], Menu] = {
         "in-interface-list out-interface-list protocol src-port dst-port to-addresses to-ports log log-prefix "
         "connection-state place-before", "chain action out-interface src-address"),
     ("ip", "pool"): _m("list", "name ranges next-pool", "name ranges"),
-    ("ip", "dhcp-server"): _m("list", "name interface address-pool lease-time authoritative add-arp use-radius",
+    ("ip", "dhcp-relay"): _m("list", "name interface dhcp-server local-address delay-threshold add-relay-info disabled",
+                             "name interface dhcp-server"),
+    ("ip", "dhcp-server"): _m("list", "name interface address-pool lease-time authoritative add-arp use-radius relay",
                               "name interface address-pool lease-time"),
     ("ip", "dhcp-server", "network"): _m("list", "address gateway dns-server netmask domain", "address gateway dns-server"),
     ("ip", "arp"): _m("view"),
@@ -159,7 +161,7 @@ _ALL_VERBS = frozenset(v for vs in _VERBS.values() for v in vs) | {"traceroute"}
 _NODES = {p[:n] for p in MENUS for n in range(1, len(p) + 1)} | {("tool",)}
 _ORDER = tuple(" ".join(p) for p in (  # where a new menu lands: config-gen's template order
     ("system", "identity"), ("interface", "bridge"), ("interface", "bridge", "vlan"), ("interface", "vlan"),
-    ("ip", "address"), ("ip", "pool"), ("ip", "dhcp-server"), ("ip", "dhcp-server", "network"),
+    ("ip", "address"), ("ip", "pool"), ("ip", "dhcp-server"), ("ip", "dhcp-server", "network"), ("ip", "dhcp-relay"),
     ("ip", "vrf"), ("interface", "vxlan"), ("interface", "bridge", "port"),
     ("routing", "ospf", "instance"), ("routing", "ospf", "area"), ("routing", "ospf", "interface-template"),
     ("ip", "firewall", "address-list"), ("routing", "bgp", "instance"), ("routing", "bgp", "template"),
@@ -598,15 +600,20 @@ def _sync_bgp(s: CliSession) -> None:
         return
     on = lambda leaf: [r.stored for r in _cfg_rows(s.runcfg, ("routing", "bgp", leaf), MENUS[("routing", "bgp", leaf)]) if not r.off]  # noqa: E731
     inst, tmpl = on("instance"), {t.get("name"): t for t in on("template")}
-    cfg: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False}
+    cfg: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False, "opts": {},
+                 "cluster_id": (inst[0].get("cluster-id") if inst else None) or None}
     for c in on("connection"):
         base = tmpl.get((c.get("templates") or "default").split(",")[0], {})
         asn = c.get("as") or base.get("as") or (inst[0].get("as") if inst else None)
         try:
-            cfg["neighbors"][IPv4Address(c["remote.address"].split("/")[0])] = int(c["remote.as"])
+            ip = IPv4Address(c["remote.address"].split("/")[0])
+            cfg["neighbors"][ip] = int(c["remote.as"])
             cfg["asn"] = cfg["asn"] or int(asn)
         except (KeyError, TypeError, ValueError):
             continue
+        # local.role=ibgp-rr: this side reflects to the peer (a client); nexthop-choice=force-self sets next-hop-self
+        cfg["opts"][ip] = {f for f, on_ in (("rr_client", c.get("local.role") == "ibgp-rr"),
+                                            ("next_hop_self_all", (c.get("nexthop-choice") or base.get("nexthop-choice")) == "force-self")) if on_}
         cfg["router_id"] = cfg["router_id"] or c.get("router-id") or base.get("router-id")
         red = (c.get("output.redistribute") or base.get("output.redistribute") or "").split(",")
         cfg["connected"] |= "connected" in red
@@ -635,14 +642,22 @@ def _sync_nat_dhcp(s: CliSession) -> None:
     pools = {p.get("name"): p.get("ranges", "") for p in rows("ip", "pool")}
     nets = rows("ip", "dhcp-server", "network")
     dev.dhcp_pools = [p for p in dev.dhcp_pools if not getattr(p, "from_cli", False)]
+    dev.dhcp_helpers = {}
+    for r in rows("ip", "dhcp-relay"):  # RC23 N-27: a relay forwards the port's client broadcasts to dhcp-server
+        if r.get("interface") in dev.interfaces and (srv := _ip4(r.get("dhcp-server"))):
+            dev.dhcp_helpers.setdefault(r["interface"], []).append(srv.ip)
     for srv in rows("ip", "dhcp-server"):
         ifc = dev.interfaces.get(srv.get("interface", ""))
         if ifc is None or not ifc.ips:
             continue
         net = ifc.ips[0].network
+        relay = _ip4(srv.get("relay"))
+        if relay is not None and int(relay.ip) not in (0, 0xFFFFFFFF):  # serves the clients behind that relay (giaddr)
+            net = next((n for n in map(_ip4_net, (x.get("address") for x in nets)) if n and relay.ip in n), relay.network)
         nrow = next((n for n in nets if _ip4_net(n.get("address")) == net), {})
         gw, dns = _ip4(nrow.get("gateway")), _ip4((nrow.get("dns-server") or "").split(",")[0])
-        pool = DhcpPool(network=net, gateway=gw.ip if gw else ifc.ips[0].ip, dns=dns.ip if dns else None)
+        pool = DhcpPool(network=net, gateway=gw.ip if gw else (ifc.ips[0].ip if ifc.ips[0].ip in net else net.network_address + 1),
+                        dns=dns.ip if dns else None)
         lo, _, hi = pools.get(srv.get("address-pool"), "").split(",")[0].partition("-")
         base = int(net.network_address)
         if _ip4(lo) and _ip4(hi):
@@ -658,8 +673,117 @@ def _ip4_net(text: str | None):
         return None
 
 
-def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | None) -> None:
-    if path[:2] in (("ip", "firewall"), ("ip", "pool"), ("ip", "dhcp-server")) and path != ("ip", "firewall", "address-list"):
+def _sync_vrrp(s: CliSession) -> None:
+    """``/interface vrrp`` rows + the ``/ip address`` on each VRRP interface (the VIP) -> VRRP groups (RC23 N-26)."""
+    from engine.netstack.cli import cfgsim
+
+    if not isinstance(s.device, Router):
+        return
+    on = lambda path: [r.stored for r in _cfg_rows(s.runcfg, path, MENUS[path]) if not r.off]  # noqa: E731
+    addrs = on(("ip", "address"))
+    want = {}
+    for n, r in enumerate(on(("interface", "vrrp")), 1):
+        name = r.get("name") or f"vrrp{n}"
+        vip = next((_ip4(a.get("address")) for a in addrs if a.get("interface") == name), None)
+        try:
+            if vip is not None and r.get("interface"):
+                want[(r["interface"], int(r.get("vrid", 1)), "vrrp")] = {
+                    "vip": str(vip.ip), "priority": int(r.get("priority", 100)),
+                    "preempt": r.get("preemption-mode", "yes") in _YES, "version": 1}
+        except ValueError:
+            continue
+    cfgsim.apply_fhrp(s, want)
+
+
+_FW_KEYS = {"chain", "action", "protocol", "src-address", "dst-address", "src-port", "dst-port", "in-interface",
+            "out-interface", "icmp-options", "comment", "disabled", "log", "log-prefix", "place-before"}
+
+
+def _fw_rule(r: dict, dev) -> tuple[str | None, str | None, list] | None:
+    """One ``/ip firewall filter`` row -> (in-iface, out-iface, [AclRule]); None when the sim cannot apply it."""
+    from engine.netstack.cli.acl6 import _PORTS
+    from engine.netstack.routing import AclRule
+
+    if set(r) - _FW_KEYS or r.get("chain") not in ("input", "forward") or r.get("action") not in ("accept", "drop", "reject"):
+        return None
+    if r.get("chain") == "input" and r.get("out-interface"):
+        return None
+    if r.get("in-interface") and r.get("out-interface"):
+        return None  # shortcut: one ACL per port, so an in+out pair cannot be expressed; upgrade with a chain-aware filter
+    try:
+        port = lambda v: int(v) if v.isdigit() else _PORTS[v]  # noqa: E731
+        proto = r.get("protocol")
+        rule = AclRule("permit" if r["action"] == "accept" else "deny", {"icmp": "icmp", "tcp": "tcp", "udp": "udp"}.get(proto, proto),
+                       src=IPv4Network(r["src-address"], strict=False) if r.get("src-address") else None,
+                       dst=IPv4Network(r["dst-address"], strict=False) if r.get("dst-address") else None,
+                       src_port=port(r["src-port"]) if r.get("src-port") else None,
+                       dst_port=port(r["dst-port"]) if r.get("dst-port") else None)
+        if r.get("icmp-options"):
+            rule.icmp_type = int(r["icmp-options"].split(":")[0])
+    except (KeyError, ValueError):
+        return None
+    if (rule.src_port or rule.dst_port) and proto not in ("tcp", "udp"):
+        return None
+    if r["chain"] == "input":  # only traffic addressed to this router (its addresses, broadcast, multicast)
+        mine = [IPv4Network(f"{ip.ip}/32") for i in dev.interfaces.values() for ip in i.ips]
+        mine += [IPv4Network("224.0.0.0/4"), IPv4Network("255.255.255.255/32")]
+        dsts = [d for d in mine if rule.dst is None or d.overlaps(rule.dst)]
+        from dataclasses import replace
+
+        rules = [replace(rule, dst=d) for d in dsts]
+    else:
+        rules = [rule]
+    for x in rules:
+        if x.src is None and x.dst is None:
+            x.src = IPv4Network("0.0.0.0/0")  # IPv4-scoped: an IPv4 filter never touches IPv6
+    return r.get("in-interface"), r.get("out-interface"), rules
+
+
+def _sync_filter(s: CliSession) -> str:
+    """``/ip firewall filter`` (chains input/forward; accept/drop/reject) enforced on the router's IPv4 ACL path, like an
+    IOS ``ip access-group`` (RC23 N-17 item 10). Per ingress port: the input rules (scoped to this router's addresses),
+    then accept-to-router, then the forward rules, then accept: each chain keeps its own order and the default accept.
+    Rules with ``out-interface`` go to that port's egress list. Rows the sim cannot apply never match, and are named."""
+    from engine.netstack.routing import AclRule
+
+    dev = s.device
+    if not isinstance(dev, Router):
+        return ""
+    rows = [r.stored for r in _cfg_rows(s.runcfg, ("ip", "firewall", "filter"), MENUS[("ip", "firewall", "filter")]) if not r.off]
+    for d, ifname in getattr(dev, "ros_fw_bound", set()):
+        (dev.acl_in if d == "in" else dev.acl_out).pop(ifname, None)
+    dev.ros_fw_bound = set()
+    parsed = [(r, _fw_rule(r, dev)) for r in rows]
+    bad = [r for r, x in parsed if x is None]
+    good = [(r, x) for r, x in parsed if x is not None]
+    if good:
+        mine = [IPv4Network(f"{ip.ip}/32") for i in dev.interfaces.values() for ip in i.ips]
+        to_me = [AclRule("permit", None, dst=d) for d in [*mine, IPv4Network("224.0.0.0/4"), IPv4Network("255.255.255.255/32")]]
+        for name, iface in dev.interfaces.items():
+            if iface.virtual and not iface.ips:
+                continue
+            inp = [y for r, (i, o, rs) in good if r["chain"] == "input" and i in (None, name) for y in rs]
+            fwd = [y for r, (i, o, rs) in good if r["chain"] == "forward" and o is None and i in (None, name) for y in rs]
+            out = [y for r, (i, o, rs) in good if o == name for y in rs]
+            if inp or fwd:
+                dev.acl_in[name] = [*inp, *to_me, *fwd, AclRule("permit")]
+                dev.ros_fw_bound.add(("in", name))
+                dev.acl6_in.setdefault(name, [])
+            if out:
+                dev.acl_out[name] = [*out, AclRule("permit")]
+                dev.ros_fw_bound.add(("out", name))
+                dev.acl6_out.setdefault(name, [])
+    new = {" ".join(f"{k}={v}" for k, v in r.items()) for r in bad}
+    warn, s.ros_fw_warned = new - getattr(s, "ros_fw_warned", set()), new
+    return "".join(f"NetGeo: filter rule not simulated (never matches) - {w}\n" for w in sorted(warn))
+
+
+def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | None) -> str | None:
+    if path == ("interface", "vrrp"):
+        return _sync_vrrp(s)
+    if path == ("ip", "firewall", "filter"):
+        return _sync_filter(s)
+    if path[:2] in (("ip", "firewall"), ("ip", "pool"), ("ip", "dhcp-server"), ("ip", "dhcp-relay")) and path != ("ip", "firewall", "address-list"):
         return _sync_nat_dhcp(s)
     if path[:2] == ("routing", "ospf"):
         return _sync_ospf(s)
@@ -671,7 +795,9 @@ def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | 
         _apply(s, path, new, True)
     if path == ("ip", "address"):
         _sync_ospf(s)  # a template given by `networks=` follows the port addresses
+        _sync_filter(s)  # input-chain rules are scoped to this router's addresses
         _sync_bgp(s)   # output.redistribute=connected follows them too
+        _sync_vrrp(s)  # an address on a VRRP interface is its virtual IP
 
 
 # =============================== item commands ==================================
@@ -698,7 +824,8 @@ def _virtual_names(s: CliSession) -> set[str]:
     out = set()
     for path in (("interface", "bridge"), ("interface", "vlan")):
         out |= {r.stored["name"] for r in _cfg_rows(s.runcfg, path, MENUS[path]) if r.stored.get("name")}
-    return out
+    vr = ("interface", "vrrp")
+    return out | {r.stored.get("name") or f"vrrp{n}" for n, r in enumerate(_cfg_rows(s.runcfg, vr, MENUS[vr]), 1)}
 
 
 def _check(s: CliSession, path: tuple[str, ...], p: dict[str, str]) -> None:
@@ -767,8 +894,7 @@ def _add(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str, in
     if "name" in new and path[0] != "ip" and any(r.stored.get("name") == new["name"] for r in rows):
         raise Ros("failure: already have such name")
     _insert(rc, rows, path, f"/{' '.join(path)} add " + " ".join(f"{k}={v}" for k, v in kvs))
-    _resync(s, path, None, new)
-    return ""
+    return _resync(s, path, None, new) or ""
 
 
 def _materialize(s: CliSession, path: tuple[str, ...], rows: list[Row], r: Row) -> None:
@@ -847,7 +973,7 @@ def _remove(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str,
         _resync(s, path, r.stored, None)
     for i in sorted({r.line for r in hit if r.line is not None}, reverse=True):
         del s.runcfg.lines[i]
-    if path[:2] in (("routing", "ospf"), ("routing", "bgp")):
+    if path[:2] in (("routing", "ospf"), ("routing", "bgp")) or path == ("ip", "firewall", "filter"):
         _resync(s, path, None, None)  # the rows are gone only now (R02: a removed bgp connection left its session)
     return ""
 

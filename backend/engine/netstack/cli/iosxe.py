@@ -190,8 +190,8 @@ _GHOST_SHOW = _words(
 _GHOST_SHOW_IP = _words("cef dhcp eigrp igmp protocols rip rsvp sla ssh traffic-export")
 _PASS_SHOW = [   # existing sim tables, rendered by the generic Cisco table code
     "show ip nat translations", "show mpls forwarding-table", "show ip ospf database opaque-area",
-    "show isis neighbors", "show clns neighbors", "show isis database", "show standby brief",
-    "show vrrp brief", "show ip dhcp binding", "show tcp brief",
+    "show isis neighbors", "show clns neighbors", "show isis database",
+    "show ip dhcp binding", "show tcp brief",
     "show spanning-tree", "show mac address-table", "show ipv6 route", "show ipv6 neighbors",
     "show ipv6 interface brief", "show bgp evpn", "show nve peers", "show segment-routing sid-database",
 ]
@@ -2000,14 +2000,22 @@ def h_ping(s, c):
             source = iface.ips[0].ip if iface is not None and iface.ips else None
             if source is None:
                 return _NOHOST
+    size = 100
+    if "size" in rest[:-1]:  # IOS: whole datagram, 36..18024 bytes (RC23 N-29)
+        if not rest[rest.index("size") + 1].isdigit() or not 36 <= int(rest[rest.index("size") + 1]) <= 18024:
+            return "% Invalid input detected at '^' marker.\n"
+        size = int(rest[rest.index("size") + 1])
+    df = "df-bit" in rest
     try:
-        d = s.net.ping(s.device.name, dst, count=count, source=source).as_dict()
+        d = s.net.ping(s.device.name, dst, count=count, source=source, size=size - 28, df=df).as_dict()
     except ValueError:
         return _NOHOST
-    bad = "U" * sum("unreach" in e for e in d["errors"])
+    frag = "M" * sum("code=4" in e for e in d["errors"])  # IOS: M = could not fragment (DF set)
+    bad = frag + "U" * sum("unreach" in e and "code=4" not in e for e in d["errors"])
     glyphs = "!" * d["received"] + bad + "." * max(0, d["sent"] - d["received"] - len(bad))
     out = ["Type escape sequence to abort.",
-           f"Sending {count}, 100-byte ICMP Echos to {dst}, timeout is 2 seconds:", glyphs,
+           f"Sending {count}, {size}-byte ICMP Echos to {dst}, timeout is 2 seconds:",
+           *(["Packet sent with the DF bit set"] if df else []), glyphs,
            (f"Success rate is {round(100 * d['received'] / d['sent']) if d['sent'] else 0} percent "
             f"({d['received']}/{d['sent']})")]
     if d["min_ms"] is not None:
@@ -2072,6 +2080,7 @@ _EXT = [
     ("show interfaces description", "x_ifdesc", "user"), ("show interfaces counters", "x_ifcnt", "user"),
     ("show ip ospf database", "x_ospfdb", "user"),
     ("show vrrp", "x_vrrp", "user"), ("show vrrp brief", "x_vrrp", "user"),
+    ("show standby", "x_standby", "user"), ("show standby brief", "x_standby", "user"),
     ("show lldp neighbors", "x_lldp", "user"), ("show lldp neighbors detail", "x_lldp", "user"),
     ("show clock", "x_clock", "user"), ("show logging", "x_logging", "user"), ("show inventory", "x_inventory", "user"),
     ("show environment <rest...>", "x_env", "user"), ("show processes <rest...>", "x_proc", "user"),
@@ -2088,6 +2097,10 @@ _EXT = [
 ]
 EXEC[:0] = _pats(_EXT)
 CFG[:0] = _pats([
+    ("spanning-tree mode pvst", "x_stpcfg", "g"), ("spanning-tree mode rapid-pvst", "x_stpcfg", "g"),
+    ("spanning-tree mode mst", "x_stpcfg", "g"), ("spanning-tree vlan <vlan-list>", "x_stpcfg", "g"),
+    ("spanning-tree vlan <vlan-list> priority <0-61440>", "x_stpcfg", "g"),
+    ("spanning-tree vlan <vlan-list> root primary", "x_stpcfg", "g"), ("spanning-tree vlan <vlan-list> root secondary", "x_stpcfg", "g"),
     ("ip prefix-list <name> <rest...>", "x_plistcfg", "g"),
     ("ip dhcp snooping <rest...>", "cfg", "g"), ("ip dhcp snooping", "cfg", "g"), ("ip arp inspection <rest...>", "cfg", "g"),
     ("vtp <rest...>", "cfg", "g"), ("errdisable <rest...>", "cfg", "g"), ("mls <rest...>", "cfg", "g"),
@@ -2146,6 +2159,43 @@ def _stp_mode(s) -> str:
     return {"rapid-pvst": "rstp", "pvst": "ieee", "mst": "mstp"}.get(m, m), m
 
 
+def h_x_stpcfg(s, c):
+    """``spanning-tree mode`` / ``[no] spanning-tree vlan L [priority N | root primary|secondary]`` (RC23 N-19)."""
+    w = c.w
+    if w[1] == "mode":
+        _del(s, "spanning-tree mode")
+        if not c.neg:
+            _put(s, " ".join(w))
+        return ""
+    vl = w[2]
+    if not re.fullmatch(r"\d+(-\d+)?(,\d+(-\d+)?)*", vl):
+        raise Bad(2)
+    if w[3:4] == ["priority"]:
+        if not w[4].isdigit() or int(w[4]) > 61440:
+            raise Bad(4)
+        if int(w[4]) % 4096:
+            return ("% Bridge Priority must be in increments of 4096.\n% Allowed values are:\n  "
+                    + "\n  ".join("".join(f"{v:<6}" for v in range(r, min(r + 8 * 4096, 61441), 4096)).rstrip()
+                                   for r in range(0, 61441, 8 * 4096)) + "\n")
+    note = "" if cfgsim._vlans_in(vl, 1) else (
+        "% NetGeo: one spanning tree runs for all VLANs, driven by VLAN 1; this per-VLAN setting is kept in the "
+        "config but not simulated\n")
+    if c.neg:
+        if len(w) == 3:  # STP off for these VLANs: IOS keeps the negation in the config
+            _del(s, f"spanning-tree vlan {vl}")
+            _put(s, f"no spanning-tree vlan {vl}")
+        else:
+            _del(s, " ".join(w[:4]))
+        return note
+    if len(w) == 3:
+        _del(s, f"no spanning-tree vlan {vl}", exact=True)
+        return note
+    _del(s, f"spanning-tree vlan {vl} priority")
+    _del(s, f"spanning-tree vlan {vl} root")
+    _put(s, " ".join(w))
+    return note
+
+
 def h_x_stp(s, c):
     vlan = int(c.w[3]) if c.w[2:3] == ["vlan"] and c.w[3].isdigit() else None
     return _vs.ios_stp(s, vlan, _stp_mode(s)[0])
@@ -2188,6 +2238,10 @@ def h_x_ospfdb(s, c):
 
 def h_x_vrrp(s, c):
     return _vs.ios_vrrp(s, brief=c.w[-1] == "brief")
+
+
+def h_x_standby(s, c):
+    return _vs.ios_standby(s, brief=c.w[-1] == "brief")
 
 
 def h_x_lldp(s, c):

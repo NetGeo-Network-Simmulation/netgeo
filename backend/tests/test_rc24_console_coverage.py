@@ -204,9 +204,11 @@ def test_dhcp_pool_views_and_routeros_menus():
     s = CliSession(net, r)
     lease = s.execute("/ip dhcp-server lease print")
     assert re.search(r"^0 D 192\.168\.88\.10 +02:00:00:00:00:01 +dhcp1 +bound$", lease, re.M)
-    refused = s.execute("/ip firewall filter add chain=input action=accept protocol=icmp")
-    assert refused.startswith("failure: /ip firewall filter is not simulated in NetGeo")       # never a rule with no effect
-    assert s.execute("/ip firewall filter print") == "" and "firewall filter" not in s.execute("/export")
+    refused = s.execute("/ip firewall mangle add chain=prerouting action=mark-routing new-routing-mark=x")
+    assert refused.startswith("failure: /ip firewall mangle is not simulated in NetGeo")       # never a rule with no effect
+    assert s.execute("/ip firewall mangle print") == "" and "firewall mangle" not in s.execute("/export")
+    assert s.execute("/ip firewall filter add chain=input action=accept protocol=icmp") == ""  # enforced since RC24 (acl path)
+    assert "firewall filter" in s.execute("/export")
     assert s.execute("/ip dns set servers=8.8.8.8") == ""
     assert "servers: 8.8.8.8" in s.execute("/ip dns print")
     assert "routeros" in s.execute("/system package print")

@@ -52,7 +52,7 @@ def _sys(s: CliSession, *cmds: str) -> CliSession:
     s.execute("system-view")
     for c in cmds:
         out = s.execute(c)
-        assert out == "", f"{c!r} -> {out!r}"
+        assert out == "" or out.startswith("% NetGeo:"), f"{c!r} -> {out!r}"  # an unsimulated view is marked (RC23 N-33)
     return s
 
 

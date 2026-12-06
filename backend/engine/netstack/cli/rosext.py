@@ -175,7 +175,7 @@ def v_file(s: CliSession, args) -> str:
 
 
 NOT_SIMULATED = frozenset({
-    ("ip", "firewall", "filter"), ("ip", "firewall", "mangle"), ("ip", "firewall", "raw"), ("queue", "tree"),
+    ("ip", "firewall", "mangle"), ("ip", "firewall", "raw"), ("queue", "tree"),
     ("routing", "filter", "rule"), ("interface", "bonding"), ("interface", "gre"), ("interface", "wireguard"),
     ("tool", "netwatch"), ("ip", "dhcp-client"),
 })

@@ -29,7 +29,8 @@ def test_routeros_tab_expands_argument_name():
 
 def test_routeros_unsimulated_menu_is_marked():
     text = _help("routeros", "/ip firewall ")
-    assert any(ln.strip().startswith("filter") and "(not simulated)" in ln for ln in text.splitlines())
+    assert any(ln.strip().startswith("mangle") and "(not simulated)" in ln for ln in text.splitlines())
+    assert not any(ln.strip().startswith("filter") and "(not simulated)" in ln for ln in text.splitlines())  # enforced since RC24
     assert not any(ln.strip().startswith("address-list") and "(not simulated)" in ln for ln in text.splitlines())
 
 

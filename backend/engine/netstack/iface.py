@@ -635,6 +635,7 @@ class LinkAttachment:
     up: bool = True
     kind: str = "copper"          # copper | fiber | wireless | virtual
     qos: QosConfig = field(default_factory=QosConfig)  # default: disabled, legacy behaviour
+    base_mtu: int | None = None   # the cable's own MTU once a console `mtu` lowered ``mtu`` (cfgsim.sync_mtu)
 
     def __post_init__(self) -> None:
         self.a.attachment = self

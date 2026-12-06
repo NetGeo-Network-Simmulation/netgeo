@@ -118,6 +118,11 @@ _FG_TABLES = {("system", "interface"), ("router", "static"), ("firewall", "polic
 _FG_SINGLE = {("system", "global"), ("system", "dns"), ("router", "ospf"), ("router", "bgp")}
 
 
+_NOT_ENFORCED = ("NetGeo: firewall policies, NAT rules and zones are stored and shown but not enforced in the simulation; "
+                 "this firewall forwards like a router\n")
+_FG_UNENFORCED = {("firewall", "policy"), ("firewall", "vip"), ("system", "zone")}
+
+
 def _fg_err(word: str) -> str:
     return f"command parse error before '{word}'\nCommand fail. Return code -61\n"
 
@@ -208,7 +213,7 @@ def _fg_cfg(s: CliSession, line: str, w: list[str]) -> str:
     if w[0] == "next" and s.fg_edit is not None:
         err = _fg_apply(s, path, s.fg_edit)
         s.fg_edit = None
-        return err
+        return err or (_NOT_ENFORCED if path in _FG_UNENFORCED else "")  # founder rule: never accepted silently
     if w[0] in ("set", "unset", "append") and len(w) >= 2 and (s.fg_edit is not None or path in _FG_SINGLE):
         key = (path, s.fg_edit if path not in _FG_SINGLE else "")
         ent = s.fg_cfg.setdefault(key, {})
@@ -295,7 +300,7 @@ def pa_run(s: CliSession, line: str) -> str:
             return ("Discarding uncommitted changes\n" if dirty else "") + "Exiting configuration mode\n"
         if w[0] == "set" and len(w) >= 3:
             s.pa_cand = [c for c in s.pa_cand if not _pa_same(c, w[1:])] + [w[1:]]
-            return ""
+            return _NOT_ENFORCED if w[1] == "rulebase" or w[1:3] == ["zone"] or "zone" in w[1:4] else ""
         if w[0] == "delete" and len(w) >= 2:
             s.pa_cand = [c for c in s.pa_cand if c[: len(w) - 1] != w[1:]]
             return ""

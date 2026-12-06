@@ -42,8 +42,9 @@ def _bgp(dev: Router, old: dict) -> dict | None:
         return None
     prev = {str(n.get("ip")): n for n in old.get("neighbors") or [] if isinstance(n, dict)}
     return {**old, "console": True, "asn": proc.asn, "router_id": proc.router_id,  # console-owned across a rebuild (R02)
-            "neighbors": [{**prev.get(str(ip), {}), "ip": str(ip), "asn": p.remote_asn} for ip, p in proc.peers.items()],
-            "networks": [str(n) for n, _c, _o in proc.networks]}
+            "neighbors": [{**prev.get(str(ip), {}), "ip": str(ip), "asn": p.remote_asn, "rr_client": p.rr_client,
+                           "next_hop_self": p.next_hop_self, "next_hop_self_all": p.next_hop_self_all} for ip, p in proc.peers.items()],
+            "networks": [str(n) for n, _c, _o in proc.networks], "cluster_id": proc.cluster_id}
 
 
 def _vlan(i) -> dict | None:
@@ -96,6 +97,9 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             intent["vlans"] = vlans  # access/trunk/native are rebuilt from here after Stop/Play or a restart (N-30)
             if not vlans:
                 del intent["vlans"]
+        stp = {"priority": dev.priority, "enabled": dev.stp_enabled}
+        if stp != (intent.get("stp") or {"priority": 32768, "enabled": True}):
+            intent["stp"] = stp  # bridge priority / STP off survive a rebuild (N-19)
     if isinstance(dev, Router):
         routes = [{"prefix": str(r.prefix), "next_hop": str(r.next_hop)} for r in dev.routes
                   if r.source == "static" and r.next_hop is not None]
@@ -116,6 +120,25 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             intent["dhcp_server"] = {**(intent.get("dhcp_server") or {}), "pools": pools}
             if not pools:
                 del intent["dhcp_server"]
+        fhrp = [v for v in intent.get("vrrp") or [] if not v.get("console")] + [
+            {"iface": p.iface_name, "vrid": p.vrid, "vip": str(p.vip), "priority": p.configured_priority, "preempt": p.preempt,
+             "adv_interval": p.adv_interval, "kind": p.kind, "hsrp_version": p.hsrp_version, "console": True}
+            for p in dev.processes if p.proto == "vrrp" and getattr(p, "from_cli", False)]
+        if fhrp != (intent.get("vrrp") or []):
+            intent["vrrp"] = fhrp  # console HSRP/VRRP groups are rebuilt from here (N-26)
+            if not fhrp:
+                del intent["vrrp"]
+        helpers = {k: [str(x) for x in v] for k, v in dev.dhcp_helpers.items()}
+        if helpers != (intent.get("dhcp_relay") or {}):
+            intent["dhcp_relay"] = helpers  # ip helper-address survives a rebuild (N-27)
+            if not helpers:
+                del intent["dhcp_relay"]
+        isis = next((p for p in dev.processes if p.proto == "isis" and getattr(p, "from_cli", False)), None)
+        if isis is not None:  # a console IS-IS instance is rebuilt from here (N-33)
+            intent["isis"] = {"enabled": True, "console": True, "system_id": isis.system_id, "area_id": isis.area_id,
+                              "level": isis.level, "interfaces": list(isis.iface_names or ()), "metrics": dict(isis.metrics)}
+        elif (intent.get("isis") or {}).get("console"):
+            del intent["isis"]
         if (bgp := _bgp(dev, intent.get("bgp") or {})) is not None:
             intent["bgp"] = bgp
         elif (intent.get("bgp") or {}).get("asn") and not any(p.proto == "bgp" for p in dev.processes):

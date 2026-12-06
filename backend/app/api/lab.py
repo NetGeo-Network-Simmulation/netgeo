@@ -636,6 +636,7 @@ async def lab_status(project_id: str, r: Annotated[MemoryRepository, Depends(rep
             "project_id": project_id,
             "stats": lab.net.stats(),
             "events": lab.net.events_log[-50:],
+            "warnings": [{"kind": "duplicate_ip", **d} for d in lab.net.duplicate_ips()],  # RC23 N-18
             "capabilities": project_capabilities(topo.project.mode),
             "capture": capture,
             "emul_capture": emul_capture,

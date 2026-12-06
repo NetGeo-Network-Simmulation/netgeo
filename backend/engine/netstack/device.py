@@ -749,6 +749,7 @@ class Host(L3Device):
         size: int = 56,
         ttl: int = 64,
         source: IPv4Address | IPv6Address | None = None,
+        df: bool = True,
     ) -> int:
         """Send ``count`` ICMP(v6) echo requests — dual stack, dispatched on
         the destination's address family. Returns the session ident used to
@@ -761,7 +762,7 @@ class Host(L3Device):
                     time=0.0,
                     type=EventType.TIMER,
                     handler=lambda _c, _e, s=seq: self._send_echo(
-                        net, dst, ident, s, size, ttl, source
+                        net, dst, ident, s, size, ttl, source, df
                     ),
                     node_id=self.node_id,
                 ),
@@ -777,6 +778,7 @@ class Host(L3Device):
         size: int,
         ttl: int,
         source: IPv4Address | IPv6Address | None,
+        df: bool = True,
     ) -> None:
         if isinstance(dst, IPv6Address):
             self._send_echo6(net, dst, ident, seq, size, ttl, source)
@@ -811,6 +813,7 @@ class Host(L3Device):
                 proto=PROTO_ICMP,
                 ttl=ttl,
                 payload=request,
+                dont_fragment=df,
             ),
         )
 

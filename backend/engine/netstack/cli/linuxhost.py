@@ -534,12 +534,20 @@ def _resolve(s: CliSession, who: str, cmdname: str) -> tuple[IPv4Address | None,
 
 @cmd("ping")
 def c_ping(s, a, inp):
-    count, src, dest, i = 4, None, None, 0
+    count, src, dest, i, size, df = 4, None, None, 0, 56, True  # Linux sets DF by default (-M want, PMTU discovery)
     while i < len(a):
         o = a[i]
-        if o in ("-c", "-I", "-i", "-W", "-s", "-t", "-w") and i + 1 < len(a):
+        if o in ("-c", "-I", "-i", "-W", "-s", "-t", "-w", "-M") and i + 1 < len(a):
             val = a[i + 1]
-            if o == "-c":
+            if o == "-s":  # payload bytes (RC23 N-29)
+                if not val.isdigit() or int(val) > 65507:
+                    return f"ping: invalid argument: '{val}'\n"
+                size = int(val)
+            elif o == "-M":  # path-MTU discovery: do = DF set; dont/want = may fragment
+                if val not in ("do", "dont", "want", "probe"):
+                    return f"ping: wrong value for -M: do, dont, want are valid ones.\n"
+                df = val != "dont"
+            elif o == "-c":
                 if not val.isdigit() or int(val) < 1:
                     return f"ping: invalid argument: '{val}'\n"
                 count = min(int(val), 100)
@@ -564,17 +572,25 @@ def c_ping(s, a, inp):
     ip, err = _resolve(s, dest, "ping")
     if ip is None:
         return err
-    rep = hostsh.probe_ping(s, ip, count, src)
+    label = f"{dest} ({ip})" if dest != str(ip) else f"{ip} ({ip})"
+    head = f"PING {label} {size}({size + 28}) bytes of data.\n"
+    eg = s.device.egress_for(ip)
+    att = eg[0].attachment if eg else None
+    if df and "do" in a and att is not None and size + 28 > att.mtu:  # -M do: the kernel refuses before the wire (EMSGSIZE)
+        return (head + f"ping: local error: message too long, mtu={att.mtu}\n" * count
+                + f"\n--- {dest} ping statistics ---\n{count} packets transmitted, 0 received, +{count} errors, 100% packet loss, "
+                f"time {(count - 1) * 1000}ms\n")
+    rep = hostsh.probe_ping(s, ip, count, src, size=size, df=df)
     if rep is None:
         return "ping: connect: Network is unreachable\n"
-    label = f"{dest} ({ip})" if dest != str(ip) else f"{ip} ({ip})"
-    out = [f"PING {label} 56(84) bytes of data.\n"]
+    out = [head]
     for n, (rtt, ttl) in enumerate(zip(rep["rtts_ms"], rep["reply_ttls"]), 1):
         who = f"{dest} ({ip})" if dest != str(ip) else str(ip)
-        out.append(f"64 bytes from {who}: icmp_seq={n} ttl={ttl} time={_ms(rtt)} ms\n")
+        out.append(f"{size + 8} bytes from {who}: icmp_seq={n} ttl={ttl} time={_ms(rtt)} ms\n")
     for n, e in enumerate(rep["errors"], rep["received"] + 1):
         frm = e.rsplit(" from ", 1)[-1]
-        what = "Time to live exceeded" if e.startswith("time-exceeded") else "Destination Net Unreachable" if "code=0" in e else "Destination Host Unreachable"
+        what = ("Time to live exceeded" if e.startswith("time-exceeded") else "Frag needed and DF set" if "code=4" in e
+                else "Destination Net Unreachable" if "code=0" in e else "Destination Host Unreachable")
         out.append(f"From {frm} icmp_seq={n} {what}\n")
     sent, got, errs = rep["sent"], rep["received"], len(rep["errors"])
     loss = 100 - round(100 * got / sent) if sent else 0

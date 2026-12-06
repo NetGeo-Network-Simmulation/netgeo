@@ -116,6 +116,7 @@ class OspfHello:
     dr: str = ""   # router-id the sender believes is DR ("" = none yet)
     bdr: str = ""  # router-id the sender believes is BDR ("" = none yet)
     network_mask: int | None = None   # sending iface prefix length (RFC 2328 §A.3.2)
+    mtu: int | None = None   # sender's interface MTU; real OSPF carries it in the DBD (§A.3.3), the sim has no DBD
 
     @property
     def wire_size(self) -> int:
@@ -314,6 +315,15 @@ class _Neighbor:
     priority: int = 1
     hello_dr: str = ""    # DR this neighbor's last Hello claimed ("" = none)
     hello_bdr: str = ""   # BDR this neighbor's last Hello claimed
+    mtu: int | None = None   # its interface MTU (from the Hello, standing in for the DBD)
+
+
+def _iface_mtu(iface) -> int | None:
+    """The port's configured IP MTU (console ``mtu``/``ip mtu``) or its cable's own MTU."""
+    att = getattr(iface, "attachment", None)
+    if att is None:
+        return None
+    return getattr(iface.device, "cfg_mtu", {}).get(iface.name) or att.base_mtu or att.mtu
 
 
 @dataclass(slots=True)
@@ -546,7 +556,7 @@ class OspfProcess:
             )
         }
         for nbr in self.neighbors.values():
-            if nbr.iface_name == iface_name and nbr.area == area and nbr.state in ("2-way", "full"):
+            if nbr.iface_name == iface_name and nbr.area == area and nbr.state in ("2-way", "exstart", "exchange", "full"):
                 out[nbr.router_id] = (
                     nbr.priority,
                     nbr.hello_dr == nbr.router_id,
@@ -599,6 +609,13 @@ class OspfProcess:
         self._update_adjacencies(net, iface_name, area)
 
     def _set_full(self, net: Network, nbr: _Neighbor, area: int) -> None:
+        mine = _iface_mtu(self.router.interfaces.get(nbr.iface_name))
+        if nbr.mtu and mine and nbr.mtu != mine:
+            # RFC 2328 §10.6: a DBD whose Interface MTU exceeds ours is rejected, so the smaller side sticks in ExStart
+            # and the bigger one in Exchange; neither reaches Full (IOS "MTU mismatch", RC23 N-29)
+            nbr.state = "exstart" if nbr.mtu > mine else "exchange"
+            net.record_drop("ospf_mtu_mismatch")
+            return
         nbr.state = "full"
         logger.debug(
             "%s: adjacency FULL with %s (area %s)",
@@ -658,6 +675,7 @@ class OspfProcess:
                             dr=st.dr if st else "",
                             bdr=st.bdr if st else "",
                             network_mask=iface.ip.network.prefixlen,
+                            mtu=_iface_mtu(iface),
                         ),
                     ),
                 ),
@@ -688,6 +706,9 @@ class OspfProcess:
                     and hello.network_mask != iface.ip.network.prefixlen)):
             net.record_drop("ospf_hello_mismatch")
             return
+        if iface.ips and not any(src in ip.network for ip in iface.ips):
+            net.record_drop("ospf_subnet_mismatch")  # IOS "not on common subnet", FRR/Junos the same: no adjacency (N-03)
+            return
         key = (hello.router_id, area)
         nbr = self.neighbors.get(key)
         if nbr is None:
@@ -702,6 +723,10 @@ class OspfProcess:
         nbr.priority = hello.priority
         nbr.hello_dr = hello.dr
         nbr.hello_bdr = hello.bdr
+        if nbr.state == "full" and None not in (nbr.mtu, hello.mtu) and hello.mtu != nbr.mtu:
+            nbr.state = "2-way"  # the peer's port MTU changed (it bounced): re-run the exchange and its MTU check
+            self._originate_lsa(net, area)
+        nbr.mtu = hello.mtu
 
         if nbr.state != "init" and self.router_id not in hello.neighbors_seen:
             nbr.state = "init"  # RFC 2328 §10.3 1-WayReceived: the neighbor restarted and lost us; re-form and re-sync the LSDB
