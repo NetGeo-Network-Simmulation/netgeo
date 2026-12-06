@@ -529,3 +529,36 @@ async def test_n29_mtu_ping_size_df_and_ospf_mtu_mismatch(client):
     await lab.cli("r2", "enable", "configure terminal", "interface GigabitEthernet0/0/1", "mtu 1400", "end")
     await _run(lab, 40)
     assert "FULL" in await lab.cli("r1", "show ip ospf neighbor")
+
+
+# --- N-07: an address fixed mid-run on a broadcast OSPF segment exchanges routes, not only hellos ------------------
+
+async def test_n07_ospf_address_change_mid_run_syncs_lsdb(client):
+    lab = await _lab(client)
+    await lab.node("j", MX204)
+    await lab.node("m", CCR)
+    await lab.node("sw", "switches:arista-7050sx3-48yc8c-leaf")
+    await lab.link("j", "xe-0/1/0", "sw", "Ethernet1")
+    await lab.link("m", "sfp-sfpplus1", "sw", "Ethernet2")
+    await lab.cli("j", "configure", "set interfaces xe-0/1/0 unit 0 family inet address 10.23.0.1/30",
+                  "set interfaces lo0 unit 0 family inet address 2.2.2.2/32", "set routing-options router-id 2.2.2.2",
+                  "set protocols ospf area 0.0.0.0 interface xe-0/1/0.0", "set protocols ospf area 0.0.0.0 interface lo0.0",
+                  "commit", "exit")
+    await lab.cli("m", "/ip address add address=10.34.0.2/30 interface=sfp-sfpplus1", "/interface bridge add name=loopback",
+                  "/ip address add address=4.4.4.4/32 interface=loopback",
+                  "/routing ospf instance add name=default router-id=4.4.4.4",
+                  "/routing ospf area add name=backbone area-id=0.0.0.0 instance=default",
+                  "/routing ospf interface-template add area=backbone networks=10.34.0.0/30,10.23.0.0/30,4.4.4.4/32")
+    await _run(lab, 40)
+    await lab.cli("m", "/ip address set [find address=10.34.0.2/30] address=10.23.0.2/30")
+
+    async def synced():
+        await _run(lab, 60)
+        assert "4.4.4.4/32" in await lab.cli("j", "show route protocol ospf")
+        ros = await lab.cli("m", "/ip route print")
+        assert "2.2.2.2/32" in ros, ros
+        assert await lab.ping("j", "4.4.4.4") == 3
+
+    await synced()
+    await lab.restart()
+    await synced()
