@@ -6,8 +6,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Cpu, MapPin, RefreshCw, Settings2, Trash2, Image as ImageIcon } from 'lucide-react';
-import { useTopoUiStore } from '@/store/topoUiStore';
+import { Cpu, MapPin, RefreshCw, Settings2, Image as ImageIcon } from 'lucide-react';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useNosStore } from '@/store/nosStore';
 import { useIconStore } from '@/store/iconStore';
@@ -16,6 +15,7 @@ import { nodesApi, configsApi, deviceTypesApi, physicalApi } from '@/api/client'
 import { patchNodeNow } from '@/lib/canvasEdits';
 import { recordEdit } from '@/store/historyStore';
 import { CloudUplink } from '@/components/CloudUplink';
+import { LinkInspector } from '@/components/LinkInspector';
 import { Select } from '@/components/ui/Select';
 import { DeviceIcon } from '@/components/canvas/DeviceIcon';
 import { DeviceName } from '@/components/ui/DeviceName';
@@ -62,7 +62,6 @@ export function PropertiesPanel() {
   const { customNos } = useNosStore();
   const icons = useIconStore((s) => s.icons);
   const simState = useUiStore((s) => s.simState);
-  const deleteSelected = useTopoUiStore((s) => s.deleteSelected);
   const links = useTopologyStore((s) => s.links);
   const nodesById = useTopologyStore((s) => s.nodes);
   const selectedLinkId = useTopologyStore((s) => s.selectedLinkId);
@@ -89,44 +88,7 @@ export function PropertiesPanel() {
     enabled: !!node?.project_id,
   });
 
-  if (!node && selectedLinkId && links.get(selectedLinkId)) {
-    const link = links.get(selectedLinkId)!;
-    const end = (ifaceId: string) => {
-      for (const n of nodesById.values()) {
-        const i = n.interfaces.find((x) => x.id === ifaceId);
-        if (i) return `${n.name} ${i.name}`;
-      }
-      return ifaceId;
-    };
-    const rows: [string, string][] = [
-      ['From', end(link.a_iface)],
-      ['To', end(link.b_iface)],
-      ['Cable type', link.type],
-      // A stopped sim carries no live state: "up" there was a lie (RC7 M19). An admin-down link stays down.
-      ['State', link.status === 'down' ? 'down' : simState === 'running' ? link.status ?? 'unknown' : 'idle (simulation stopped)'],
-      ['Bandwidth', `${link.bandwidth} Mbps`],
-    ];
-    return (
-      <div className="space-y-3 p-4">
-        <p className="text-sm font-medium">Link</p>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
-          {rows.map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="text-fg/50">{k}</dt>
-              <dd className="break-words text-fg/90">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <button
-          type="button"
-          onClick={() => deleteSelected?.()}
-          className="flex min-h-9 items-center gap-1.5 rounded-lg border border-danger/30 px-3 text-xs text-danger/90 transition-colors hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60"
-        >
-          <Trash2 className="size-3.5" aria-hidden /> Delete link
-        </button>
-      </div>
-    );
-  }
+  if (!node && selectedLinkId && links.get(selectedLinkId)) return <LinkInspector link={links.get(selectedLinkId)!} />;
 
   if (!node) {
     return (
@@ -175,7 +137,12 @@ export function PropertiesPanel() {
   if (deviceTypeId && !selectedDeviceType) productOptions.unshift({ value: deviceTypeId, label: deviceTypeId });
   const deviceTypesById = new Map((deviceTypesQ.data ?? []).map((dt) => [dt.id, dt]));
   // The node's interfaces are the source of truth for the port count; a catalog port without one is not listed.
-  const ports = frontPortList(node, deviceTypesById).filter((p) => p.iface || node.interfaces.length === 0);
+  const facePorts = frontPortList(node, deviceTypesById).filter((p) => p.iface || node.interfaces.length === 0);
+  // A generic faceplate draws fewer cages than the node has ports (8 RJ45 + 4 SFP + 2 QSFP on a palette router): list the rest too (RC23 T-14).
+  const ports = [
+    ...facePorts,
+    ...node.interfaces.slice(facePorts.length).map((iface, i) => ({ ordinal: facePorts.length + i, type: 'rj45' as const, poeCapable: false, iface })),
+  ];
 
   // During a live sim run the engine is stepping every node; reflect that in the
   // status indicator rather than showing the stored topology state ("stopped").
