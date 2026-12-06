@@ -106,3 +106,12 @@ class L3Switch(Router, Switch):
                     or p.stp_state != "forwarding" or not p.vlan_allows(vlan)):
                 continue
             self._egress(net, p, frame.clone(), vlan)
+
+
+class BridgeRouter(L3Switch):
+    """A router whose ports route, except the ones in a bridge (RouterOS ``/interface bridge port``): those switch L2 between
+    them, with STP and (``vlan-filtering=yes``) 802.1Q, and the bridge interface is the router's leg into it (N-73).
+    shortcut: one bridge per device (its VLANs are the device's VLANs); a second bridge shares them, upgrade with
+    per-bridge VLAN tables."""
+
+    kind = "router"

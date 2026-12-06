@@ -293,3 +293,34 @@ async def test_n71_junos_policy_attribute_actions_say_not_simulated(client):
     out = await lab.cli("j", "configure", "set policy-options policy-statement LP then local-preference 200",
                         "set protocols bgp group EXT import LP", ok=False)
     assert out.count("NetGeo: Junos BGP import policies") == 2, out
+
+
+# --- N-73: a RouterOS bridge switches L2 between its ports ---------------------------------------------------------
+
+CCR = "routers:mikrotik-ccr2004-1g-12s-2xs"
+
+
+async def test_n73_routeros_bridge_switches_between_ports(client):
+    lab = await _lab(client)
+    await lab.node("m", "routers:mikrotik-ccr2116-12g-4splus")
+    for n, ip in (("h1", "10.0.0.1/24"), ("h2", "10.0.0.2/24"), ("h3", "10.0.0.3/24")):
+        await lab.host(n, ip)
+    for n, port in (("h1", "ether1"), ("h2", "ether2"), ("h3", "ether3")):
+        await lab.link("m", port, n, "eth0")
+    assert await lab.ping("h1", "10.0.0.2") == 0  # routed ports: no L2 path yet
+    await lab.cli("m", "/interface bridge add name=br1", "/interface bridge port add bridge=br1 interface=ether1",
+                  "/interface bridge port add bridge=br1 interface=ether2", "/ip address add address=10.0.0.254/24 interface=br1")
+    await _step(lab, 5)
+    assert await lab.ping("h1", "10.0.0.2") == 3  # bridged
+    assert await lab.ping("h1", "10.0.0.254") == 3  # the bridge interface owns the router address
+    assert await lab.ping("h1", "10.0.0.3") == 0  # ether3 is not a bridge port
+    hosts = await lab.cli("m", "/interface bridge host print")
+    assert "ON-INTERFACE" in hosts and "ether1" in hosts and "br1" in hosts, hosts
+    # vlan-filtering: pvid 20 on ether2 puts it in another VLAN
+    await lab.cli("m", "/interface bridge port set [find interface=ether2] pvid=20", "/interface bridge set br1 vlan-filtering=yes")
+    await _step(lab, 5)
+    assert await lab.ping("h1", "10.0.0.2") == 0
+    await lab.cli("m", "/interface bridge port set [find interface=ether2] pvid=1")
+    await lab.restart()
+    await _step(lab, 5)
+    assert await lab.ping("h1", "10.0.0.2") == 3  # Stop/Play: rebuilt from the stored console config

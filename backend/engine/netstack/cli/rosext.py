@@ -174,6 +174,17 @@ def v_file(s: CliSession, args) -> str:
     return _table("", ["NAME", "TYPE", "SIZE", "CREATION-TIME"], [["flash", "disk", "", ""], ["flash/skins", "directory", "", ""]])
 
 
+def v_bridge_host(s: CliSession, args) -> str:
+    """``/interface bridge host print``: the bridge's learned MAC table (N-73)."""
+    dev = s.device
+    if not hasattr(dev, "mac_table_rows"):
+        return ""
+    br = next((n for n, i in dev.interfaces.items() if type(i).__name__ == "SviInterface"), "")
+    rows = [[str(r["mac"]).upper(), r["port"], br] for r in dev.mac_table_rows() if r["port"] in dev.interfaces]
+    return _table("   ", ["MAC-ADDRESS", "ON-INTERFACE", "BRIDGE"], [["  " + a, b, c] for a, b, c in rows],
+                  "Flags: D - DYNAMIC; L - LOCAL")
+
+
 NOT_SIMULATED = frozenset({
     ("ip", "firewall", "mangle"), ("ip", "firewall", "raw"), ("queue", "tree"),
     ("routing", "filter", "rule"), ("interface", "bonding"), ("interface", "gre"), ("interface", "wireguard"),
@@ -191,6 +202,6 @@ VIEWS = {
     ("ip", "dns", "cache"): v_dns_cache, ("ip", "service"): v_service, ("ip", "neighbor"): v_neighbor,
     ("system", "clock"): v_clock, ("system", "package"): v_package, ("system", "health"): v_health,
     ("system", "routerboard"): v_rb, ("system", "history"): v_history, ("system", "license"): v_license,
-    ("user",): v_user, ("log",): v_log, ("file",): v_file,
+    ("user",): v_user, ("log",): v_log, ("file",): v_file, ("interface", "bridge", "host"): v_bridge_host,
 }
 VIEWS.update(dict.fromkeys(NOT_SIMULATED, v_empty))

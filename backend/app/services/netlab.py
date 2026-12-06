@@ -106,7 +106,7 @@ from engine.netstack.routing import (
 )
 from engine.netstack.switching import Switch
 from engine.netstack.addr import cidr_error, parse_ip_interface
-from engine.netstack.l3switch import L3Switch, svi_vlan
+from engine.netstack.l3switch import BridgeRouter, L3Switch, svi_vlan
 from fastapi.concurrency import run_in_threadpool
 
 from app.exceptions.base import SeekUnavailable
@@ -149,6 +149,24 @@ def _vendor_cli_nos(device_type_id: str) -> str | None:
 
     dt = device_index().get(device_type_id)
     return next((canonical_nos(str(x)) for x in (dt.nos if dt else []) if canonical_nos(str(x)) in ("fortios", "panos")), None)
+
+
+def _ros_bridge_plan(node) -> dict | None:
+    """The RouterOS bridge the stored console config declares, when it has ports (N-73); else None."""
+    if str(node.nos) != "routeros" or str(node.kind) in _L2_KINDS | _HOST_KINDS:
+        return None
+    if "bridge port" not in ((node.intent or {}).get("console_config") or ""):
+        return None
+    from engine.netstack.cli import routeros
+
+    rc = _console_config(node)
+    plan = routeros.bridge_plan(rc) if rc is not None else None
+    return plan if plan and plan["ports"] else None
+
+
+def lab_shape(node) -> tuple:
+    """What decides a node's device class in the lab: a change needs a rebuild, not an in-place write-back."""
+    return _routes_ip(node), _ros_bridge_plan(node)
 
 
 def native_console_text(node) -> str | None:
@@ -205,6 +223,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
     for n in topo.nodes:
         kind = str(n.kind)
         mode = str(n.mode)
+        ros_bridge = None
         if kind == "switch" and _routes_ip(n):
             dev: Device = L3Switch(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         elif kind in _L2_KINDS:
@@ -214,6 +233,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
         elif kind in _HOST_KINDS:
             dev = Host(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
             dev.os = n.os   # picks the simulated Linux/Windows shell for the console
+        elif (ros_bridge := _ros_bridge_plan(n)) is not None:  # a RouterOS bridge switches L2 between its ports (N-73)
+            dev = BridgeRouter(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         else:  # router and anything router-like
             dev = Router(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         net.add_device(dev)
@@ -248,7 +269,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             iface_owner[i.id] = (n.id, name)
         for v in intent.get("virtual_ifaces") or []:  # console-made loopbacks/bridges (cliwriteback, N04)
             if isinstance(v, dict) and v.get("name") and v["name"] not in dev.interfaces:
-                if isinstance(dev, L3Switch) and svi_vlan(str(v["name"])):
+                if isinstance(dev, L3Switch) and (svi_vlan(str(v["name"])) or v["name"] in (ros_bridge or {}).get("bridges", {})):
                     vif = dev.ensure_svi(net, svi_vlan(str(v["name"])), str(v["name"]))
                     vif.ips = [parse_ip_interface(x) for x in _good_ips(net, n.name, v["name"], v.get("ip")) if ":" not in x]
                 else:
@@ -257,6 +278,12 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
                 vif.enabled = not v.get("shutdown")
 
         _apply_intent(net, dev, intent)
+        if ros_bridge is not None:
+            from engine.netstack.cli import routeros
+
+            for br in ros_bridge["bridges"]:
+                dev.ensure_svi(net, 1, br)
+            routeros.apply_bridge(dev, ros_bridge)
         stored = {dev.iface_alias.get(i.name, i.name) for i in n.interfaces}
         for name, vcfg in vlans.items():  # port-channels exist only after _apply_intent built them
             if name not in stored and name in dev.interfaces:
