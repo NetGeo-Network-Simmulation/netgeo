@@ -1797,9 +1797,29 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
     return False
 
 
+def _sweep_stale_runtime_dirs() -> None:
+    """Remove control dirs a killed launcher left behind (kill -9 / SIGTERM skip the cleanup, RC23 T-09).
+    POSIX only: os.kill(pid, 0) is a liveness probe there, but terminates the process on Windows."""
+    if os.name != "posix":
+        return
+    import shutil
+
+    for directory in Path(tempfile.gettempdir()).glob("netgeo-runtime-*-*"):
+        pid = directory.name.split("-")[2]
+        try:
+            if not pid.isdigit() or directory.stat().st_uid != os.getuid():
+                continue
+            os.kill(int(pid), 0)
+        except ProcessLookupError:
+            shutil.rmtree(directory, ignore_errors=True)
+        except OSError:
+            continue  # alive under another uid, or not ours to judge
+
+
 def _run_native_session(url: str) -> tuple[bool, dict | None]:
     """Run one native window and return an optional validated switch request."""
-    with tempfile.TemporaryDirectory(prefix="netgeo-runtime-") as directory:
+    _sweep_stale_runtime_dirs()
+    with tempfile.TemporaryDirectory(prefix=f"netgeo-runtime-{os.getpid()}-") as directory:
         control_path = Path(directory) / shell_contract.CONTROL_FILE_NAME
         opened = _run_webview_in_subprocess(url, control_path)
         return opened, shell_contract.read_switch_command(control_path)

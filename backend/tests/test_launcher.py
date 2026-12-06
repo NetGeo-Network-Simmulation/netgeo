@@ -11,6 +11,7 @@ import importlib.util
 import json
 import inspect
 import os
+import subprocess
 import socket
 import sys
 import threading
@@ -1820,3 +1821,18 @@ def test_second_start_on_a_taken_engine_port_refuses_with_a_clear_message():
         with pytest.raises(SystemExit, match="already in use: NetGeo is probably already running"):
             launcher._refuse_busy_port("127.0.0.1", port)
     launcher._refuse_busy_port("127.0.0.1", port)  # released: free again
+
+
+@pytest.mark.skipif(os.name != "posix", reason="liveness probe is POSIX-only")
+def test_stale_runtime_dirs_of_dead_launchers_are_swept(tmp_path, monkeypatch):
+    """RC23 T-09: kill -9 left /tmp/netgeo-runtime-* behind; a live launcher's dir stays."""
+    monkeypatch.setattr(launcher.tempfile, "gettempdir", lambda: str(tmp_path))
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait()
+    stale = tmp_path / f"netgeo-runtime-{dead.pid}-abc"
+    live = tmp_path / f"netgeo-runtime-{os.getpid()}-def"
+    legacy = tmp_path / "netgeo-runtime-xyz"
+    for d in (stale, live, legacy):
+        d.mkdir()
+    launcher._sweep_stale_runtime_dirs()
+    assert not stale.exists() and live.exists() and legacy.exists()
