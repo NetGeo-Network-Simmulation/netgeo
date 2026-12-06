@@ -142,3 +142,73 @@ async def test_n41_ios_interface_spanning_tree(client):
     await _step(lab)
     assert "BLOCK_BPDUGUARD" in await lab.cli("s2", "enable", ok=False)  # still guarded after Stop/Play
     assert root(await lab.cli("s2", "show spanning-tree")) == "Gi1/0/2"  # Stop/Play keeps the per-port cost
+
+
+# --- N-65: IOS per-interface OSPF hello/dead, cost and MD5 authentication ------------------------------------------
+
+C8235 = "routers:cisco-c8235-e-g2-access"
+
+
+def _ios_if(name, ip):
+    return [f"interface {name}", f"ip address {ip} 255.255.255.252", "no shutdown", "exit"]
+
+
+async def _ospf_triangle(lab):
+    for n in ("r1", "r2", "r3"):
+        await lab.node(n, C8235)
+    await lab.link("r1", "GigabitEthernet0/0/1-sfp", "r2", "GigabitEthernet0/0/1-sfp")
+    await lab.link("r1", "GigabitEthernet0/0/2-sfp", "r3", "GigabitEthernet0/0/1-sfp")
+    await lab.link("r2", "GigabitEthernet0/0/2-sfp", "r3", "GigabitEthernet0/0/2-sfp")
+    plan = {"r1": [("GigabitEthernet0/0/1", "10.0.12.1"), ("GigabitEthernet0/0/2", "10.0.13.1")],
+            "r2": [("GigabitEthernet0/0/1", "10.0.12.2"), ("GigabitEthernet0/0/2", "10.0.23.1")],
+            "r3": [("GigabitEthernet0/0/1", "10.0.13.2"), ("GigabitEthernet0/0/2", "10.0.23.2")]}
+    for n, (rid, ifs) in zip(plan, enumerate(plan.values(), 1)):
+        lines = ["enable", "configure terminal"]
+        for name, ip in ifs:
+            lines += _ios_if(name, ip)
+        lines += ["interface Loopback0", f"ip address {rid}.{rid}.{rid}.{rid} 255.255.255.255", "exit",
+                  "router ospf 1", f"router-id {rid}.{rid}.{rid}.{rid}", "network 10.0.0.0 0.0.255.255 area 0",
+                  f"network {rid}.{rid}.{rid}.{rid} 0.0.0.0 area 0", "end"]
+        await lab.cli(n, *lines)
+    await _step(lab, 45)
+
+
+def _nbrs(out):
+    return {ln.split()[0] for ln in out.splitlines() if "FULL" in ln}
+
+
+async def test_n65_ios_ospf_interface_cost_timers_and_md5(client):
+    lab = await _lab(client)
+    await _ospf_triangle(lab)
+    assert _nbrs(await lab.cli("r1", "show ip ospf neighbor")) == {"2.2.2.2", "3.3.3.3"}
+    assert "* 10.0.13.2" in await lab.cli("r1", "show ip route 3.3.3.3")
+    # (a) cost: the direct link to r3 gets expensive, SPF goes round through r2
+    await lab.cli("r1", "configure terminal", "interface GigabitEthernet0/0/2", "ip ospf cost 500", "end")
+    await _step(lab, 10)
+    assert "* 10.0.12.2" in await lab.cli("r1", "show ip route 3.3.3.3")
+    out = await lab.cli("r1", "show ip ospf interface GigabitEthernet0/0/2")
+    assert "Cost: 500" in out and "GigabitEthernet0/0/1" not in out, out
+    # (b) a timer mismatch on Gi0/0/1 drops only r2; r3 on Gi0/0/2 stays FULL
+    await lab.cli("r1", "configure terminal", "interface GigabitEthernet0/0/1", "ip ospf hello-interval 3",
+                  "ip ospf dead-interval 12", "end")
+    await _step(lab, 50)
+    assert _nbrs(await lab.cli("r1", "show ip ospf neighbor")) == {"3.3.3.3"}
+    assert "Hello 3, Dead 12" in await lab.cli("r1", "show ip ospf interface Gi0/0/1")
+    await lab.cli("r1", "configure terminal", "interface GigabitEthernet0/0/1", "no ip ospf hello-interval",
+                  "no ip ospf dead-interval", "end")
+    await _step(lab, 30)
+    assert _nbrs(await lab.cli("r1", "show ip ospf neighbor")) == {"2.2.2.2", "3.3.3.3"}
+    # (c) MD5 on one side only: that adjacency goes down; configuring the peer brings it back
+    await lab.cli("r1", "configure terminal", "interface GigabitEthernet0/0/2", "ip ospf authentication message-digest",
+                  "ip ospf message-digest-key 1 md5 SECRET", "end")
+    await _step(lab, 50)
+    assert _nbrs(await lab.cli("r1", "show ip ospf neighbor")) == {"2.2.2.2"}
+    assert "Cryptographic authentication enabled" in await lab.cli("r1", "show ip ospf interface Gi0/0/2")
+    await lab.restart()  # Stop/Play keeps the per-interface settings in the sim
+    await _step(lab, 50)
+    await lab.cli("r1", "enable")
+    assert _nbrs(await lab.cli("r1", "show ip ospf neighbor")) == {"2.2.2.2"}
+    await lab.cli("r3", "enable", "configure terminal", "interface GigabitEthernet0/0/1", "ip ospf authentication message-digest",
+                  "ip ospf message-digest-key 1 md5 SECRET", "end")
+    await _step(lab, 30)
+    assert _nbrs(await lab.cli("r1", "show ip ospf neighbor")) == {"2.2.2.2", "3.3.3.3"}

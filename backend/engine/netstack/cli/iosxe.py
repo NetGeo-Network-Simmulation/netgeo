@@ -209,6 +209,7 @@ EXEC = _pats([
     ("show ip route <addr>", "route_q", "user"), ("show ip route <addr> <mask>", "route_q", "user"),
     ("show ip ospf neighbor", "ospf_nbr", "user"), ("show ip ospf", "ospf_sum", "user"),
     ("show ip ospf interface brief", "ospf_if", "user"), ("show ip ospf interface", "ospf_if_all", "user"),
+    ("show ip ospf interface <if>", "ospf_if_all", "user"),
     ("show etherchannel summary", "etherchannel", "user"), ("show lacp neighbor", "lacp_nbr", "user"),
     ("show ip protocols", "ip_protocols", "user"), ("show ip route ospf", "route", "user"),
     ("show ip route connected", "route", "user"), ("show ip route static", "route", "user"),
@@ -1786,7 +1787,9 @@ def h_ospf_if(s, c):
 
 def h_ospf_if_all(s, c):
     proc = s._proc("ospf")
-    return cfgsim.ospf_interfaces(proc, False) if proc else ""
+    one = c.w[4] if len(c.w) > 4 else None
+    out = cfgsim.ospf_interfaces(proc, False, one) if proc else ""
+    return out if out or one is None else f"%OSPF: OSPF not enabled on {one}\n"
 
 
 def h_etherchannel(s, c):

@@ -679,6 +679,10 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
 
             cfgsim.sync_mtu(s)  # console `mtu`/`ip mtu` bound the cable again (N-29)
             cfgsim._sync_stp(s)  # per-port STP cost / port-priority / BPDU guard (N-41)
+        if nos in ("ios", "eos"):
+            from engine.netstack.cli import cfgsim
+
+            cfgsim.replay_ospf_iface(s)  # per-interface OSPF hello/dead/cost/auth (N-65)
         if nos != "nxos":
             acl6.sync_cisco(s, "traffic-filter" if nos == "ios" else "access-group", nd_permit=nos == "ios")
         acl4.sync(s)

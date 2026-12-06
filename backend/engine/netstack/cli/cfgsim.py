@@ -3,7 +3,8 @@
 ``router ospf`` + ``network`` statements (and ``ip ospf hello-interval``/``dead-interval`` under an interface) become the
 device's :class:`OspfProcess`, the same way RouterOS' ``_sync_ospf`` does it from its rows. Re-run whenever the text changed.
 
-shortcut: one Hello/Dead pair per process (the engine has no per-interface timers); the last interface value wins.
+Interface ``ip ospf hello-interval|dead-interval|cost|authentication|message-digest-key|authentication-key`` and
+``area A authentication [message-digest]`` are per-interface on the live process (:func:`apply_ospf_iface`, N-65).
 """
 from __future__ import annotations
 
@@ -35,7 +36,8 @@ def _net(addr: str, mask: str | None) -> IPv4Network:
 
 def parse_ospf(lines: list[str]) -> dict | None:
     """``{"router_id", "nets": [(IPv4Network, area)], "hello", "dead", "iface_timers"}`` or None without ``router ospf``."""
-    out: dict = {"router_id": None, "nets": [], "hello": None, "dead": None, "passive": set(), "default": None}
+    out: dict = {"router_id": None, "nets": [], "hello": None, "dead": None, "passive": set(), "default": None,
+                 "iface": {}, "area_auth": {}}
     on, ctx = False, ""
     for raw in lines:
         st = raw.strip()
@@ -56,11 +58,23 @@ def parse_ospf(lines: list[str]) -> dict | None:
                     out["nets"].append((_net(w[1], w[2] if a == 3 else None), _area(w[a + 1])))
                 elif w[0] == "passive-interface":
                     out["passive"].add(w[-1])
+                elif w[0] == "area" and len(w) >= 3 and w[2] == "authentication":
+                    out["area_auth"][_area(w[1])] = "md5" if w[3:4] == ["message-digest"] else "text"
                 elif w[:2] == ["default-information", "originate"]:
                     out["default"] = ("always" in w, int(w[w.index("metric") + 1]) if "metric" in w else 1,
                                       int(w[w.index("metric-type") + 1]) if "metric-type" in w else 2)
-            elif ctx.startswith("interface ") and w[:2] == ["ip", "ospf"] and len(w) == 4 and w[2] in ("hello-interval", "dead-interval"):
-                out["hello" if w[2][0] == "h" else "dead"] = float(w[3])
+            elif ctx.startswith("interface ") and w[:2] == ["ip", "ospf"] and len(w) >= 3:
+                d = out["iface"].setdefault(ctx.split()[1], {})
+                if w[2] in ("hello-interval", "dead-interval") and len(w) == 4:
+                    d[w[2][0]] = float(w[3])
+                elif w[2] == "cost" and len(w) == 4:
+                    d["cost"] = int(w[3])
+                elif w[2] == "authentication":
+                    d["type"] = {"message-digest": "md5", "null": "null"}.get(w[3] if len(w) > 3 else "", "text")
+                elif w[2] == "message-digest-key" and len(w) >= 6 and w[4] == "md5":
+                    d["md5"] = f"{w[3]}:{w[-1]}"
+                elif w[2] == "authentication-key" and len(w) >= 4:
+                    d["key"] = w[-1]
         except ValueError:
             continue  # a statement the console accepted but that is not an address: no sim effect
     return out if on else None
@@ -747,6 +761,7 @@ def sync(s: CliSession) -> None:
     if cur is not None and (cur.router_id == (cfg["router_id"] or cur.router_id) and cur.areas == joined and cur.default_info == default
                             and (cur.hello_interval, cur.dead_interval) == (hello, dead)
                             and set(cur.iface_names or ()) == set(joined)):
+        apply_ospf_iface(s.net, cur, cfg)
         return
     if cur is not None:
         cur.stop()
@@ -757,8 +772,44 @@ def sync(s: CliSession) -> None:
     proc.from_cli = True
     proc.passive = cfg["passive"]  # recorded only; the engine still sends hellos
     proc.pid = cfg.get("pid") or "1"  # the configured process id, shown by `show ip ospf ...` (N-35)
+    apply_ospf_iface(s.net, proc, cfg)
     if s.net._started:
         proc.start(s.net)
+
+
+def apply_ospf_iface(net, proc, cfg: dict) -> None:
+    """Per-interface Hello/Dead, cost and authentication on the live process (N-65): a timer or key mismatch drops only
+    that interface's adjacency, a cost re-runs SPF."""
+    names = set(proc.router.interfaces)
+    want: dict[str, dict] = {"iface_hello": {}, "iface_dead": {}, "costs": {}, "auth": {}}
+    for port in {*cfg.get("iface", {}), *(i.name for i in proc._enabled_ifaces())} & names:
+        d = cfg.get("iface", {}).get(port, {})
+        if "h" in d:
+            want["iface_hello"][port] = d["h"]
+        if "d" in d:
+            want["iface_dead"][port] = d["d"]
+        if "cost" in d:
+            want["costs"][port] = d["cost"]
+        kind = d.get("type") or cfg.get("area_auth", {}).get(proc.iface_area(port))
+        if kind == "md5":
+            want["auth"][port] = "md5:" + d.get("md5", "")
+        elif kind == "text":
+            want["auth"][port] = "text:" + d.get("key", "")
+    cost_changed = want["costs"] != proc.costs
+    for k, v in want.items():
+        setattr(proc, k, v)
+    if cost_changed and proc._started and not proc._stopped:
+        for area in proc.my_areas():
+            proc._originate_lsa(net, area)
+        proc._schedule_spf(net)
+
+
+def replay_ospf_iface(s: CliSession) -> None:
+    """A rebuilt lab (Stop/Play) runs OSPF from the stored intent: put the console's per-interface settings back."""
+    proc = next((p for p in getattr(s.device, "processes", ()) if p.proto == "ospf"), None)
+    cfg = parse_ospf(s.runcfg.lines) if proc is not None and s.runcfg is not None else None
+    if cfg is not None:
+        apply_ospf_iface(s.net, proc, cfg)
 
 
 def ospf_summary(proc, ios: bool) -> str:
@@ -772,10 +823,10 @@ def ospf_summary(proc, ios: bool) -> str:
     return "\n".join(out) + "\n"
 
 
-def ospf_interfaces(proc, brief: bool) -> str:
-    """IOS ``show ip ospf interface brief`` / FRR ``show ip ospf interface`` over the live process (shape replica)."""
+def ospf_interfaces(proc, brief: bool, only: str | None = None) -> str:
+    """IOS ``show ip ospf interface [brief|IF]`` / FRR ``show ip ospf interface`` over the live process (shape replica)."""
     dr = {r["iface"]: r for r in proc.dr_rows()}
-    rows = [(i, proc.iface_area(i.name), dr.get(i.name)) for i in proc._enabled_ifaces()]
+    rows = [(i, proc.iface_area(i.name), dr.get(i.name)) for i in proc._enabled_ifaces() if only in (None, i.name)]
     full = lambda i: sum(1 for n in proc.neighbors.values() if n.iface_name == i.name and n.state == "full")  # noqa: E731
     if brief:
         out = ["Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C"]
@@ -788,7 +839,10 @@ def ospf_interfaces(proc, brief: bool) -> str:
     for i, a, d in rows:
         out += [f"{i.name} is {'up' if i.is_up else 'down'}", f"  Internet Address {i.ip}, Area {a}",
                 f"  Router ID {proc.router_id}, Network Type {'BROADCAST' if d else 'POINTOPOINT'}, Cost: {proc._iface_cost(i)}",
-                f"  Timer intervals configured, Hello {proc.hello_interval:g}s, Dead {proc.dead_interval:g}s",
+                f"  Timer intervals configured, Hello {proc.hello_for(i.name):g}, Dead {proc.dead_for(i.name):g}, "
+                f"Wait {proc.dead_for(i.name):g}, Retransmit 5",
+                *({"md5": ["  Cryptographic authentication enabled", f"    Youngest key id is {proc.auth.get(i.name, '')[4:].split(':')[0]}"],
+                   "tex": ["  Simple password authentication enabled"]}.get(proc.auth.get(i.name, "")[:3], [])),
                 f"  Neighbor Count is {sum(1 for x in proc.neighbors.values() if x.iface_name == i.name)}, Adjacent neighbor count is {full(i)}"]
     return "\n".join(out) + "\n"
 
