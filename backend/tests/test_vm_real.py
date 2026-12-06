@@ -267,14 +267,24 @@ async def test_real_vjunos_and_chr_link(client, real_lab):
     await cj.prompt("login:", timeout=1500, quiet=5)
     print(f"REAL vjunos login prompt after {time.monotonic() - started:.0f} s")
     await cj.send("root", ("root@:~ # ", "assword:"))
-    await junos_cli(cj)
-    await cj.send("configure", "root# ")
-    await cj.send("set system root-authentication plain-text-password", "assword:")
-    await cj.send("Ngtest-pw1x", "assword:")
-    await cj.send("Ngtest-pw1x", "root# ")
-    for line in ("delete chassis auto-image-upgrade", "set interfaces ge-0/0/0 unit 0 family inet address 10.98.0.2/30"):
-        await cj.send(line, "root# ")
-    await cj.send("commit and-quit", ("commit complete", "error:"), timeout=300)
+    cj.seen = 0
+    await cj.expect("Auto Image Upgrade", timeout=900)  # printed once the chassis is up; a CLI before that dies
+    for _ in range(4):
+        try:
+            await junos_cli(cj)
+            await cj.send("configure", "root# ")
+            await cj.send("set system root-authentication plain-text-password", "assword:")
+            await cj.send("Ngtest-pw1x", "assword:")
+            await cj.send("Ngtest-pw1x", "root# ")
+            for line in ("delete chassis auto-image-upgrade",
+                         "set interfaces ge-0/0/0 unit 0 family inet address 10.98.0.2/30"):
+                await cj.send(line, "root# ")
+            if await cj.send("commit and-quit", ("commit complete", "error:"), timeout=300) == "commit complete":
+                break
+        except AssertionError:
+            pass
+        await asyncio.sleep(30)  # the management daemon restarted under us: start the CLI again
+    print(f"REAL vjunos committed after {time.monotonic() - started:.0f} s")
     assert "commit complete" in cj.text()[-3000:], cj.text()[-800:]
     for _ in range(40):  # the forwarding plane comes up minutes after the control plane
         if "received=3" in await cc.send("/ping 10.98.0.2 count=3", ("received=3", "received=0", "received=1",
