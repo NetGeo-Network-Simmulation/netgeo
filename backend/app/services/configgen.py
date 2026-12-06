@@ -423,6 +423,10 @@ def live_config(node: Node, vendor: str | None = None, version: str | None = Non
     dialect, config-gen renders the rest. One source for Config Center, Export and the dock Config tab (R01)."""
     v = vendor_for(node, vendor)
     stored = (node.intent or {}).get("console_config")
+    if v == str(node.nos).lower() and version is None and not stored:
+        from app.services.netlab import native_console_text  # local import: netlab imports configgen
+
+        stored = native_console_text(node)  # a FortiGate/PA exports FortiOS/PAN-OS syntax, not ForgeOS intent (N-55)
     return stored if stored and v == str(node.nos).lower() and version is None else render(node, v, version)
 
 

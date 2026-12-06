@@ -151,6 +151,16 @@ def _vendor_cli_nos(device_type_id: str) -> str | None:
     return next((canonical_nos(str(x)) for x in (dt.nos if dt else []) if canonical_nos(str(x)) in ("fortios", "panos")), None)
 
 
+def native_console_text(node) -> str | None:
+    """FortiOS/PAN-OS text of a node whose console was never used (Export, N-55): that console's own render."""
+    if str(node.nos) != "forgeos" or not node.device_type_id or _vendor_cli_nos(node.device_type_id) is None:
+        return None
+    from app.models import Project
+
+    net = build_network(Topology(project=Project(id=node.project_id, name="export"), nodes=[node]))
+    return CliSession(net, net.find_device(node.id)).runcfg.text()
+
+
 def _fingerprint(topo: Topology) -> str:
     # canvas annotations are decoration: moving one must not rebuild the lab
     blob = topo.model_dump_json(exclude={"nodes": {"__all__": NODE_UI_ONLY_FIELDS}, "annotations": True, "project": {"annotations"}})
@@ -193,6 +203,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             dev.cli_nos = _vendor_cli_nos(n.device_type_id)
         if str(n.nos) in _CONSOLE_CONFIG_NOS:
             dev.config_source = partial(_console_config, n)
+        else:  # FortiOS/PAN-OS/VyOS keep their own config model and replay this text (N-54)
+            dev.console_text = (n.intent or {}).get("console_config")
 
         intent = n.intent or {}
         if isinstance(dev, Switch) and (stp := intent.get("stp")):
@@ -626,6 +638,9 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
 
     for n in topo.nodes:
         nos = str(n.nos)
+        if getattr(lab.net.find_device(n.id), "console_text", None):
+            lab.session_for(n.id)  # FortiOS/PAN-OS/VyOS replay their stored text into the sim at session start (N-54)
+            continue
         if nos not in ("ios", "eos", "nxos", "junos", "routeros") or not (n.intent or {}).get("console_config"):
             continue
         s = lab.session_for(n.id)

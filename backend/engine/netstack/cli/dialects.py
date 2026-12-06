@@ -34,6 +34,7 @@ import difflib
 from typing import TYPE_CHECKING
 
 from engine.netstack.cli import eos, fwcli, iosxe, iosxr, junos, linuxhost, nxos, routeros, srl, sros, vrp, winhost
+from engine.netstack.cli.runcfg import RunningConfig
 
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
@@ -405,10 +406,13 @@ class _FwDialect(Dialect):
 
     def run(self, s: CliSession, line: str) -> str:
         line = line.strip()
-        return getattr(fwcli, f"{self._k}_run")(s, line) if line and not line.startswith("#") else ""
+        out = getattr(fwcli, f"{self._k}_run")(s, line) if line and not line.startswith("#") else ""
+        s.runcfg = RunningConfig(getattr(fwcli, f"{self._k}_text")(s), (), "#")  # cliwriteback stores it (N-54)
+        return out
 
     def start(self, s: CliSession) -> None:
         getattr(fwcli, f"{self._k}_start")(s)
+        s.runcfg = RunningConfig(getattr(fwcli, f"{self._k}_text")(s), (), "#")
 
 
 _HOST_OS: dict[str, Dialect] = {"linux": LinuxHostDialect(), "windows": WindowsHostDialect()}
