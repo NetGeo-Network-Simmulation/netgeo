@@ -240,10 +240,10 @@ async def test_real_chr_pair_boots_links_and_keeps_config(client, real_lab):
 
 
 async def junos_cli(con: Con) -> None:
-    """From the shell into the CLI; right after boot the management daemon may not answer yet."""
+    """From the shell into the CLI; right after boot the management daemon may not answer yet. Junos keeps
+    printing (auto image upgrade) while it waits, so a prompt is found in the new output, not at its end."""
     for _ in range(30):
-        if (con.text().rstrip(" ").endswith("root>") or
-                await con.ask("cli", "root> ", "root@:~ # ", timeout=180) == "root> "):
+        if "root>" in con.text()[-200:] or await con.send("cli", ("root> ", "root@:~ # "), timeout=180) == "root> ":
             return
         await asyncio.sleep(20)
     raise AssertionError(con.text()[-600:])
@@ -266,16 +266,16 @@ async def test_real_vjunos_and_chr_link(client, real_lab):
     await cc.send("/ip/address/add address=10.98.0.1/30 interface=ether1", "] >")
     await cj.prompt("login:", timeout=1500, quiet=5)
     print(f"REAL vjunos login prompt after {time.monotonic() - started:.0f} s")
-    await cj.ask("root", "root@:~ # ", "assword:")
+    await cj.send("root", ("root@:~ # ", "assword:"))
     await junos_cli(cj)
-    await cj.ask("configure", "root# ")
-    await cj.ask("set system root-authentication plain-text-password", "assword:")
-    await cj.ask("Ngtest-pw1x", "assword:")
-    await cj.ask("Ngtest-pw1x", "root# ")
+    await cj.send("configure", "root# ")
+    await cj.send("set system root-authentication plain-text-password", "assword:")
+    await cj.send("Ngtest-pw1x", "assword:")
+    await cj.send("Ngtest-pw1x", "root# ")
     for line in ("delete chassis auto-image-upgrade", "set interfaces ge-0/0/0 unit 0 family inet address 10.98.0.2/30"):
-        await cj.ask(line, "root# ")
-    await cj.ask("commit and-quit", "root> ", timeout=300)
-    assert "commit complete" in cj.text()[-600:], cj.text()[-800:]
+        await cj.send(line, "root# ")
+    await cj.send("commit and-quit", ("commit complete", "error:"), timeout=300)
+    assert "commit complete" in cj.text()[-3000:], cj.text()[-800:]
     for _ in range(40):  # the forwarding plane comes up minutes after the control plane
         if "received=3" in await cc.send("/ping 10.98.0.2 count=3", ("received=3", "received=0", "received=1",
                                                                           "received=2"), timeout=30):
@@ -288,11 +288,10 @@ async def test_real_vjunos_and_chr_link(client, real_lab):
     assert (await client.post(f"/api/nodes/{j}/vm/start")).json()["state"] == "running"
     cj = Con(lab, j)
     await cj.prompt("login:", timeout=1500, quiet=5)
-    await cj.ask("root", "assword:")
-    await cj.ask("Ngtest-pw1x", "root@:~ # ", "root> ")
+    await cj.send("root", "assword:")
+    await cj.send("Ngtest-pw1x", ("root@:~ # ", "root> "))
     await junos_cli(cj)
-    await cj.ask("show configuration interfaces ge-0/0/0 | display set", "root> ")
-    assert "10.98.0.2/30" in cj.text()[-600:]
+    await cj.send("show configuration interfaces ge-0/0/0 | display set", "10.98.0.2/30")
 
 
 @pytest.mark.skipif(not CHR or not os.environ.get("NETGEO_VM_TEST_SRL"), reason="NETGEO_VM_TEST_CHR and NETGEO_VM_TEST_SRL")
