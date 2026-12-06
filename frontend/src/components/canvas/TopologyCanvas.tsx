@@ -45,6 +45,7 @@ import { PulseEdge } from './PulseEdge';
 import { ConnectionLine } from './ConnectionLine';
 import { LinkLabels } from './LinkLabels';
 import { avoidNodes, parallelBends } from './edgeRouting';
+import { keyboardSelectedNode } from './selectionSync';
 import { FIT_MIN_ZOOM, fitViewport, overlayRects, viewInsets } from './viewInsets';
 import { OverlayChips } from './OverlayChips';
 import { hierarchyLayout } from './hierarchyLayout';
@@ -416,6 +417,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     const ids = nodes.filter((n) => n.type === 'device').map((n) => n.id);
     const s = useTopologyStore.getState();
     if (ids.length > 1 || s.selectedNodeIds.length > 1) s.selectNodes(ids);
+    // Enter/Space on a focused device (keyboard-only) selects it inside React Flow without a click: follow it (T-22).
+    else { const k = keyboardSelectedNode(ids, s.selectedNodeId); if (k) s.select({ nodeId: k }); }
   }, []);
 
   /* --- Node drag: React Flow owns the live positions; persist on stop ------ */
