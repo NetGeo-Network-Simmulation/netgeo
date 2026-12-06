@@ -708,7 +708,7 @@ def ios_logging(s: CliSession) -> str:
 def ios_inventory(s: CliSession) -> str:
     d = s.device
     return (f'NAME: "Chassis", DESCR: "{model_name(s)} (NetGeo simulated chassis)"\n'
-            f"PID: {model_name(s).split()[0]:<18}, VID: V01  , SN: NG{__import__("zlib").crc32(d.name.encode()) % 10**8:08d}\n\n")
+            f"PID: {model_name(s).split()[0]:<18}, VID: V01  , SN: NG{__import__('zlib').crc32(d.name.encode()) % 10**8:08d}\n\n")
 
 
 def ios_users(s: CliSession) -> str:

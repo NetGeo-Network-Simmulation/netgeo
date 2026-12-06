@@ -142,7 +142,7 @@ def fg_run(s: CliSession, line: str) -> str:
     low = " ".join(w).lower()
     if low == "get system status":
         return (f"Version: FortiGate-{vshow.model_name(s).replace('FortiGate ', '').split()[0]} v7.4.4,build2662 (simulated)\n"
-                f"Serial-Number: FG{__import__("zlib").crc32(s.device.name.encode()) % 10**10:010d}\nHostname: {_host(s)}\nOperation Mode: NAT\n"
+                f"Serial-Number: FG{__import__('zlib').crc32(s.device.name.encode()) % 10**10:010d}\nHostname: {_host(s)}\nOperation Mode: NAT\n"
                 f"Current virtual domain: root\nMax number of virtual domains: 10\nVirtual domain configuration: disable\n"
                 f"System time: {vshow.clock_text(s, 'unix')}\nLast reboot reason: power cycle\n")
     if low in ("get system interface", "get system interface physical"):
@@ -377,7 +377,7 @@ def _pa_op(s: CliSession, w: list[str], low: str) -> str:
         mgmt = next((i for i in s.device.interfaces.values() if i.ips), None)
         return (f"hostname: {_host(s)}\nip-address: {mgmt.ips[0].ip if mgmt else 'unknown'}\n"
                 f"netmask: {mgmt.ips[0].netmask if mgmt else 'unknown'}\nmodel: {vshow.model_name(s).split()[2] if len(vshow.model_name(s).split()) > 2 else 'PA'}\n"
-                f"serial: 0{__import__("zlib").crc32(s.device.name.encode()) % 10**11:011d}\nsw-version: 11.1.0 (simulated)\n"
+                f"serial: 0{__import__('zlib').crc32(s.device.name.encode()) % 10**11:011d}\nsw-version: 11.1.0 (simulated)\n"
                 f"uptime: {vshow.uptime(s) // 86400} days, {vshow.uptime(s) % 86400 // 3600}:{vshow.uptime(s) % 3600 // 60:02d}:{vshow.uptime(s) % 60:02d}\n"
                 "operational-mode: normal\n")
     if low in ("show interface all", "show interface hardware", "show interface logical"):

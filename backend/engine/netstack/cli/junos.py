@@ -2031,7 +2031,7 @@ def h_x_alarms(s, w):
 
 def h_x_chw(s, w):
     return ("Hardware inventory:\nItem             Version  Part number  Serial number     Description\n"
-            f"Chassis                                NG{__import__("zlib").crc32(s.device.name.encode()) % 10**8:08d}        {_vs.model_name(s)}\n"
+            f"Chassis                                NG{__import__('zlib').crc32(s.device.name.encode()) % 10**8:08d}        {_vs.model_name(s)}\n"
             "Routing Engine 0                       (simulated)       NetGeo routing engine\n")
 
 

@@ -149,7 +149,7 @@ def v_health(s: CliSession, args) -> str:
 
 
 def v_rb(s: CliSession, args) -> str:
-    return (f"       routerboard: yes\n             model: {vshow.model_name(s)}\n     serial-number: NG{__import__("zlib").crc32(s.device.name.encode()) % 10**8:08d}\n"
+    return (f"       routerboard: yes\n             model: {vshow.model_name(s)}\n     serial-number: NG{__import__('zlib').crc32(s.device.name.encode()) % 10**8:08d}\n"
             "     firmware-type: simulated\n  current-firmware: 7.16\n")
 
 
