@@ -1362,6 +1362,10 @@ def plan_auto_addressing(topo: Topology) -> dict:
         base6 = IPv6Address("fd00:255::") + p2p_pool * 2**64  # fd00:255:0:<n>::/64
         assign6(na, a_ref, f"{base6 + 1}/64")
         assign6(nb, b_ref, f"{base6 + 2}/64")
+        # A host/server cabled straight to a router: the router is its default gateway (T-32).
+        for host, router, offset in ((nb, na, 1), (na, nb, 2)):
+            if str(node_by_id[host].kind) in ("host", "server") and str(node_by_id[router].kind) in ("router", "firewall"):
+                gateways[host], gateways6[host] = str(base + offset), str(base6 + offset)
 
     # 2) LAN domains: /24 (v4) + ULA /64 (v6) per switch broadcast domain.
     domains: dict[str, list[tuple[str, str]]] = {}  # root -> [(node id, iface ref)]

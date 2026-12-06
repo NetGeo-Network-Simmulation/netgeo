@@ -380,3 +380,20 @@ async def test_concurrent_pings_on_same_project_do_not_corrupt_ledger(client):
         f"ledger seq corrupted by concurrent /lab/ping on one project (F62): "
         f"duplicate seq values in {seqs}"
     )
+
+
+async def test_auto_address_host_cabled_to_router_gets_gateway(client):
+    """T-32: a host wired straight to a router is a /30 p2p link, and the router is its default gateway (v4 + v6)."""
+    pid = await _mk_project(client)
+    r1 = await _mk_node(client, pid, "r1", "router")
+    h1 = await _mk_node(client, pid, "h1", "host")
+    await _mk_link(client, pid, r1["id"], h1["id"])
+    resp = await client.post(f"/api/lab/{pid}/auto-address")
+    assert resp.status_code == 200, resp.text
+    r1_node = (await client.get(f"/api/nodes/{r1['id']}")).json()
+    h1_node = (await client.get(f"/api/nodes/{h1['id']}")).json()
+    intent = h1_node["intent"] or {}
+    assert intent["gateway"] == r1_node["interfaces"][0]["ip"][0].split("/")[0]
+    assert intent["gateway6"] == r1_node["interfaces"][0]["ip"][1].split("/")[0]
+    ping = await client.post(f"/api/lab/{pid}/ping", json={"src": "h1", "dst": intent["gateway"], "count": 1})
+    assert ping.json()["received"] == 1

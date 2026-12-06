@@ -4,6 +4,7 @@
  * optimistically and PATCH the backend. Includes custom NOS entries from
  * nosStore so user-defined images are selectable alongside built-ins.
  */
+import { productOptionsFor } from '@/lib/productOptions';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Cpu, MapPin, RefreshCw, Settings2, Image as ImageIcon } from 'lucide-react';
@@ -134,7 +135,7 @@ export function PropertiesPanel() {
   // N4: same id -> catalog entry lookup RackElevationPanel/Rack3DElevationPanel
   // use, so the console's port strip matches the rack faceplate's real ports.
   // A catalog product is always shown by name (its id while the catalog loads); no product = "Generic".
-  const productOptions = (deviceTypesQ.data ?? []).map((dt) => ({ value: dt.id, label: dt.name }));
+  const productOptions = productOptionsFor(node.kind, deviceTypesQ.data ?? [], deviceTypeId);
   if (deviceTypeId && !selectedDeviceType) productOptions.unshift({ value: deviceTypeId, label: deviceTypeId });
   const deviceTypesById = new Map((deviceTypesQ.data ?? []).map((dt) => [dt.id, dt]));
   // The node's interfaces are the source of truth for the port count; a catalog port without one is not listed.

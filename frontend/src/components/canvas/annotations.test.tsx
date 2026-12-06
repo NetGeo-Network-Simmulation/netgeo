@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Annotation, LinkModel, NodeModel, Topology } from '@/api/types';
 import { useTopologyStore } from '@/store/topologyStore';
 import { AnnotationNode } from './AnnotationNode';
-import { createAnnotation, networkCounts } from './annotationLogic';
+import { createAnnotation, freshTextAnnotations, networkCounts } from './annotationLogic';
 
 const annotation: Annotation = {
   id: 'a1',
@@ -145,5 +145,14 @@ describe('canvas annotations', () => {
     const inspector = readFileSync('src/components/topology/AnnotationInspector.tsx', 'utf8');
     expect(inspector).toContain('flex flex-wrap items-center gap-x-3 gap-y-2');
     expect(inspector).toContain('inline-flex shrink-0 overflow-hidden rounded-full');
+  });
+});
+
+describe('text annotation placement (T-29)', () => {
+  it('a text shape placed from the toolbar is flagged to open in edit mode, one given an id is not', () => {
+    const placed = createAnnotation('text', 10, 10);
+    expect(freshTextAnnotations.has(placed.id)).toBe(true);
+    expect(freshTextAnnotations.has(createAnnotation('text', 10, 10, 'loaded').id)).toBe(false);
+    expect(freshTextAnnotations.has(createAnnotation('rectangle', 10, 10).id)).toBe(false);
   });
 });

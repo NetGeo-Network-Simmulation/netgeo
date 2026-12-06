@@ -67,3 +67,18 @@ async def test_report_empty_fiber_still_renders(client):
 async def test_report_and_bom_404(client):
     assert (await client.get("/api/projects/ghost/bom")).status_code == 404
     assert (await client.get("/api/projects/ghost/report")).status_code == 404
+
+
+async def test_bom_one_line_per_device_model(client):
+    """T-17: different router models are separate lines, same model counted."""
+    pid = (await client.post("/api/projects", json={"name": "bom-models"})).json()["id"]
+    for name, did in [("a", "routers:mikrotik-ccr2004-1g-12s-2xs"), ("b", "routers:mikrotik-ccr2004-1g-12s-2xs"), ("c", None)]:
+        body = {"project_id": pid, "name": name, "kind": "router"}
+        if did:
+            body["device_type_id"] = did
+        assert (await client.post("/api/nodes", json=body)).status_code in (200, 201)
+    rows = [i for i in (await client.get(f"/api/projects/{pid}/bom")).json() if i["category"] == "Devices"]
+    assert len(rows) == 2
+    model = next(i for i in rows if i["item"] != "router")
+    assert model["qty"] == 2 and "CCR2004" in model["item"].upper()
+    assert next(i for i in rows if i["item"] == "router")["qty"] == 1

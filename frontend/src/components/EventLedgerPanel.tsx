@@ -66,6 +66,7 @@ export function EventLedgerPanel() {
     mutationFn: (body: { events?: number; duration?: number }) =>
       labApi.step(projectId!, body),
     onSuccess: (data) => {
+      useUiStore.getState().applySimTick(data.sim_time); // status bar t follows the ledger header (T-25)
       pushRecords(data.records);
       refresh();
     },
@@ -74,6 +75,7 @@ export function EventLedgerPanel() {
   const seek = useMutation({
     mutationFn: (seq: number) => labApi.seek(projectId!, seq),
     onSuccess: (data) => {
+      useUiStore.getState().applySimTick(data.sim_time);
       setMode(data.mode);
       setCursor(data.seq);
       refresh();

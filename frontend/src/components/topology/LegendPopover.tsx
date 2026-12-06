@@ -14,7 +14,7 @@ const ENTRIES = [
   ['Coax', topologyEdgeVisual({ media: 'coax', linkType: 'copper' })],
   ['Wireless', topologyEdgeVisual({ linkType: 'wireless' })],
   ['Serial', topologyEdgeVisual({ media: 'serial', linkType: 'virtual' })],
-  ['Unplanned', topologyEdgeVisual({ linkType: 'virtual' })],
+  ['Unplanned (no cable type)', topologyEdgeVisual({ linkType: 'virtual' })],
 ] as const;
 
 export function LegendPopover() {
@@ -54,7 +54,9 @@ export function LegendPopover() {
           {ENTRIES.map(([label, v]) => (
             <div key={label} className="flex items-center gap-2">
               <svg width="24" height="8" aria-hidden="true">
-                <line x1="1" y1="4" x2="23" y2="4" stroke={v.stroke} strokeWidth={v.strokeWidth} strokeDasharray={v.strokeDasharray} opacity={v.opacity} />
+                {v.zigzag
+                  ? <polyline points="1,4 7,1 11,7 15,1 19,7 23,4" fill="none" stroke={v.stroke} strokeWidth={v.strokeWidth} opacity={v.opacity} />
+                  : <line x1="1" y1="4" x2="23" y2="4" stroke={v.stroke} strokeWidth={v.strokeWidth} strokeDasharray={v.strokeDasharray} opacity={v.opacity} />}
                 {v.rails && <line x1="1" y1="4" x2="23" y2="4" stroke="var(--ng-panel)" strokeWidth={2} />}
               </svg>
               {label}

@@ -25,6 +25,9 @@ const DEFAULT_SIZE: Record<AnnotationKind, { width: number; height: number }> = 
   text: { width: 200, height: 44 },
 };
 
+/** Text annotations just placed from the toolbar: their node opens straight into editing (T-29). */
+export const freshTextAnnotations = new Set<string>();
+
 export function createAnnotation(
   kind: AnnotationKind,
   x: number,
@@ -32,8 +35,10 @@ export function createAnnotation(
   id?: string,
 ): Annotation {
   const size = DEFAULT_SIZE[kind];
+  const made = id ?? globalThis.crypto.randomUUID();
+  if (kind === 'text' && !id) freshTextAnnotations.add(made);
   return {
-    id: id ?? globalThis.crypto.randomUUID(),
+    id: made,
     kind,
     x: x - size.width / 2,
     y: y - size.height / 2,
