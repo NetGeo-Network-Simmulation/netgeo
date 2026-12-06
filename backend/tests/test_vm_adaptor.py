@@ -428,3 +428,27 @@ def test_port_names_of_the_presets():
     assert VM_KINDS["vjunos-switch"].port_names(3) == ["fxp0", "ge-0/0/0", "ge-0/0/1"]
     assert VM_KINDS["veos"].port_names(2) == ["Management1", "Ethernet1"]
     assert VM_KINDS["qemu"].port_names(0) == []
+
+
+def test_hypervisor_reply_is_bounded():
+    import socket as _s
+    import threading
+
+    from engine.emulation.vm_adaptor import HV_REPLY_MAX, Hypervisor
+
+    ours, theirs = _s.socketpair()
+    hv = Hypervisor("k", None, Path("/nonexistent"), [], sock=ours)
+    flood = threading.Thread(target=lambda: _suppress_send(theirs, b"101 x\r\n" + b"y" * (HV_REPLY_MAX + 70000)))
+    flood.start()
+    with pytest.raises(VmError, match="stopped"):
+        hv.send("vm", "list")
+    ours.close()
+    flood.join(5)
+    theirs.close()
+
+
+def _suppress_send(sock, data: bytes) -> None:
+    import contextlib
+
+    with contextlib.suppress(OSError):
+        sock.sendall(data)

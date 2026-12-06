@@ -578,6 +578,7 @@ _REPLY = re.compile(r"(\d{3})([ -])(.*)")
 _IDLE_PROP = re.compile(r"(0x[0-9a-f]{8,16})\D+(\d+)")
 _ARG = re.compile(r'[^"\s\x00-\x1f]+|"[^"\x00-\x1f]*"')
 HV_WAIT_S = 5.0
+HV_REPLY_MAX = 4 << 20  # longest reply line (a base64 NVRAM is far smaller)
 
 
 def hv_arg(value: object) -> str:
@@ -622,11 +623,12 @@ class Hypervisor:
                 raise VmError("the Dynamips hypervisor is not running", "VM_STOPPED")
             self.sock.settimeout(timeout)
             self.sock.sendall(line.encode() + b"\n")
-            data, out = b"", []
+            data, out, total = b"", [], 0
             while True:
                 while b"\n" not in data:
                     chunk = self.sock.recv(65536)
-                    if not chunk:
+                    total += len(chunk)
+                    if not chunk or total > HV_REPLY_MAX:  # a sandboxed process must not grow our memory
                         raise VmError("the Dynamips hypervisor stopped", "VM_FAILED")
                     data += chunk
                 raw, data = data.split(b"\n", 1)

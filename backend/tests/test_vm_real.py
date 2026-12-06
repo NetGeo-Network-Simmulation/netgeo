@@ -127,6 +127,26 @@ class Con:
             await asyncio.sleep(0.25)
         raise AssertionError(f"none of {words} on {self.node}: {self.text()[-600:]!r}")
 
+    async def prompt(self, *ends: str, timeout: float = 120, quiet: float = 2.0, since: int = 0) -> str:
+        """Wait until the console has gone quiet on one of ``ends`` (a prompt waiting for input)."""
+        last, still = None, 0.0
+        for _ in range(int(timeout * 4)):
+            text = self.text()
+            tail = text.rstrip(" ")
+            still = still + 0.25 if text == last else 0.0
+            last = text
+            for e in ends:
+                if len(text) > since and still >= quiet and tail.endswith(e.rstrip(" ")):
+                    self.seen = len(text)
+                    return e
+            await asyncio.sleep(0.25)
+        raise AssertionError(f"no prompt {ends} on {self.node}: {self.text()[-600:]!r}")
+
+    async def ask(self, line: str, *ends: str, timeout: float = 120) -> str:
+        since = len(self.text())
+        self.lab.relay.send_console(self.node, line.encode() + b"\r")
+        return await self.prompt(*ends, timeout=timeout, since=since)
+
     async def send(self, line: str, wait: str | tuple = (), timeout: float = 60) -> str:
         self.seen = len(self.text())
         self.lab.relay.send_console(self.node, line.encode() + b"\r")
@@ -234,18 +254,18 @@ async def test_real_vjunos_and_chr_link(client, real_lab):
     cc, cj = Con(lab, c), Con(lab, j)
     await chr_login(cc)
     await cc.send("/ip/address/add address=10.98.0.1/30 interface=ether1", "] >")
-    await cj.expect("login:", timeout=1200)
+    await cj.prompt("login:", timeout=1500, quiet=5)
     print(f"REAL vjunos login prompt after {time.monotonic() - started:.0f} s")
-    await cj.send("root", ("# ", "assword:"))
-    await cj.send("cli", "> ", timeout=120)
-    await cj.send("configure", "# ")
-    await cj.send("set system root-authentication plain-text-password", "assword:")
-    await cj.send("Ngtest-pw1x", "assword:")
-    await cj.send("Ngtest-pw1x", "# ")
+    await cj.ask("root", "# ", "assword:")
+    await cj.ask("cli", "> ")
+    await cj.ask("configure", "# ")
+    await cj.ask("set system root-authentication plain-text-password", "assword:")
+    await cj.ask("Ngtest-pw1x", "assword:")
+    await cj.ask("Ngtest-pw1x", "# ")
     for line in ("delete chassis auto-image-upgrade", "set interfaces ge-0/0/0 unit 0 family inet address 10.98.0.2/30"):
-        await cj.send(line, "# ")
-    await cj.send("commit and-quit", ("commit complete", "error"), timeout=300)
-    assert "commit complete" in cj.text()[-400:], cj.text()[-800:]
+        await cj.ask(line, "# ")
+    await cj.ask("commit and-quit", "> ", "# ", timeout=300)
+    assert "commit complete" in cj.text()[-600:], cj.text()[-800:]
     for _ in range(40):  # the forwarding plane comes up minutes after the control plane
         if "received=3" in await cc.send("/ping 10.98.0.2 count=3", ("received=3", "received=0", "received=1",
                                                                           "received=2"), timeout=30):
@@ -257,9 +277,9 @@ async def test_real_vjunos_and_chr_link(client, real_lab):
     await client.post(f"/api/nodes/{j}/vm/stop")
     assert (await client.post(f"/api/nodes/{j}/vm/start")).json()["state"] == "running"
     cj = Con(lab, j)
-    await cj.expect("login:", timeout=1200)
-    await cj.send("root", "assword:")
-    await cj.send("Ngtest-pw1x", "# ", timeout=60)
-    await cj.send("cli", "> ", timeout=120)
-    await cj.send("show configuration interfaces ge-0/0/0 | display set", "> ")
+    await cj.prompt("login:", timeout=1500, quiet=5)
+    await cj.ask("root", "assword:")
+    await cj.ask("Ngtest-pw1x", "# ")
+    await cj.ask("cli", "> ")
+    await cj.ask("show configuration interfaces ge-0/0/0 | display set", "> ")
     assert "10.98.0.2/30" in cj.text()[-600:]
