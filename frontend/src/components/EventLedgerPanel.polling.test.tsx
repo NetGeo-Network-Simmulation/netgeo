@@ -41,3 +41,13 @@ describe('Event Ledger background polling (UI-16)', () => {
     client.clear();
   });
 });
+
+describe('ledger seek keeps the status bar time in step (T-25)', () => {
+  it('applySimTick without a state leaves the transport state alone and moves t', async () => {
+    const { useUiStore } = await import('@/store/uiStore');
+    useUiStore.setState({ simState: 'paused', simTime: 129 });
+    useUiStore.getState().applySimTick(124);
+    expect(useUiStore.getState().simTime).toBe(124);
+    expect(useUiStore.getState().simState).toBe('paused');
+  });
+});
