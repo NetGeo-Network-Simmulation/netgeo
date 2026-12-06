@@ -9,6 +9,7 @@ NVRAM files, both in the node's disk folder, which survives stops and app restar
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import functools
 import hashlib
@@ -21,6 +22,7 @@ import signal
 import socket
 import stat
 import subprocess
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -202,12 +204,6 @@ class VmAdaptor(EmulationAdaptor):
     def prepare_disk(self, node_id: str, spec: VmSpec, data: Path) -> None:
         """Create whatever the node keeps between runs."""
 
-    def _open_console(self, vm: Vm, extra) -> int:
-        raise NotImplementedError
-
-    def _stdio(self) -> tuple[int | None, object]:
-        return None, None
-
     # --- lifecycle -------------------------------------------------------------------------------
     def prepare(self, node_id: str, spec: VmSpec) -> None:
         self._specs[node_id] = spec
@@ -216,8 +212,7 @@ class VmAdaptor(EmulationAdaptor):
         vm = self.vms.get(node_id)
         return bool(vm and vm.proc.poll() is None)
 
-    async def spawn(self, device: Device) -> EmulatedNodeHandle:
-        node_id = device.node_id
+    def _checked(self, node_id: str) -> VmSpec:
         spec = self._specs.get(node_id)
         if spec is None:
             raise VmError("the VM has no settings yet", "VM_NO_SETTINGS")
@@ -227,6 +222,15 @@ class VmAdaptor(EmulationAdaptor):
             raise VmError(f"{self.binary} is not installed on this computer", "VM_BINARY_MISSING")
         if not still_same(spec.image.path, spec.image.identity):
             raise VmError("the image file was moved or changed after it was added; add it again", "VM_IMAGE_CHANGED")
+        return spec
+
+    def live_ids(self) -> set[str]:
+        """Runtime-folder names of live processes (what :func:`reap_orphans` must leave alone)."""
+        return {vm_id(n) for n in self.vms}
+
+    async def spawn(self, device: Device) -> EmulatedNodeHandle:
+        node_id = device.node_id
+        spec = self._checked(node_id)
         self._forget(node_id)
         self._private(self.data_root)
         data = self._private(self.data_dir(node_id))
@@ -272,7 +276,6 @@ class VmAdaptor(EmulationAdaptor):
                           kvm=self.binary.startswith("qemu"))
 
     def _launch(self, node_id: str, spec: VmSpec, run: Path, data: Path, argv: list[str], ports: int) -> Vm:
-        stdio, extra = self._stdio()
         full = self._wrap(argv, spec, run, data)
         prlimit = shutil.which("prlimit")
         if prlimit:
@@ -281,20 +284,14 @@ class VmAdaptor(EmulationAdaptor):
         err = os.open(self._record(node_id, "err"), os.O_CREAT | os.O_RDWR | os.O_TRUNC | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
         try:
             # restore_signals=False keeps SIGXFSZ ignored, so the disk limit is a write error, not a crash.
-            proc = subprocess.Popen(full, stdin=stdio if stdio is not None else subprocess.DEVNULL,
-                                    stdout=stdio if stdio is not None else err, stderr=err if stdio is None else stdio,
-                                    cwd=data, env=CLEAN_ENV,
+            proc = subprocess.Popen(full, stdin=subprocess.DEVNULL, stdout=err, stderr=err, cwd=data, env=CLEAN_ENV,
                                     start_new_session=True, close_fds=True, restore_signals=False)
         except OSError as exc:
             raise VmError(f"{self.binary} could not be started", "VM_BINARY_MISSING") from exc
         finally:
             os.close(err)
-            if stdio is not None:
-                os.close(stdio)
         vm = self.vms[node_id] = Vm(node_id, spec, proc, run, ports, argv)
         self._write(self._record(node_id, "pid"), {"pid": proc.pid, "start": start_ticks(proc.pid)})
-        if extra is not None:
-            self.relay.add_console(node_id, extra, strip=b"\x1d")
         logger.info("vm started kind=%s vm=%s", spec.kind, vm_id(node_id))
         return vm
 
@@ -305,7 +302,7 @@ class VmAdaptor(EmulationAdaptor):
         """Why a VM process ended, in plain words."""
         tail = ""
         with contextlib.suppress(OSError):
-            tail = self._record(vm.node_id, "err").read_bytes()[-4000:].decode(errors="replace")
+            tail = self._err_path(vm.node_id).read_bytes()[-4000:].decode(errors="replace")
         tail += self.relay.console_text(vm.node_id)[-2000:].decode(errors="replace") if self.name == "dynamips" else ""
         low = tail.lower()
         if "/dev/kvm" in low or "kvm" in low and ("permission denied" in low or "no such file" in low):
@@ -314,6 +311,9 @@ class VmAdaptor(EmulationAdaptor):
         if "cannot allocate memory" in low or "cannot set up guest memory" in low:
             return VmError("not enough free memory to start this VM", "VM_NO_RAM")
         return VmError(f"the VM stopped right after starting: {_plain(tail) or 'no message'}", "VM_FAILED")
+
+    def _err_path(self, node_id: str) -> Path:
+        return self._record(node_id, "err")
 
     async def stop(self, node_id: str) -> None:
         """Ask the guest to shut down, then make sure the process is gone."""
@@ -564,14 +564,125 @@ class QemuAdaptor(VmAdaptor):
 
 
 # --- Dynamips -------------------------------------------------------------------------------------
-_IDLE_LINE = re.compile(rb"(0x[0-9a-f]{8,16})\s*\(count=(\d+)\)")
+# Hypervisor mode, the GNS3 architecture written from the protocol documentation (dynamips' README.hypervisor; no
+# GNS3 or dynamips code is used): `dynamips -H <ip>:<port>` runs many routers, driven by "<module> <command> [args]"
+# lines over TCP. Measured on dynamips 0.2.23: "101 <text>" lines carry data, the last line is "<code>-<text>" with
+# 100 = OK and 2xx = error; `vm start` with no IOS set ends the whole process.
+#
+# One hypervisor per (user, image), GNS3's "one hypervisor per IOS" choice: its sandbox is fixed when it starts, so it
+# sees exactly one image, and routers of one image can share ghost RAM. It runs with no network of its own; its control
+# port and the routers' console ports exist only inside its namespace, where NetGeo connects through ``ns_connect``.
+_REPLY = re.compile(r"(\d{3})([ -])(.*)")
+_IDLE_PROP = re.compile(r"(0x[0-9a-f]{8,16})\D+(\d+)")
+_ARG = re.compile(r'[^"\s\x00-\x1f]+|"[^"\x00-\x1f]*"')
+HV_WAIT_S = 5.0
+
+
+def hv_arg(value: object) -> str:
+    """One argument of a hypervisor command; a path with spaces is quoted, anything that could end it is refused."""
+    text = str(value)
+    if not text or '"' in text or any(ord(c) < 32 for c in text):
+        raise VmError("a Dynamips setting holds a character it cannot take", "VM_FAILED")
+    return f'"{text}"' if " " in text else text
+
+
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+@dataclass(slots=True)
+class Hypervisor:
+    key: str
+    proc: subprocess.Popen
+    run: Path
+    argv: list[str]
+    ns_pid: int | None = None  # a process in its network namespace; None: it shares ours (tests)
+    sock: socket.socket | None = None
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    routers: set[str] = field(default_factory=set)
+    next_id: int = 1
+    ghosts: set[int] = field(default_factory=set)  # RAM sizes with a ghost file
+
+    def connect(self, port: int) -> socket.socket:
+        if self.ns_pid is None:
+            return socket.create_connection(("127.0.0.1", port), timeout=3)
+        from engine.emulation.netns_tap import ns_connect
+
+        return ns_connect(self.ns_pid, port)
+
+    def send(self, *words: object, timeout: float = 10.0) -> list[str]:
+        """One command; returns its data lines. Raises VmError on an error reply or a closed hypervisor."""
+        line = " ".join(hv_arg(w) for w in words)
+        with self.lock:
+            if self.sock is None:
+                raise VmError("the Dynamips hypervisor is not running", "VM_STOPPED")
+            self.sock.settimeout(timeout)
+            self.sock.sendall(line.encode() + b"\n")
+            data, out = b"", []
+            while True:
+                while b"\n" not in data:
+                    chunk = self.sock.recv(65536)
+                    if not chunk:
+                        raise VmError("the Dynamips hypervisor stopped", "VM_FAILED")
+                    data += chunk
+                raw, data = data.split(b"\n", 1)
+                reply = _REPLY.fullmatch(raw.decode(errors="replace").rstrip("\r"))
+                if reply is None:
+                    continue
+                if reply[2] == " ":
+                    out.append(reply[3])
+                    continue
+                if reply[1].startswith("1"):
+                    return [*out, reply[3]]
+                raise VmError(f"Dynamips refused '{words[0]} {words[1]}': {_plain(reply[3])}", "VM_FAILED")
+
+    def close(self) -> None:
+        with contextlib.suppress(OSError, AttributeError):
+            self.sock.close()
+        self.sock = None
+
+
+def _netns_child(pid: int) -> int | None:
+    """The first child of the sandbox launcher when it lives in another network namespace."""
+    with contextlib.suppress(OSError, ValueError, IndexError):
+        child = int(Path(f"/proc/{pid}/task/{pid}/children").read_text().split()[0])
+        if os.readlink(f"/proc/{child}/ns/net") != os.readlink("/proc/self/ns/net"):
+            return child
+    return None
 
 
 class DynamipsAdaptor(VmAdaptor):
-    """UNTESTED with a real router image (none may be used in development): only with a stand-in program."""
+    """UNTESTED with a real router image (none may be used in development): with a fake hypervisor speaking the
+    protocol and with the real dynamips 0.2.23 for what needs no image (create, slots, NIOs, delete)."""
 
     name = "dynamips"
     binary = "dynamips"
+    ghost_ram = True
+
+    def __init__(self, *args, **kw) -> None:
+        super().__init__(*args, **kw)
+        self.hvs: dict[str, Hypervisor] = {}
+        self._where: dict[str, str] = {}  # node id -> hypervisor key
+
+    # Routers keep their files (NVRAM, ROM, flash) below one folder the hypervisor may write; NetGeo's own records stay
+    # outside it. Runtime folders (NIO sockets) live in the hypervisor's runtime folder.
+    def dyn_root(self) -> Path:
+        return self.data_root / "dynamips"
+
+    def data_dir(self, node_id: str) -> Path:
+        return self.dyn_root() / vm_id(node_id)
+
+    def run_dir(self, node_id: str) -> Path:
+        key = self._where.get(node_id)
+        return self.run_root / key / vm_id(node_id) if key else self.run_root / vm_id(node_id)
+
+    def _err_path(self, node_id: str) -> Path:
+        return self.run_root / f"{self._where.get(node_id, vm_id(node_id))}.err"
+
+    def live_ids(self) -> set[str]:
+        return {*super().live_ids(), *self.hvs}
 
     def port_count(self, spec: VmSpec) -> int:
         return len(dynamips_layout(spec.kind, spec.chassis, spec.slots, spec.wics)[3])
@@ -580,61 +691,209 @@ class DynamipsAdaptor(VmAdaptor):
         if not self.bwrap:  # an old emulator with a JIT and no sandbox of its own
             raise VmError("Dynamips needs bubblewrap (bwrap) to isolate the image; install it first", "VM_SANDBOX_MISSING")
 
-    def build_argv(self, node_id: str, spec: VmSpec, run: Path, data: Path) -> list[str]:
+    def running(self, node_id: str) -> bool:
+        hv = self.hvs.get(self._where.get(node_id, ""))
+        return bool(node_id in self.vms and hv and hv.proc.poll() is None and vm_id(node_id) in hv.routers)
+
+    # --- hypervisor ----------------------------------------------------------------------------------
+    def _hypervisor(self, spec: VmSpec) -> Hypervisor:
+        key = hashlib.sha256(f"{spec.owner}\0{spec.image.identity}".encode()).hexdigest()[:12]
+        hv = self.hvs.get(key)
+        if hv is not None and hv.proc.poll() is None and hv.sock is not None:
+            return hv
+        if hv is not None:
+            self._stop_hv(hv)
+        self._private(self.run_root)
+        run = self.run_root / key
+        shutil.rmtree(run, ignore_errors=True)
+        self._private(run)
+        port = free_port()  # inside its own namespace any port would do; the same code runs unsandboxed in tests
+        argv = [self.program, "-H", f"127.0.0.1:{port}", "-l", "/dev/null"]
+        full = bwrap_argv(self.bwrap, argv, [spec.image.path], [str(run), str(self.dyn_root())], str(self.dyn_root()))
+        if prlimit := shutil.which("prlimit"):
+            # shortcut: one file-size limit per hypervisor (its first router's), upgrade when routers get own processes
+            full = [prlimit, "--core=0", *([f"--fsize={spec.max_file_bytes}"] if spec.max_file_bytes else []), "--", *full]
+        err = os.open(self.run_root / f"{key}.err", os.O_CREAT | os.O_RDWR | os.O_TRUNC | os.O_CLOEXEC | os.O_NOFOLLOW,
+                      0o600)
+        try:
+            proc = subprocess.Popen(full, stdin=subprocess.DEVNULL, stdout=err, stderr=err, cwd=self.dyn_root(),
+                                    env=CLEAN_ENV, start_new_session=True, close_fds=True, restore_signals=False)
+        except OSError as exc:
+            raise VmError("dynamips could not be started", "VM_BINARY_MISSING") from exc
+        finally:
+            os.close(err)
+        hv = self.hvs[key] = Hypervisor(key, proc, run, argv)
+        self._write(self.run_root / f"{key}.pid", {"pid": proc.pid, "start": start_ticks(proc.pid)})
+        deadline = time.monotonic() + HV_WAIT_S
+        while hv.sock is None:
+            if proc.poll() is not None or time.monotonic() > deadline:
+                self._stop_hv(hv)
+                raise VmError("the Dynamips hypervisor did not start", "VM_FAILED")
+            hv.ns_pid = _netns_child(proc.pid)
+            with contextlib.suppress(OSError, RuntimeError):
+                hv.sock = hv.connect(port)
+                break
+            time.sleep(0.1)
+        hv.send("hypervisor", "version")
+        logger.info("dynamips hypervisor started hv=%s", key)
+        return hv
+
+    def _stop_hv(self, hv: Hypervisor) -> None:
+        with contextlib.suppress(VmError, OSError):
+            hv.send("hypervisor", "stop", timeout=5)
+        hv.close()
+        for sig, wait in ((signal.SIGTERM, 2.0), (signal.SIGKILL, 5.0)):
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(hv.proc.pid, sig)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                hv.proc.wait(wait)
+                break
+        self.hvs.pop(hv.key, None)
+        shutil.rmtree(hv.run, ignore_errors=True)
+        for what in ("pid", "err"):
+            (self.run_root / f"{hv.key}.{what}").unlink(missing_ok=True)
+
+    def _ghost(self, hv: Hypervisor, spec: VmSpec) -> Path | None:
+        """Ghost RAM: the IOS image decompressed once and shared read-only by every router of this hypervisor with the
+        same RAM size (GNS3's method: a throw-away router started with ghost status 1 writes the file)."""
+        path = self.dyn_root() / f"ghost-{hv.key}-{spec.ram_mb}.ram"
+        if spec.ram_mb in hv.ghosts:
+            return path
+        if hv.routers or not self.ghost_ram:  # never risk a running router: only an empty hypervisor makes one
+            return None
+        name = f"ghost{hv.key[:7]}"
+        try:
+            hv.send("hypervisor", "working_dir", hv.run)
+            hv.send("vm", "create", name, 0, spec.kind)
+            for words in (("set_ios", spec.image.path), ("set_ram", spec.ram_mb), ("set_ghost_status", 1),
+                          ("set_ghost_file", path)):
+                hv.send("vm", words[0], name, *words[1:])
+            hv.send("vm", "start", name, timeout=60)
+            hv.send("vm", "stop", name, timeout=30)
+        except VmError:
+            path.unlink(missing_ok=True)
+        with contextlib.suppress(VmError):
+            hv.send("vm", "clean_delete", name)
+        if path.is_file() and not path.is_symlink():
+            hv.ghosts.add(spec.ram_mb)
+            return path
+        return None
+
+    # --- routers -------------------------------------------------------------------------------------
+    async def spawn(self, device: Device) -> EmulatedNodeHandle:
+        node_id = device.node_id
+        spec = self._checked(node_id)
+        self._forget(node_id)
+        self._private(self.data_root)
+        self._private(self.dyn_root())
+        data = self._private(self.data_dir(node_id))
+        await asyncio.to_thread(self._check_meta_and_disk, node_id, spec, data)
+        try:
+            await asyncio.to_thread(self._start_router, node_id, spec, data)
+        except BaseException:
+            await asyncio.to_thread(self._kill, node_id)
+            raise
+        return EmulatedNodeHandle(node_id=node_id, container_id=vm_id(node_id), status=EmulationStatus.RUNNING,
+                                  meta={"kind": spec.kind})
+
+    def _start_router(self, node_id: str, spec: VmSpec, data: Path) -> None:
         from engine.emulation.vm_kinds import PLATFORMS
 
-        plat = PLATFORMS[spec.kind]
+        hv = self._hypervisor(spec)
+        name, plat = vm_id(node_id), PLATFORMS[spec.kind]
         chassis, modules, wics, ports = dynamips_layout(spec.kind, spec.chassis, spec.slots, spec.wics)
-        argv = [self.program, "-P", plat.arg, "-i", "0", "-r", str(spec.ram_mb), "-X", "-l", "/dev/null",
-                "-m", node_mac(node_id, 0)]
+        ghost = self._ghost(hv, spec)
+        self._where[node_id] = hv.key
+        run = self.run_dir(node_id)
+        shutil.rmtree(run, ignore_errors=True)
+        self._private(run)
+        hv.routers.add(name)
+        self.vms[node_id] = Vm(node_id, spec, hv.proc, run, len(ports), hv.argv)
+        hv.send("hypervisor", "working_dir", data)  # file names are relative: NVRAM/ROM/flash land in the router's folder
+        hv.send("vm", "create", name, hv.next_id, spec.kind)
+        hv.next_id += 1
+        hv.send("vm", "set_ios", name, spec.image.path)
+        hv.send("vm", "set_ram", name, spec.ram_mb)
         if len(plat.chassis) > 1:
-            argv += ["-t", chassis]
+            hv.send(spec.kind, "set_chassis", name, chassis)
+        hv.send(spec.kind, "set_mac_addr", name, node_mac(node_id, 0))
         if spec.idle_pc:
-            argv += ["--idle-pc", spec.idle_pc]
+            hv.send("vm", "set_idle_pc", name, spec.idle_pc)
+        if ghost:
+            hv.send("vm", "set_ghost_status", name, 2)
+            hv.send("vm", "set_ghost_file", name, ghost)
         for slot, module in modules:
             # The built-in module is there already, except the c7200's I/O card (measured with dynamips 0.2.23).
             if not (slot == 0 and module == plat.chassis[chassis]) or spec.kind == "c7200":
-                argv += ["-p", f"{slot}:0:{module}"]
+                hv.send("vm", "slot_add_binding", name, slot, 0, module)
         for i, wic in enumerate(wics):  # WIC sub-slots are 16, 32, 48 (dynamips numbering)
-            argv += ["-p", f"0:{16 * (i + 1)}:{wic}"]
+            hv.send("vm", "slot_add_binding", name, 0, 16 * (i + 1), wic)
         for nic, (_, slot, port) in enumerate(ports):
-            argv += ["-s", f"{slot}:{port}:unix:{run}/n{nic}.v:{run}/n{nic}.r"]
-        return [*argv, spec.image.path]
-
-    def _stdio(self):
-        import pty  # POSIX only: this module must import everywhere
-        import tty
-
-        master, slave = pty.openpty()
-        tty.setraw(slave)
-        return slave, master
-
-    async def _wait_console(self, vm: Vm) -> None:
-        await asyncio.sleep(0.3)
-        if vm.proc.poll() is not None:
-            raise self.failure(vm)
-
-    async def find_idle_pc(self, node_id: str, timeout: float = 30.0) -> list[dict]:
-        """Ask Dynamips' own monitor (Ctrl-], i) for idle-PC candidates, best first."""
-        if not self.running(node_id):
-            raise VmError("start the router and wait for its prompt first", "VM_STOPPED")
-        before = self.relay.consoles[node_id].total
-        self.relay.send_console(node_id, b"\x1di")
-        deadline = time.monotonic() + timeout
-        found: dict[str, int] = {}
-        settled = 0
-        while time.monotonic() < deadline and settled < 4:
-            await asyncio.sleep(0.25)
-            console = self.relay.consoles.get(node_id)
-            if console is None:
+            self.relay.add_port((node_id, nic), str(run / f"n{nic}.r"), str(run / f"n{nic}.v"))
+            hv.send("nio", "create_unix", f"{name}n{nic}", run / f"n{nic}.v", run / f"n{nic}.r")
+            hv.send("vm", "slot_add_nio_binding", name, slot, port, f"{name}n{nic}")
+        con = free_port()
+        hv.send("vm", "set_con_tcp_port", name, con)
+        hv.send("vm", "start", name, timeout=30)
+        deadline = time.monotonic() + CONSOLE_WAIT_S
+        while True:
+            try:
+                sock = hv.connect(con)
                 break
-            fresh = console.text()[-(console.total - before):] if console.total > before else b""
-            now = {m[1].decode(): int(m[2]) for m in _IDLE_LINE.finditer(fresh)}
-            settled = settled + 1 if now and now == found else 0
-            found = now
+            except (OSError, RuntimeError):
+                if hv.proc.poll() is not None or time.monotonic() > deadline:
+                    raise self.failure(self.vms[node_id]) from None
+                time.sleep(0.1)
+        self.relay.add_console(node_id, sock.detach(), strip=b"\xff", telnet=True)
+        logger.info("dynamips router started kind=%s vm=%s hv=%s", spec.kind, name, hv.key)
+
+    def _kill(self, node_id: str) -> None:
+        """Save the configuration as text, stop and delete the router; the last router takes its hypervisor along.
+        The NVRAM stays in the router's folder."""
+        hv = self.hvs.get(self._where.get(node_id, ""))
+        name, data = vm_id(node_id), self.data_dir(node_id)
+        if hv is not None and name in hv.routers:
+            with contextlib.suppress(VmError, OSError, ValueError):
+                saved = hv.send("vm", "extract_config", name)[0]
+                text = base64.b64decode(saved.split("'")[1])
+                fd = os.open(data / "startup-config.cfg", os.O_CREAT | os.O_WRONLY | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+                with os.fdopen(fd, "wb") as fh:
+                    fh.write(text)
+            for words in (("vm", "stop", name), ("vm", "delete", name)):
+                with contextlib.suppress(VmError, OSError):
+                    hv.send(*words, timeout=30)
+            for nic in range(self.vms[node_id].ports if node_id in self.vms else 0):
+                with contextlib.suppress(VmError, OSError):
+                    hv.send("nio", "delete", f"{name}n{nic}")
+            hv.routers.discard(name)
+        for path in (*data.glob("*_lock"), *data.glob("*_ram")):  # the RAM file is rebuilt at every start
+            path.unlink(missing_ok=True)
+        self._forget(node_id)
+        self._where.pop(node_id, None)
+        if hv is not None and (not hv.routers or hv.proc.poll() is not None):
+            self._stop_hv(hv)
+
+    def erase_disk(self, node_id: str) -> None:
+        super().erase_disk(node_id)
+        shutil.rmtree(self.data_root / vm_id(node_id), ignore_errors=True)
+
+    async def find_idle_pc(self, node_id: str) -> list[dict]:
+        """Ask the hypervisor for idle-PC proposals (it samples the CPU for about 10 s) and use the best one at once,
+        the router running. Keep it by saving it in the device's properties."""
+        hv = self.hvs.get(self._where.get(node_id, ""))
+        if hv is None or not self.running(node_id):
+            raise VmError("start the router and wait for its prompt first", "VM_STOPPED")
+        name = vm_id(node_id)
+        lines = await asyncio.to_thread(hv.send, "vm", "get_idle_pc_prop", name, 0, timeout=60)
+        found: dict[str, int] = {}
+        for line in lines:
+            if m := _IDLE_PROP.search(line):
+                found[m[1]] = max(found.get(m[1], 0), int(m[2]))
         if not found:
             raise VmError("no idle-PC value was found; wait until the router is idle and try again", "VM_NO_IDLE_PC")
-        return [{"value": v, "count": c} for v, c in sorted(found.items(), key=lambda x: -x[1])]
+        best = sorted(found.items(), key=lambda x: -x[1])
+        await asyncio.to_thread(hv.send, "vm", "set_idle_pc_online", name, 0, best[0][0])
+        return [{"value": v, "count": c, "applied": i == 0} for i, (v, c) in enumerate(best)]
 
 
 # --- crash recovery -------------------------------------------------------------------------------
@@ -662,5 +921,20 @@ def reap_orphans(run_root: Path, keep: frozenset[str] = frozenset()) -> int:
     return count
 
 
-__all__ = ["PCAP_HEADER", "DynamipsAdaptor", "QemuAdaptor", "SerialExec", "Vm", "VmAdaptor", "VmError", "VmSpec",
-           "available_mb", "bwrap_argv", "bwrap_path", "reap_orphans", "vm_id"]
+__all__ = [
+    "PCAP_HEADER",
+    "DynamipsAdaptor",
+    "Hypervisor",
+    "QemuAdaptor",
+    "SerialExec",
+    "Vm",
+    "VmAdaptor",
+    "VmError",
+    "VmSpec",
+    "available_mb",
+    "bwrap_argv",
+    "bwrap_path",
+    "hv_arg",
+    "reap_orphans",
+    "vm_id",
+]

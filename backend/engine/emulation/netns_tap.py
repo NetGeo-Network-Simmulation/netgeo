@@ -72,3 +72,34 @@ def open_tap(pid: int, name: str) -> int:
     if not fds:
         raise TapFailed("the container's network could not be joined")
     return fds[0]
+
+
+_CONNECT = r"""
+import socket, sys
+out = socket.socket(fileno=int(sys.argv[1]))
+s = socket.create_connection(("127.0.0.1", int(sys.argv[2])), timeout=3)
+socket.send_fds(out, [b"c"], [s.fileno()])
+"""
+
+
+def ns_connect(pid: int, port: int) -> socket.socket:
+    """A TCP connection to 127.0.0.1:``port`` inside the network namespace of ``pid`` (a sandbox this user made):
+    the socket keeps its namespace, so a server that listens only in there is reachable by NetGeo alone."""
+    nsenter = shutil.which("nsenter")
+    python = shutil.which("python3") if getattr(sys, "frozen", False) else sys.executable
+    if not nsenter or not python:
+        raise TapFailed("this needs nsenter (util-linux) and python3")
+    ours, theirs = socket.socketpair()
+    with ours, theirs:
+        ours.settimeout(10)
+        try:
+            subprocess.run([nsenter, "--preserve-credentials", "-U", "-n", "-t", str(pid), "--",
+                            python, "-I", "-c", _CONNECT, str(theirs.fileno()), str(int(port))],
+                           pass_fds=(theirs.fileno(),), stdin=subprocess.DEVNULL, capture_output=True, timeout=10,
+                           env=CLEAN_ENV, check=True)
+            fds = socket.recv_fds(ours, 1, 1)[1]
+        except (OSError, subprocess.SubprocessError):
+            raise TapFailed("the sandbox could not be reached") from None
+    if not fds:
+        raise TapFailed("the sandbox could not be reached")
+    return socket.socket(fileno=fds[0])

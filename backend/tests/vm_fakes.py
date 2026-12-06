@@ -64,18 +64,72 @@ elif a[0] == "create":
 '''
 
 FAKE_DYNAMIPS = r'''
-import json, os, re, sys, select
-open("argv.json", "w").write(json.dumps(sys.argv))
-assert os.isatty(0)
-open("c3725_i0_nvram", "ab").write(b"x")
-os.write(1, b"Connected to Dynamips VM\r\nRouter>")
+# A Dynamips hypervisor (-H ip:port) speaking the text protocol: commands go to hv.log in the first folder.
+import base64, json, os, select, shlex, socket, sys
+host, port = sys.argv[sys.argv.index("-H") + 1].rsplit(":", 1)
+log = open(os.path.join(os.getcwd(), "hv.log"), "a")
+ctl = socket.socket(); ctl.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); ctl.bind((host, int(port))); ctl.listen(8)
+vms, nios, cons, clients, listeners = {}, {}, {}, [], {}
+def reply(c, *lines):
+    c.sendall("".join(f"101 {l}\r\n" for l in lines[:-1]).encode() + f"{lines[-1]}\r\n".encode())
+def handle(c, line):
+    log.write(line + "\n"); log.flush()
+    w = shlex.split(line)
+    mod, cmd, args = w[0], w[1], w[2:]
+    if (mod, cmd) == ("hypervisor", "version"): return reply(c, "100-0.2.23-fake")
+    if (mod, cmd) == ("hypervisor", "working_dir"): os.chdir(args[0]); return reply(c, "100-OK")
+    if (mod, cmd) == ("hypervisor", "stop"): reply(c, "100-OK"); sys.exit(0)
+    if mod == "vm" and cmd == "create": vms[args[0]] = {"plat": args[2], "dir": os.getcwd()}; return reply(c, f"100-VM '{args[0]}' created")
+    vm = vms.get(args[0]) if mod in ("vm",) or mod.startswith("c") else None
+    if mod == "vm" and cmd in ("delete", "clean_delete"): vms.pop(args[0], None); return reply(c, "100-OK")
+    if cmd == "set_ios": vm["ios"] = args[1]
+    if cmd == "set_ghost_status": vm["ghost"] = args[1]
+    if cmd == "set_ghost_file": vm["gfile"] = args[1]
+    if cmd == "set_con_tcp_port": vm["con"] = int(args[1])
+    if cmd == "slot_add_binding" and args[3] not in ("NM-1FE-TX", "WIC-1T", "PA-4E", "C7200-IO-FE"):
+        return reply(c, f"205-VM {args[0]}: unable to add binding for slot {args[1]}/{args[2]}")
+    if mod == "nio" and cmd == "create_unix":
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM); s.bind(args[1]); nios[args[0]] = (s, args[2])
+    if mod == "nio" and cmd == "delete": nios.pop(args[0])[0].close()
+    if mod == "vm" and cmd == "start":
+        if "ios" not in vm: sys.exit(1)
+        if vm.get("ghost") == "1": open(vm["gfile"], "wb").write(b"ghost")
+        open(os.path.join(vm["dir"], f"{vm['plat']}_{args[0]}_nvram"), "ab").write(b"x")
+        if "con" in vm:
+            l = socket.socket(); l.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); l.bind((host, vm["con"])); l.listen(2)
+            listeners[l] = args[0]
+        return reply(c, f"100-VM '{args[0]}' started")
+    if mod == "vm" and cmd == "stop":
+        for l, n in list(listeners.items()):
+            if n == args[0]: l.close(); del listeners[l]
+        return reply(c, f"100-VM '{args[0]}' stopped")
+    if cmd == "get_idle_pc_prop": return reply(c, "0x60a1b2c3 [20]", "0x60c08728 [75]", "100-OK")
+    if cmd == "extract_config":
+        return reply(c, "100-'" + base64.b64encode(b"hostname R1\n").decode() + "' ''")
+    reply(c, "100-OK")
+bufs = {}
 while True:
-    d = os.read(0, 100)
-    if not d: break
-    if d.startswith(b"\x1d") and b"i" in d:
-        os.write(1, b"\r\nDone. Suggested idling PC:\r\n   0x60a1b2c3 (count=20)\r\n   0x60c08728 (count=75)\r\nRestart\r\n")
-    else:
-        os.write(1, b"echo:" + d)
+    r, _, _ = select.select([ctl, *clients, *listeners, *cons, *[n[0] for n in nios.values()]], [], [])
+    for s in r:
+        if s is ctl:
+            c, _ = s.accept(); clients.append(c); bufs[c] = b""
+        elif s in listeners:
+            c, _ = s.accept(); cons[c] = listeners[s]; c.sendall(b"\xff\xfb\x01\xff\xfb\x03Connected to Dynamips VM \xff\xff\r\nRouter>")
+        elif s in cons:
+            d = s.recv(4096)
+            if not d: del cons[s]; continue
+            if d.startswith(b"send"):
+                sock, remote = next(iter(nios.values())); sock.sendto(b"\xff" * 12 + b"\x08\x00" + b"hello" * 10, remote)
+            s.sendall(b"echo:" + d)
+        elif s in clients:
+            d = s.recv(4096)
+            if not d: clients.remove(s); continue
+            bufs[s] += d
+            while b"\n" in bufs[s]:
+                line, bufs[s] = bufs[s].split(b"\n", 1)
+                if line.strip(): handle(s, line.decode().strip())
+        else:
+            s.recv(65536)
 '''
 
 FAKE_BWRAP = r'''

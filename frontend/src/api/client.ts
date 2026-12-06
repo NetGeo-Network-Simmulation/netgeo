@@ -1504,7 +1504,7 @@ export const vmApi = {
     http.post<VmStatus>(`/nodes/${nodeId}/vm/${action}`, undefined, { timeout: 60_000 }).then((r) => r.data),
   idlePc: (nodeId: string) =>
     http
-      .post<{ candidates: { value: string; count: number }[] }>(`/nodes/${nodeId}/vm/idle-pc`, undefined, { timeout: 60_000 })
+      .post<{ candidates: { value: string; count: number; applied?: boolean }[] }>(`/nodes/${nodeId}/vm/idle-pc`, undefined, { timeout: 60_000 })
       .then((r) => r.data.candidates),
   eraseDisk: (nodeId: string) => http.delete(`/emulation/vms/${nodeId}/disk`).then(() => undefined),
 };

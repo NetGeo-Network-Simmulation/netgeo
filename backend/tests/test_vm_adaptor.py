@@ -313,37 +313,94 @@ def test_reap_without_a_runtime_folder(tmp_path):
 
 
 # --- Dynamips -----------------------------------------------------------------------------------------
-async def test_dynamips_argv_console_nvram_and_idle_pc(rig):
+def hv_log(rig) -> list[str]:
+    return (rig.dyn.dyn_root() / "hv.log").read_text().splitlines()
+
+
+async def test_dynamips_hypervisor_router_lifecycle(rig):
     ios = check_ios(str(ios_image(rig.tmp / "router.bin")))
     await rig.start("r1", rig.dyn, kind="c3725", image=ios, ram_mb=128, slots=[None, "NM-1FE-TX"], wics=["WIC-1T"],
                     idle_pc="0x60a1b2c3")
-    run = rig.dyn.run_dir("r1")
-    argv = json.loads((rig.dyn.data_dir("r1") / "argv.json").read_text())
-    assert argv[1:] == ["-P", "3725", "-i", "0", "-r", "128", "-X", "-l", "/dev/null", "-m", argv[argv.index("-m") + 1],
-                        "--idle-pc", "0x60a1b2c3", "-p", "1:0:NM-1FE-TX", "-p", "0:16:WIC-1T",
-                        "-s", f"0:0:unix:{run}/n0.v:{run}/n0.r", "-s", f"0:1:unix:{run}/n1.v:{run}/n1.r",
-                        "-s", f"1:0:unix:{run}/n2.v:{run}/n2.r", ios.path]
-    assert "-T" not in argv and "-H" not in argv  # no TCP console, no hypervisor port
-    assert "--unshare-all" in logged(rig.tmp / "bwrap.log")[-1]
+    hv = next(iter(rig.dyn.hvs.values()))
+    name, run, data = vm_id("r1"), rig.dyn.run_dir("r1"), rig.dyn.data_dir("r1")
+    assert hv.argv[1:4] == ["-H", hv.argv[2], "-l"] and hv.argv[2].startswith("127.0.0.1:")
+    sandbox = logged(rig.tmp / "bwrap.log")[-1]
+    assert "--unshare-all" in sandbox and sandbox[sandbox.index(ios.path) - 1] == "--ro-bind"
+    binds = [sandbox[i + 1] for i, a in enumerate(sandbox) if a == "--bind"]
+    assert binds == [str(hv.run), str(rig.dyn.dyn_root())]  # NetGeo's own records stay outside what it may write
+    log = hv_log(rig)
+    ghost = next(line for line in log if "set_ghost_file ghost" in line)
+    for line in (f"hypervisor working_dir {data}", f"vm create {name} 1 c3725", f"vm set_ios {name} {ios.path}",
+                 f"vm set_ram {name} 128", f"vm set_idle_pc {name} 0x60a1b2c3", f"vm set_ghost_status {name} 2",
+                 f"vm slot_add_binding {name} 1 0 NM-1FE-TX", f"vm slot_add_binding {name} 0 16 WIC-1T",
+                 f"nio create_unix {name}n0 {run}/n0.v {run}/n0.r", f"vm slot_add_nio_binding {name} 1 0 {name}n2",
+                 f"vm start {name}"):
+        assert line in log, line
+    assert "slot_add_binding " + name + " 0 0" not in " ".join(log)  # the built-in GT96100-FE is there already
+    assert ghost.split()[-1] in " ".join(log[log.index(f"vm create {name} 1 c3725"):])  # routers share the ghost file
     await rig.wait("r1", b"Router>")
+    assert b"\xff" not in rig.relay.console_text("r1").replace(b"VM \xff\r", b"")  # telnet negotiation is not shown
     exe = rig.dyn.open_serial("r1")
-    exe.sock.sendall(b"show\x1d version")  # the monitor key never reaches dynamips from a user
+    exe.sock.sendall(b"show\xff version")  # a user cannot send telnet commands
     await rig.wait("r1", b"echo:show version")
-    assert await rig.dyn.find_idle_pc("r1") == [{"value": "0x60c08728", "count": 75}, {"value": "0x60a1b2c3", "count": 20}]
+    exe.sock.sendall(b"send")
+    for _ in range(50):
+        if rig.relay.ports[("r1", 0)].rx:
+            break
+        await asyncio.sleep(0.05)
+    assert rig.relay.ports[("r1", 0)].rx == 1
+    assert await rig.dyn.find_idle_pc("r1") == [{"value": "0x60c08728", "count": 75, "applied": True},
+                                               {"value": "0x60a1b2c3", "count": 20, "applied": False}]
+    assert f"vm set_idle_pc_online {name} 0 0x60c08728" in hv_log(rig)
     exe.sock.close()
     await rig.dyn.stop("r1")
-    assert (rig.dyn.data_dir("r1") / "c3725_i0_nvram").read_bytes() == b"x"
+    assert (data / "c3725_" f"{name}_nvram").read_bytes() == b"x"
+    assert (data / "startup-config.cfg").read_text() == "hostname R1\n"
+    assert not rig.dyn.hvs and hv.proc.poll() is not None and not run.exists()
     await rig.start("r1", rig.dyn, kind="c3725", image=ios)  # NVRAM is still there after a restart
-    assert (rig.dyn.data_dir("r1") / "c3725_i0_nvram").read_bytes().startswith(b"x")
+    assert (data / f"c3725_{name}_nvram").read_bytes() == b"xx"
     await rig.dyn.reload("r1")
     assert rig.dyn.running("r1")
 
 
-def test_dynamips_c7200_names_its_io_card(rig):
-    ios = check_ios(str(ios_image(rig.tmp / "i")))
-    argv = rig.dyn.build_argv("r", rig.spec(kind="c7200", image=ios, slots=[None, "PA-4E"]), rig.run, rig.tmp)
-    assert argv[argv.index("-p") + 1] == "0:0:C7200-IO-FE" and "1:0:PA-4E" in argv
-    assert sum(a == "-s" for a in argv) == 5
+async def test_dynamips_routers_share_one_hypervisor_per_image(rig):
+    ios = check_ios(str(ios_image(rig.tmp / "a.bin")))
+    other = check_ios(str(ios_image(rig.tmp / "b.bin")))
+    await rig.start("r1", rig.dyn, kind="c3725", image=ios, ram_mb=128)
+    await rig.start("r2", rig.dyn, kind="c3725", image=ios, ram_mb=128)
+    await rig.start("r3", rig.dyn, kind="c3725", image=other, ram_mb=128)
+    assert len(rig.dyn.hvs) == 2 and rig.dyn._where["r1"] == rig.dyn._where["r2"] != rig.dyn._where["r3"]
+    assert rig.dyn.live_ids() >= set(rig.dyn.hvs)
+    hv = rig.dyn.hvs[rig.dyn._where["r1"]]
+    await rig.dyn.stop("r1")
+    assert hv.proc.poll() is None and rig.dyn.running("r2")  # the other router keeps its hypervisor
+    await rig.dyn.stop("r2")
+    assert hv.proc.poll() is not None
+
+
+async def test_dynamips_bad_module_and_crashed_hypervisor(rig):
+    ios = check_ios(str(ios_image(rig.tmp / "a.bin")))
+    with pytest.raises(VmError, match="Dynamips refused"):
+        await rig.start("r1", rig.dyn, kind="c7200", image=ios, slots=[None, "PA-8E"])
+    assert not rig.dyn.hvs and not rig.dyn.vms
+    await rig.start("r1", rig.dyn, kind="c7200", image=ios, slots=[None, "PA-4E"])
+    assert f"vm slot_add_binding {vm_id('r1')} 0 0 C7200-IO-FE" in hv_log(rig)
+    hv = next(iter(rig.dyn.hvs.values()))
+    os.killpg(hv.proc.pid, signal.SIGKILL)
+    hv.proc.wait(5)
+    assert not rig.dyn.running("r1") and "stopped" in str(rig.dyn.failure(rig.dyn.vms["r1"]))
+    await rig.dyn.stop("r1")
+    await rig.start("r1", rig.dyn, kind="c7200", image=ios, slots=[None, "PA-4E"])  # a new hypervisor
+    assert rig.dyn.running("r1")
+
+
+def test_hypervisor_arguments_cannot_add_words():
+    from engine.emulation.vm_adaptor import hv_arg
+
+    assert hv_arg("/a b/c") == '"/a b/c"' and hv_arg(12) == "12"
+    for bad in ('x"; vm delete y', "a\nvm stop b", ""):
+        with pytest.raises(VmError):
+            hv_arg(bad)
 
 
 async def test_dynamips_without_a_sandbox_is_refused(rig):

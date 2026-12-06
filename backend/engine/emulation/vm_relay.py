@@ -74,8 +74,9 @@ class Port:
 class Console:
     """A VM's serial console: one fd to the VM, any number of viewers."""
 
-    def __init__(self, fd: int, strip: bytes = b"") -> None:
-        self.fd, self.strip = fd, strip  # ``strip``: bytes a user must not send (dynamips' monitor key)
+    def __init__(self, fd: int, strip: bytes = b"", telnet: bool = False) -> None:
+        self.fd, self.strip, self.telnet = fd, strip, telnet  # ``strip``: bytes a user must not send
+        self.carry = b""  # an unfinished telnet command
         self.backlog: deque[bytes] = deque()
         self.size = 0
         self.total = 0
@@ -94,6 +95,31 @@ class Console:
 
     def text(self) -> bytes:
         return b"".join(self.backlog)
+
+    def untelnet(self, data: bytes) -> bytes:
+        """The text of a telnet stream (RFC 854): commands and option negotiation are dropped, IAC IAC is 0xff."""
+        data, self.carry, out, i = self.carry + data, b"", bytearray(), 0
+        while i < len(data):
+            j = data.find(b"\xff", i)
+            if j < 0:
+                out += data[i:]
+                break
+            out += data[i:j]
+            if j + 1 >= len(data) or (251 <= data[j + 1] <= 254 and j + 2 >= len(data)):
+                self.carry = data[j:]
+                break
+            if data[j + 1] == 255:
+                out.append(255)
+                i = j + 2
+            elif data[j + 1] == 250:  # subnegotiation, up to IAC SE
+                end = data.find(b"\xff\xf0", j + 2)
+                if end < 0:
+                    self.carry = data[j:][-512:]
+                    break
+                i = end + 2
+            else:
+                i = j + (3 if 251 <= data[j + 1] <= 254 else 2)
+        return bytes(out)
 
 
 class Relay:
@@ -169,11 +195,11 @@ class Relay:
         return bool(port and port.peer)
 
     # --- consoles ----------------------------------------------------------------------------
-    def add_console(self, vm: str, fd: int, strip: bytes = b"") -> None:
+    def add_console(self, vm: str, fd: int, strip: bytes = b"", telnet: bool = False) -> None:
         os.set_blocking(fd, False)
         with self._lock:
             self._ensure()
-            console = self.consoles[vm] = Console(fd, strip)
+            console = self.consoles[vm] = Console(fd, strip, telnet)
             self._sel.register(console, selectors.EVENT_READ, ("console", vm))
         self._poke()
 
@@ -280,6 +306,8 @@ class Relay:
         data = os.read(console.fd, 65536)
         if not data:
             raise OSError(errno.EIO, "console closed")
+        if console.telnet and not (data := console.untelnet(data)):
+            return
         console.remember(data)
         for sock, buf in list(console.viewers.items()):
             buf += data

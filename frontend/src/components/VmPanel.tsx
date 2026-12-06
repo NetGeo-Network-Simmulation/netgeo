@@ -81,7 +81,7 @@ export function VmPanel({ node, patch }: { node: NodeModel; patch: (p: Partial<N
   const vm = node.vm ?? null;
   const { status, act, busy, error, setError } = useVm(node.id, !!vm);
   const [confirmErase, setConfirmErase] = useState(false);
-  const [idle, setIdle] = useState<{ value: string; count: number }[] | null>(null);
+  const [idle, setIdle] = useState<{ value: string; count: number; applied?: boolean }[] | null>(null);
   const [searching, setSearching] = useState(false);
 
   const host = hostQ.data;
@@ -212,10 +212,10 @@ export function VmPanel({ node, patch }: { node: NodeModel; patch: (p: Partial<N
                   <div className="col-span-2 flex flex-wrap gap-1.5 text-[11px] text-fg/60">
                     {idle.slice(0, 5).map((c) => (
                       <button key={c.value} type="button" className="rounded border border-fg/15 px-1.5 py-0.5 font-mono hover:border-fg/40" onClick={() => { set({ idle_pc: c.value }); setIdle(null); }}>
-                        {c.value} ({c.count})
+                        {c.value} ({c.count}){c.applied ? ' · in use' : ''}
                       </button>
                     ))}
-                    <span>Restart the router to apply the value.</span>
+                    <span>The first value is in use now; click a value to keep it after a restart.</span>
                   </div>
                 )}
               </>

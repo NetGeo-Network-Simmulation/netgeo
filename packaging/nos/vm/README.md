@@ -39,4 +39,26 @@ and everything else works as before.
   has no packet-to-bytes codec and runs on its own clock.
 - Link bandwidth, delay and loss are not applied to VM links; link up/down is. VM captures take the frames inside NetGeo.
 - Deleting a device keeps its saved disk (a delete can be undone); erase disks in Properties.
-- Dynamips is untested with a real router image. Idle-PC search drives Dynamips' own monitor.
+- Dynamips is untested with a real router image (only a stand-in file and a fake hypervisor are used in development).
+
+## Dynamips: how it runs
+
+The GNS3 architecture, written from the hypervisor protocol documentation (`README.hypervisor` shipped with dynamips,
+plus replies measured on dynamips 0.2.23); no GNS3 or dynamips code is in NetGeo.
+
+- `dynamips -H 127.0.0.1:<port>` runs as a *hypervisor*, one per user and image (GNS3's "one hypervisor per IOS"
+  setting): many routers in one process, driven by text commands (`vm create`, `vm set_ios`, `vm slot_add_binding`,
+  `nio create_unix`, `vm set_con_tcp_port`, `vm start`, ...). Replies: `101 <data>` lines, then `100-<text>` (OK) or
+  `2xx-<text>` (error).
+- It runs in bubblewrap with no network of its own: its control port and the routers' console ports exist only inside
+  its namespace. NetGeo connects there with `nsenter` and receives the connected socket; nothing listens on this
+  computer's loopback. It sees its image read-only, its runtime folder and `<store>/dynamips/` (router files) only.
+- Links are unix NIOs to NetGeo's relay, like QEMU's NICs. Consoles are telnet streams; NetGeo drops the telnet
+  commands and never forwards byte 0xff from a user.
+- NVRAM, ROM and flash stay in `<store>/dynamips/<router>/`; when a router stops NetGeo also writes its configuration
+  as text to `startup-config.cfg` there (`vm extract_config`).
+- Ghost RAM: the first router of a hypervisor makes the ghost file (a throw-away router started with ghost status 1);
+  later routers with the same RAM share it read-only.
+- Idle-PC: "Find idle-PC" asks `vm get_idle_pc_prop` (about 10 s of sampling), applies the best value at once
+  (`vm set_idle_pc_online`) and lists the others; click one to keep it after a restart.
+- A router crash takes down its hypervisor and so the other routers of the same image: start them again.

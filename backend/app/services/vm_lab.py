@@ -157,7 +157,7 @@ class VmLab:
         """Kill VMs left by a crash; called with the emulation lease held."""
         if not sys.platform.startswith("linux"):
             return 0
-        return reap_orphans(self.run_root(), frozenset(vm_id(n) for n in self._live()))
+        return reap_orphans(self.run_root(), frozenset(i for a in self._adaptors.values() for i in a.live_ids()))
 
     def _node(self, topo: Topology, node_id: str) -> Node:
         node = next((n for n in topo.nodes if n.id == node_id), None)
@@ -197,7 +197,8 @@ class VmLab:
         for path in sorted(root.glob("*.json")) if root.is_dir() else []:
             try:
                 meta = json.loads(path.read_text())
-                out.append((str(meta["node"]), str(meta.get("owner", "")), _tree_bytes(path.with_suffix(""))))
+                out.append((str(meta["node"]), str(meta.get("owner", "")),
+                             _tree_bytes(path.with_suffix("")) + _tree_bytes(root / "dynamips" / path.stem)))
             except (OSError, ValueError, KeyError):
                 continue
         return out
@@ -313,7 +314,8 @@ class VmLab:
             raise VmRefused("this disk belongs to another user", code="VM_NOT_YOURS", status_code=403)
         if node_id in self._live():
             raise VmRefused("Stop the VM before erasing its disk.", code="VM_RUNNING")
-        await asyncio.to_thread(shutil.rmtree, self.data_root() / vm_id(node_id), True)
+        for folder in (self.data_root() / vm_id(node_id), self.data_root() / "dynamips" / vm_id(node_id)):
+            await asyncio.to_thread(shutil.rmtree, folder, True)
         (self.data_root() / f"{vm_id(node_id)}.json").unlink(missing_ok=True)
 
     async def stop_project(self, project_id: str) -> None:
