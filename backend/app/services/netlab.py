@@ -641,6 +641,10 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
 
             junos.sim_filters(s.device, s.j.active)
             continue
+        if nos == "ios":
+            from engine.netstack.cli import cfgsim
+
+            cfgsim.sync_mtu(s)  # console `mtu`/`ip mtu` bound the cable again (N-29)
         if nos != "nxos":
             acl6.sync_cisco(s, "traffic-filter" if nos == "ios" else "access-group", nd_permit=nos == "ios")
         acl4.sync(s)

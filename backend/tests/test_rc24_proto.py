@@ -490,3 +490,42 @@ async def test_n18_duplicate_ip_on_one_lan_is_reported(client):
     await lab.cli("m", "/ip address set [find address=10.23.0.2/30] address=10.23.0.1/30")
     st = (await lab.c.get(f"/api/lab/{lab.pid}/status")).json()
     assert not (st.get("warnings") or st.get("data", {}).get("warnings")), st
+
+
+# --- N-29: interface MTU, ping size/DF and the OSPF MTU check --------------------------------------------------
+
+async def test_n29_mtu_ping_size_df_and_ospf_mtu_mismatch(client):
+    lab = await _lab(client)
+    await lab.node("r1", C8235)
+    await lab.node("r2", C8235)
+    await lab.host("h1", "192.168.1.10/24", gw="192.168.1.1")
+    await lab.link("r1", "GigabitEthernet0/0/1-sfp", "r2", "GigabitEthernet0/0/1-sfp")
+    await lab.link("h1", "eth0", "r1", "TwoPointFiveGigE0/0/1")
+    for n, me, lo in (("r1", "10.12.0.1", "1.1.1.1"), ("r2", "10.12.0.2", "2.2.2.2")):
+        await lab.cli(n, "enable", "configure terminal", "interface GigabitEthernet0/0/1", f"ip address {me} 255.255.255.252",
+                      "no shutdown", "exit", "interface Loopback0", f"ip address {lo} 255.255.255.255", "exit",
+                      "router ospf 1", "network 0.0.0.0 255.255.255.255 area 0", "end")
+    await lab.cli("r1", "configure terminal", "interface TwoPointFiveGigE0/0/1", "ip address 192.168.1.1 255.255.255.0",
+                  "no shutdown", "end")
+    await _run(lab, 40)
+    assert "FULL" in await lab.cli("r1", "show ip ospf neighbor")
+    await lab.cli("r1", "configure terminal", "interface GigabitEthernet0/0/1", "mtu 1400", "end")
+
+    async def check():
+        await _run(lab, 40)
+        assert "MTU 1400 bytes" in await lab.cli("r1", "show interfaces GigabitEthernet0/0/1")
+        nb = await lab.cli("r1", "show ip ospf neighbor") + await lab.cli("r2", "show ip ospf neighbor")
+        assert "FULL" not in nb and ("EXSTART" in nb or "EXCHANGE" in nb), nb
+        big = await lab.cli("r1", "ping 10.12.0.2 size 1450 df-bit")
+        assert "Sending 5, 1450-byte ICMP Echos" in big and "Packet sent with the DF bit set" in big and "Success rate is 0" in big, big
+        assert "Success rate is 100" in await lab.cli("r1", "ping 10.12.0.2 size 1450")     # fragmented without DF
+        assert "Success rate is 100" in await lab.cli("r1", "ping 10.12.0.2 size 1400 df-bit")
+        h = await lab.cli("h1", "ping -c 2 -s 1472 -M do 10.12.0.2", ok=False)
+        assert "1472(1500) bytes of data" in h and "Frag needed and DF set" in h and "100% packet loss" in h, h
+
+    await check()
+    await lab.restart()
+    await check()
+    await lab.cli("r2", "enable", "configure terminal", "interface GigabitEthernet0/0/1", "mtu 1400", "end")
+    await _run(lab, 40)
+    assert "FULL" in await lab.cli("r1", "show ip ospf neighbor")

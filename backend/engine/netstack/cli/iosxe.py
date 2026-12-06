@@ -2000,14 +2000,22 @@ def h_ping(s, c):
             source = iface.ips[0].ip if iface is not None and iface.ips else None
             if source is None:
                 return _NOHOST
+    size = 100
+    if "size" in rest[:-1]:  # IOS: whole datagram, 36..18024 bytes (RC23 N-29)
+        if not rest[rest.index("size") + 1].isdigit() or not 36 <= int(rest[rest.index("size") + 1]) <= 18024:
+            return "% Invalid input detected at '^' marker.\n"
+        size = int(rest[rest.index("size") + 1])
+    df = "df-bit" in rest
     try:
-        d = s.net.ping(s.device.name, dst, count=count, source=source).as_dict()
+        d = s.net.ping(s.device.name, dst, count=count, source=source, size=size - 28, df=df).as_dict()
     except ValueError:
         return _NOHOST
-    bad = "U" * sum("unreach" in e for e in d["errors"])
+    frag = "M" * sum("code=4" in e for e in d["errors"])  # IOS: M = could not fragment (DF set)
+    bad = frag + "U" * sum("unreach" in e and "code=4" not in e for e in d["errors"])
     glyphs = "!" * d["received"] + bad + "." * max(0, d["sent"] - d["received"] - len(bad))
     out = ["Type escape sequence to abort.",
-           f"Sending {count}, 100-byte ICMP Echos to {dst}, timeout is 2 seconds:", glyphs,
+           f"Sending {count}, {size}-byte ICMP Echos to {dst}, timeout is 2 seconds:",
+           *(["Packet sent with the DF bit set"] if df else []), glyphs,
            (f"Success rate is {round(100 * d['received'] / d['sent']) if d['sent'] else 0} percent "
             f"({d['received']}/{d['sent']})")]
     if d["min_ms"] is not None:

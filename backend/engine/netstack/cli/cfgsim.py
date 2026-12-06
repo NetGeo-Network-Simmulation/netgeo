@@ -657,6 +657,39 @@ def _sync_isis(s: CliSession) -> None:
         proc.start(s.net)
 
 
+def sync_mtu(s: CliSession) -> None:
+    """IOS ``mtu N`` / ``ip mtu N`` on a port bound the cable's MTU (the smaller end wins: a bigger frame is a giant at
+    the receiver), so pings with DF set and OSPF see it (RC23 N-29). The cable's own MTU (link setting) is the ceiling."""
+    want: dict[str, int] = {}
+    port = None
+    for raw in s.runcfg.lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
+        elif port in s.device.interfaces and len(w) in (2, 3) and w[-2] == "mtu" and w[:-2] in ([], ["ip"]) and w[-1].isdigit():
+            want[port] = min(want.get(port, 1 << 30), int(w[-1]))
+    old = getattr(s.device, "cfg_mtu", {})
+    s.device.cfg_mtu = want
+    for name, iface in s.device.interfaces.items():
+        att = iface.attachment
+        if att is None:
+            continue
+        if att.base_mtu is None:
+            att.base_mtu = att.mtu
+        peer = att.peer(iface)
+        att.mtu = min(att.base_mtu, want.get(name, att.base_mtu), getattr(peer.device, "cfg_mtu", {}).get(peer.name, att.base_mtu))
+        if old.get(name) != want.get(name):  # the port resets (IOS-XE bounces it): OSPF re-forms and re-checks the MTU
+            for end in (iface, peer):
+                for proc in getattr(end.device, "processes", ()):
+                    if proc.proto == "ospf":
+                        hit = {n.area for n in proc.neighbors.values() if n.iface_name == end.name and n.state != "init"}
+                        for n in proc.neighbors.values():
+                            if n.iface_name == end.name:
+                                n.state = "init"
+                        for area in hit:
+                            proc._originate_lsa(s.net, area)
+
+
 def sync(s: CliSession) -> None:
     dev, rc = s.device, s.runcfg
     if rc is None or rc.text() == s.sim_text:
@@ -676,6 +709,7 @@ def sync(s: CliSession) -> None:
         _sync_helpers(s)
     if dev.nos == "ios":
         _sync_stp(s)
+        sync_mtu(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return
     if dev.nos in ("ios", "junos"):
