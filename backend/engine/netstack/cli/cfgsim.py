@@ -736,15 +736,31 @@ def _sync_isis(s: CliSession) -> None:
 
 def sync_mtu(s: CliSession) -> None:
     """IOS ``mtu N`` / ``ip mtu N`` on a port bound the cable's MTU (the smaller end wins: a bigger frame is a giant at
-    the receiver), so pings with DF set and OSPF see it (RC23 N-29). The cable's own MTU (link setting) is the ceiling."""
+    the receiver), so pings with DF set and OSPF see it (RC23 N-29). The cable's own MTU (link setting) is the ceiling.
+    Junos ``set interfaces X mtu N`` is the media MTU (14-byte Ethernet header included), ``family inet mtu N`` the IP
+    MTU; RouterOS ``/interface ethernet set [ find default-name=X ] mtu=N`` is the L3 MTU (N-48)."""
     want: dict[str, int] = {}
     port = None
+    nos = s.device.nos
     for raw in s.runcfg.lines:
         w = raw.split()
+        if nos == "junos":
+            if w[:2] == ["set", "interfaces"] and len(w) >= 5 and w[-2] == "mtu" and w[-1].isdigit():
+                inet = len(w) == 9 and w[3] == "unit" and w[5:7] == ["family", "inet"]
+                if len(w) == 5 or inet:
+                    port, n = w[2], int(w[-1]) - (0 if inet else 14)
+                    want[port] = min(want.get(port, 1 << 30), n)
+            continue
+        if nos == "routeros":
+            m = re.match(r"/interface (?:ethernet )?set \[ find default-name=(\S+) \].*\bmtu=(\d+)", raw)
+            if m:
+                want[m[1]] = int(m[2])
+            continue
         if not raw.startswith(" "):
             port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
         elif port in s.device.interfaces and len(w) in (2, 3) and w[-2] == "mtu" and w[:-2] in ([], ["ip"]) and w[-1].isdigit():
             want[port] = min(want.get(port, 1 << 30), int(w[-1]))
+    want = {k: v for k, v in want.items() if k in s.device.interfaces}
     old = getattr(s.device, "cfg_mtu", {})
     s.device.cfg_mtu = want
     for name, iface in s.device.interfaces.items():
@@ -786,6 +802,7 @@ def sync(s: CliSession) -> None:
         _sync_helpers(s)
     if dev.nos == "ios":
         _sync_stp(s)
+    if dev.nos in ("ios", "junos", "routeros"):
         sync_mtu(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return

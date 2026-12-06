@@ -691,6 +691,10 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
         s = lab.session_for(n.id)
         if s is None or s.runcfg is None:
             continue
+        if nos in ("routeros", "junos"):
+            from engine.netstack.cli import cfgsim
+
+            cfgsim.sync_mtu(s)  # console MTU bounds the cable again (N-48)
         if nos == "routeros":
             from engine.netstack.cli import routeros
 

@@ -1047,18 +1047,26 @@ def _ms(ms: float) -> str:
     return f"{us // 1000}ms{us % 1000}us" if us >= 1000 else f"{us}us"
 
 
-_PING_KEYS = ("count", "size", "interval", "ttl", "src-address", "interface")
+_PING_KEYS = ("count", "size", "interval", "ttl", "src-address", "interface", "do-not-fragment")
 
 
 def _ping(s: CliSession, args: list[tuple[str, int]]) -> str:
     if not args:
         raise Ros("missing value(s) of argument(s) address")
-    target, count, source = args[0][0], 4, None  # the device pings until interrupted, the sim sends 4
+    target, count, source, size, df = args[0][0], 4, None, 28, False  # sends 4 (the device: until ^C); 56-byte packets
     for tok, col in args[1:]:
+        if tok == "do-not-fragment":  # a flag, no value (N-48)
+            df = True
+            continue
         kv = _KV.fullmatch(tok)
         hit = [k for k in _PING_KEYS if kv and k.startswith(kv[1])]
         if len(hit) != 1:
             raise Ros(f"expected end of command (line 1 column {col + 1})")
+        if hit[0] == "size":
+            if not kv[2].isdigit() or not 14 <= int(kv[2]) <= 65535:
+                raise Ros("invalid value for argument size")
+            size = max(0, int(kv[2]) - 28)  # RouterOS size is the whole IP packet
+        df = df or hit[0] == "do-not-fragment"
         if hit[0] == "count":
             if not kv[2].isdigit():
                 raise Ros("invalid value for argument count")
@@ -1070,14 +1078,14 @@ def _ping(s: CliSession, args: list[tuple[str, int]]) -> str:
                 raise Ros("invalid value for argument src-address") from None
     try:
         dst = ip_address(target)
-        rep = s.net.ping(s.device.name, dst, count=count, source=source)
+        rep = s.net.ping(s.device.name, dst, count=count, source=source, size=size, df=df)
     except ValueError as exc:
         return f"failure: {exc}\n"
     d = rep.as_dict()
     out = ["  SEQ HOST                                     SIZE TTL TIME       STATUS"]
     ttls = d.get("reply_ttls") or [64] * len(d["rtts_ms"])
     out += [
-        f"{n:>5} {dst!s:<40} {56:>4} {ttl:>3} {_ms(r)}"
+        f"{n:>5} {dst!s:<40} {size + 28:>4} {ttl:>3} {_ms(r)}"
         for n, (r, ttl) in enumerate(zip(d["rtts_ms"], ttls))
     ]
     out += [f"{n:>5} {dst!s:<40}                 timeout" for n in range(len(d["rtts_ms"]), d["sent"])]

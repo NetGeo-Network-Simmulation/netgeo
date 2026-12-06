@@ -1375,10 +1375,11 @@ def h_ping(s, w):
     if dst is None:
         return f"ping: cannot resolve {w[1]}: Name or service not known\n"
     count, size, rapid, source, i, rest = 5, 56, False, None, 0, w[2:]
+    df = "do-not-fragment" in rest  # Junos pings fragment unless told not to (N-48)
     while i < len(rest):
         k = rest[i]
-        if k == "rapid":
-            rapid = True
+        if k in ("rapid", "do-not-fragment"):
+            rapid = rapid or k == "rapid"
         elif k in ("count", "size") and i + 1 < len(rest) and rest[i + 1].isdigit() and int(rest[i + 1]) > 0:
             if k == "count":
                 count = int(rest[i + 1])
@@ -1405,7 +1406,7 @@ def h_ping(s, w):
             i += 1
         i += 1
     try:
-        d = s.net.ping(s.device.name, dst, count=count, source=source).as_dict()
+        d = s.net.ping(s.device.name, dst, count=count, source=source, size=size, df=df).as_dict()
     except ValueError:
         return "ping: sendto: No route to host\n"
     out = [f"PING {dst} ({dst}): {size} data bytes"]

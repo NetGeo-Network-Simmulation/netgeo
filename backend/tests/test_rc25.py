@@ -395,3 +395,39 @@ async def test_n36_eos_route_and_ospf_shows(client):
     det = await lab.cli("e", "show ip ospf neighbor detail")
     assert "Neighbor 3.3.3.3" in det and "State is FULL" in det, det
     assert "with ID 1.1.1.1" in await lab.cli("e", "show ip ospf")
+
+
+# --- N-48: Junos / RouterOS MTU bounds DF pings; RouterOS /ping do-not-fragment ------------------------------------
+
+def _rx(out, junos):
+    m = re.search(r"(\d+) packets received" if junos else r"received=(\d+)", out)
+    assert m, out
+    return int(m[1])
+
+
+async def test_n48_junos_routeros_mtu_and_df_ping(client):
+    lab = await _lab(client)
+    await lab.node("j", "routers:juniper-mx204-edge")
+    await lab.node("m", CCR)
+    await lab.node("r", C8235)
+    jif = next(i["name"] for i in lab.nodes["j"]["interfaces"] if i["name"].startswith("xe-"))
+    await lab.link("j", jif, "r", "GigabitEthernet0/0/1-sfp")
+    await lab.link("m", "sfp-sfpplus1", "r", "GigabitEthernet0/0/2-sfp")
+    await lab.cli("r", "enable", "configure terminal", *_ios_if("GigabitEthernet0/0/1", "10.5.5.1"),
+                  *_ios_if("GigabitEthernet0/0/2", "10.1.1.1"), "end")
+    await lab.cli("j", "configure", f"set interfaces {jif} unit 0 family inet address 10.5.5.2/30", "commit and-quit")
+    await lab.cli("m", "/ip address add address=10.1.1.2/30 interface=sfp-sfpplus1")
+    jdf, jfrag = f"ping 10.5.5.1 size 1450 do-not-fragment count 2", "ping 10.5.5.1 size 1450 count 2"
+    mdf, mfrag = "/ping 10.1.1.1 size=1450 do-not-fragment count=2", "/ping 10.1.1.1 size=1450 count=2"
+    assert _rx(await lab.cli("j", jdf), True) == 2
+    assert _rx(await lab.cli("m", mdf), False) == 2
+    await lab.cli("j", "configure", f"set interfaces {jif} mtu 1414", "commit and-quit")  # media MTU: IP MTU 1400
+    await lab.cli("m", "/interface set sfp-sfpplus1 mtu=1400")
+    for _ in range(2):  # now, and after Stop/Play
+        assert _rx(await lab.cli("j", jdf, ok=False), True) == 0
+        assert _rx(await lab.cli("j", jfrag), True) == 2  # fragments
+        assert _rx(await lab.cli("j", "ping 10.5.5.1 size 1372 do-not-fragment count 2"), True) == 2
+        assert _rx(await lab.cli("m", mdf, ok=False), False) == 0
+        assert _rx(await lab.cli("m", mfrag), False) == 2
+        assert _rx(await lab.cli("m", "/ping 10.1.1.1 size=1400 do-not-fragment count=2"), False) == 2
+        await lab.restart()
