@@ -158,7 +158,8 @@ export function ProjectsWorkspace() {
       const url = URL.createObjectURL(new Blob([JSON.stringify(archive, null, 2)], { type: 'application/json' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${project.name.replace(/[^a-z0-9-]+/gi, '-') || 'project'}.netgeo-archive.json`;
+      // Letters of any script survive (a Japanese name no longer saves as "-.netgeo-archive.json", RC23 T-05); separators and emoji do not.
+      link.download = `${project.name.replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'project'}.netgeo-archive.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {

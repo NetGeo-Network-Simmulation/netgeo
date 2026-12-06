@@ -86,7 +86,7 @@ export function TopologyToolbar() {
           <span className="hidden lg:inline">Delete</span>
         </button>
 
-        <ToolButton active={false} onClick={() => void undo()} disabled={!undoLabel || busy} icon={Undo2} label="Undo" compact hint={undoLabel ? `Undo ${undoLabel} (Ctrl+Z)` : 'Nothing to undo'} />
+        <ToolButton active={false} onClick={() => void undo()} disabled={!undoLabel || busy} icon={Undo2} label="Undo" compact hint={undoLabel ? `Undo ${undoLabel} (Ctrl+Z)` : 'Nothing to undo: the history keeps this session\'s edits and starts empty when the app or page reloads'} />
         <ToolButton active={false} onClick={() => void redo()} disabled={!redoLabel || busy} icon={Redo2} label="Redo" compact hint={redoLabel ? `Redo ${redoLabel} (Ctrl+Shift+Z)` : 'Nothing to redo'} />
 
         <span className="mx-0.5 h-6 w-px bg-fg/10" aria-hidden />
