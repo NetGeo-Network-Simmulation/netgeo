@@ -1418,7 +1418,7 @@ def test_windows_webview_keeps_native_graphics_defaults(monkeypatch):
     monkeypatch.setitem(sys.modules, "webview", fake_webview)
     assert launcher._try_webview("http://127.0.0.1:1") is True
     assert "QT_QUICK_BACKEND" not in os.environ
-    assert "QTWEBENGINE_CHROMIUM_FLAGS" not in os.environ
+    assert os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] == "--js-flags=--expose-gc"  # no graphics flag, only the gc() hook (RC23 T-15)
     assert "LIBGL_DRIVERS_PATH" not in os.environ
     assert window_options["transparent"] is False
     assert window_options["width"] == 1100
@@ -1702,9 +1702,11 @@ def test_window_child_dies_with_parent(tmp_path):
 # ---- GL mode drives the Qt Quick backend; startup crash retries once in software ----------------
 
 
-def _run_try_webview(monkeypatch, mode, reason="stub"):
+def _run_try_webview(monkeypatch, mode, reason="stub", flags=None):
     for name in ("NETGEO_GL", "QT_QUICK_BACKEND", "QTWEBENGINE_CHROMIUM_FLAGS", "LIBGL_DRIVERS_PATH"):
         monkeypatch.delenv(name, raising=False)
+    if flags is not None:
+        monkeypatch.setenv("QTWEBENGINE_CHROMIUM_FLAGS", flags)
     monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setattr(launcher, "_decide_gl_mode", lambda: (mode, reason))
     monkeypatch.setattr(launcher, "_dri_driver_path", lambda: None)
@@ -1726,7 +1728,13 @@ def test_software_scene_graph_only_forced_in_software_gl_mode(monkeypatch):
     monkeypatch.delenv("QTWEBENGINE_CHROMIUM_FLAGS")
     _run_try_webview(monkeypatch, "hw")
     assert "QT_QUICK_BACKEND" not in os.environ
-    assert "QTWEBENGINE_CHROMIUM_FLAGS" not in os.environ
+    # Hardware GL gets no SwiftShader/ANGLE forcing; only the gc() hook the canvas uses after a big lab (RC23 T-15).
+    assert os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] == "--js-flags=--expose-gc"
+
+
+def test_users_own_js_flags_are_kept(monkeypatch):
+    _run_try_webview(monkeypatch, "hw", flags="--js-flags=--max-old-space-size=512")
+    assert os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] == "--js-flags=--max-old-space-size=512"
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
