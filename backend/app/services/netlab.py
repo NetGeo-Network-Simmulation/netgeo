@@ -397,14 +397,17 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             metrics = {str(k): int(v) for k, v in ifaces_cfg.items()}
         elif isinstance(ifaces_cfg, list):
             ifaces = [str(i) for i in ifaces_cfg]
-        IsisProcess(
+            metrics = {str(k): int(v) for k, v in (isis_cfg.get("metrics") or {}).items()}
+        proc = IsisProcess(
             dev,
             system_id=isis_cfg.get("system_id"),
             level=int(isis_cfg.get("level", 2)),
             hello_interval=float(isis_cfg.get("hello", 10.0)),
             ifaces=ifaces,
             metrics=metrics,
+            area_id=str(isis_cfg.get("area_id", "49.0001")),
         )
+        proc.from_cli = bool(isis_cfg.get("console"))  # console-owned: removing `router isis` stops it
 
     # Segment Routing (SR-MPLS, NG-SIM-09): rides the node's OSPF process; node_sid is an SRGB index.
     sr_cfg = intent.get("sr") or {}

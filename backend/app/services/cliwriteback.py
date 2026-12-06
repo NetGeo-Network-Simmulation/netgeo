@@ -133,6 +133,12 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             intent["dhcp_relay"] = helpers  # ip helper-address survives a rebuild (N-27)
             if not helpers:
                 del intent["dhcp_relay"]
+        isis = next((p for p in dev.processes if p.proto == "isis" and getattr(p, "from_cli", False)), None)
+        if isis is not None:  # a console IS-IS instance is rebuilt from here (N-33)
+            intent["isis"] = {"enabled": True, "console": True, "system_id": isis.system_id, "area_id": isis.area_id,
+                              "level": isis.level, "interfaces": list(isis.iface_names or ()), "metrics": dict(isis.metrics)}
+        elif (intent.get("isis") or {}).get("console"):
+            del intent["isis"]
         if (bgp := _bgp(dev, intent.get("bgp") or {})) is not None:
             intent["bgp"] = bgp
         elif (intent.get("bgp") or {}).get("asn") and not any(p.proto == "bgp" for p in dev.processes):

@@ -358,3 +358,40 @@ async def test_n03_ospf_subnet_mismatch_forms_no_adjacency(client):
     await adj(False)
     await lab.cli("m", "/ip address set [find address=10.34.0.2/30] address=10.23.0.2/30")
     await adj(True)
+
+
+# --- N-33: IS-IS from the console (IOS router isis + net, Junos protocols isis + family iso) -------------------
+
+async def test_n33_isis_ios_junos_adjacency_and_routes(client):
+    lab = await _lab(client)
+    await lab.node("r1", C8235)
+    await lab.node("j", MX204)
+    await lab.link("r1", "GigabitEthernet0/0/1-sfp", "j", "xe-0/1/0")
+    await lab.cli("r1", "enable", "configure terminal",
+                  "interface Loopback0", "ip address 1.1.1.1 255.255.255.255", "ip router isis CORE", "exit",
+                  "interface GigabitEthernet0/0/1", "ip address 10.12.0.1 255.255.255.252", "ip router isis CORE", "no shutdown", "exit",
+                  "router isis CORE", "net 49.0001.0000.0000.0001.00", "is-type level-2-only", "end")
+    await lab.cli("j", "configure", "set interfaces xe-0/1/0 unit 0 family inet address 10.12.0.2/30",
+                  "set interfaces xe-0/1/0 unit 0 family iso",
+                  "set interfaces lo0 unit 0 family inet address 3.3.3.3/32",
+                  "set interfaces lo0 unit 0 family iso address 49.0001.0000.0000.0003.00",
+                  "set protocols isis interface xe-0/1/0.0", "set protocols isis interface lo0.0",
+                  "set protocols isis level 1 disable", "commit", "exit")
+
+    async def up():
+        await _run(lab, 40)
+        nb = await lab.cli("r1", "show isis neighbors")
+        assert "0000.0000.0003" in nb and "up" in nb.lower(), nb
+        assert "0000.0000.0001" in await lab.cli("j", "show isis adjacency")
+        assert "3.3.3.3/32" in await lab.cli("r1", "show ip route isis")
+        assert "1.1.1.1/32" in await lab.cli("j", "show route protocol isis")
+        assert "LSPs" in await lab.cli("j", "show isis database")
+        assert await lab.ping("r1", "3.3.3.3") == 3
+
+    await up()
+    await lab.restart()
+    await up()
+    await lab.cli("r1", "enable", "configure terminal", "no router isis CORE", "end")
+    await _run(lab, 40)
+    assert "not running" in await lab.cli("r1", "show isis neighbors", ok=False)
+    assert "3.3.3.3" not in await lab.cli("r1", "show ip route", ok=False)

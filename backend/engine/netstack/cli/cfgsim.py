@@ -590,6 +590,73 @@ def _sync_helpers(s: CliSession) -> None:
     dev.dhcp_helpers = want
 
 
+def parse_isis(lines: list[str], junos: bool) -> dict | None:
+    """IOS ``router isis`` + ``net`` + interface ``ip router isis`` / Junos ``set protocols isis interface X`` (with
+    ``family iso`` on the port and an ISO ``address`` on lo0) -> ``{"net", "level", "ifaces": {port: metric}}`` (RC23 N-33).
+    None when the instance cannot run: IOS without ``router isis``/``net``, Junos without an isis interface."""
+    out: dict = {"net": None, "level": 2, "ifaces": {}}
+    on, port, iso = False, None, set()
+    for raw in lines:
+        w = raw.split()
+        if junos:
+            if w[:2] == ["set", "interfaces"] and w[3:7] == ["unit", "0", "family", "iso"] and len(w) >= 7:
+                iso.add(w[2])
+                if w[7:8] == ["address"] and len(w) == 9:
+                    out["net"] = w[8]
+            elif w[:4] == ["set", "protocols", "isis", "interface"] and len(w) >= 5:
+                on = True
+                name = re.sub(r"\.0$", "", w[4])
+                metric = int(w[8]) if w[5:8] == ["level", "2", "metric"] and len(w) == 9 and w[8].isdigit() else None
+                cur = out["ifaces"].get(name)
+                out["ifaces"][name] = metric if metric is not None else cur
+            continue
+        if not raw.startswith(" "):
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
+            if w[:2] == ["router", "isis"]:
+                on = True
+                port = "<isis>"
+        elif port == "<isis>":
+            if w[:1] == ["net"] and len(w) == 2:
+                out["net"] = w[1]
+            elif w[:1] == ["is-type"] and len(w) == 2:
+                out["level"] = {"level-1": 1}.get(w[1], 2)
+        elif port and w[:3] == ["ip", "router", "isis"]:
+            out["ifaces"].setdefault(port, None)
+        elif port and w[:2] == ["isis", "metric"] and len(w) >= 3 and w[2].isdigit():
+            out["ifaces"][port] = int(w[2])
+    if junos:
+        out["ifaces"] = {n: m for n, m in out["ifaces"].items() if n in iso}  # Junos: no family iso, no IS-IS on the port
+    if not on or (not junos and not out["net"]):
+        return None
+    return out
+
+
+def _sync_isis(s: CliSession) -> None:
+    from engine.netstack.protocols.isis import IsisProcess
+
+    dev = s.device
+    cfg = parse_isis(s.runcfg.lines, dev.nos == "junos")
+    cur = next((p for p in dev.processes if p.proto == "isis"), None)
+    if cfg is None:
+        if cur is not None and getattr(cur, "from_cli", False):
+            cur.stop()
+        return
+    parts = (cfg["net"] or "").split(".")
+    sysid = ".".join(parts[-4:-1]) if len(parts) >= 6 else None
+    area = ".".join(parts[:-4]) if len(parts) >= 6 else "49.0001"
+    ifaces = sorted(n for n in cfg["ifaces"] if n in dev.interfaces)
+    metrics = {n: m for n, m in cfg["ifaces"].items() if n in ifaces and m is not None}
+    if cur is not None and (cur.system_id, cur.area_id, cur.level, sorted(cur.iface_names or ()), cur.metrics) == (
+            sysid or cur.system_id, area, cfg["level"], ifaces, metrics):
+        return
+    if cur is not None:
+        cur.stop()
+    proc = IsisProcess(dev, system_id=sysid, level=cfg["level"], ifaces=ifaces, metrics=metrics, area_id=area)
+    proc.from_cli = True
+    if s.net._started:
+        proc.start(s.net)
+
+
 def sync(s: CliSession) -> None:
     dev, rc = s.device, s.runcfg
     if rc is None or rc.text() == s.sim_text:
@@ -611,6 +678,8 @@ def sync(s: CliSession) -> None:
         _sync_stp(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return
+    if dev.nos in ("ios", "junos"):
+        _sync_isis(s)
     bgp = parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines)
     if bgp and dev.nos == "junos":
         bgp["networks"] = junos_export(dev, bgp.pop("export"), bgp.pop("discard"))
