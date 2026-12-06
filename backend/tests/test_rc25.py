@@ -368,3 +368,30 @@ async def test_n63_srl_dynamic_routing_is_marked_once(client):
     assert out == "", out  # typing (or pasting) stays quiet, like the device
     out = await lab.cli("sr", "commit stay", "set / network-instance default protocols bgp router-id 1.1.1.1", "commit now")
     assert out.count("NetGeo: SR Linux OSPF/BGP is not simulated") == 1, out
+
+
+# --- N-36: EOS show ip route <prefix|address|protocol>, show ip ospf interface [brief], neighbor detail ------------
+
+async def test_n36_eos_route_and_ospf_shows(client):
+    lab = await _lab(client)
+    await lab.node("e", "switches:arista-7050sx3-48yc8c-leaf")
+    await lab.node("r", C8235)
+    await lab.link("e", "Ethernet1", "r", "GigabitEthernet0/0/1-sfp")
+    await lab.cli("e", "enable", "configure", "ip routing", "interface Ethernet1", "no switchport", "ip address 10.0.36.1/30", "exit",
+                  "router ospf 1", "router-id 1.1.1.1", "network 10.0.36.0/30 area 0", "end")
+    await lab.cli("r", "enable", "configure terminal", *_ios_if("GigabitEthernet0/0/1", "10.0.36.2"), "interface Loopback0",
+                  "ip address 3.3.3.3 255.255.255.255", "exit", "router ospf 1", "router-id 3.3.3.3",
+                  "network 10.0.36.0 0.0.0.3 area 0", "network 3.3.3.3 0.0.0.0 area 0", "end")
+    await _step(lab, 45)
+    one = await lab.cli("e", "show ip route 3.3.3.3")
+    assert re.search(r"O\s+3\.3\.3\.3/32 \[110/\d+\] via 10\.0\.36\.2", one) and "10.0.36.0/30" not in one, one
+    assert "3.3.3.3/32" in await lab.cli("e", "show ip route 3.3.3.3/32")
+    ospf = await lab.cli("e", "show ip route ospf")
+    assert "3.3.3.3/32" in ospf and "directly connected" not in ospf, ospf
+    assert "3.3.3.3/32" not in await lab.cli("e", "show ip route connected")
+    assert "% Invalid input" in await lab.cli("e", "show ip route nonsense", ok=False)
+    assert re.search(r"Ethernet1\s+1\s+0", await lab.cli("e", "show ip ospf interface brief"))
+    assert "Area 0" in await lab.cli("e", "show ip ospf interface")
+    det = await lab.cli("e", "show ip ospf neighbor detail")
+    assert "Neighbor 3.3.3.3" in det and "State is FULL" in det, det
+    assert "with ID 1.1.1.1" in await lab.cli("e", "show ip ospf")

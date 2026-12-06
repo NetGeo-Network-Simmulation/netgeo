@@ -151,7 +151,10 @@ EXEC = _pats([
     ("show interfaces", "interfaces", "user"), ("show interfaces status", "ifstatus", "user"),
     ("show interfaces <if>", "interfaces", "user"),
     ("show ip route", "route", "user"), ("show ip route vrf <name>", "route", "user"),
-    ("show ip ospf neighbor", "ospf_nbr", "user"),
+    ("show ip route <name>", "route", "user"),
+    ("show ip ospf neighbor", "ospf_nbr", "user"), ("show ip ospf neighbor detail", "ospf_nbr_detail", "user"),
+    ("show ip ospf interface", "ospf_if", "user"),
+    ("show ip ospf interface brief", "ospf_if", "user"),
     ("show ip bgp summary", "bgp_sum", "user"), ("show bgp summary", "bgp_sum", "user"),
     ("show bgp ipv4 unicast summary", "bgp_sum", "user"),
     ("show vlan", "showvlan", "user"), ("show vlan brief", "showvlan", "user"),
@@ -1281,6 +1284,7 @@ def h_route(s, c):
     if not isinstance(dev, Router) or (isinstance(dev, Switch) and "ip routing" not in s.runcfg.lines):
         return "! IP routing not enabled\n"  # EOS ships `no ip routing` (N-02)
     vrf = c.w[4] if len(c.w) > 4 else None
+    sel = c.w[3] if len(c.w) == 4 else None  # `show ip route <prefix|address|protocol>` (N-36)
     if vrf:
         if not _vrf_known(s, vrf):
             return f"% VRF {vrf} does not exist\n"
@@ -1297,6 +1301,17 @@ def h_route(s, c):
         via = f" via {r['next_hop']}" if r["next_hop"] else ""
         return f"{pre} [{r['ad']}/{r['metric']}]{via}" + (f", {r['iface']}" if r["iface"] else "")
 
+    if sel in ("connected", "static", "ospf", "isis", "rip", "bgp"):
+        ents = [e for e in ents if e[2]["source"].endswith(sel)]
+    elif sel:
+        try:
+            want = IPv4Network(sel, strict=False)
+        except ValueError:
+            raise Bad(3) from None
+        if "/" in sel:
+            ents = [e for e in ents if e[1] == want]
+        else:  # an address: the longest match, like the forwarding lookup
+            ents = sorted((e for e in ents if want.network_address in e[1]), key=lambda e: e[1].prefixlen)[-1:]
     dflt = [e for e in ents if e[1].prefixlen == 0]
     out = [f"VRF: {vrf or 'default'}", _LEGEND.rstrip("\n"), ""]
     out.append("Gateway of last resort:" if dflt else "Gateway of last resort is not set")
@@ -1315,6 +1330,24 @@ def h_ospf_nbr(s, c):
         out.append(f"{n['router_id']:<15} {getattr(proc, 'pid', 1):<8} {'default':<8} {n['priority']:>3} "
                    f"{str(n['state']).upper() + '/-':<22} {'-':<11} {n['ip']:<15} {n['iface']}")
     return "\n".join(out) + "\n"
+
+
+def h_ospf_nbr_detail(s, c):
+    proc = s._proc("ospf")
+    if proc is None:
+        return ""
+    out = []
+    for n in proc.neighbor_rows():
+        out += [f"Neighbor {n['router_id']}, instance {getattr(proc, 'pid', 1)}, VRF default, interface address {n['ip']}",
+                f"  In area {n['area']} interface {n['iface']}",
+                f"  Neighbor priority is {n['priority']}, State is {str(n['state']).upper()}",
+                f"  Options is E", f"  Dead timer is due in {proc.dead_for(n['iface']):g} seconds"]
+    return "\n".join(out) + "\n"
+
+
+def h_ospf_if(s, c):
+    proc = s._proc("ospf")
+    return iosxe.cfgsim.ospf_interfaces(proc, c.w[-1] == "brief") if proc else ""
 
 
 _BGP_STATE = {"open-sent": "OpenSent", "open-confirm": "OpenConf", "established": "Estab"}
