@@ -1035,7 +1035,28 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
       }, 150);
     });
     ro.observe(el);
-    return () => { window.clearTimeout(timer); ro.disconnect(); };
+    // A docked Inspector or drawer lies OVER the canvas without resizing it, so the observer above never saw it: the
+    // fitted graph stayed half under the panel, and stayed shrunk once it closed (RC23 F-28). Watch the covers too.
+    const key = () => { const i = viewInsets(el); return [i.top, i.right, i.bottom, i.left].map(Math.round).join(); };
+    let covers = key(), coverTimer = 0;
+    const onCovers = () => {
+      window.clearTimeout(coverTimer);
+      coverTimer = window.setTimeout(() => {
+        const next = key(), inst = rfRef.current, n = selectedRef.current;
+        if (next === covers || !inst) return;
+        covers = next;
+        syncViewCenter();
+        if (autoFit.current) { fitAll(300); return; }
+        // A view the user zoomed keeps its zoom: only the selected device is brought out from under the panel.
+        const { x, y, zoom } = inst.getViewport(), w = el.clientWidth, h = el.clientHeight, i = viewInsets(el);
+        if (!n) return;
+        const l = n.x * zoom + x, t = n.y * zoom + y;
+        if (l < i.left || t < i.top || l + NODE_W * zoom > w - i.right || t + NODE_H * zoom > h - i.bottom) centerIn(n.x + NODE_W / 2, n.y + NODE_H / 2, zoom, 300);
+      }, 150);
+    };
+    const mo = new MutationObserver((recs) => { if (recs.some((r) => !(r.target as Element).closest?.('.react-flow__renderer'))) onCovers(); });
+    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class', 'data-docked', 'data-collapsed'] });
+    return () => { window.clearTimeout(timer); window.clearTimeout(coverTimer); ro.disconnect(); mo.disconnect(); };
   }, [centerIn, fitAll, syncViewCenter]);
   // Esc drops a chosen cable start first (capture, like the port picker); the next Esc leaves Link mode (RC7 M07).
   useEffect(() => {
