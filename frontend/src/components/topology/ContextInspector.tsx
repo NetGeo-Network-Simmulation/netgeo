@@ -68,7 +68,7 @@ export function ContextInspector() {
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(refit); };
     ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
-    const mo = new MutationObserver(schedule);
+    const mo = new MutationObserver((recs) => { if (recs.some((r) => !(r.target as Element).closest?.('.react-flow__renderer'))) schedule(); }); // graph-internal changes move no obstacle
     mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'data-collapsed', 'data-docked'] });
     window.addEventListener('resize', schedule);
     const timer = window.setTimeout(schedule, 250);

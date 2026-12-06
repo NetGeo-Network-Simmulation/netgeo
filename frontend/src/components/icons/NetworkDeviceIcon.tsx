@@ -163,10 +163,16 @@ const GLYPHS: Record<NetworkIconKind, Shape[]> = {
 };
 
 /** Drawn art box [x0, y0, x1, y1] in viewBox units (outline offset + stroke included): the canvas ends cables on it. */
+// GLYPHS are static: parse each path once, not on every edge render (RC23 T-03: 0.45 s of a 200-node open).
+const boundsCache = new Map<NetworkIconKind, [number, number, number, number]>();
 export function iconBounds(kind: NetworkIconKind): [number, number, number, number] {
+  let b = boundsCache.get(kind);
+  if (b) return b;
   const n = GLYPHS[kind].flatMap((s) => s.d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
   const xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1);
-  return [Math.min(...xs) - 0.4, Math.min(...ys) - 0.4, Math.max(...xs) + 1.1, Math.max(...ys) + 1.1];
+  b = [Math.min(...xs) - 0.4, Math.min(...ys) - 0.4, Math.max(...xs) + 1.1, Math.max(...ys) + 1.1];
+  boundsCache.set(kind, b);
+  return b;
 }
 
 /**

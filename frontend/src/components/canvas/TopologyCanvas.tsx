@@ -7,7 +7,7 @@
  *  - debounced position persistence to the backend (move flood control)
  *
  * Performance: store nodes live in Maps; we derive RF nodes/edges with a
- * memoized projection. `onlyRenderVisibleElements` keeps thousands of nodes
+ * memoized projection. Above VISIBLE_ONLY_ABOVE nodes `onlyRenderVisibleElements` keeps thousands of nodes
  * cheap. Node moves are committed locally immediately, pushed to the server
  * on drag-stop only (not on every frame).
  */
@@ -75,6 +75,10 @@ const MINIMAP_BOX = { w: 148, h: 100 };
 // DeviceNode footprint: w-[144px], 60px icon + name/caption lines.
 const NODE_W = 144;
 const NODE_H = 96;
+// Up to here every node and cable stays mounted: a zoom is then one CSS transform, while visible-only rendering
+// unmounts and remounts hundreds of SVG nodes on every wheel step (RC23 T-03: a 200-node open went 2.5 -> 1.8 s).
+// shortcut: threshold measured on 50/100/200-node labs only; profile 500-2000 nodes before raising it.
+const VISIBLE_ONLY_ABOVE = 400;
 const MINIMAP_NODE = 'rgb(var(--ng-fg-rgb) / 0.6)';
 const nodeTypes = { device: DeviceNode, annotation: AnnotationNode };
 const edgeTypes = { pulse: PulseEdge };
@@ -1109,7 +1113,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         snapGrid={[16, 16]}
         minZoom={0.1}
         maxZoom={2.5}
-        onlyRenderVisibleElements
+        onlyRenderVisibleElements={nodesMap.size > VISIBLE_ONLY_ABOVE}
         proOptions={{ hideAttribution: true }}
         defaultEdgeOptions={{ type: 'pulse', reconnectable: true }}
       >
