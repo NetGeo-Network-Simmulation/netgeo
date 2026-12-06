@@ -56,6 +56,7 @@ describe('label LOD + anchors + gateway', () => {
     expect(showEdgeDetail(EDGE_DETAIL_MIN_ZOOM)).toBe(true);
     expect(shortPort('GigabitEthernet1/0/2')).toBe('Gi1/0/2');
     expect(shortPort('TenGigabitEthernet1/1/1')).toBe('Te1/1/1');
+    expect(shortPort('TwoPointFiveGigE0/0/1')).toBe('Tw0/0/1'); // T-18: long name no longer covers the line
     expect(shortPort('ether1')).toBe('ether1');
   });
   it('a straight link starts and ends exactly on each icon edge', () => {

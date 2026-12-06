@@ -107,6 +107,8 @@ const PORT_ABBR: [RegExp, string][] = [
   [/^HundredGig(?:abit)?E(?:thernet)?/i, 'Hu'],
   [/^FortyGig(?:abit)?E(?:thernet)?/i, 'Fo'],
   [/^TwentyFiveGig(?:abit)?E(?:thernet)?/i, 'Twe'],
+  [/^TwoPointFiveGig(?:abit)?E(?:thernet)?/i, 'Tw'],
+  [/^FiveGig(?:abit)?E(?:thernet)?/i, 'Fi'],
   [/^TenGig(?:abit)?E(?:thernet)?/i, 'Te'],
   [/^GigabitEthernet/i, 'Gi'],
   [/^FastEthernet/i, 'Fa'],
