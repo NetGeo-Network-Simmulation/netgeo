@@ -105,7 +105,7 @@ from engine.netstack.routing import (
     Router,
 )
 from engine.netstack.switching import Switch
-from engine.netstack.addr import parse_ip_interface
+from engine.netstack.addr import cidr_error, parse_ip_interface
 from engine.netstack.l3switch import L3Switch, svi_vlan
 from fastapi.concurrency import run_in_threadpool
 
@@ -179,9 +179,27 @@ def _routes_ip(n) -> bool:
     return str(n.kind) == "switch" and bool(dt and dt.l3_capable)
 
 
+def _good_ips(net: Network, node: str, iface: str, ips) -> list[str]:
+    """The addresses the lab can run; a bad stored one (an old state file, an import) is left out and reported (T-27)."""
+    out = []
+    for ip in ips or []:
+        if why := cidr_error(str(ip), need_prefix=False):
+            net.bad_ips.append({"node": node, "iface": iface, "ip": str(ip), "message": f"{node} {iface}: {why}"})
+        else:
+            out.append(str(ip))
+    return out
+
+
+def bad_ip_error(net: Network) -> str | None:
+    """Play refuses a lab with a bad stored address and says which one (T-27)."""
+    bad = getattr(net, "bad_ips", None)
+    return (f"Cannot run the lab: {bad[0]['message']}. Fix the address in the Inspector." if bad else None)
+
+
 def build_network(topo: Topology, seed: int = 0) -> Network:
     """Construct a runnable lab from a stored topology."""
     net = Network(seed=seed)
+    net.bad_ips = []
     iface_owner: dict[str, tuple[str, str]] = {}  # iface id -> (node id, iface name)
 
     for n in topo.nodes:
@@ -216,7 +234,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             name = sim_name(i.name, str(n.nos), siblings)
             if name != i.name:
                 dev.iface_alias[i.name] = name
-            iface = net.add_iface(dev, name, list(i.ip))
+            iface = net.add_iface(dev, name, _good_ips(net, n.name, i.name, i.ip))
             iface.wants_cable = True
             if i.mac:
                 try:
@@ -232,9 +250,9 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             if isinstance(v, dict) and v.get("name") and v["name"] not in dev.interfaces:
                 if isinstance(dev, L3Switch) and svi_vlan(str(v["name"])):
                     vif = dev.ensure_svi(net, svi_vlan(str(v["name"])), str(v["name"]))
-                    vif.ips = [parse_ip_interface(str(x)) for x in v.get("ip") or [] if ":" not in str(x)]
+                    vif.ips = [parse_ip_interface(x) for x in _good_ips(net, n.name, v["name"], v.get("ip")) if ":" not in x]
                 else:
-                    vif = net.add_iface(dev, str(v["name"]), [str(x) for x in v.get("ip") or []])
+                    vif = net.add_iface(dev, str(v["name"]), _good_ips(net, n.name, v["name"], v.get("ip")))
                     vif.virtual = True
                 vif.enabled = not v.get("shutdown")
 
@@ -1076,6 +1094,7 @@ class _LabRun:
     speed: float = 1.0              # sim-seconds per wall-second
     base: tuple[float, float] | None = None  # (sim now, monotonic) the pacing is measured from
     offset: float = 0.0             # footer clock = lab clock + offset, so a mid-run rebuild keeps counting up (M02)
+    error: str | None = None        # why the run stopped in state "error" (shown by the UI, T-27)
     # gate is *set* while running, *cleared* while paused; the driver awaits it.
     gate: asyncio.Event = field(default_factory=asyncio.Event)
 
@@ -1102,6 +1121,7 @@ class _LabRun:
             "state": self.state,
             "sim_time": round(self.now, 6),
             "metrics": _lab_metrics(self.lab.net),
+            **({"message": self.error} if self.error else {}),
         }
 
 
@@ -1123,6 +1143,7 @@ class LabRunManager:
                     "t": round(run.now, 6),
                     "metrics": _lab_metrics(run.lab.net),
                     "state": run.state,
+                    **({"message": run.error} if run.error else {}),
                 },
                 run.project_id,
             )
@@ -1175,6 +1196,8 @@ class LabRunManager:
         pid = topo.project.id
         await self._cancel(pid)
         lab = await run_in_threadpool(get_lab_manager().get, topo)
+        if err := bad_ip_error(lab.net):
+            raise ValueError(err)
         run = _LabRun(project_id=pid, lab=lab, state="running", speed=max(0.1, min(speed, 100.0)))
         run.gate.set()
         self._runs[pid] = run
@@ -1207,8 +1230,9 @@ class LabRunManager:
             self._publish(run)
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as exc:
             run.state = "error"
+            run.error = run.error or f"The simulation stopped: {exc}"
             self._publish(run)
             logger.exception("lab driver crashed for %s", run.project_id)
 
@@ -1219,7 +1243,11 @@ class LabRunManager:
             topo = await get_repo().topology(run.project_id)
         except NotFound:
             return False
-        run.follow(await run_in_threadpool(get_lab_manager().get, topo))
+        lab = await run_in_threadpool(get_lab_manager().get, topo)
+        if err := bad_ip_error(lab.net):  # an edit stored a bad address mid-run: stop and say so, never "running" (T-27)
+            run.error = err
+            raise ValueError(err)
+        run.follow(lab)
         return True
 
     def pause(self, project_id: str) -> dict:
@@ -1246,6 +1274,8 @@ class LabRunManager:
         run = self._runs.get(pid)
         if run is None or run.state in ("completed", "stopped", "error"):
             lab = await run_in_threadpool(get_lab_manager().get, topo)
+            if err := bad_ip_error(lab.net):
+                raise ValueError(err)
             run = _LabRun(project_id=pid, lab=lab, state="paused")
             run.gate.clear()
             self._runs[pid] = run

@@ -84,6 +84,19 @@ def parse_ip_interface(value: str) -> IPv4Interface:
     return IPv4Interface(value)
 
 
+def cidr_error(value: str, need_prefix: bool = True) -> str | None:
+    """Why ``value`` is not an interface address (``10.0.0.1/24`` or ``2001:db8::1/64``), else None (T-27).
+    ``need_prefix=False``: a bare address is a host address (/32, /128), as the engine has always read it."""
+    value = str(value)
+    try:
+        (parse_ip_interface6 if ":" in value else parse_ip_interface)(value)
+    except ValueError:
+        return f"'{value}' is not a valid IP address; write it as address/length, for example 10.0.0.1/24"
+    if need_prefix and "/" not in value:
+        return f"'{value}' has no prefix length; write it as address/length, for example 10.0.0.1/24"
+    return None
+
+
 def same_subnet(a: IPv4Interface, b: IPv4Address) -> bool:
     """Is ``b`` inside ``a``'s connected network?"""
     return b in a.network

@@ -64,3 +64,38 @@ async def test_n55_unedited_fortigate_exports_fortios_syntax(client):
     cfg = (await lab.c.get(f"/api/projects/{lab.pid}/configs/export")).json()["configs"]
     assert cfg["f"].startswith('config system global\n    set hostname "f"\nend\nconfig system interface\n'), cfg["f"]
     assert cfg["pa"].startswith("set deviceconfig system hostname pa\n"), cfg["pa"]
+
+
+# --- T-27: a bad interface address is refused, and a stored one never breaks the lab ------------------------------
+
+async def test_t27_bad_ip_refused_by_patch_and_stored_one_does_not_break_lab(client):
+    from app.services.netlab import get_lab_run_manager
+    from app.store import get_repo
+
+    lab = await _lab(client)
+    h1 = await lab.host("h1", "10.10.10.11/24")
+    await lab.host("h2", "10.10.10.12/24")
+    await lab.link("h1", "eth0", "h2", "eth0")
+    iface = h1["interfaces"][0]
+    for bad in ("abc", "10.10.10.300/24", "10.10.10.12/33", "10.10.10.11", "/33"):
+        resp = await lab.c.patch(f"/api/nodes/{h1['id']}", json={"interfaces": [{**iface, "ip": [bad]}]})
+        assert resp.status_code == 422, (bad, resp.text)
+        assert "eth0" in resp.text and ("not a valid IP address" in resp.text or "prefix length" in resp.text), resp.text
+    assert (await lab.c.get(f"/api/nodes/{h1['id']}")).json()["interfaces"][0]["ip"] == ["10.10.10.11/24"]  # old value kept
+    resp = await lab.c.post("/api/nodes", json={"project_id": lab.pid, "name": "h3", "kind": "host",
+                                                "interfaces": [{"id": "", "node_id": "", "name": "eth0", "ip": ["abc"]}]})
+    assert resp.status_code == 422, resp.text
+    assert (await lab.c.patch(f"/api/nodes/{h1['id']}", json={"interfaces": [{**iface, "ip": ["2001:db8::1/64"]}]})).status_code == 200
+
+    # a bad address that reached the store anyway (old state file, import) is reported, not a crash of every console
+    await get_repo().update_node(h1["id"], {"interfaces": [h1["interfaces"][0] | {"ip": ["abc"]}]})
+    await lab.restart()
+    assert "PING" in await lab.cli("h2", "ping -c 1 10.10.10.12")
+    st = (await lab.c.get(f"/api/lab/{lab.pid}/status")).json()
+    assert any(w["kind"] == "bad_ip" and w["ip"] == "abc" for w in st.get("warnings") or st["data"]["warnings"]), st
+    resp = await lab.c.post(f"/api/lab/{lab.pid}/run")
+    assert resp.status_code == 422 and "h1 eth0: 'abc' is not a valid IP address" in resp.text, resp.text
+    assert get_lab_run_manager().status(lab.pid)["state"] == "idle"
+    archive = (await lab.c.get(f"/api/projects/{lab.pid}/archive")).json()
+    resp = await lab.c.post("/api/projects/import", json=archive)
+    assert resp.status_code == 422 and "h1 eth0: 'abc' is not a valid IP address" in resp.text, resp.text

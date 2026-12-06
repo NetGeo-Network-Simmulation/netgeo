@@ -9,6 +9,7 @@ import { simApi } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { cn } from '@/lib/cn';
 import { Select } from '@/components/ui/Select';
+import { NOTIFY_ERROR_EVENT } from '@/components/ui/Toast';
 
 const SPEEDS = [0.5, 1, 2, 4, 8];
 const SPEED_OPTIONS = SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }));
@@ -24,7 +25,11 @@ export function SimulationBar() {
   const guarded = (nextState: typeof simState, fn: () => Promise<unknown>) => {
     if (!projectId) return;
     setSimState(nextState);
-    void fn().catch(() => setSimState('idle'));
+    void fn().catch((e: { message?: string }) => {
+      setSimState('idle');
+      // Play on a lab the engine cannot run says why (T-27), instead of a silent "System ready".
+      window.dispatchEvent(new CustomEvent(NOTIFY_ERROR_EVENT, { detail: e?.message || 'The simulation could not start.' }));
+    });
   };
 
   const onPlay = () =>

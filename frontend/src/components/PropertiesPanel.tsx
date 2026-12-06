@@ -118,6 +118,11 @@ export function PropertiesPanel() {
     setPatchError(null);
     void nodesApi.update(node.id, p).catch((e) => {
       console.error('Failed to save node change', node.id, e);
+      if (e?.status === 422) {
+        upsertNode(node); // refused (e.g. a bad IP address, T-27): the stored value stays, so the view goes back to it
+        setPatchError(e.message || 'The server refused this change.');
+        return;
+      }
       setPatchError('Failed to save this change to the server. It may not persist.');
     });
   };

@@ -267,6 +267,8 @@ export type TopologyEvent =
       metrics?: Record<string, number>;
       /** Authoritative engine state for this tick; terminal values reset the bar. */
       state?: SimState | 'completed' | 'stopped' | 'error';
+      /** Why the run stopped, with state 'error'. */
+      message?: string;
     };
 
 /** Console frames over /ws/console/{node_id}. */
