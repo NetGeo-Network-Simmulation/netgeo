@@ -531,6 +531,65 @@ def apply_fhrp(s: CliSession, want: dict[tuple[str, int, str], dict]) -> None:
             p.start(net)
 
 
+def _vlans_in(text: str, vlan: int) -> bool:
+    for part in text.split(","):
+        lo, _, hi = part.partition("-")
+        if lo.isdigit() and int(lo) <= vlan <= int(hi or lo):
+            return True
+    return False
+
+
+def _sync_stp(s: CliSession) -> None:
+    """IOS ``spanning-tree vlan 1 priority|root`` / ``no spanning-tree vlan 1`` -> the bridge's STP (RC23 N-19).
+    shortcut: the engine runs one spanning tree for all VLANs (like MST0/CST), so VLAN 1's statements drive it."""
+    from engine.netstack.switching import Switch
+
+    dev = s.device
+    if not isinstance(dev, Switch):
+        return
+    prio, enabled, root = 32768, True, None
+    for ln in s.runcfg.lines:
+        w = ln.split()
+        if w[:2] == ["no", "spanning-tree"] and w[2:3] == ["vlan"] and len(w) == 4 and _vlans_in(w[3], 1):
+            enabled = False
+        elif w[:2] == ["spanning-tree", "vlan"] and len(w) >= 5 and _vlans_in(w[2], 1):
+            if w[3] == "priority" and w[4].isdigit():
+                prio = int(w[4])
+            elif w[3] == "root":
+                root = w[4]
+    if root == "primary":  # IOS: 24576, or 4096 below the current root when that is already lower
+        cur = dev._current_root(s.net)[0] if dev.stp_enabled else 32768
+        prio = 24576 if cur > 24576 or (cur, dev.bridge_mac) == (dev.priority, dev.bridge_mac) else max(0, cur - 4096)
+    elif root == "secondary":
+        prio = 28672
+    if (dev.priority, dev.stp_enabled) == (prio, enabled):
+        return
+    dev.priority, dev.stp_enabled = prio, enabled
+    dev._port_best.clear()  # re-elect from fresh BPDUs: our own vector changed
+    dev._recompute_roles(s.net)
+    if enabled and s.net._started:
+        dev.start(s.net)
+
+
+def _sync_helpers(s: CliSession) -> None:
+    """``ip helper-address X`` under an interface makes it a DHCP relay toward X (RC23 N-27)."""
+    dev = s.device
+    if not isinstance(dev, Router):
+        return
+    want: dict[str, list[IPv4Address]] = {}
+    port = None
+    for raw in s.runcfg.lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
+        elif port in dev.interfaces and w[:2] == ["ip", "helper-address"] and len(w) == 3:
+            try:
+                want.setdefault(port, []).append(IPv4Address(w[2]))
+            except ValueError:
+                continue
+    dev.dhcp_helpers = want
+
+
 def sync(s: CliSession) -> None:
     dev, rc = s.device, s.runcfg
     if rc is None or rc.text() == s.sim_text:
@@ -546,6 +605,10 @@ def sync(s: CliSession) -> None:
         _sync_nat_dhcp_ios(s)
     if dev.nos in ("ios", "eos", "junos"):
         _sync_fhrp(s)
+    if dev.nos in ("ios", "eos"):
+        _sync_helpers(s)
+    if dev.nos == "ios":
+        _sync_stp(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return
     bgp = parse_junos_bgp(rc.lines) if dev.nos == "junos" else parse_bgp(rc.lines)

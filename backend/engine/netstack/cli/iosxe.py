@@ -2089,6 +2089,10 @@ _EXT = [
 ]
 EXEC[:0] = _pats(_EXT)
 CFG[:0] = _pats([
+    ("spanning-tree mode pvst", "x_stpcfg", "g"), ("spanning-tree mode rapid-pvst", "x_stpcfg", "g"),
+    ("spanning-tree mode mst", "x_stpcfg", "g"), ("spanning-tree vlan <vlan-list>", "x_stpcfg", "g"),
+    ("spanning-tree vlan <vlan-list> priority <0-61440>", "x_stpcfg", "g"),
+    ("spanning-tree vlan <vlan-list> root primary", "x_stpcfg", "g"), ("spanning-tree vlan <vlan-list> root secondary", "x_stpcfg", "g"),
     ("ip prefix-list <name> <rest...>", "x_plistcfg", "g"),
     ("ip dhcp snooping <rest...>", "cfg", "g"), ("ip dhcp snooping", "cfg", "g"), ("ip arp inspection <rest...>", "cfg", "g"),
     ("vtp <rest...>", "cfg", "g"), ("errdisable <rest...>", "cfg", "g"), ("mls <rest...>", "cfg", "g"),
@@ -2145,6 +2149,43 @@ def h_x_mac(s, c):
 def _stp_mode(s) -> str:
     m = next((ln.split()[2] for ln in s.runcfg.lines if re.fullmatch(r"spanning-tree mode \S+", ln)), "rapid-pvst")
     return {"rapid-pvst": "rstp", "pvst": "ieee", "mst": "mstp"}.get(m, m), m
+
+
+def h_x_stpcfg(s, c):
+    """``spanning-tree mode`` / ``[no] spanning-tree vlan L [priority N | root primary|secondary]`` (RC23 N-19)."""
+    w = c.w
+    if w[1] == "mode":
+        _del(s, "spanning-tree mode")
+        if not c.neg:
+            _put(s, " ".join(w))
+        return ""
+    vl = w[2]
+    if not re.fullmatch(r"\d+(-\d+)?(,\d+(-\d+)?)*", vl):
+        raise Bad(2)
+    if w[3:4] == ["priority"]:
+        if not w[4].isdigit() or int(w[4]) > 61440:
+            raise Bad(4)
+        if int(w[4]) % 4096:
+            return ("% Bridge Priority must be in increments of 4096.\n% Allowed values are:\n  "
+                    + "\n  ".join("".join(f"{v:<6}" for v in range(r, min(r + 8 * 4096, 61441), 4096)).rstrip()
+                                   for r in range(0, 61441, 8 * 4096)) + "\n")
+    note = "" if cfgsim._vlans_in(vl, 1) else (
+        "% NetGeo: one spanning tree runs for all VLANs, driven by VLAN 1; this per-VLAN setting is kept in the "
+        "config but not simulated\n")
+    if c.neg:
+        if len(w) == 3:  # STP off for these VLANs: IOS keeps the negation in the config
+            _del(s, f"spanning-tree vlan {vl}")
+            _put(s, f"no spanning-tree vlan {vl}")
+        else:
+            _del(s, " ".join(w[:4]))
+        return note
+    if len(w) == 3:
+        _del(s, f"no spanning-tree vlan {vl}", exact=True)
+        return note
+    _del(s, f"spanning-tree vlan {vl} priority")
+    _del(s, f"spanning-tree vlan {vl} root")
+    _put(s, " ".join(w))
+    return note
 
 
 def h_x_stp(s, c):

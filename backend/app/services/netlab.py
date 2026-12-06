@@ -195,6 +195,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             dev.config_source = partial(_console_config, n)
 
         intent = n.intent or {}
+        if isinstance(dev, Switch) and (stp := intent.get("stp")):
+            dev.priority, dev.stp_enabled = int(stp.get("priority", 32768)), bool(stp.get("enabled", True))
         vlans = intent.get("vlans") or {}
         siblings = {i.name for i in n.interfaces}
         dev.iface_alias = {}  # stored pack name -> lab name, where they differ (N-01)
@@ -341,6 +343,9 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
     ra_cfg = intent.get("ipv6_ra") or {}
     if ra_cfg.get("enabled"):
         dev.enable_ra(interval=float(ra_cfg.get("interval", 30.0)))
+
+    if isinstance(dev, Router):
+        dev.dhcp_helpers = {str(k): [IPv4Address(x) for x in v] for k, v in (intent.get("dhcp_relay") or {}).items()}
 
     for v in intent.get("vrrp") or []:
         try:

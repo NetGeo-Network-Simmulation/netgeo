@@ -208,3 +208,123 @@ async def test_n26_vrrp_between_eos_and_routeros(client):
     await lab.restart()
     await _run(lab, 8)
     assert "master" in (await lab.cli("m", "/interface vrrp print")).lower()
+
+
+# --- N-19: STP priority / root election / disable on a bridged loop --------------------------------------------
+
+async def _triangle(client):
+    lab = await _lab(client)
+    for n in ("swa", "swb", "swc"):
+        await lab.node(n, C9300)
+    await lab.host("h1", "10.1.1.1/24")
+    await lab.host("h2", "10.1.1.2/24")
+    await lab.link("swa", "GigabitEthernet1/0/1", "swb", "GigabitEthernet1/0/1")
+    await lab.link("swb", "GigabitEthernet1/0/2", "swc", "GigabitEthernet1/0/2")
+    await lab.link("swc", "GigabitEthernet1/0/1", "swa", "GigabitEthernet1/0/2")
+    await lab.link("h1", "eth0", "swa", "GigabitEthernet1/0/10")
+    await lab.link("h2", "eth0", "swb", "GigabitEthernet1/0/10")
+    return lab
+
+
+def _root(out: str) -> bool:
+    return "This bridge is the root" in out
+
+
+async def test_n19_stp_priority_root_and_disable(client):
+    lab = await _triangle(client)
+    await _run(lab, 20)
+    assert await lab.ping("h1", "10.1.1.2") == 3
+    bad = await lab.cli("swc", "enable", "configure terminal", "spanning-tree vlan 1 priority 4095", ok=False)
+    assert "% Bridge Priority must be in increments of 4096." in bad and "32768 36864" in bad, bad
+    assert "pvst" in await lab.cli("swc", "spanning-tree mode ?", ok=False)
+    assert "not simulated" in await lab.cli("swc", "spanning-tree vlan 10 priority 8192", ok=False)
+    assert "Root bridge for: VLAN0001" in await lab.cli("swa", "show spanning-tree summary", ok=False)
+    await lab.cli("swc", "spanning-tree vlan 1 priority 4096", "end")
+
+    async def swc_root():
+        await _run(lab, 40)
+        out = await lab.cli("swc", "show spanning-tree vlan 1")
+        assert _root(out) and "Priority    4097" in out and "(priority 4096 sys-id-ext 1)" in out, out
+        assert not _root(await lab.cli("swa", "show spanning-tree")) and not _root(await lab.cli("swb", "show spanning-tree"))
+        roles = await lab.cli("swa", "show spanning-tree") + await lab.cli("swb", "show spanning-tree")
+        assert re.search(r"^Gi1/0/[12] +Altn BLK", roles, re.M), roles  # the loop is cut away from the new root
+        assert await lab.ping("h1", "10.1.1.2") == 3
+
+    await swc_root()
+    await lab.restart()
+    await swc_root()
+
+    for n in ("swa", "swb", "swc"):
+        await lab.cli(n, "enable", "configure terminal", "no spanning-tree vlan 1", "end")
+        assert "no spanning-tree vlan 1" in await lab.cli(n, "show running-config", ok=False)
+    await _run(lab, 5)
+    assert "does not exist" in await lab.cli("swa", "show spanning-tree vlan 1", ok=False)
+    await lab.ping("h1", "10.1.1.99")   # an ARP broadcast now circulates the loop
+    st = (await lab.c.get(f"/api/lab/{lab.pid}/status")).json()
+    notices = await lab.cli("swa", "show clock", ok=False) + await lab.cli("swb", "show clock", ok=False)
+    assert "%SW_MATM-4-MACFLAP_NOTIF: Host " in notices, (notices, st)
+
+
+# --- N-27: DHCP relay (ip helper-address) across routers to a RouterOS DHCP server ---------------------------
+
+async def test_n27_dhcp_relay_to_routeros_server_two_hops_away(client):
+    lab = await _lab(client)
+    await lab.node("r1", C8235)
+    await lab.node("r2", C8235)
+    await lab.node("m", CCR)
+    await lab.node("h1", kind="host", interfaces=[{"id": "", "node_id": "", "name": "eth0", "type": "eth", "ip": []}])
+    await lab.link("h1", "eth0", "r1", "TwoPointFiveGigE0/0/1")
+    await lab.link("r1", "GigabitEthernet0/0/1-sfp", "r2", "GigabitEthernet0/0/1-sfp")
+    await lab.link("r2", "TwoPointFiveGigE0/0/1", "m", "ether1")
+    await lab.cli("r1", "enable", "configure terminal",
+                  "interface TwoPointFiveGigE0/0/1", "ip address 192.168.100.1 255.255.255.0", "ip helper-address 10.9.1.2", "no shutdown", "exit",
+                  "interface GigabitEthernet0/0/1", "ip address 10.9.0.1 255.255.255.252", "no shutdown", "exit",
+                  "ip route 10.9.1.0 255.255.255.252 10.9.0.2", "end")
+    await lab.cli("r2", "enable", "configure terminal",
+                  "interface GigabitEthernet0/0/1", "ip address 10.9.0.2 255.255.255.252", "no shutdown", "exit",
+                  "interface TwoPointFiveGigE0/0/1", "ip address 10.9.1.1 255.255.255.252", "no shutdown", "exit",
+                  "ip route 192.168.100.0 255.255.255.0 10.9.0.1", "end")
+    await lab.cli("m", "/ip address add address=10.9.1.2/30 interface=ether1",
+                  "/ip route add dst-address=0.0.0.0/0 gateway=10.9.1.1",
+                  "/ip pool add name=p100 ranges=192.168.100.50-192.168.100.60",
+                  "/ip dhcp-server add name=d100 interface=ether1 address-pool=p100 relay=192.168.100.1",
+                  "/ip dhcp-server network add address=192.168.100.0/24 gateway=192.168.100.1")
+
+    async def lease():
+        await _run(lab, 5)
+        out = await lab.cli("h1", "sudo dhclient -v eth0", ok=False)
+        assert "No DHCPOFFERS" not in out, out
+        ip = await lab.cli("h1", "ip -4 addr show eth0", ok=False)
+        assert re.search(r"inet 192\.168\.100\.(5\d|60)/24", ip), ip
+        assert await lab.ping("h1", "10.9.1.2") == 3
+
+    await lease()
+    await lab.restart()
+    await lease()
+
+
+async def test_n27_routeros_dhcp_relay_to_ios_server(client):
+    lab = await _lab(client)
+    await lab.node("m", CCR)
+    await lab.node("r1", C8235)
+    await lab.node("h1", kind="host", interfaces=[{"id": "", "node_id": "", "name": "eth0", "type": "eth", "ip": []}])
+    await lab.link("h1", "eth0", "m", "ether1")
+    await lab.link("m", "sfp-sfpplus1", "r1", "GigabitEthernet0/0/1-sfp")
+    await lab.cli("m", "/ip address add address=192.168.50.1/24 interface=ether1",
+                  "/ip address add address=10.8.0.2/30 interface=sfp-sfpplus1",
+                  "/ip dhcp-relay add name=rel interface=ether1 dhcp-server=10.8.0.1 local-address=192.168.50.1")
+    await lab.cli("r1", "enable", "configure terminal",
+                  "interface GigabitEthernet0/0/1", "ip address 10.8.0.1 255.255.255.252", "no shutdown", "exit",
+                  "ip route 192.168.50.0 255.255.255.0 10.8.0.2",
+                  "ip dhcp pool LAN50", "network 192.168.50.0 255.255.255.0", "default-router 192.168.50.1", "end")
+
+    async def lease():
+        await _run(lab, 5)
+        out = await lab.cli("h1", "sudo dhclient -v eth0", ok=False)
+        assert "No DHCPOFFERS" not in out, out
+        assert re.search(r"inet 192\.168\.50\.\d+/24", await lab.cli("h1", "ip -4 addr show eth0", ok=False))
+        assert await lab.ping("h1", "10.8.0.1") == 3
+
+    await lease()
+    await lab.restart()
+    await lease()

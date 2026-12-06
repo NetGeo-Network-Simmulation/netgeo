@@ -723,6 +723,7 @@ class Router(L3Device):
         self._nat64_seq: dict[tuple[str, int], int] = {}
         # Services
         self.dhcp_pools: list[DhcpPool] = []
+        self.dhcp_helpers: dict[str, list[IPv4Address]] = {}   # iface -> DHCP servers (IOS ``ip helper-address``)
         self.dns_zone: dict[str, IPv4Address] = {}
         self.dns_zone6: dict[str, IPv6Address] = {}     # AAAA records (optional)
         self.dns64_prefix: IPv6Network | None = None    # DNS64 (RFC 6147); None = disabled
@@ -1273,7 +1274,8 @@ class Router(L3Device):
                         proc.on_overlay(net, pkt, app)
                 return
             if isinstance(app, DhcpMessage) and udp.dst_port == 67:
-                self._dhcp_serve(net, iface, app)
+                if not self._dhcp_relay(net, iface, app):
+                    self._dhcp_serve(net, iface, app)
                 return
             if isinstance(app, DnsMessage) and udp.dst_port == 53 and app.op == "query":
                 self._dns_serve(net, iface, pkt, udp, app)
@@ -1896,15 +1898,42 @@ class Router(L3Device):
                     return pool
         return None
 
+    def _dhcp_relay(self, net: Network, iface: Interface, msg: DhcpMessage) -> bool:
+        """RFC 1542 / RFC 2131 §4.1 relay agent. A client broadcast on a port with helpers goes to each server as a
+        unicast with giaddr = this port's address; a server reply to one of our giaddrs goes back to the client."""
+        if msg.giaddr is None and iface.name in self.dhcp_helpers and iface.ip is not None and msg.op in ("discover", "request"):
+            for server in self.dhcp_helpers[iface.name]:
+                self.send_ip(net, Ipv4Packet(src=iface.ip.ip, dst=server, proto=PROTO_UDP, ttl=64,
+                                             payload=UdpSegment(src_port=67, dst_port=67,
+                                                                payload=replace(msg, giaddr=str(iface.ip.ip)))))
+            net.log_event("dhcp.relay", device=self.name, iface=iface.name, op=msg.op, servers=[str(x) for x in self.dhcp_helpers[iface.name]])
+            return True
+        if msg.giaddr is not None and msg.op in ("offer", "ack", "nak"):
+            out = next((i for i in self.interfaces.values() if any(str(ip.ip) == msg.giaddr for ip in i.ips)), None)
+            if out is not None:
+                self._dhcp_send(net, out, msg.client_mac, replace(msg, giaddr=None))
+            return True
+        return False
+
     def _dhcp_serve(self, net: Network, iface: Interface, msg: DhcpMessage) -> None:
-        pool = self._pool_for_iface(iface)
+        if msg.giaddr:  # relayed: the pool is the one that holds the relay's address, the reply goes back to it
+            gi = IPv4Address(msg.giaddr)
+            pool = next((p for p in self.dhcp_pools if gi in p.network), None)
+        else:
+            pool = self._pool_for_iface(iface)
         if pool is None:
             return
+        def to_relay(net_: Network, _iface: Interface, _mac: str, m: DhcpMessage) -> None:
+            self.send_ip(net_, Ipv4Packet(src=iface.ip.ip if iface.ip else IPv4Address("0.0.0.0"), dst=IPv4Address(msg.giaddr),
+                                          proto=PROTO_UDP, ttl=64,
+                                          payload=UdpSegment(src_port=67, dst_port=67, payload=replace(m, giaddr=msg.giaddr))))
+
+        reply = to_relay if msg.giaddr else self._dhcp_send
         if msg.op == "discover":
             offer_ip = pool.allocate(msg.client_mac)
             if offer_ip is None:
                 return
-            self._dhcp_send(net, iface, msg.client_mac, DhcpMessage(
+            reply(net, iface, msg.client_mac, DhcpMessage(
                 op="offer",
                 client_mac=msg.client_mac,
                 your_ip=str(offer_ip),
@@ -1919,7 +1948,7 @@ class Router(L3Device):
             leased = pool.leases.get(msg.client_mac)
             if leased is None or str(leased) != msg.your_ip:
                 return
-            self._dhcp_send(net, iface, msg.client_mac, DhcpMessage(
+            reply(net, iface, msg.client_mac, DhcpMessage(
                 op="ack",
                 client_mac=msg.client_mac,
                 your_ip=msg.your_ip,

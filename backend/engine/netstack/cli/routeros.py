@@ -105,7 +105,9 @@ MENUS: dict[tuple[str, ...], Menu] = {
         "in-interface-list out-interface-list protocol src-port dst-port to-addresses to-ports log log-prefix "
         "connection-state place-before", "chain action out-interface src-address"),
     ("ip", "pool"): _m("list", "name ranges next-pool", "name ranges"),
-    ("ip", "dhcp-server"): _m("list", "name interface address-pool lease-time authoritative add-arp use-radius",
+    ("ip", "dhcp-relay"): _m("list", "name interface dhcp-server local-address delay-threshold add-relay-info disabled",
+                             "name interface dhcp-server"),
+    ("ip", "dhcp-server"): _m("list", "name interface address-pool lease-time authoritative add-arp use-radius relay",
                               "name interface address-pool lease-time"),
     ("ip", "dhcp-server", "network"): _m("list", "address gateway dns-server netmask domain", "address gateway dns-server"),
     ("ip", "arp"): _m("view"),
@@ -159,7 +161,7 @@ _ALL_VERBS = frozenset(v for vs in _VERBS.values() for v in vs) | {"traceroute"}
 _NODES = {p[:n] for p in MENUS for n in range(1, len(p) + 1)} | {("tool",)}
 _ORDER = tuple(" ".join(p) for p in (  # where a new menu lands: config-gen's template order
     ("system", "identity"), ("interface", "bridge"), ("interface", "bridge", "vlan"), ("interface", "vlan"),
-    ("ip", "address"), ("ip", "pool"), ("ip", "dhcp-server"), ("ip", "dhcp-server", "network"),
+    ("ip", "address"), ("ip", "pool"), ("ip", "dhcp-server"), ("ip", "dhcp-server", "network"), ("ip", "dhcp-relay"),
     ("ip", "vrf"), ("interface", "vxlan"), ("interface", "bridge", "port"),
     ("routing", "ospf", "instance"), ("routing", "ospf", "area"), ("routing", "ospf", "interface-template"),
     ("ip", "firewall", "address-list"), ("routing", "bgp", "instance"), ("routing", "bgp", "template"),
@@ -640,14 +642,22 @@ def _sync_nat_dhcp(s: CliSession) -> None:
     pools = {p.get("name"): p.get("ranges", "") for p in rows("ip", "pool")}
     nets = rows("ip", "dhcp-server", "network")
     dev.dhcp_pools = [p for p in dev.dhcp_pools if not getattr(p, "from_cli", False)]
+    dev.dhcp_helpers = {}
+    for r in rows("ip", "dhcp-relay"):  # RC23 N-27: a relay forwards the port's client broadcasts to dhcp-server
+        if r.get("interface") in dev.interfaces and (srv := _ip4(r.get("dhcp-server"))):
+            dev.dhcp_helpers.setdefault(r["interface"], []).append(srv.ip)
     for srv in rows("ip", "dhcp-server"):
         ifc = dev.interfaces.get(srv.get("interface", ""))
         if ifc is None or not ifc.ips:
             continue
         net = ifc.ips[0].network
+        relay = _ip4(srv.get("relay"))
+        if relay is not None and int(relay.ip) not in (0, 0xFFFFFFFF):  # serves the clients behind that relay (giaddr)
+            net = next((n for n in map(_ip4_net, (x.get("address") for x in nets)) if n and relay.ip in n), relay.network)
         nrow = next((n for n in nets if _ip4_net(n.get("address")) == net), {})
         gw, dns = _ip4(nrow.get("gateway")), _ip4((nrow.get("dns-server") or "").split(",")[0])
-        pool = DhcpPool(network=net, gateway=gw.ip if gw else ifc.ips[0].ip, dns=dns.ip if dns else None)
+        pool = DhcpPool(network=net, gateway=gw.ip if gw else (ifc.ips[0].ip if ifc.ips[0].ip in net else net.network_address + 1),
+                        dns=dns.ip if dns else None)
         lo, _, hi = pools.get(srv.get("address-pool"), "").split(",")[0].partition("-")
         base = int(net.network_address)
         if _ip4(lo) and _ip4(hi):
@@ -688,7 +698,7 @@ def _sync_vrrp(s: CliSession) -> None:
 def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | None) -> None:
     if path == ("interface", "vrrp"):
         return _sync_vrrp(s)
-    if path[:2] in (("ip", "firewall"), ("ip", "pool"), ("ip", "dhcp-server")) and path != ("ip", "firewall", "address-list"):
+    if path[:2] in (("ip", "firewall"), ("ip", "pool"), ("ip", "dhcp-server"), ("ip", "dhcp-relay")) and path != ("ip", "firewall", "address-list"):
         return _sync_nat_dhcp(s)
     if path[:2] == ("routing", "ospf"):
         return _sync_ospf(s)

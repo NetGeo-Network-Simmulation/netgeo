@@ -93,7 +93,7 @@ class CliSession:
         try:
             if line.endswith("?") and self.dialect.name in ("mikrotik", "junos"):  # help key: never executes (F-04, N-04)
                 return self.complete(line[:-1], len(line) - 1, "question")["help_text"]
-            out = self.dialect.run(self, line)
+            out = vshow.macflap_notices(self) + self.dialect.run(self, line)
             cfgsim.sync(self)
             if self.device.nos in ("ios", "eos", "nxos"):
                 out += acl4.sync(self)  # every line, after acl6.sync_cisco rewrote the IPv6 tables

@@ -97,6 +97,9 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             intent["vlans"] = vlans  # access/trunk/native are rebuilt from here after Stop/Play or a restart (N-30)
             if not vlans:
                 del intent["vlans"]
+        stp = {"priority": dev.priority, "enabled": dev.stp_enabled}
+        if stp != (intent.get("stp") or {"priority": 32768, "enabled": True}):
+            intent["stp"] = stp  # bridge priority / STP off survive a rebuild (N-19)
     if isinstance(dev, Router):
         routes = [{"prefix": str(r.prefix), "next_hop": str(r.next_hop)} for r in dev.routes
                   if r.source == "static" and r.next_hop is not None]
@@ -125,6 +128,11 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             intent["vrrp"] = fhrp  # console HSRP/VRRP groups are rebuilt from here (N-26)
             if not fhrp:
                 del intent["vrrp"]
+        helpers = {k: [str(x) for x in v] for k, v in dev.dhcp_helpers.items()}
+        if helpers != (intent.get("dhcp_relay") or {}):
+            intent["dhcp_relay"] = helpers  # ip helper-address survives a rebuild (N-27)
+            if not helpers:
+                del intent["dhcp_relay"]
         if (bgp := _bgp(dev, intent.get("bgp") or {})) is not None:
             intent["bgp"] = bgp
         elif (intent.get("bgp") or {}).get("asn") and not any(p.proto == "bgp" for p in dev.processes):

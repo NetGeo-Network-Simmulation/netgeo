@@ -945,3 +945,14 @@ def nxos_portchannel(s: CliSession, now: float) -> str:
 
 def _eos_short(name: str) -> str:
     return name.replace("Ethernet", "Et").replace("Port-Channel", "Po").replace("port-channel", "Po")
+
+
+def macflap_notices(s: CliSession) -> str:
+    """IOS-family switches log MAC flapping (a bridged loop) to the console: ``%SW_MATM-4-MACFLAP_NOTIF`` (RC23 N-19)."""
+    flaps = getattr(s.device, "mac_flaps", None)
+    if not flaps or s.device.nos not in ("ios", "eos", "nxos"):
+        return ""
+    new = [f for f in flaps if f[0] > getattr(s, "_flap_t", -1.0)]
+    s._flap_t = flaps[-1][0]
+    return "".join(f"%SW_MATM-4-MACFLAP_NOTIF: Host {_cisco_mac(mac)} in vlan {vlan} is flapping between port "
+                   f"{_short(old)} and port {_short(new_)}\n" for _t, vlan, mac, old, new_ in new[-3:])
