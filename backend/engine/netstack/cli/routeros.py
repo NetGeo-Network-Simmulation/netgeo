@@ -695,9 +695,94 @@ def _sync_vrrp(s: CliSession) -> None:
     cfgsim.apply_fhrp(s, want)
 
 
-def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | None) -> None:
+_FW_KEYS = {"chain", "action", "protocol", "src-address", "dst-address", "src-port", "dst-port", "in-interface",
+            "out-interface", "icmp-options", "comment", "disabled", "log", "log-prefix", "place-before"}
+
+
+def _fw_rule(r: dict, dev) -> tuple[str | None, str | None, list] | None:
+    """One ``/ip firewall filter`` row -> (in-iface, out-iface, [AclRule]); None when the sim cannot apply it."""
+    from engine.netstack.cli.acl6 import _PORTS
+    from engine.netstack.routing import AclRule
+
+    if set(r) - _FW_KEYS or r.get("chain") not in ("input", "forward") or r.get("action") not in ("accept", "drop", "reject"):
+        return None
+    if r.get("chain") == "input" and r.get("out-interface"):
+        return None
+    if r.get("in-interface") and r.get("out-interface"):
+        return None  # shortcut: one ACL per port, so an in+out pair cannot be expressed; upgrade with a chain-aware filter
+    try:
+        port = lambda v: int(v) if v.isdigit() else _PORTS[v]  # noqa: E731
+        proto = r.get("protocol")
+        rule = AclRule("permit" if r["action"] == "accept" else "deny", {"icmp": "icmp", "tcp": "tcp", "udp": "udp"}.get(proto, proto),
+                       src=IPv4Network(r["src-address"], strict=False) if r.get("src-address") else None,
+                       dst=IPv4Network(r["dst-address"], strict=False) if r.get("dst-address") else None,
+                       src_port=port(r["src-port"]) if r.get("src-port") else None,
+                       dst_port=port(r["dst-port"]) if r.get("dst-port") else None)
+        if r.get("icmp-options"):
+            rule.icmp_type = int(r["icmp-options"].split(":")[0])
+    except (KeyError, ValueError):
+        return None
+    if (rule.src_port or rule.dst_port) and proto not in ("tcp", "udp"):
+        return None
+    if r["chain"] == "input":  # only traffic addressed to this router (its addresses, broadcast, multicast)
+        mine = [IPv4Network(f"{ip.ip}/32") for i in dev.interfaces.values() for ip in i.ips]
+        mine += [IPv4Network("224.0.0.0/4"), IPv4Network("255.255.255.255/32")]
+        dsts = [d for d in mine if rule.dst is None or d.overlaps(rule.dst)]
+        from dataclasses import replace
+
+        rules = [replace(rule, dst=d) for d in dsts]
+    else:
+        rules = [rule]
+    for x in rules:
+        if x.src is None and x.dst is None:
+            x.src = IPv4Network("0.0.0.0/0")  # IPv4-scoped: an IPv4 filter never touches IPv6
+    return r.get("in-interface"), r.get("out-interface"), rules
+
+
+def _sync_filter(s: CliSession) -> str:
+    """``/ip firewall filter`` (chains input/forward; accept/drop/reject) enforced on the router's IPv4 ACL path, like an
+    IOS ``ip access-group`` (RC23 N-17 item 10). Per ingress port: the input rules (scoped to this router's addresses),
+    then accept-to-router, then the forward rules, then accept: each chain keeps its own order and the default accept.
+    Rules with ``out-interface`` go to that port's egress list. Rows the sim cannot apply never match, and are named."""
+    from engine.netstack.routing import AclRule
+
+    dev = s.device
+    if not isinstance(dev, Router):
+        return ""
+    rows = [r.stored for r in _cfg_rows(s.runcfg, ("ip", "firewall", "filter"), MENUS[("ip", "firewall", "filter")]) if not r.off]
+    for d, ifname in getattr(dev, "ros_fw_bound", set()):
+        (dev.acl_in if d == "in" else dev.acl_out).pop(ifname, None)
+    dev.ros_fw_bound = set()
+    parsed = [(r, _fw_rule(r, dev)) for r in rows]
+    bad = [r for r, x in parsed if x is None]
+    good = [(r, x) for r, x in parsed if x is not None]
+    if good:
+        mine = [IPv4Network(f"{ip.ip}/32") for i in dev.interfaces.values() for ip in i.ips]
+        to_me = [AclRule("permit", None, dst=d) for d in [*mine, IPv4Network("224.0.0.0/4"), IPv4Network("255.255.255.255/32")]]
+        for name, iface in dev.interfaces.items():
+            if iface.virtual and not iface.ips:
+                continue
+            inp = [y for r, (i, o, rs) in good if r["chain"] == "input" and i in (None, name) for y in rs]
+            fwd = [y for r, (i, o, rs) in good if r["chain"] == "forward" and o is None and i in (None, name) for y in rs]
+            out = [y for r, (i, o, rs) in good if o == name for y in rs]
+            if inp or fwd:
+                dev.acl_in[name] = [*inp, *to_me, *fwd, AclRule("permit")]
+                dev.ros_fw_bound.add(("in", name))
+                dev.acl6_in.setdefault(name, [])
+            if out:
+                dev.acl_out[name] = [*out, AclRule("permit")]
+                dev.ros_fw_bound.add(("out", name))
+                dev.acl6_out.setdefault(name, [])
+    new = {" ".join(f"{k}={v}" for k, v in r.items()) for r in bad}
+    warn, s.ros_fw_warned = new - getattr(s, "ros_fw_warned", set()), new
+    return "".join(f"NetGeo: filter rule not simulated (never matches) - {w}\n" for w in sorted(warn))
+
+
+def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | None) -> str | None:
     if path == ("interface", "vrrp"):
         return _sync_vrrp(s)
+    if path == ("ip", "firewall", "filter"):
+        return _sync_filter(s)
     if path[:2] in (("ip", "firewall"), ("ip", "pool"), ("ip", "dhcp-server"), ("ip", "dhcp-relay")) and path != ("ip", "firewall", "address-list"):
         return _sync_nat_dhcp(s)
     if path[:2] == ("routing", "ospf"):
@@ -710,6 +795,7 @@ def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | 
         _apply(s, path, new, True)
     if path == ("ip", "address"):
         _sync_ospf(s)  # a template given by `networks=` follows the port addresses
+        _sync_filter(s)  # input-chain rules are scoped to this router's addresses
         _sync_bgp(s)   # output.redistribute=connected follows them too
         _sync_vrrp(s)  # an address on a VRRP interface is its virtual IP
 
@@ -808,8 +894,7 @@ def _add(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str, in
     if "name" in new and path[0] != "ip" and any(r.stored.get("name") == new["name"] for r in rows):
         raise Ros("failure: already have such name")
     _insert(rc, rows, path, f"/{' '.join(path)} add " + " ".join(f"{k}={v}" for k, v in kvs))
-    _resync(s, path, None, new)
-    return ""
+    return _resync(s, path, None, new) or ""
 
 
 def _materialize(s: CliSession, path: tuple[str, ...], rows: list[Row], r: Row) -> None:
@@ -888,7 +973,7 @@ def _remove(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str,
         _resync(s, path, r.stored, None)
     for i in sorted({r.line for r in hit if r.line is not None}, reverse=True):
         del s.runcfg.lines[i]
-    if path[:2] in (("routing", "ospf"), ("routing", "bgp")):
+    if path[:2] in (("routing", "ospf"), ("routing", "bgp")) or path == ("ip", "firewall", "filter"):
         _resync(s, path, None, None)  # the rows are gone only now (R02: a removed bgp connection left its session)
     return ""
 

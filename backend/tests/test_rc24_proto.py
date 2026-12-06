@@ -417,3 +417,36 @@ async def test_n21_n34_unsimulated_features_are_marked(client):
     assert "OSPFv3" in await lab.cli("m", "/routing ospf instance add name=v3 version=3", ok=False)
     assert "IS-IS is simulated from the IOS and Junos consoles only" in await lab.cli(
         "e", "enable", "configure", "router isis X", ok=False)
+
+
+# --- RouterOS /ip firewall filter is enforced on the IPv4 ACL path (N-17 item 10) ------------------------------
+
+async def test_routeros_firewall_filter_enforced(client):
+    lab = await _lab(client)
+    await lab.node("m", CCR)
+    await lab.host("h1", "192.168.10.10/24", gw="192.168.10.1")
+    await lab.node("h2", kind="host", intent={"gateway": "192.168.20.1"},
+                   interfaces=[{"id": "", "node_id": "", "name": "eth0", "type": "sfp", "ip": ["192.168.20.10/24"]}])
+    await lab.link("h1", "eth0", "m", "ether1")
+    await lab.link("h2", "eth0", "m", "sfp-sfpplus1")
+    await lab.cli("m", "/ip address add address=192.168.10.1/24 interface=ether1",
+                  "/ip address add address=192.168.20.1/24 interface=sfp-sfpplus1")
+    assert await lab.ping("h1", "192.168.20.10") == 3
+    out = await lab.cli("m", "/ip firewall filter add chain=forward action=drop protocol=icmp src-address=192.168.10.0/24",
+                        "/ip firewall filter add chain=input action=drop protocol=icmp in-interface=sfp-sfpplus1",
+                        "/ip firewall filter add chain=input action=accept connection-state=established,related", ok=False)
+    assert "not simulated (never matches)" in out and "connection-state" in out, out
+    assert re.search(r"^0 +forward +drop +icmp", await lab.cli("m", "/ip firewall filter print"), re.M)
+
+    async def enforced():
+        assert await lab.ping("h1", "192.168.20.10") == 0          # forward chain drops it
+        assert await lab.ping("h2", "192.168.10.10") == 0          # the reply direction is the same forward rule's
+        assert await lab.ping("h1", "192.168.10.1") == 3           # input from ether1 is still accepted
+        assert await lab.ping("h2", "192.168.20.1") == 0           # input chain drop on sfp-sfpplus1
+
+    await enforced()
+    await lab.restart()
+    await enforced()
+    await lab.cli("m", "/ip firewall filter remove [find chain=forward]")
+    assert await lab.ping("h1", "192.168.20.10") == 3
+    assert await lab.ping("h2", "192.168.20.1") == 0

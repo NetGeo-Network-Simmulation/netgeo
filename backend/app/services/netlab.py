@@ -626,10 +626,15 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
 
     for n in topo.nodes:
         nos = str(n.nos)
-        if nos not in ("ios", "eos", "nxos", "junos") or not (n.intent or {}).get("console_config"):
+        if nos not in ("ios", "eos", "nxos", "junos", "routeros") or not (n.intent or {}).get("console_config"):
             continue
         s = lab.session_for(n.id)
         if s is None or s.runcfg is None:
+            continue
+        if nos == "routeros":
+            from engine.netstack.cli import routeros
+
+            routeros._sync_filter(s)  # `/ip firewall filter` (N-17 item 10)
             continue
         if nos == "junos":
             from engine.netstack.cli import junos
