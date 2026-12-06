@@ -1856,6 +1856,22 @@ def _print_help() -> None:
     print("       rotating 1 MB x 3, includes the window process stderr and any GUI stall > 2 s")
 
 
+def _refuse_busy_port(host: str, port: int) -> None:
+    """A second start on a taken --engine-port used to pass the readiness probe against the FIRST
+    engine and open a window talking to it (RC23 T-07): say so and stop instead."""
+    family = socket.AF_INET6 if host == "::1" else socket.AF_INET
+    with socket.socket(family, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # same as uvicorn: TIME_WAIT is not "busy"
+        try:
+            s.bind((host, port))
+        except OSError:
+            raise SystemExit(
+                f"[netgeo-launcher] port {port} on {host} is already in use: NetGeo is probably already "
+                f"running there (use its window, or {_origin(host, port)} in a browser), or start with "
+                "another --engine-port."
+            ) from None
+
+
 def _start_runtime(profile: dict, args: list[str], headless_ui: bool = False):
     if profile.get("mode") == "native-remote":
         allow = profile.get("allowInsecureLan") is True
@@ -1874,6 +1890,7 @@ def _start_runtime(profile: dict, args: list[str], headless_ui: bool = False):
         )
         return url, "static", server, thread
     host, port = _local_bind(args)
+    _refuse_busy_port(host, port)
     launch_mode = "headless" if headless_ui else "native-offline"
     url, server, thread = _start_local_backend(host, port, launch_mode)
     print(f"[netgeo-launcher] serving on {_origin(host, port)}")

@@ -1807,3 +1807,16 @@ def test_report_pdf_renders_html_offscreen_and_prints_to_the_chosen_path(monkeyp
     assert bridge.save_pdf("", "x.pdf") is False
     monkeypatch.setattr(bridge, "_is_qt", lambda: False)
     assert bridge.save_pdf("<p>x</p>") is False  # not Qt: the UI falls back / explains
+
+
+def test_second_start_on_a_taken_engine_port_refuses_with_a_clear_message():
+    """RC23 T-07: the second instance must not open a window against the first engine."""
+    import socket as _socket
+
+    with _socket.socket() as held:
+        held.bind(("127.0.0.1", 0))
+        held.listen()
+        port = held.getsockname()[1]
+        with pytest.raises(SystemExit, match="already in use: NetGeo is probably already running"):
+            launcher._refuse_busy_port("127.0.0.1", port)
+    launcher._refuse_busy_port("127.0.0.1", port)  # released: free again
