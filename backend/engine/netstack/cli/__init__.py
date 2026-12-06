@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli import acl4, cfgsim
 from engine.netstack.cli import completion as completion_mod
-from engine.netstack.cli import vshow
+from engine.netstack.cli import nosim, vshow
 from engine.netstack.cli.dialects import Dialect, for_device
 from engine.netstack.device import Device, Host
 from engine.netstack.protocols.bgp import uptime_text
@@ -93,7 +93,8 @@ class CliSession:
         try:
             if line.endswith("?") and self.dialect.name in ("mikrotik", "junos"):  # help key: never executes (F-04, N-04)
                 return self.complete(line[:-1], len(line) - 1, "question")["help_text"]
-            out = vshow.macflap_notices(self) + self.dialect.run(self, line)
+            res = self.dialect.run(self, line)
+            out = vshow.macflap_notices(self) + res + nosim.note(self, line, res)
             cfgsim.sync(self)
             if self.device.nos in ("ios", "eos", "nxos"):
                 out += acl4.sync(self)  # every line, after acl6.sync_cisco rewrote the IPv6 tables

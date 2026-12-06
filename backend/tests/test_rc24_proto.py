@@ -395,3 +395,25 @@ async def test_n33_isis_ios_junos_adjacency_and_routes(client):
     await _run(lab, 40)
     assert "not running" in await lab.cli("r1", "show isis neighbors", ok=False)
     assert "3.3.3.3" not in await lab.cli("r1", "show ip route", ok=False)
+
+
+# --- N-21 / N-34: OSPFv3, BGP IPv6, GRE and non-IOS/Junos IS-IS are marked, never accepted silently ------------
+
+async def test_n21_n34_unsimulated_features_are_marked(client):
+    lab = await _lab(client)
+    await lab.node("r1", C8235)
+    await lab.node("j", MX204)
+    await lab.node("m", CCR)
+    await lab.node("e", "switches:arista-7050sx3-48yc8c-leaf")
+    out = await lab.cli("r1", "enable", "configure terminal", "interface GigabitEthernet0/0/1", "ipv6 ospf 1 area 0", "exit",
+                        "router bgp 65001", "address-family ipv6", "exit-address-family", "exit",
+                        "interface Tunnel0", "tunnel mode gre ip", "end", ok=False)
+    assert "OSPFv3 (IPv6 OSPF) is not simulated" in out and "IPv6 address family is not simulated" in out, out
+    assert "GRE/IP tunnels are not simulated" in out, out
+    assert "ipv6 ospf 1 area 0" in await lab.cli("r1", "show running-config", ok=False)
+    out = await lab.cli("j", "configure", "set protocols ospf3 area 0 interface xe-0/1/0.0",
+                        "set interfaces gr-0/0/0 unit 0 tunnel source 1.1.1.1", ok=False)
+    assert "OSPFv3" in out and "GRE" in out, out
+    assert "OSPFv3" in await lab.cli("m", "/routing ospf instance add name=v3 version=3", ok=False)
+    assert "IS-IS is simulated from the IOS and Junos consoles only" in await lab.cli(
+        "e", "enable", "configure", "router isis X", ok=False)
