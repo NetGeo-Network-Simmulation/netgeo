@@ -178,13 +178,17 @@ def _resolve(pats: list[Pat], words: list[str]) -> tuple[Pat, list[str]]:
     return done[0], canon
 
 
+_RTR6_GEN = ("router-id", "passive-interface", "area", "default-information", "log-adjacency-changes", "auto-cost", "distance",
+             "maximum-paths", "redistribute", "timers", "bfd", "graceful-restart", "address-family")
+_PMAPC_GEN = ("priority", "bandwidth", "police", "set", "shape", "queue-limit", "random-detect", "service-policy", "description")
+
 _GHOST_EXEC = _words(
     "clear clock connect crypto debug delete dir disconnect erase format mkdir more pwd reload resume "
     "send setup ssh telnet test undebug verify where"
 )
 _GHOST_SHOW = _words(
     "aaa archive boot cef clock configuration controllers crypto debugging environment flash history "
-    "hosts inventory line lldp logging memory ntp platform policy-map processes protocols route-map snmp "
+    "class-map hosts inventory line lldp logging memory ntp platform policy-map processes protocols route-map snmp "
     "users vrf"
 )
 _GHOST_SHOW_IP = _words("cef dhcp eigrp igmp protocols rip rsvp sla ssh traffic-export")
@@ -228,6 +232,7 @@ EXEC = _pats([
     *[(f"{g} <rest...>", "ghost", "priv") for g in _GHOST_EXEC],
     *[(f"show {g} <rest...>", "ghost", "user") for g in _GHOST_SHOW],
     *[(f"show ip {g} <rest...>", "ghost", "user") for g in _GHOST_SHOW_IP],
+    ("show ipv6 ospf <rest...>", "ghost", "user"), ("show ospfv3 <rest...>", "ghost", "user"), ("show bgp ipv6 <rest...>", "ghost", "user"),
     ("show ip bgp <rest...>", "ghost", "user"), ("show ip ospf <rest...>", "ghost", "user"),
     ("show ip interface <rest...>", "showipif", "user"), ("show interfaces <if> <rest...>", "ghost", "user"),
     *[(f"show interfaces {k} <rest...>", "ghost", "user")
@@ -281,6 +286,11 @@ CFG = _pats([
     ("ip access-list standard <name?>", "acl", "g"), ("ip access-list extended <name?>", "acl", "g"),
     ("access-list <n?> <rest...>", "numacl", "g"),
     ("ipv6 access-list <name?>", "acl", "g"),
+    ("ipv6 router ospf <pid?>", "blk", "g"), ("router ospfv3 <pid?>", "blk", "g"),
+    ("class-map <rest...>", "blk", "g"), ("policy-map <rest...>", "blk", "g"), ("class <name>", "blk", "pmap pmapc"),
+    *[(f"{k} <rest...>", "cfg", "rtr6") for k in _RTR6_GEN], *[(f"{k} <rest...>", "cfg", "cmap") for k in ("match", "description")],
+    *[(f"{k} <rest...>", "cfg", "pmap") for k in ("description",)],
+    *[(f"{k} <rest...>", "cfg", "pmapc") for k in _PMAPC_GEN],
     ("route-map <name?>", "rmap", "g"), ("route-map <name> permit <seq?>", "rmap", "g"),
     ("route-map <name> deny <seq?>", "rmap", "g"),
     ("ip domain-lookup", "cfg", "g"), ("ip domain name <n?>", "cfg", "g"), ("ip domain-name <n?>", "cfg", "g"),
@@ -382,7 +392,15 @@ def _kind(s: CliSession) -> str:
     if h[0] == "interface":
         return "if"
     if h[0] == "router":
-        return h[1] if len(h) > 1 else "other"
+        return "rtr6" if h[1:2] == ["ospfv3"] else h[1] if len(h) > 1 else "other"
+    if h[:2] == ["ipv6", "router"]:
+        return "rtr6"
+    if h[0] == "class-map":
+        return "cmap"
+    if h[0] == "policy-map":
+        return "pmap"
+    if h[0] == "class":
+        return "pmapc"
     if h[0] == "address-family":
         up = s.stack[-2][1].split() if len(s.stack) > 1 else []
         return "bgp-af" if up[:2] == ["router", "bgp"] else "vrf-af"
@@ -401,7 +419,7 @@ def sub_name(s: CliSession) -> str:
         return "if-range"
     if k in ("ospf", "bgp", "isis", "eigrp", "rip"):
         return "router"
-    return {"if": "if", "bgp-af": "router-af", "vrf": "vrf", "vrf-af": "vrf-af", "vlan": "vlan", "line": "line",
+    return {"rtr6": "rtr", "cmap": "cmap", "pmap": "pmap", "pmapc": "pmap-c", "if": "if", "bgp-af": "router-af", "vrf": "vrf", "vrf-af": "vrf-af", "vlan": "vlan", "line": "line",
             "dhcp": "dhcp", "acl-std": "std-nacl", "acl-ext": "ext-nacl", "acl6": "ipv6-acl", "rmap": "route-map"}.get(k) or s.stack[-1][1].split()[0]
 
 
@@ -878,6 +896,18 @@ def h_exit_af(s, c):
 
 
 # =============================== config handlers ==================================
+def h_blk(s, c):
+    """Block openers the engine keeps in the config but does not simulate (OSPFv3, QoS class/policy maps)."""
+    if c.neg:
+        return _negate(s, " ".join(c.w))
+    if len(c.w) < 2 or (c.w[0] in ("class-map", "policy-map") and len(c.w) < 2):
+        raise Incomplete
+    if c.w[0] == "class" and s.stack and s.stack[-1][1].split()[0] == "class":
+        s.stack.pop()   # a new class replaces the one being edited, as on the device
+    _put(s, " ".join(c.w), header=True)
+    return ""
+
+
 def h_cfg(s, c):
     stmt = " ".join(c.w)
     if c.neg:
@@ -1797,7 +1827,7 @@ def h_etherchannel(s, c):
 
 
 def h_lacp_nbr(s, c):
-    return cfgsim.ios_lacp_neighbor(s.device, s.net.now)
+    return cfgsim.ios_lacp_neighbor(s.device, s.net.now, s.net)
 
 
 def h_ip_protocols(s, c):

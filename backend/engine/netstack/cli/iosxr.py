@@ -108,6 +108,7 @@ EXEC = _pats([
     ("show configuration commit list", "commit_list", "u"),
     ("rollback configuration last <n>", "rollback", "u"), ("rollback configuration to <id>", "rollback", "u"),
     ("show route", "route", "u"), ("show route ipv4", "route", "u"), ("show route vrf <name>", "route", "u"),
+    ("show route <name>", "route", "u"),
     ("show ipv4 interface brief", "ipbrief", "u"), ("show interfaces <if>", "interface_", "u"),
     ("show ospf neighbor", "show_ospf", "u"),
     ("show bgp summary", "show_bgp", "u"), ("show bgp ipv4 unicast summary", "show_bgp", "u"),
@@ -828,7 +829,14 @@ def h_route(s, c):
     vrf = c.w[3] if c.w[2:3] == ["vrf"] else None
     if vrf and f"vrf {vrf}" not in s.runcfg.lines:
         return f"% VRF {vrf} does not exist\n"
+    flt = None
+    if len(c.w) > 2 and c.w[2] != "vrf" and c.w[2] != "ipv4":
+        flt = {"ospf": ("ospf",), "static": ("static",), "connected": ("connected",), "bgp": ("ebgp", "ibgp")}.get(c.w[2])
+        if flt is None:
+            return "% Invalid input detected at '^' marker.\n"
     rows = route_rows(s, vrf)
+    if flt:
+        rows = [r for r in rows if r["source"] in flt]
     dev = s.device
     ents: list[tuple[IPv4Network, str]] = []
     age = uptime(s)

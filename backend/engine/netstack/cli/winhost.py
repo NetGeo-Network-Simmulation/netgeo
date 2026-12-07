@@ -478,7 +478,15 @@ def c_nslookup(s, a, inp):
 
 @cmd("hostname")
 def c_hostname(s, a, inp):
-    return s.device.name + "\n"
+    return _cname(s) + "\n"   # the same computer name ipconfig /all and systeminfo print (N-59)
+
+
+_NOT_SIM = "NetGeo: {} is not simulated on this host console; use ping, tracert or (PowerShell) Test-NetConnection\n"
+
+
+@cmd("curl", "pathping")
+def c_not_simulated(s, a, inp):
+    return _NOT_SIM.format("this command")
 
 
 @cmd("getmac")
@@ -793,6 +801,32 @@ def c_powershell(s, a, inp):
                         f"Type              : Unicast\nPrefixLength      : {ip.network.prefixlen}\nPrefixOrigin      : Manual\nSuffixOrigin      : Manual\nAddressState      : Preferred\n")
         return out + "\n"
     if verb == "hostname":
-        return s.device.name + "\n"
+        return _cname(s) + "\n"
+    if verb == "get-netadapter":
+        rows = "".join(f"{n:<25} {'NetGeo Virtual Ethernet Adapter':<39} {_idx(s, i):>7} {'Up' if _connected(i) else 'Disconnected':<12} "
+                       f"{hostsh.fmt_mac(i.mac, '-').upper():<22} {'1 Gbps' if _connected(i) else '0 bps'}\n" for n, i in _adapters(s))
+        return (f"\nName                      InterfaceDescription                    ifIndex Status       MacAddress             LinkSpeed\n"
+                f"----                      --------------------                    ------- ------       ----------             ---------\n{rows}\n")
+    if verb in ("test-netconnection", "tnc"):
+        words = text.split()[1:]
+        opt = {words[n].lower().lstrip("-"): words[n + 1] for n in range(len(words) - 1) if words[n].startswith("-")}
+        target = opt.get("computername") or next((x for x in words if not x.startswith("-")), None)
+        ip = _resolve(s, target, 4) if target else None
+        if ip is None:
+            return f"WARNING: Name resolution of {target} failed\n"
+        src = next((i.ips[0].ip for _n, i in _adapters(s) if i.ips), "")
+        out = f"\nComputerName     : {target}\nRemoteAddress    : {ip}\n"
+        if "port" in opt and opt["port"].isdigit():
+            try:
+                ok = s.net.tcp_connect(s.device.name, ip, int(opt["port"])).state == "ESTABLISHED"
+            except ValueError:
+                ok = False
+            return out + f"RemotePort       : {opt['port']}\nInterfaceAlias   : Ethernet\nSourceAddress    : {src}\nTcpTestSucceeded : {ok}\n\n"
+        rep = hostsh.probe_ping(s, ip, 1)
+        ok = bool(rep and rep["received"])
+        return (out + f"InterfaceAlias   : Ethernet\nSourceAddress    : {src}\nPingSucceeded    : {ok}\n"
+                + (f"PingReplyDetails (RTT) : {int(rep['rtts_ms'][0])} ms\n" if ok else "") + "\n")
+    if verb in ("curl", "pathping", "invoke-webrequest", "iwr", "invoke-restmethod", "irm"):
+        return _NOT_SIM.format(verb)
     return (f"{verb} : The term '{verb}' is not recognized as the name of a cmdlet, function, script file, or operable program. "
             f"Check the spelling of the name, or if a path was included, verify that the path is correct and try again.\n")

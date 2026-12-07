@@ -1333,7 +1333,7 @@ class OspfProcess:
             asbr_native_by_area[area] = area_asbr_native
 
         self.router.withdraw_routes("ospf")
-        for prefix, (nh, iface_name, metric, _rank, _tiebreak) in desired.items():
+        for prefix, (nh, iface_name, metric, rank, _tiebreak) in desired.items():
             self.router.install_route(
                 Route(
                     prefix=prefix,
@@ -1341,6 +1341,7 @@ class OspfProcess:
                     iface_name=iface_name,
                     source="ospf",
                     metric=metric,
+                    external=rank >= 2,
                 )
             )
 

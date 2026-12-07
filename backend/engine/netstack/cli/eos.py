@@ -1561,7 +1561,7 @@ def h_x_epo(s, c):
 
 
 def h_x_elacp(s, c):
-    return iosxe.cfgsim.ios_lacp_neighbor(s.device, s.net.now)
+    return iosxe.cfgsim.ios_lacp_neighbor(s.device, s.net.now, s.net)
 
 
 def h_x_eospf(s, c):

@@ -419,3 +419,11 @@ def test_batfish_parses_the_config_the_dialect_writes(lab, tmp_path):
     assert ifs["ethernet1/2"] == "10.9.9.1/24" and ifs["ethernet1/1"] == "10.0.12.1/30"
     assert "9.9.9.9" in {str(r["Router_ID"]) for _, r in a.questions("ospfProcessConfiguration").iterrows()}
     assert {str(r.Remote_AS) for r in a.questions("bgpPeerConfiguration").itertuples()} >= {"65001", "65000"}
+
+
+def test_n64_show_ip_route_protocol_filter(lab):
+    s, *_ = lab
+    direct = s.execute("show ip route direct")
+    assert "10.0.12.0/30" in direct and "direct" in direct
+    assert "10.0.12.0/30" not in s.execute("show ip route static")
+    assert s.execute("show ip route bogus").startswith("% Invalid")

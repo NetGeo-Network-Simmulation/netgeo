@@ -186,7 +186,7 @@ def test_windows_tracert_unknown_command_and_case_insensitive(win):
     out = win.execute("TRACERT 192.168.1.10")
     assert "Tracing route to 192.168.1.10" in out and "192.168.2.1" in out and out.rstrip().endswith("Trace complete.")
     assert win.execute("frobnicate") == "'frobnicate' is not recognized as an internal or external command,\noperable program or batch file.\n"
-    assert win.execute("HostName") == "h2\n"
+    assert win.execute("HostName") == "H2\n"
 
 
 def test_windows_netsh_name_equals_quoted_adapter(win):

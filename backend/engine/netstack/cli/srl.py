@@ -440,7 +440,7 @@ def _state_recs(s, recs: list[pc.Rec]) -> list[pc.Rec]:
 
 
 def _info(s, a: list[str]) -> str:
-    opts, rest = [], list(a)
+    opts, rest, leaf_only = [], list(a), None
     src = "candidate" if s.mode == "candidate" else "running"
     while rest:
         if rest[0] in ("flat", "detail", "as-json", "with-context"):
@@ -459,6 +459,8 @@ def _info(s, a: list[str]) -> str:
         absolute = rest[0].startswith("/")
         toks = ([rest[0][1:], *rest[1:]] if rest[0] != "/" else rest[1:]) if absolute else rest
         toks = [t for t in toks if t]
+        if src == "state" and toks and toks[-1] in ("oper-state", "session-state"):
+            leaf_only = toks.pop()  # state-only leaf: not in the config schema, so parse the parent and pick it
         p = CFG.parse(toks, CFG.root if absolute else _node(ctx), () if absolute else ctx, delete=True) if toks else None
         if p is not None and p.err:
             return _perr(p)
@@ -469,6 +471,10 @@ def _info(s, a: list[str]) -> str:
     if src == "state":
         recs = _state_recs(s, recs)
     rel = pc.relative(recs, base)
+    if leaf_only:
+        rel = [r for r in rel if r[0] == (leaf_only,)]
+        if not rel:
+            return f"Parsing error: Unknown token '{leaf_only}'. Options are []\n"
     if not rel and (leaf := next((v for pth, v in recs if pth == base and v is not None), None)) is not None:
         if "flat" in opts:
             return f"{CFG.pre}{' '.join((*base, leaf))}\n"

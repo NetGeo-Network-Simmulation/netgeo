@@ -71,6 +71,7 @@ class Route:
     metric: int = 0
     vpn_label: int | None = None      # MPLS VPN label for a VPNv4 route (else None)
     blackhole: bool = False           # RouterOS `blackhole`: matching packets are dropped without an ICMP answer
+    external: bool = False            # OSPF E1/E2 route (Junos shows it at preference 150)
 
     @property
     def ad(self) -> int:
@@ -85,6 +86,8 @@ class Route:
             "metric": self.metric,
             "ad": self.ad,
         }
+        if self.external:
+            d["external"] = True
         if self.vpn_label is not None:
             d["vpn_label"] = self.vpn_label
         return d

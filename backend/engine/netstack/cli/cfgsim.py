@@ -12,6 +12,7 @@ import re
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from typing import TYPE_CHECKING
 
+from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.protocols.bgp import BgpProcess
 from engine.netstack.protocols.ospf import OspfProcess
 from engine.netstack.routing import Router
@@ -191,6 +192,7 @@ _LOOP = re.compile(r"(?i)lo(?:opback)?\d*")
 def _sync_loopbacks(s: CliSession) -> None:
     """Loopback config becomes a sim port (N04/E02), in both block and Junos set syntax."""
     want: dict[str, list[IPv4Interface]] = {}
+    want6: dict[str, list] = {}
     if s.device.nos == "junos":
         for raw in s.runcfg.lines:
             w = raw.split()
@@ -201,7 +203,11 @@ def _sync_loopbacks(s: CliSession) -> None:
                 continue
             try:
                 pos = w.index("address")
-                want.setdefault(name, []).append(IPv4Interface(w[pos + 1]))
+                if "inet6" in w[4:pos]:  # `family inet6 address` on lo0 (N-77)
+                    want6.setdefault(name, []).append(parse_ip_interface6(w[pos + 1]))
+                    want.setdefault(name, [])
+                else:
+                    want.setdefault(name, []).append(IPv4Interface(w[pos + 1]))
             except (ValueError, IndexError):
                 continue
     else:
@@ -221,8 +227,8 @@ def _sync_loopbacks(s: CliSession) -> None:
     for name, ips in want.items():
         ifc = dev.interfaces.get(name) or s.net.add_iface(dev, name)
         ifc.virtual = True
-        if ifc.attachment is None and ifc.ips != ips:
-            ifc.ips = ips
+        if ifc.attachment is None and (ifc.ips != ips or ifc.ips6 != want6.get(name, ifc.ips6)):
+            ifc.ips, ifc.ips6 = ips, want6.get(name, ifc.ips6)
             if isinstance(dev, Router):
                 dev.sync_connected_routes()
 
@@ -987,14 +993,25 @@ def ios_etherchannel(dev, now: float) -> str:
     return "\n".join(out) + "\n"
 
 
-def ios_lacp_neighbor(dev, now: float) -> str:
+def ios_lacp_neighbor(dev, now: float, net=None) -> str:
+    from engine.netstack.cli.vshow import _cisco_mac, _short
     from engine.netstack.lag import LagInterface
+
+    def partner(m) -> tuple[str, str]:
+        """The wire carries node id + port-channel name; the console shows ``priority,mac`` and the numeric key like IOS."""
+        peer = net.find_device(m["partner_system"]) if net is not None and m.get("partner_system") else None
+        if peer is None:
+            return m.get("partner_system") or "-", m.get("partner_key") or "-"
+        mac = peer.bridge_mac if hasattr(peer, "bridge_mac") else str(next(iter(peer.interfaces.values())).mac)
+        key = int(re.sub(r"\D", "", str(m.get("partner_key"))) or 0)
+        return f"{getattr(peer, 'priority', 32768)},{_cisco_mac(mac)}", f"0x{key:X}"
 
     out = []
     for lag in (i for i in dev.interfaces.values() if isinstance(i, LagInterface) and i.mode != "static"):
         group = re.sub(r"\D", "", lag.name)
         out += [f"Channel group {group} neighbors", "", "Port      Partner System ID        Oper Key  State"]
         for m in lag.status_row(now)["members"]:
-            out.append(f"{m['name']:<9} {m.get('partner_system') or '-':<24} {m.get('partner_key') or '-':<9} 0x{m.get('partner_state', 0):02X}")
+            sysid, key = partner(m)
+            out.append(f"{_short(m['name']):<9} {sysid:<24} {key:<9} 0x{m.get('partner_state', 0):02X}")
         out.append("")
     return "\n".join(out) + "\n" if out else "% No LACP port-channels configured\n"

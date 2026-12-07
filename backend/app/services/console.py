@@ -32,6 +32,11 @@ class ConsoleCompletion:
     help_text: str
 
 
+def powered_off(node: Node) -> str | None:
+    """A dead chassis answers nothing; the console says so instead of running the command (N-68)."""
+    return f"NetGeo: {node.name} is powered off; its console does not respond\n" if str(node.power_state) == "off" else None
+
+
 async def prompt_for(repo: MemoryRepository, node: Node) -> str | None:
     """Return the shared session prompt, or ``None`` when the node is absent."""
     topo = await repo.topology(node.project_id)
@@ -71,6 +76,8 @@ async def complete(
 async def execute(repo: MemoryRepository, node_id: str, command: str) -> ConsoleReply:
     """Execute one line on the node's shared session and persist its write-back."""
     stored = await repo.get_node(node_id)
+    if (down := powered_off(stored)) is not None:
+        return ConsoleReply(output=down, prompt=f"{stored.name}> ")
     topo = await repo.topology(stored.project_id)
     manager = netlab.get_lab_manager()
 

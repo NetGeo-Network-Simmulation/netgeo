@@ -1126,6 +1126,8 @@ def _route_table(s: CliSession, table: str | None, v6: bool, protocol: str | Non
     for r in rows:
         net = ip_network(r["prefix"])
         name, pref = _PROTO_PREF.get(r["source"], (r["source"], 255))
+        if name == "OSPF" and r.get("external"):
+            pref = 150  # OSPF external routes (Junos default preference)
         if protocol and name.lower().replace("-", "") != protocol.replace("-", "") and not (
                 protocol == "direct" and name == "Direct"):
             continue
@@ -1773,7 +1775,8 @@ def _facts(root: N) -> dict[str, set]:
 
     def statics(owner: N, inst: str) -> None:
         for _, ro in _kids(owner, "routing-options"):
-            for _k, st in _kids(ro, "static"):
+            # `static route` and `rib inet6.0|inet.0 static route` (the only Junos spelling of an IPv6 static route)
+            for _k, st in [*_kids(ro, "static"), *(x for _r, rib in _kids(ro, "rib") for x in _kids(rib, "static"))]:
                 for rk, rc in _kids(st, "route"):
                     for nk, _c in _kids(rc, "next-hop"):
                         try:

@@ -202,3 +202,111 @@ async def test_n72_n68_common_command_gaps(client):
         await lab.cli(n, "enable", "configure terminal", *_ios_if("GigabitEthernet0/0/1", ip), "router ospf 1", "network 10.2.2.0 0.0.0.3 area 0", "end")
     out = await lab.cli("r1", "show ip ospf interface GigabitEthernet0/0/1")
     assert "Internet Address 10.2.2.1/30, Area 0" in out, out
+
+
+# --- N-59 / N-68: Windows host console, powered-off node ------------------------------------------------------------
+
+async def test_n59_windows_host_names_and_cmdlets(client):
+    lab = await _lab(client)
+    await lab.host("h1", "10.0.0.1/24")
+    await lab.node("h2", kind="host", os="windows", interfaces=[{"id": "", "node_id": "", "name": "eth0", "type": "eth", "ip": ["10.0.0.2/24"]}])
+    await lab.link("h1", "eth0", "h2", "eth0")
+    assert await lab.cli("h2", "hostname") == "H2\n" and "H2" in await lab.cli("h2", "ipconfig /all")
+    assert "H2" in await lab.cli("h2", "powershell -c hostname")
+    assert "Up" in await lab.cli("h2", "powershell -c Get-NetAdapter") and "Ethernet" in await lab.cli("h2", "powershell -c Get-NetAdapter")
+    out = await lab.cli("h2", "powershell -c Test-NetConnection -ComputerName 10.0.0.1")
+    assert "PingSucceeded    : True" in out, out
+    for cmd in ("curl http://10.0.0.1", "pathping 10.0.0.1", "powershell -c curl http://10.0.0.1"):
+        assert "NetGeo: " in await lab.cli("h2", cmd, ok=False), cmd
+
+
+async def test_n68_powered_off_node_console_does_not_run_commands(client):
+    lab = await _lab(client)
+    await lab.node("j", "routers:juniper-mx204-edge")
+    assert "Junos" in await lab.cli("j", "show version")
+    resp = await client.post(f"/api/nodes/{lab.nodes['j']['id']}/power", json={"state": "off"})
+    assert resp.status_code == 200, resp.text
+    out = await lab.cli("j", "show version", ok=False)
+    assert "powered off" in out and "Junos" not in out, out
+    await client.post(f"/api/nodes/{lab.nodes['j']['id']}/power", json={"state": "on"})
+    assert "Junos" in await lab.cli("j", "show version")
+
+
+# --- N-77: Junos IPv6 loopback + `rib inet6.0` static route; Linux `ip -6 route` ---------------------------------------
+
+async def test_n77_junos_ipv6_loopback_static_and_linux_ip6_route(client):
+    lab = await _lab(client)
+    await lab.node("j", "routers:juniper-mx204-edge")
+    await lab.node("h", kind="host", os="linux", interfaces=[{"id": "", "node_id": "", "name": "eth0", "type": "eth",
+                                                              "ip": ["10.0.0.2/24", "2001:db8:12::5/64"]}])
+    jif = next(i["name"] for i in lab.nodes["j"]["interfaces"] if i["name"].startswith("xe-"))
+    await lab.node("r", C8235)
+    await lab.link("j", jif, "r", "GigabitEthernet0/0/1-sfp")
+    await lab.link("h", "eth0", "r", "TwoPointFiveGigE0/0/1")
+    out = await lab.cli("j", "configure", f"set interfaces {jif} unit 0 family inet6 address 2001:db8:12::1/64",
+                        "set interfaces lo0 unit 0 family inet6 address 2001:db8:2::1/128",
+                        "set routing-options rib inet6.0 static route 2001:db8:1::/64 next-hop 2001:db8:12::9",
+                        "set routing-options rib inet6.0 static route 2001:db8:9::/64 discard", "commit and-quit", ok=False)
+    assert "only serves as a BGP origin" in out, out
+    rt = await lab.cli("j", "show route table inet6.0")
+    assert "2001:db8:2::1/128" in rt and "2001:db8:1::/64" in rt, rt
+    assert "2001:db8:9::/64" not in rt
+    r6 = await lab.cli("h", "ip -6 route")
+    assert "2001:db8:12::/64 dev eth0" in r6 and "10.0.0.0/24" not in r6, r6
+    assert "10.0.0.0/24 dev eth0" in await lab.cli("h", "ip route") and "2001:db8" not in await lab.cli("h", "ip route")
+
+
+# --- N-75: LACP partner shown like IOS, OSPF external at Junos preference 150, IOS LSDB lists every router ------------
+
+async def _step(lab, seconds=30):
+    resp = await lab.c.post(f"/api/lab/{lab.pid}/step", json={"duration": seconds * 3})
+    assert resp.status_code == 200, resp.text
+
+
+async def test_n75_lacp_neighbor_shows_mac_and_numeric_key(client):
+    lab = await _lab(client)
+    await lab.node("s1", C9300)
+    await lab.node("s2", C9300)
+    for p in (1, 2):
+        await lab.link("s1", f"GigabitEthernet1/0/{p}", "s2", f"GigabitEthernet1/0/{p}")
+    for n in ("s1", "s2"):
+        await lab.cli(n, "enable", "configure terminal", "interface range GigabitEthernet1/0/1 - 2", "channel-group 1 mode active", "end")
+    await _step(lab, 40)
+    out = await lab.cli("s1", "show lacp neighbor")
+    assert re.search(r"Gi1/0/1\s+32768,[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}\s+0x1\s", out), out
+    assert "Port-channel" not in out and "875f" not in out
+
+
+async def test_n75_ospf_external_default_is_preference_150_and_ios_lsdb_is_complete(client):
+    lab = await _lab(client)
+    await lab.node("r1", C8235)
+    await lab.node("r2", C8235)
+    await lab.node("j", "routers:juniper-mx204-edge")
+    await lab.link("r1", "GigabitEthernet0/0/1-sfp", "r2", "GigabitEthernet0/0/1-sfp")
+    jif = next(i["name"] for i in lab.nodes["j"]["interfaces"] if i["name"].startswith("xe-"))
+    await lab.link("r2", "GigabitEthernet0/0/2-sfp", "j", jif)
+    await lab.cli("r1", "enable", "configure terminal", *_ios_if("GigabitEthernet0/0/1", "10.0.12.1"), "ip route 0.0.0.0 0.0.0.0 10.0.12.2",
+                  "router ospf 1", "router-id 1.1.1.1", "network 10.0.12.0 0.0.0.3 area 0", "default-information originate always", "end")
+    await lab.cli("r2", "enable", "configure terminal", *_ios_if("GigabitEthernet0/0/1", "10.0.12.2"), *_ios_if("GigabitEthernet0/0/2", "10.0.23.1"),
+                  "router ospf 1", "router-id 2.2.2.2", "network 10.0.12.0 0.0.0.3 area 0", "network 10.0.23.0 0.0.0.3 area 0", "end")
+    await lab.cli("j", "configure", f"set interfaces {jif} unit 0 family inet address 10.0.23.2/30", "set routing-options router-id 3.3.3.3",
+                  f"set protocols ospf area 0.0.0.0 interface {jif}.0", "commit and-quit")
+    await _step(lab, 90)
+    db = await lab.cli("r2", "show ip ospf database")
+    assert all(rid in db for rid in ("1.1.1.1", "2.2.2.2", "3.3.3.3")), db
+    out = await lab.cli("j", "show route 0.0.0.0/0")
+    assert "[OSPF/150]" in out, out
+
+
+# --- N-57: valid IOS syntax is accepted (with a not-simulated note) or refused, never "Invalid input" ---------------
+
+async def test_n57_ios_ospfv3_and_qos_blocks_are_kept_with_a_note(client):
+    lab = await _lab(client)
+    await lab.node("r", C8235)
+    out = await lab.cli("r", "enable", "configure terminal", "ipv6 unicast-routing", "ipv6 router ospf 1", "router-id 1.1.1.1", "exit",
+                        "class-map match-any VOICE", "match dscp ef", "exit", "policy-map QOS", "class VOICE", "priority percent 20", "end", ok=False)
+    assert "Invalid input" not in out and "OSPFv3" in out and "QoS" in out, out
+    cfg = await lab.cli("r", "show running-config", ok=False)
+    assert "ipv6 router ospf 1" in cfg and "policy-map QOS" in cfg and "priority percent 20" in cfg, cfg
+    for cmd in ("show ipv6 ospf neighbor", "show bgp ipv6 unicast summary", "show class-map", "show policy-map"):
+        assert "not implemented in the NetGeo console" in await lab.cli("r", cmd, ok=False), cmd
