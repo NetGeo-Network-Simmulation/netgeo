@@ -433,6 +433,8 @@ def _canon_if(s: CliSession, tok: str) -> str | None:
     if not m:
         return None
     pre = m[1].lower()
+    if len(pre) >= 2 and "twogigabitethernet".startswith(pre) and (tw := by_low.get(f"twopointfivegige{m[2]}".lower())):
+        return tw   # the device's 2.5G name is TwoGigabitEthernet (Tw0/0/1); the catalog port keeps its legacy name (N-45)
     full = [t for t in _IFTYPES if t.lower().startswith(pre)]
     if len(full) != 1:
         return None

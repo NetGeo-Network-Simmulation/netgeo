@@ -325,3 +325,13 @@ async def test_n58_eos_trunk_active_vlans_and_show_vlan_wrap(client):
     assert re.search(r"Et1\s+1,10,20\s", trunk) and "Eth1" not in trunk, trunk
     rows = (await lab.cli("e", "show vlan")).splitlines()
     assert all(len(r) <= 80 for r in rows) and any(r.startswith(" " * 49) for r in rows), rows
+
+
+async def test_n45_twogigabitethernet_names_reach_the_2g5_port(client):
+    lab = await _lab(client)
+    await lab.node("r", C8235)
+    for nm in ("TwoGigabitEthernet0/0/1", "Tw0/0/1"):
+        await lab.cli("r", "enable", "configure terminal", f"interface {nm}", "ip address 10.9.9.1 255.255.255.0", "no shutdown", "end")
+        brief = await lab.cli("r", "show ip interface brief")
+        assert re.search(r"TwoPointFiveGigE0/0/1\s+10\.9\.9\.1\s", brief), brief
+        await lab.cli("r", "configure terminal", "interface Tw0/0/1", "no ip address", "end")
