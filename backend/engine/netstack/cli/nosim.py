@@ -15,15 +15,20 @@ _SRL = ("SR Linux OSPF/BGP is not simulated (no adjacency or session forms); use
         "NX-OS, IOS-XR or VRP for dynamic routing")
 _ISIS = "IS-IS is simulated from the IOS and Junos consoles only; on this NOS it forms no adjacency"
 
+_DISCARD = "a static discard/reject route only serves as a BGP origin; it is not installed in the forwarding table and drops no traffic"
+_QOS = "QoS class-maps and policy-maps are not simulated; no traffic is classified, shaped or policed"
+_SPEED = "interface speed/duplex do not change the simulated link, which always runs at its native rate and never mismatches"
 _CISCO = [
+    (r"(speed (10|100|1000|10000|nonegotiate|forced \S+)|duplex (half|full))$", _SPEED),
     (r"(ipv6 router ospf|router ospfv3|ipv6 ospf \S+ area|ospfv3 \S+ ipv6 area)\b", _OSPF3),
     (r"address-family ipv6\b", _BGP6),
+    (r"(class-map|policy-map)\b", _QOS),
     (r"(tunnel mode gre|interface tunnel\S*)\b", _GRE),
 ]
 _RULES: dict[str, list[tuple[str, str]]] = {
     "ios": _CISCO, **dict.fromkeys(("eos", "nxos", "iosxr"), [*_CISCO, (r"(router isis|ip router isis)\b", _ISIS)]),
     "frr": [(r"(router ospf6|ipv6 ospf6)\b", _OSPF3), (r"address-family ipv6\b", _BGP6), (r"(router isis|ip router isis)\b", _ISIS)],
-    "junos": [(r"set protocols ospf3\b", _OSPF3), (r"set protocols bgp .*family inet6\b", _BGP6),
+    "junos": [(r"set routing-options (rib \S+ )?static route \S+ (discard|reject)\b", _DISCARD), (r"set protocols ospf3\b", _OSPF3), (r"set protocols bgp .*family inet6\b", _BGP6),
               (r"set interfaces (gr|ip)-\S+", _GRE), (r"set protocols bgp .*\bimport\b", _JPOL),
               (r"set policy-options policy-statement .* then (local-preference|metric|as-path-prepend)\b", _JPOL)],
     "vrp": [(r"(ospfv3|ospfv3 \S+ area)\b", _OSPF3), (r"ipv6-family\b", _BGP6), (r"(tunnel-protocol gre|interface tunnel\S*)\b", _GRE),

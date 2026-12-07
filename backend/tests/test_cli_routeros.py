@@ -7,7 +7,7 @@ that stay UNVERIFIED are listed in ``engine/netstack/cli/routeros.py``.
 from __future__ import annotations
 
 import re
-from ipaddress import IPv4Interface
+from ipaddress import IPv4Interface, IPv4Network
 
 import pytest
 
@@ -254,12 +254,13 @@ def test_ip_route_add_enable_disable_remove_reach_the_sim(lab):
     assert "10.77.0.0" not in s.execute("/export")
 
 
-def test_vrf_and_blackhole_routes_stay_config_only(lab):
+def test_vrf_routes_stay_config_only_and_blackhole_drops(lab):
     s, pe, _, _ = lab
     before = list(pe.route_table_rows())
     s.execute("/ip route add dst-address=172.20.0.0/16 gateway=10.0.20.2@CUST-A routing-table=CUST-A")
-    s.execute("/ip route add dst-address=172.21.0.0/16 blackhole=yes")
     assert pe.route_table_rows() == before
+    s.execute("/ip route add dst-address=172.21.0.0/16 blackhole=yes")  # RC25 N-51: a blackhole route is installed and drops
+    assert [r.prefix for r in pe.routes if r.blackhole] == [IPv4Network("172.21.0.0/16")]
 
 
 def test_interface_enable_disable_reach_the_sim(lab):

@@ -118,6 +118,7 @@ EXEC = _pats([
     ("show running-config vlan", "run_sec", "u"), ("show running-config vrf", "run_sec", "u"),
     ("show startup-config", "startup", "u"),
     ("show ip route", "route", "u"), ("show ip route vrf <name>", "route", "u"),
+    ("show ip route <name>", "route", "u"),
     ("show ip interface brief", "ipbrief", "u"),
     ("show interface brief", "ifbrief", "u"), ("show interface <if>", "interface_", "u"),
     ("show ip ospf neighbors", "show_ospf", "u"),
@@ -805,10 +806,15 @@ def h_interface_(s, c):
 
 def h_route(s, c):
     dev = s.device
-    vrf = c.w[4] if len(c.w) > 4 else None
+    flt = {"ospf": ("ospf",), "static": ("static",), "direct": ("connected",), "bgp": ("ebgp", "ibgp")}.get(c.w[3]) if len(c.w) > 3 and c.w[3] != "vrf" else None
+    if len(c.w) > 3 and c.w[3] != "vrf" and flt is None:
+        return "% Invalid command at '^' marker.\n"
+    vrf = c.w[4] if len(c.w) > 4 and c.w[3] == "vrf" else None
     if vrf and f"vrf context {vrf}" not in s.runcfg.lines and vrf not in getattr(dev, "vrfs", {}) and vrf != "default":
         return f'% VRF "{vrf}" does not exist\n'
     rows = route_rows(s, None if vrf == "default" else vrf)
+    if flt:
+        rows = [r for r in rows if r["source"] in flt]
     ospf, bgp = s._proc("ospf"), s._proc("bgp")
     by: dict[IPv4Network, list[str]] = {}
     attached: set[IPv4Network] = set()
@@ -1053,7 +1059,7 @@ def h_x_nxpo(s, c):
 
 
 def h_x_nxlacp(s, c):
-    return iosxe.cfgsim.ios_lacp_neighbor(s.device, s.net.now)
+    return iosxe.cfgsim.ios_lacp_neighbor(s.device, s.net.now, s.net)
 
 
 def h_x_nxospfdb(s, c):

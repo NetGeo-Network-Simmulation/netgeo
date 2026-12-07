@@ -293,9 +293,18 @@ def _link_text(s: CliSession, only: str | None, brief: bool) -> str:
     return out if brief else "".join(ln + "\n" for ln in out.splitlines() if not ln.startswith(("    inet", "       valid")))
 
 
-def _route_text(s: CliSession) -> str:
+def _route_text(s: CliSession, fam: int = 0) -> str:
     dev = s.device
     out = []
+    if fam == 6:  # `ip -6 route`: the IPv6 table only (N-77)
+        for i in dev.interfaces.values():
+            if i.uncabled:
+                continue
+            out += [f"{ip.network} dev {i.name} proto kernel metric 256 pref medium\n" for ip in i.ips6]
+            out.append(f"fe80::/64 dev {i.name} proto kernel metric 256 pref medium\n")
+        if (gw6 := getattr(dev, "default_gateway6", None)) is not None:
+            out.append(f"default via {gw6} dev {next(iter(dev.interfaces))} metric 1024 pref medium\n")
+        return "".join(out)
     gw = dev.default_gateway
     if gw is not None:
         nic = next((i for i in dev.interfaces.values() for ip in i.ips if gw in ip.network), None)
@@ -381,7 +390,7 @@ def c_ip(s, a, inp):
     if obj == "route":
         sub = rest[0] if rest else "show"
         if sub in ("show", "list", "ls", "s"):
-            return _route_text(s)
+            return _route_text(s, fam)
         if sub == "get" and len(rest) > 1:
             try:
                 dst = IPv4Address(rest[1])

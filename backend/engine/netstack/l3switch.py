@@ -41,7 +41,7 @@ class SviInterface(Interface):
 
     @property
     def is_up(self) -> bool:
-        return self.enabled and any(
+        return self.enabled and self.vlan not in self.device.suspended_vlans and any(
             not isinstance(p, SviInterface) and p.is_up and p.vlan_allows(self.vlan) and not self.device.is_routed(p)
             for p in self.device.interfaces.values()
         )

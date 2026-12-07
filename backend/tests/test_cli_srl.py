@@ -420,3 +420,9 @@ def test_what_the_cli_produces_passes_the_yang_models(schema):  # noqa: F811
 def test_the_cli_rejects_what_the_yang_oracle_rejects(schema, bad):  # noqa: F811
     assert schema.check(bad)
     assert _cand(_lab()[0]).execute(bad).startswith("Parsing error")
+
+
+def test_n64_info_from_state_single_leaf(lab):
+    s = lab[0]
+    assert s.execute("info from state interface ethernet-1/1 oper-state").strip().endswith("oper-state up")
+    assert "down" in s.execute("info from state interface ethernet-1/2 oper-state")

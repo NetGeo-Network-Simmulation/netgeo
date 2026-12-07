@@ -14,6 +14,7 @@ running-config command prints that text and config-mode lines are merged into it
 """
 from __future__ import annotations
 
+import re
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address
 from typing import TYPE_CHECKING
 
@@ -41,6 +42,12 @@ _SOURCE_CODE = {
     "rip": "R",
     "vpnv4": "V",
 }
+
+
+def _is_clear_bgp(words: list[str]) -> bool:
+    """``clear ip bgp (*|A.B.C.D) [soft [in|out]]``."""
+    return words[:3] == ["clear", "ip", "bgp"] and len(words) in (4, 5, 6) and (words[3] == "*" or words[3][0].isdigit()) and (
+        len(words) == 4 or words[4] == "soft" and (len(words) == 5 or words[5] in ("in", "out")))
 
 
 class CliSession:
@@ -107,6 +114,11 @@ class CliSession:
 
     # =========================== Cisco-like ==================================
     def _cisco(self, line: str) -> str:
+        if " | " in line and self.device.nos == "frr":  # vtysh output modifiers (N-68): include/exclude/begin/count
+            from engine.netstack.cli import fwcli
+
+            head, *pipes = re.split(r"\s\|\s*", line)
+            return fwcli.fw_pipe(self._cisco(head), pipes, "frr")
         low = line.lower()
         words = low.split()
 
@@ -167,6 +179,8 @@ class CliSession:
             return self._do_tcp_connect(words[2], words[3])
         if words[0] == "tcp" and len(words) >= 3 and words[1] == "close":
             return self._do_tcp_close(words[2], words[3] if len(words) >= 4 else None)
+        if _is_clear_bgp(words):
+            return vshow.clear_bgp(self, soft="soft" in words)  # `clear ip bgp * [soft [in|out]]` (N-72)
         return f"% Invalid input: {line}\n"
 
     def _cisco_config(self, line: str, words: list[str]) -> str:
@@ -400,6 +414,8 @@ class CliSession:
                 return "% BGP instance not found\n"
             adj = vshow.bgp_adj(self, low.split()[-2], out=low.endswith("advertised-routes"))
             return "% No such neighbor or address family\n" if adj is None else (vshow.ios_bgp_table(self, adj, flavor="frr") if adj else "")
+        if dev.nos == "frr" and low.startswith("show ip bgp ") and len(low.split()) == 4 and low.split()[3][0].isdigit():
+            return vshow.ios_bgp_prefix(self, low.split()[3]).replace("% BGP not active", "% BGP instance not found")  # (N-72)
         if low.startswith("show ip route"):
             if not isinstance(dev, Router):
                 return "% This device does not route\n"
@@ -779,7 +795,7 @@ class CliSession:
         if low == "/system resource print":
             return (
                 f"uptime: {self.net.now:.1f}s (simulated)\n"
-                f"board-name: NetGeo {dev.kind}\nversion: ForgeOS sim\n"
+                f"board-name: {getattr(dev, 'model', '').removeprefix('MikroTik ') or 'NetGeo ' + dev.kind}\nversion: 7.16 (stable)\nplatform: MikroTik\n"
             )
         return f"bad command name {line}\n"
 

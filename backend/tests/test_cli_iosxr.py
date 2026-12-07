@@ -459,3 +459,10 @@ def test_batfish_parses_the_config_the_dialect_committed(lab, tmp_path):
     ifs = {r.Interface.interface.lower(): str(r.Primary_Address) for r in a.questions("interfaceProperties").itertuples()}
     assert ifs["gigabitethernet0/0/0/1"] == "10.9.9.1/24" and ifs["gigabitethernet0/0/0/0"] == "10.0.12.1/30"
     assert {str(r.Remote_AS) for r in a.questions("bgpPeerConfiguration").itertuples()} >= {"65001", "65000"}
+
+
+def test_n64_show_route_protocol_filter(lab):
+    s, *_ = lab
+    assert "10.0.12.0/30" in s.execute("show route connected")
+    assert "10.0.12.0/30" not in s.execute("show route static")
+    assert s.execute("show route bogus").startswith("% Invalid")

@@ -21,6 +21,7 @@ from app.api.deps import repo, translate_not_found
 from app.exceptions.base import NotFound, SimulationError
 from app.models import Link, Node, NodeMode, Topology, project_capabilities
 from app.services import cliwriteback, netlab, notify
+from app.services import console as console_service
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 
@@ -306,6 +307,8 @@ async def lab_cli(
 ):
     topo = await _topo(r, project_id)
     stored = _topo_node(topo, body.node)
+    if stored is not None and (down := console_service.powered_off(stored)) is not None:
+        return {"node": body.node, "output": down, "prompt": f"{stored.name}> "}
 
     def work():
         lab = _lab_for(topo)

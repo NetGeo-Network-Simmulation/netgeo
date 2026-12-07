@@ -766,3 +766,11 @@ def test_tracert_output_shape(lab):
     hops = s.execute("tracert 10.77.0.1").splitlines()[1:]
     assert hops and hops[-1].split()[1] == "10.77.0.1"
     assert "Wrong parameter" in s.execute("tracert frob")
+
+
+def test_n64_routing_table_protocol_filter(lab):
+    s, *_ = lab
+    direct = s.execute("display ip routing-table protocol direct")
+    assert "Direct" in direct and "10.0.12.0/30" in direct and "Static" not in direct
+    assert "Direct" not in s.execute("display ip routing-table protocol static")
+    assert s.execute("display ip routing-table protocol bogus").startswith("Error:")

@@ -171,6 +171,7 @@ CMDS = _pats([
     ("display ip interface brief", "ipbrief", _ANY), ("display interface", "interface", _ANY),
     ("display interface <if>", "interface", _ANY),
     ("display ip routing-table", "route", _ANY), ("display ip routing-table vpn-instance <name>", "route", _ANY),
+    ("display ip routing-table protocol <name>", "route", _ANY),
     ("display ip vpn-instance", "vpninst", _ANY),
     ("display ospf peer", "ospf_nbr", _ANY), ("display ospf peer brief", "ospf_brief", _ANY),
     ("display bgp peer", "bgp_peer", _ANY),
@@ -1400,7 +1401,11 @@ def h_route(s, c):
     dev = s.device
     if not isinstance(dev, Router):
         return "Info: This device does not route.\n"
-    vrf = c.w[4] if len(c.w) > 4 else None
+    vrf = c.w[4] if len(c.w) > 4 and c.w[3] != "protocol" else None
+    want = {"ospf": ("ospf",), "static": ("static",), "direct": ("connected", "local"), "bgp": ("ebgp", "ibgp", "vpnv4"),
+            "isis": ("isis",), "rip": ("rip",)}.get(c.w[4]) if len(c.w) > 4 and c.w[3] == "protocol" else None
+    if len(c.w) > 4 and c.w[3] == "protocol" and want is None:
+        return "Error: Wrong parameter found at '^' position.\n"
     if vrf:
         if not _vrf_known(s, vrf):
             return "Error: The VPN instance does not exist.\n"
@@ -1412,6 +1417,8 @@ def h_route(s, c):
                      for ip in i.ips if ip.network.prefixlen != 32]
         rows += [{"prefix": "127.0.0.0/8", "next_hop": None, "iface": "InLoopBack0", "source": "local", "metric": 0},
                  {"prefix": "127.0.0.1/32", "next_hop": None, "iface": "InLoopBack0", "source": "local", "metric": 0}]
+    if want:
+        rows = [r for r in rows if r["source"] in want]
     own = {ip.ip: i.name for i in dev.interfaces.values() for ip in i.ips}
     conn = [(IPv4Network(r["prefix"]), r["iface"]) for r in rows if r["source"] == "connected"]
     ents = []

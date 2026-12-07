@@ -291,15 +291,23 @@ class Network:
     def on_icmp(self, device: Device, pkt: Ipv4Packet, icmp: IcmpMessage) -> None:
         """ICMP errors (time-exceeded / unreachable) delivered to a device."""
         kind = "time-exceeded" if icmp.type == 11 else f"unreachable(code={icmp.code})"
+        if not self._is_pinger(device, icmp.orig_ident):
+            return  # an error about someone else's packet (e.g. an echo reply this router's ACL dropped) is not this ping's
         self._icmp_error_report(
             str(pkt.src), icmp.orig_ident, icmp.orig_seq, icmp.type == 11, kind
         )
+
+    def _is_pinger(self, device: Device, ident: int) -> bool:
+        rep = self.pings.get(ident)
+        return rep is None or rep.src == device.name
 
     def on_icmp6(self, device: Device, pkt: Ipv6Packet, icmp: Icmpv6Message) -> None:
         """ICMPv6 errors delivered to a device — mirrors :meth:`on_icmp`."""
         kind = Icmpv6Message.NAMES.get(icmp.type, f"type{icmp.type}")
         if icmp.type == 1:
             kind = f"unreachable(code={icmp.code})"
+        if not self._is_pinger(device, icmp.orig_ident):
+            return
         self._icmp_error_report(
             str(pkt.src), icmp.orig_ident, icmp.orig_seq, icmp.type == 3, kind
         )

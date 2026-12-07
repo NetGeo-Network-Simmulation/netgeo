@@ -89,7 +89,7 @@ async def test_n24_junos_export_policy_advertises_own_prefixes(client):
                   "set policy-options policy-statement EXP term st from protocol static",
                   "set policy-options policy-statement EXP term st then accept",
                   "set protocols bgp group EBGP type external", "set protocols bgp group EBGP peer-as 65001",
-                  "set protocols bgp group EBGP neighbor 10.0.9.1", "commit", "exit")
+                  "set protocols bgp group EBGP neighbor 10.0.9.1", "commit", "exit", ok=False)  # the discard line carries a not-simulated note
     await _run(lab, 10)
     adv = await lab.cli("j", "show route advertising-protocol bgp 10.0.9.1")
     assert "10.255.1.1/32" not in adv, "no export policy applied yet: Junos advertises nothing of its own"

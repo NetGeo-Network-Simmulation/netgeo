@@ -12,6 +12,7 @@ import re
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from typing import TYPE_CHECKING
 
+from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.protocols.bgp import BgpProcess
 from engine.netstack.protocols.ospf import OspfProcess
 from engine.netstack.routing import Router
@@ -191,6 +192,7 @@ _LOOP = re.compile(r"(?i)lo(?:opback)?\d*")
 def _sync_loopbacks(s: CliSession) -> None:
     """Loopback config becomes a sim port (N04/E02), in both block and Junos set syntax."""
     want: dict[str, list[IPv4Interface]] = {}
+    want6: dict[str, list] = {}
     if s.device.nos == "junos":
         for raw in s.runcfg.lines:
             w = raw.split()
@@ -201,7 +203,11 @@ def _sync_loopbacks(s: CliSession) -> None:
                 continue
             try:
                 pos = w.index("address")
-                want.setdefault(name, []).append(IPv4Interface(w[pos + 1]))
+                if "inet6" in w[4:pos]:  # `family inet6 address` on lo0 (N-77)
+                    want6.setdefault(name, []).append(parse_ip_interface6(w[pos + 1]))
+                    want.setdefault(name, [])
+                else:
+                    want.setdefault(name, []).append(IPv4Interface(w[pos + 1]))
             except (ValueError, IndexError):
                 continue
     else:
@@ -221,8 +227,8 @@ def _sync_loopbacks(s: CliSession) -> None:
     for name, ips in want.items():
         ifc = dev.interfaces.get(name) or s.net.add_iface(dev, name)
         ifc.virtual = True
-        if ifc.attachment is None and ifc.ips != ips:
-            ifc.ips = ips
+        if ifc.attachment is None and (ifc.ips != ips or ifc.ips6 != want6.get(name, ifc.ips6)):
+            ifc.ips, ifc.ips6 = ips, want6.get(name, ifc.ips6)
             if isinstance(dev, Router):
                 dev.sync_connected_routes()
 
@@ -257,7 +263,25 @@ def _sync_svis(s: CliSession) -> None:
         svi = dev.ensure_svi(s.net, svi_vlan(name), name)
         svi.ips, svi.enabled = ips, enabled
     dev.routed_ports = {n for n in routed if n in dev.interfaces}  # a routed port stops bridging (N-02)
+    if dev.nos in ("ios", "eos"):
+        dev.ip_forwarding = any(ln.strip() == "ip routing" for ln in s.runcfg.lines)  # `no ip routing` stops inter-VLAN routing (N-67)
     dev.sync_connected_routes()
+
+
+def _sync_vlan_state(s: CliSession) -> None:
+    """``vlan N`` / ``shutdown`` (or ``state suspend``): the VLAN stops forwarding on this switch and its SVI goes down (N-67)."""
+    from engine.netstack.switching import Switch
+
+    if not isinstance(s.device, Switch):
+        return
+    down, vlans = set(), []
+    for raw in s.runcfg.lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            vlans = [int(v) for v in w[1].split(",") if v.isdigit()] if w[:1] == ["vlan"] and len(w) == 2 else []
+        elif vlans and (w == ["shutdown"] or w == ["state", "suspend"]):
+            down.update(vlans)
+    s.device.suspended_vlans = down
 
 
 def _sync_nat_dhcp_ios(s: CliSession) -> None:
@@ -296,10 +320,10 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
             dns = IPv4Address(cfg["dns-server"][0]) if cfg.get("dns-server") else None
         except (KeyError, IndexError, ValueError):
             continue
-        p = DhcpPool(network=net, gateway=gw, dns=dns, from_cli=True)
-        for lo, hi in excluded:  # the pool starts after the excluded block that sits at its start
-            if IPv4Address(lo) in net and IPv4Address(hi) in net and int(IPv4Address(lo)) - int(net.network_address) <= p.range_start:
-                p.range_start = max(p.range_start, int(IPv4Address(hi)) - int(net.network_address) + 1)
+        base = int(net.network_address)
+        p = DhcpPool(network=net, gateway=gw, dns=dns, from_cli=True, range_start=1, range_end=net.num_addresses - 2)  # IOS: the whole subnet
+        p.excluded = tuple((int(IPv4Address(lo)) - base, int(IPv4Address(hi)) - base) for lo, hi in excluded
+                           if IPv4Address(lo) in net and IPv4Address(hi) in net)
         dev.add_dhcp_pool(p)
 
 
@@ -794,6 +818,8 @@ def sync(s: CliSession) -> None:
         _sync_loopbacks(s)
     if dev.nos in ("ios", "eos", "nxos"):
         _sync_svis(s)
+    if dev.nos in ("ios", "eos"):
+        _sync_vlan_state(s)
     if dev.nos == "ios":
         _sync_nat_dhcp_ios(s)
     if dev.nos in ("ios", "eos", "junos"):
@@ -967,14 +993,25 @@ def ios_etherchannel(dev, now: float) -> str:
     return "\n".join(out) + "\n"
 
 
-def ios_lacp_neighbor(dev, now: float) -> str:
+def ios_lacp_neighbor(dev, now: float, net=None) -> str:
+    from engine.netstack.cli.vshow import _cisco_mac, _short
     from engine.netstack.lag import LagInterface
+
+    def partner(m) -> tuple[str, str]:
+        """The wire carries node id + port-channel name; the console shows ``priority,mac`` and the numeric key like IOS."""
+        peer = net.find_device(m["partner_system"]) if net is not None and m.get("partner_system") else None
+        if peer is None:
+            return m.get("partner_system") or "-", m.get("partner_key") or "-"
+        mac = peer.bridge_mac if hasattr(peer, "bridge_mac") else str(next(iter(peer.interfaces.values())).mac)
+        key = int(re.sub(r"\D", "", str(m.get("partner_key"))) or 0)
+        return f"{getattr(peer, 'priority', 32768)},{_cisco_mac(mac)}", f"0x{key:X}"
 
     out = []
     for lag in (i for i in dev.interfaces.values() if isinstance(i, LagInterface) and i.mode != "static"):
         group = re.sub(r"\D", "", lag.name)
         out += [f"Channel group {group} neighbors", "", "Port      Partner System ID        Oper Key  State"]
         for m in lag.status_row(now)["members"]:
-            out.append(f"{m['name']:<9} {m.get('partner_system') or '-':<24} {m.get('partner_key') or '-':<9} 0x{m.get('partner_state', 0):02X}")
+            sysid, key = partner(m)
+            out.append(f"{_short(m['name']):<9} {sysid:<24} {key:<9} 0x{m.get('partner_state', 0):02X}")
         out.append("")
     return "\n".join(out) + "\n" if out else "% No LACP port-channels configured\n"

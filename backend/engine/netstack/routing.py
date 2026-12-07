@@ -70,6 +70,8 @@ class Route:
     source: str = "static"            # connected|static|ospf|ebgp|ibgp|rip|vpnv4
     metric: int = 0
     vpn_label: int | None = None      # MPLS VPN label for a VPNv4 route (else None)
+    blackhole: bool = False           # RouterOS `blackhole`: matching packets are dropped without an ICMP answer
+    external: bool = False            # OSPF E1/E2 route (Junos shows it at preference 150)
 
     @property
     def ad(self) -> int:
@@ -84,6 +86,8 @@ class Route:
             "metric": self.metric,
             "ad": self.ad,
         }
+        if self.external:
+            d["external"] = True
         if self.vpn_label is not None:
             d["vpn_label"] = self.vpn_label
         return d
@@ -647,6 +651,7 @@ class DhcpPool:
     range_start: int = 10        # host number of the first lease
     range_end: int = 250
     lease_s: int = 86400
+    excluded: tuple[tuple[int, int], ...] = ()  # `ip dhcp excluded-address` blocks as host-number ranges (inclusive)
     leases: dict[str, IPv4Address] = field(default_factory=dict)  # mac -> ip
     lease_seq: dict[str, int] = field(default_factory=dict)  # mac -> expiry-timer epoch (sequence-guard)
     from_cli: bool = False       # built by a console `dhcp` config: replaced wholesale on the next sync
@@ -658,7 +663,7 @@ class DhcpPool:
         base = int(self.network.network_address)
         for host_no in range(self.range_start, self.range_end + 1):
             candidate = IPv4Address(base + host_no)
-            if candidate not in taken and candidate != self.gateway:
+            if candidate not in taken and candidate != self.gateway and not any(lo <= host_no <= hi for lo, hi in self.excluded):
                 self.leases[mac] = candidate
                 return candidate
         return None
@@ -694,6 +699,7 @@ class Router(L3Device):
     kind = "router"
     acl_out_local = False  # Junos: output filters also see what the router itself sends (N-66)
     acl_quiet = False      # the last ACL verdict was a silent `discard`
+    ip_forwarding = True   # a multilayer switch without `ip routing` answers for its own addresses but does not forward (N-67)
 
     def __init__(
         self, name: str, node_id: str | None = None, nos: str = "forgeos", mode: str = "sim"
@@ -990,6 +996,9 @@ class Router(L3Device):
 
     # ----- forwarding pipeline --------------------------------------------------------
     def _forward(self, net: Network, in_iface: Interface, pkt: Ipv4Packet) -> None:
+        if not self.ip_forwarding:
+            net.record_drop("routing_disabled")
+            return
         # Traffic entering a VRF interface is confined to that VRF's RIB — the
         # root of L3VPN isolation (NG-SIM-08).
         vrf_name = self.iface_vrf.get(in_iface.name)
@@ -1006,6 +1015,9 @@ class Router(L3Device):
         if route is None:
             net.record_drop("no_route")
             self._send_icmp_error(net, pkt, icmp_type=3, code=0)
+            return
+        if route.blackhole:
+            net.record_drop("blackhole")
             return
         next_hop = route.next_hop if route.next_hop is not None else pkt.dst
         out = self.interfaces.get(route.iface_name) if route.iface_name else None
@@ -1377,6 +1389,9 @@ class Router(L3Device):
         self._forward6(net, iface, pkt)
 
     def _forward6(self, net: Network, in_iface: Interface, pkt: Ipv6Packet) -> None:
+        if not self.ip_forwarding:
+            net.record_drop("routing_disabled")
+            return
         if pkt.hop_limit <= 1:
             net.record_drop("hop_limit_expired")
             self._send_icmpv6_error(net, pkt, icmp_type=3, code=0)

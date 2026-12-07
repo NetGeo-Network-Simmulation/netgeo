@@ -499,15 +499,20 @@ def ios_if_trunk(s: CliSession) -> str:
     tr = [i for i in ports(s) + lags(s) if i.vlan_mode == "trunk" and i.lag_parent is None]
     if not tr:
         return ""
+    short = (lambda n: "Et" + n[8:] if n.startswith("Ethernet") else _short(n)) if s.device.nos == "eos" else _short
     out = ["", "Port        Mode             Encapsulation  Status        Native vlan"]
-    out += [f"{_short(i.name):<11} {'on':<16} {'802.1q':<14} {'trunking' if i.is_up else 'not-trunking':<13} {i.native_vlan}" for i in tr]
+    out += [f"{short(i.name):<11} {'on':<16} {'802.1q':<14} {'trunking' if i.is_up else 'not-trunking':<13} {i.native_vlan}" for i in tr]
     out += ["", "Port        Vlans allowed on trunk"]
-    out += [f"{_short(i.name):<11} {_vlist(i.trunk_vlans)}" for i in tr]
+    out += [f"{short(i.name):<11} {_vlist(i.trunk_vlans)}" for i in tr]
     known = {1} | {v for i in ports(s) for v in ([i.access_vlan] if i.vlan_mode == "access" else [])}
+    for ln in s.runcfg.lines if s.runcfg else ():   # a VLAN created with `vlan N` is active even with no access port
+        if m := re.fullmatch(r"vlan ([\d,]+)", ln.strip()):
+            known |= {int(v) for v in m[1].split(",") if v}
+    known -= getattr(s.device, "suspended_vlans", set())
     out += ["", "Port        Vlans allowed and active in management domain"]
-    out += [f"{_short(i.name):<11} {_vlist(sorted(known if i.trunk_vlans is None else known & set(i.trunk_vlans)))}" for i in tr]
+    out += [f"{short(i.name):<11} {_vlist(sorted(known if i.trunk_vlans is None else known & set(i.trunk_vlans)))}" for i in tr]
     out += ["", "Port        Vlans in spanning tree forwarding state and not pruned"]
-    out += [f"{_short(i.name):<11} {_vlist(sorted(known if i.trunk_vlans is None else known & set(i.trunk_vlans))) if i.stp_state == 'forwarding' else 'none'}" for i in tr]
+    out += [f"{short(i.name):<11} {_vlist(sorted(known if i.trunk_vlans is None else known & set(i.trunk_vlans))) if i.stp_state == 'forwarding' else 'none'}" for i in tr]
     return "\n".join(out) + "\n"
 
 
@@ -676,13 +681,15 @@ def ios_dhcp_pool(s: CliSession) -> str:
         name = names[n] if n < len(names) else f"POOL{n + 1}"
         total = pool.range_end - pool.range_start + 1
         base = int(pool.network.network_address)
+        ex = sum(min(hi, pool.range_end) - max(lo, pool.range_start) + 1 for lo, hi in pool.excluded if hi >= pool.range_start and lo <= pool.range_end)
+        first = next((h for h in range(pool.range_start, pool.range_end + 1) if not any(lo <= h <= hi for lo, hi in pool.excluded)), pool.range_start)
         out += ["", f"Pool {name} :", " Utilization mark (high/low)    : 100 / 0", " Subnet size (first/next)       : 0 / 0 ",
                 f" Total addresses                : {total}", f" Leased addresses               : {len(pool.leases)}",
-                " Excluded addresses             : 0", " Pending event                  : none",
+                f" Excluded addresses             : {ex}", " Pending event                  : none",
                 " 1 subnet is currently in the pool :",
                 " Current index        IP address range                    Leased/Excluded/Total",
-                f" {IPv4Address(base + pool.range_start + len(pool.leases))!s:<20} {IPv4Address(base + pool.range_start)!s:<15} - "
-                f"{IPv4Address(base + pool.range_end)!s:<17} {len(pool.leases)} / 0 / {total}"]
+                f" {IPv4Address(base + first + len(pool.leases))!s:<20} {IPv4Address(base + pool.range_start)!s:<15} - "
+                f"{IPv4Address(base + pool.range_end)!s:<17} {len(pool.leases)} / {ex} / {total}"]
     if not out:
         for name in names:  # declared in the config but not served (no network statement yet)
             out += ["", f"Pool {name} :", " Utilization mark (high/low)    : 100 / 0", " Subnet size (first/next)       : 0 / 0 ",

@@ -784,7 +784,10 @@ class OspfProcess:
         dead = [
             key
             for key, n in self.neighbors.items()
-            if n.last_seen and net.now - n.last_seen > self.dead_for(n.iface_name)
+            if n.last_seen and (net.now - n.last_seen > self.dead_for(n.iface_name)
+                                # carrier lost (shutdown here or on the peer, cable pulled): the adjacency goes down at the next
+                                # tick instead of waiting out the dead interval (N-39)
+                                or not getattr(self.router.interfaces.get(n.iface_name), "is_up", True))
         ]
         if not dead:
             return
@@ -1330,7 +1333,7 @@ class OspfProcess:
             asbr_native_by_area[area] = area_asbr_native
 
         self.router.withdraw_routes("ospf")
-        for prefix, (nh, iface_name, metric, _rank, _tiebreak) in desired.items():
+        for prefix, (nh, iface_name, metric, rank, _tiebreak) in desired.items():
             self.router.install_route(
                 Route(
                     prefix=prefix,
@@ -1338,6 +1341,7 @@ class OspfProcess:
                     iface_name=iface_name,
                     source="ospf",
                     metric=metric,
+                    external=rank >= 2,
                 )
             )
 

@@ -1401,7 +1401,15 @@ def h_showvlan(s, c):
     out = ["VLAN  Name                             Status    Ports",
            "----- -------------------------------- --------- -------------------------------"]
     for v, (nm, ports) in _vlan_table(s).items():
-        out.append(f"{v:<5} {nm:<32} {'active':<9} {', '.join(_short(p) for p in ports)}".rstrip())
+        row, lines = "", []
+        for p in (_short(p) for p in ports):   # EOS wraps the Ports column at its 31-character width, continuation lines stay in that column
+            if row and len(row) + len(p) + 2 > 31:
+                lines.append(row + ",")
+                row = ""
+            row = f"{row}, {p}" if row else p
+        lines.append(row)
+        out.append(f"{v:<5} {nm:<32} {'active' if v not in getattr(s.device, 'suspended_vlans', ()) else 'suspended':<9} {lines[0]}".rstrip())
+        out += [f"{'':<49}{ln}" for ln in lines[1:]]
     return "\n".join(out) + "\n"
 
 
@@ -1561,7 +1569,7 @@ def h_x_epo(s, c):
 
 
 def h_x_elacp(s, c):
-    return iosxe.cfgsim.ios_lacp_neighbor(s.device, s.net.now)
+    return iosxe.cfgsim.ios_lacp_neighbor(s.device, s.net.now, s.net)
 
 
 def h_x_eospf(s, c):

@@ -389,7 +389,7 @@ function IpRow({
           }}
           placeholder="unassigned"
           className={cn(
-            'w-full rounded border border-transparent bg-transparent px-1 py-0.5 font-mono text-fg/90 outline-none transition-colors focus:border-fg/50 focus:bg-recess/20',
+            'w-full min-w-[12ch] rounded border border-transparent bg-transparent px-1 py-0.5 font-mono text-fg/90 outline-none transition-colors focus:border-fg/50 focus:bg-recess/20',
             error && 'border-danger/60',
           )}
         />

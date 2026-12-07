@@ -24,6 +24,18 @@ describe('IP row', () => {
     root.unmount();
   });
 
+  it('keeps the IP column wide enough for the "unassigned" placeholder (T-28)', async () => {
+    const node = { id: 'n', interfaces: [{ id: 'i1', name: 'TwoPointFiveGigE0/0/1', ip: [], admin_enabled: true }] } as unknown as NodeModel;
+    const el = document.createElement('div');
+    document.body.appendChild(el);
+    const root = createRoot(el);
+    await act(async () => root.render(<ConfigTabs node={node} ports={[]} patchInterface={vi.fn()} />));
+    const input = el.querySelector<HTMLInputElement>('input[aria-label^="IP address for"]')!;
+    expect(input.placeholder).toBe('unassigned');
+    expect(input.className).toContain('min-w-[12ch]');
+    root.unmount();
+  });
+
   it('refuses a bad address inline and keeps the stored one (T-27)', async () => {
     const node = { id: 'n', interfaces: [{ id: 'i1', name: 'eth0', ip: ['10.10.10.11/24'], admin_enabled: true }] } as unknown as NodeModel;
     const patch = vi.fn();

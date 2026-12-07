@@ -101,11 +101,21 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         stp = {"priority": dev.priority, "enabled": dev.stp_enabled}
         if stp != (intent.get("stp") or {"priority": 32768, "enabled": True}):
             intent["stp"] = stp  # bridge priority / STP off survive a rebuild (N-19)
+        for key, val in (("shutdown_vlans", sorted(dev.suspended_vlans)), ("no_ip_routing", not dev.ip_forwarding if hasattr(dev, "ip_forwarding") else False)):
+            if val != (intent.get(key) or ([] if key == "shutdown_vlans" else False)):  # `vlan N / shutdown`, `no ip routing` (N-67)
+                intent[key] = val
+            if not val:
+                intent.pop(key, None)
     if isinstance(dev, Router):
         routes = [{"prefix": str(r.prefix), "next_hop": str(r.next_hop)} for r in dev.routes
                   if r.source == "static" and r.next_hop is not None]
         if routes != (intent.get("static_routes") or []):
             intent["static_routes"] = routes
+        holes = sorted(str(r.prefix) for r in dev.routes if r.blackhole)
+        if holes != (intent.get("blackhole_routes") or []):
+            intent["blackhole_routes"] = holes  # RouterOS `blackhole` routes (kept apart: config-gen reads static_routes)
+            if not holes:
+                del intent["blackhole_routes"]
         if (ospf := _ospf(dev, intent.get("ospf") or {})) is not None:
             intent["ospf"] = ospf
         elif (intent.get("ospf") or {}).get("enabled"):
