@@ -91,7 +91,7 @@ def test_set_is_relative_to_the_edit_level(lab):
     s.execute("edit interfaces ge-0/0/1 unit 0 family inet")
     assert s.execute("set address 10.9.0.1/24") == ""
     s.execute("top")
-    assert "+       address 10.9.0.1/24;" in s.execute("show | compare")
+    assert "+           address 10.9.0.1/24;" in s.execute("show | compare")  # the port had no unit before (N-46)
     assert "set interfaces ge-0/0/1 unit 0 family inet address 10.9.0.1/24" in s.execute("show | display set")
     s.execute("edit interfaces ge-0/0/1 unit 0 family inet")
     assert s.execute("show") == "address 10.9.0.1/24;\n"      # `show` prints the current level only
@@ -478,7 +478,7 @@ def test_show_configuration_is_curly_and_display_set_is_the_effective_render(lab
     assert not any(ln.startswith(("#", "delete")) for ln in sets.splitlines())
     want = [ln for ln in render.splitlines() if ln.startswith("set ")]
     assert all(ln in sets for ln in want if "neighbor 10.255.255.2" != ln.split("group IBGP ")[-1])
-    assert "set interfaces ge-0/0/1 unit 0\n" in sets                              # an empty unit is kept
+    assert "set interfaces ge-0/0/1 unit 0" not in sets                             # an unconfigured port has no unit (N-46)
 
 
 def test_show_configuration_path_and_prune(lab):
@@ -622,7 +622,7 @@ def test_pipes_match_except_count_last_find_no_more(lab):
     assert s.execute(SET + " | find autonomous").startswith("set routing-options autonomous-system")
     assert s.execute(SET + " | mat HOST") == ""                      # case-sensitive
     assert s.execute("show interfaces terse | m ge-0/0/0").count("\n") == 2
-    assert s.execute("show interfaces terse | except lo0 | match ge-0/0/1").count("\n") == 2
+    assert s.execute("show interfaces terse | except lo0 | match ge-0/0/1").count("\n") == 1
 
 
 def test_pipe_errors(lab):

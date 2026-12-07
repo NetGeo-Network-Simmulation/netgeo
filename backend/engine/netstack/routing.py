@@ -70,6 +70,7 @@ class Route:
     source: str = "static"            # connected|static|ospf|ebgp|ibgp|rip|vpnv4
     metric: int = 0
     vpn_label: int | None = None      # MPLS VPN label for a VPNv4 route (else None)
+    blackhole: bool = False           # RouterOS `blackhole`: matching packets are dropped without an ICMP answer
 
     @property
     def ad(self) -> int:
@@ -1011,6 +1012,9 @@ class Router(L3Device):
         if route is None:
             net.record_drop("no_route")
             self._send_icmp_error(net, pkt, icmp_type=3, code=0)
+            return
+        if route.blackhole:
+            net.record_drop("blackhole")
             return
         next_hop = route.next_hop if route.next_hop is not None else pkt.dst
         out = self.interfaces.get(route.iface_name) if route.iface_name else None

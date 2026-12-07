@@ -860,7 +860,7 @@ OP = _pats([
     ("show interfaces detail", "ifaces", "*"), ("show interfaces extensive", "ifaces", "*"),
     ("show interfaces brief", "ifaces", "*"), ("show interfaces descriptions", "idesc", "*"),
     ("show route", "route", "*"), ("show route table <t>", "route", "*"), ("show route protocol <p>", "route", "*"),
-    ("show route <pfx>", "route", "*"),
+    ("show route <pfx>", "route", "*"), ("show route detail", "route", "*"), ("show route <pfx> detail", "route", "*"),
     ("show ospf overview", "ospf_overview", "*"), ("show ospf interface", "ospf_iface", "*"),
     ("show ospf neighbor", "ospf_nbr", "*"), ("show ospf <rest...>", "ghost", "*"),
     ("show bgp summary", "bgp_sum", "*"), ("show bgp neighbor", "bgp_nbr", "*"), ("show bgp neighbor <peer>", "bgp_nbr", "*"),
@@ -1108,7 +1108,7 @@ def _vrf_names(s: CliSession) -> set[str]:
     return names
 
 
-def _route_table(s: CliSession, table: str | None, v6: bool, protocol: str | None, pfx, exact: bool = False) -> str:
+def _route_table(s: CliSession, table: str | None, v6: bool, protocol: str | None, pfx, exact: bool = False, detail: bool = False) -> str:
     dev = s.device
     rows: list[dict] = []
     if isinstance(dev, Router):
@@ -1139,6 +1139,18 @@ def _route_table(s: CliSession, table: str | None, v6: bool, protocol: str | Non
     age = _age(s)
     for net in sorted(groups, key=lambda n: (n.network_address, n.prefixlen)):
         entries = sorted(groups[net], key=lambda e: e[0])
+        if detail:  # `show route ... detail` (N-72): one block per entry, the fields the sim knows
+            out.append(f"{net} ({len(entries)} entr{'y' if len(entries) == 1 else 'ies'}, 1 announced)")
+            for i, (pref, name, r) in enumerate(entries):
+                eg = _egress(s, r)
+                out += [f"        {'*' if i == 0 else ' '}{name:<7} Preference: {pref}",
+                        f"                Next hop type: {'Local' if name == 'Local' else 'Router' if r['next_hop'] else 'Interface'}"]
+                if r["next_hop"] or eg:
+                    out.append(f"                Next hop: {r['next_hop'] + ' via ' if r['next_hop'] else ''}{eg or ''}{', selected' if i == 0 else ''}")
+                out += [f"                State: <{'Active ' if i == 0 else ''}{'Ext' if name == 'BGP' else 'Int'}>",
+                        f"                Age: {age}" + (f"     Metric: {r['metric']}" if name in ("OSPF", "IS-IS", "BGP") else ""),
+                        f"                Task: {name}", "                AS path: I"]
+            continue
         for i, (pref, name, r) in enumerate(entries):
             lead = f"{net!s:<19}" if i == 0 else " " * 19
             star = "*" if i == 0 else " "
@@ -1161,6 +1173,8 @@ def _route_table(s: CliSession, table: str | None, v6: bool, protocol: str | Non
 def h_route(s, w):
     table = protocol = pfx = None
     v6 = False
+    detail = "detail" in w[2:]
+    w = [x for x in w if x != "detail"]
     if len(w) > 2 and w[2] == "table":
         t = w[3]
         if t in ("inet.0", "inet6.0"):
@@ -1180,7 +1194,7 @@ def h_route(s, w):
         except ValueError:
             return f"error: invalid destination {w[2]}\n"
         v6 = pfx.version == 6
-    return _route_table(s, table, v6, protocol, pfx)
+    return _route_table(s, table, v6, protocol, pfx, detail=detail)
 
 
 # --- protocols ----------------------------------------------------------------------------------------

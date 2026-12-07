@@ -111,6 +111,11 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
                   if r.source == "static" and r.next_hop is not None]
         if routes != (intent.get("static_routes") or []):
             intent["static_routes"] = routes
+        holes = sorted(str(r.prefix) for r in dev.routes if r.blackhole)
+        if holes != (intent.get("blackhole_routes") or []):
+            intent["blackhole_routes"] = holes  # RouterOS `blackhole` routes (kept apart: config-gen reads static_routes)
+            if not holes:
+                del intent["blackhole_routes"]
         if (ospf := _ospf(dev, intent.get("ospf") or {})) is not None:
             intent["ospf"] = ospf
         elif (intent.get("ospf") or {}).get("enabled"):

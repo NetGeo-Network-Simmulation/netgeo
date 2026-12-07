@@ -105,6 +105,7 @@ MENUS: dict[tuple[str, ...], Menu] = {
         "in-interface-list out-interface-list protocol src-port dst-port to-addresses to-ports log log-prefix "
         "connection-state place-before", "chain action out-interface src-address"),
     ("ip", "pool"): _m("list", "name ranges next-pool", "name ranges"),
+    ("ip", "pool", "used"): _m("view"),
     ("ip", "dhcp-relay"): _m("list", "name interface dhcp-server local-address delay-threshold add-relay-info disabled",
                              "name interface dhcp-server"),
     ("ip", "dhcp-server"): _m("list", "name interface address-pool lease-time authoritative add-arp use-radius relay",
@@ -137,7 +138,7 @@ MENUS: dict[tuple[str, ...], Menu] = {
         "list", _BGP_COMMON + " instance remote.address remote.port remote.as remote.ttl remote.allowed-as "
         "local.address local.port local.ttl local.role tcp-md5-key connect listen router-id",
         "name remote.address remote.as local.role"),
-    ("routing", "bgp", "template"): _m("list", _BGP_COMMON, "name as"),
+    ("routing", "bgp", "template"): _m("list", _BGP_COMMON + " router-id", "name as"),
     ("routing", "bgp", "session"): _m("view"),
     ("routing", "bgp", "vpn"): _m("list", "name instance route-distinguisher vrf label-allocation-policy "
                                   "import.route-targets export.route-targets import.filter-chain "
@@ -231,6 +232,9 @@ def _line_menu(ln: str) -> str:
 
 
 # =============================== rows ===========================================
+_ROUTE_FLAGS = {"static": "s", "connect": "c", "ospf": "o", "bgp": "b", "rip": "r", "is-is": "i", "bgp-mpls-vpn": "y"}
+
+
 @dataclass
 class Row:
     stored: dict[str, str]                       # what the config line holds (unquoted)
@@ -252,6 +256,7 @@ class Row:
         return {"disabled": "yes" if "X" in self.flags else "no", "dynamic": "yes" if self.dynamic else "no",
                 "invalid": "yes" if "I" in self.flags else "no", "inactive": "yes" if "I" in self.flags else "no",
                 "active": "yes" if "A" in self.flags else "no", "running": "yes" if "R" in self.flags else "no",
+                **{w: "yes" if c in self.flags else "no" for w, c in _ROUTE_FLAGS.items()},  # `print where bgp` (N-72)
                 }.get(k)
 
 
@@ -542,13 +547,15 @@ def render(path: tuple[str, ...], m: Menu, rows: list[Row], args: list[str]) -> 
 def _route_args(p: dict[str, str]) -> tuple[IPv4Network, str] | None:
     net = _norm_net(p.get("dst-address", "0.0.0.0/0"))
     gw = p.get("gateway", "")
+    if net is not None and not gw and p.get("blackhole") in _YES and p.get("routing-table", "main") == "main":
+        return IPv4Network(net), ""   # blackhole: dropped silently
     if net is None or not gw or "@" in gw or p.get("routing-table", "main") != "main":
-        return None     # blackhole, VRF and unparsable routes stay config-only
+        return None     # VRF and unparsable routes stay config-only
     return IPv4Network(net), gw
 
 
 def _static_match(r: Route, net: IPv4Network, gw: str) -> bool:
-    return r.source == "static" and r.prefix == net and gw in (str(r.next_hop), r.iface_name)
+    return r.source == "static" and r.prefix == net and (r.blackhole if not gw else gw in (str(r.next_hop), r.iface_name))
 
 
 def _apply(s: CliSession, path: tuple[str, ...], p: dict[str, str], on: bool) -> None:
@@ -575,7 +582,9 @@ def _apply(s: CliSession, path: tuple[str, ...], p: dict[str, str], on: bool) ->
     elif path == ("ip", "route") and isinstance(dev, Router) and (a := _route_args(p)):
         net, gw = a
         have = [r for r in dev.routes if _static_match(r, net, gw)]
-        if on and not have:
+        if on and not have and not gw:
+            dev.routes.append(Route(prefix=net, next_hop=None, iface_name=None, source="static", blackhole=True))
+        elif on and not have:
             try:
                 dev.add_static_route(net, gw)
             except ValueError:   # gateway is an interface, not an address
@@ -843,7 +852,7 @@ def _keys(m: Menu, toks: list[tuple[str, int]]) -> list[tuple[str, str]]:
     ``expected end of command`` at their column."""
     out = []
     for t, col in toks:
-        kv = _KV.fullmatch(t) or (re.fullmatch(r"(passive)()", t) if m.props and "passive" in m.props else None)
+        kv = _KV.fullmatch(t) or (re.fullmatch(r"(passive|blackhole)()", t) if m.props and t in m.props else None)
         if not kv:
             raise Ros(f"expected end of command (line 1 column {col + 1})")
         k, kv = kv[1], (kv if kv[2] else [None, None, "yes"])

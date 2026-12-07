@@ -784,7 +784,10 @@ class OspfProcess:
         dead = [
             key
             for key, n in self.neighbors.items()
-            if n.last_seen and net.now - n.last_seen > self.dead_for(n.iface_name)
+            if n.last_seen and (net.now - n.last_seen > self.dead_for(n.iface_name)
+                                # carrier lost (shutdown here or on the peer, cable pulled): the adjacency goes down at the next
+                                # tick instead of waiting out the dead interval (N-39)
+                                or not getattr(self.router.interfaces.get(n.iface_name), "is_up", True))
         ]
         if not dead:
             return

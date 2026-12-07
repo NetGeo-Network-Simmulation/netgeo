@@ -73,6 +73,13 @@ def v_lease(s: CliSession, args) -> str:
                   "Flags: D - DYNAMIC")
 
 
+def v_pool_used(s: CliSession, args) -> str:
+    """``/ip pool used print``: the addresses a DHCP server has leased out of its pools (N-47)."""
+    rows = [[f"dhcp{n}", str(ip), str(mac).upper(), "dhcp"] for n, pool in enumerate(vshow.dhcp_pools(s), 1)
+            for mac, ip in sorted(pool.leases.items(), key=lambda kv: int(kv[1]))]
+    return _table("", ["POOL", "ADDRESS", "OWNER", "INFO"], rows)
+
+
 def v_route(s: CliSession, args) -> str:
     from engine.netstack.cli import routeros
 
@@ -149,7 +156,7 @@ def v_health(s: CliSession, args) -> str:
 
 
 def v_rb(s: CliSession, args) -> str:
-    return (f"       routerboard: yes\n             model: {vshow.model_name(s)}\n     serial-number: NG{__import__('zlib').crc32(s.device.name.encode()) % 10**8:08d}\n"
+    return (f"       routerboard: yes\n             model: {vshow.model_name(s).removeprefix('MikroTik ')}\n     serial-number: NG{__import__('zlib').crc32(s.device.name.encode()) % 10**8:08d}\n"
             "     firmware-type: simulated\n  current-firmware: 7.16\n")
 
 
@@ -197,6 +204,7 @@ def v_empty(s: CliSession, args) -> str:
 
 
 VIEWS = {
+    ("ip", "pool", "used"): v_pool_used,
     ("ip", "dhcp-server", "lease"): v_lease, ("routing", "route"): v_route, ("routing", "bgp", "advertisements"): v_bgp_adv,
     ("routing", "ospf", "lsa"): v_lsa, ("ip", "firewall", "connection"): v_conn, ("ip", "dns"): v_dns,
     ("ip", "dns", "cache"): v_dns_cache, ("ip", "service"): v_service, ("ip", "neighbor"): v_neighbor,

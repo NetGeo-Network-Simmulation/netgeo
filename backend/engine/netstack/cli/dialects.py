@@ -31,6 +31,7 @@ are "shape replicas" over the sim tables, never a claim of device-exact output.
 from __future__ import annotations
 
 import difflib
+import re
 from typing import TYPE_CHECKING
 
 from engine.netstack.cli import eos, fwcli, iosxe, iosxr, junos, linuxhost, nxos, routeros, srl, sros, vrp, winhost
@@ -406,7 +407,12 @@ class _FwDialect(Dialect):
 
     def run(self, s: CliSession, line: str) -> str:
         line = line.strip()
-        out = getattr(fwcli, f"{self._k}_run")(s, line) if line and not line.startswith("#") else ""
+        head, *pipes = (seg.strip() for seg in re.split(r"\s\|\s*", line)) if " |" in line and line.split()[0] in ("show", "get", "diagnose") else (line,)
+        if head.endswith("?"):  # the help key: lists the next words, never executes
+            return fwcli.fw_help(getattr(fwcli, {"fg": "_FG_HELP", "pa": "_PA_HELP", "vy": "_VY_HELP"}[self._k]), head[:-1])
+        out = getattr(fwcli, f"{self._k}_run")(s, head) if head and not head.startswith("#") else ""
+        if pipes:
+            out = fwcli.fw_pipe(out, pipes, self._k)
         s.runcfg = RunningConfig(getattr(fwcli, f"{self._k}_text")(s), (), "#")  # cliwriteback stores it (N-54)
         return out
 

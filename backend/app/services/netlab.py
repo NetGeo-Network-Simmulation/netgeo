@@ -102,6 +102,7 @@ from engine.netstack.routing import (
     AclRule,
     DhcpPool,
     Firewall,
+    Route,
     Router,
 )
 from engine.netstack.switching import Switch
@@ -216,6 +217,8 @@ def bad_ip_error(net: Network) -> str | None:
 
 def build_network(topo: Topology, seed: int = 0) -> Network:
     """Construct a runnable lab from a stored topology."""
+    from app.api.device_types import device_index as _device_index
+
     net = Network(seed=seed)
     net.bad_ips = []
     iface_owner: dict[str, tuple[str, str]] = {}  # iface id -> (node id, iface name)
@@ -238,6 +241,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
         else:  # router and anything router-like
             dev = Router(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         net.add_device(dev)
+        if dt := _device_index().get(n.device_type_id or ""):  # the catalog's model name, as the NOS shows it (N-43, N-51)
+            dev.model = re.sub(r"\s*\(.*\)\s*$", "", dt.name)
         if str(n.nos) == "forgeos" and n.device_type_id:   # a FortiGate/PA stored as forgeos still gets its vendor CLI (RC24 N-05)
             dev.cli_nos = _vendor_cli_nos(n.device_type_id)
         if str(n.nos) in _CONSOLE_CONFIG_NOS:
@@ -395,6 +400,8 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
         except (KeyError, ValueError) as exc:
             logger.warning("%s: bad static route %r: %s", dev.name, sr, exc)
 
+    for prefix in intent.get("blackhole_routes") or []:
+        dev.routes.append(Route(prefix=IPv4Network(prefix), next_hop=None, iface_name=None, source="static", blackhole=True))
     for sr in intent.get("static_routes6") or []:
         try:
             dev.add_static_route6(sr["prefix"], sr["next_hop"], sr.get("iface"))

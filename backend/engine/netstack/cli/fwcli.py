@@ -99,6 +99,76 @@ def _routes(s: CliSession) -> list[dict]:
     return d.route_table_rows() if isinstance(d, Router) else []
 
 
+# =============================== shared: pipes and `?` ============================
+def fw_pipe(out: str, segs: list[str], dialect: str) -> str:
+    """``| grep|match|include [-i] [-v] RE``, ``| except|no-match|exclude RE``, ``| count``, ``| head|tail|last N`` (FortiOS ``grep``,
+    PAN-OS/VyOS ``match``); an unknown filter is refused like the dialect's parse error."""
+    for seg in segs:
+        kind, _, arg = seg.strip().partition(" ")
+        kind, arg = kind.lower(), arg.strip()
+        lines = out.splitlines()
+        if kind in ("grep", "match", "include", "except", "no-match", "exclude"):
+            drop = kind in ("except", "no-match", "exclude")
+            flags = 0
+            while arg.startswith("-") and arg.split(" ", 1)[0] in ("-i", "-v", "-c"):
+                flag, _, arg = arg.partition(" ")
+                flags |= re.I if flag == "-i" else 0
+                drop = drop or flag == "-v"
+                arg = arg.strip()
+            try:
+                rx = re.compile(arg.strip("\"'"), flags)
+            except re.error:
+                return {"fg": "command parse error before '|'\nCommand fail. Return code -61\n",
+                        "pa": "Invalid regular expression\n"}.get(dialect, f"\n  Invalid value: [{arg}]\n\n")
+            lines = [ln for ln in lines if bool(rx.search(ln)) != drop]
+        elif kind == "count":
+            return f"{'Count: ' if dialect == 'pa' else ''}{len(lines)}\n"
+        elif kind == "begin":
+            n = next((i for i, ln in enumerate(lines) if re.search(arg, ln)), len(lines))
+            lines = lines[n:]
+        elif kind in ("head", "tail", "last"):
+            n = int(arg) if arg.isdigit() else 10
+            lines = lines[:n] if kind == "head" else lines[-n:]
+        elif kind in ("no-more", "more", "less"):
+            pass
+        else:
+            return {"fg": "command parse error before '|'\nCommand fail. Return code -61\n",
+                    "pa": f"Invalid syntax: {kind}\n"}.get(dialect, f"\n  Invalid command: [{kind}]\n\n")
+        out = "".join(ln + "\n" for ln in lines)
+    return out
+
+
+def fw_help(cmds: list[str], line: str) -> str:
+    """``?`` after ``line``: the next word of every known command that starts with the words typed so far (a partial last
+    word narrows the choices), one per line, like the vendor's inline help."""
+    words = line.split()
+    partial = "" if not line or line.endswith(" ") else words.pop()
+    nxt: dict[str, None] = {}
+    for c in cmds:
+        cw = c.split()
+        if cw[: len(words)] == words and len(cw) > len(words) and cw[len(words)].startswith(partial):
+            nxt[cw[len(words)]] = None
+    if not nxt:
+        return "% Unrecognized command\n" if words or partial else ""
+    return "".join(f"  {w}\n" for w in sorted(nxt)) + ("  <cr>\n" if any(c.split() == words for c in cmds) and not partial else "")
+
+
+_FG_HELP = ["config system interface", "config system global", "config system dns", "config router static", "config router ospf",
+            "config router bgp", "config firewall policy", "config firewall address", "config firewall vip", "config system zone",
+            "get system status", "get system interface", "get system arp", "get system performance status", "get system session list",
+            "get system ha status", "get hardware status", "get hardware nic", "get router info routing-table all",
+            "get router info routing-table details", "get router info bgp summary", "get router info ospf neighbor",
+            "show system interface", "show router static", "show firewall policy", "show full-configuration",
+            "execute ping", "execute traceroute", "execute reboot", "diagnose ip arp list", "diagnose sys session list", "diagnose sys top"]
+_PA_HELP = ["configure", "show system info", "show interface all", "show interface hardware", "show interface logical", "show routing route",
+            "show routing summary", "show routing fib", "show routing protocol bgp", "show clock", "show session all", "show arp",
+            "show jobs all", "show config running", "show running security-policy", "show running nat-policy", "ping host",
+            "traceroute host", "request restart system", "exit", "quit"]
+_VY_HELP = ["configure", "show interfaces", "show configuration", "show configuration commands", "show version", "show system uptime",
+            "show system memory", "show log", "show ip route", "show ip bgp", "show ip ospf", "show arp", "show nat source translations",
+            "ping", "traceroute", "reboot", "exit"]
+
+
 # =============================== FortiOS ===========================================
 def _stored(s: CliSession) -> list[str]:
     """Console text persisted by cliwriteback (``intent.console_config``): replayed so Stop/Play keeps it (N-54)."""
@@ -205,8 +275,28 @@ def fg_run(s: CliSession, line: str) -> str:
         return ("CPU states: 0% user 0% system 0% nice 100% idle 0% iowait 0% irq 0% softirq\n"
                 "Memory: 8000000k total, 1200000k used (15.0%), 6800000k free (85.0%)\n"
                 f"Uptime: {vshow.uptime(s) // 86400} days,  {vshow.uptime(s) % 86400 // 3600} hours,  {vshow.uptime(s) % 3600 // 60} minutes\n")
-    if low.startswith("diagnose sys session list"):
-        return f"total session {len(s.device.nat_rows()) if hasattr(s.device, 'nat_rows') else 0}\n"
+    if low.startswith(("diagnose sys session list", "get system session list")):
+        rows = s.device.nat_rows() if hasattr(s.device, "nat_rows") else []
+        if low.startswith("get"):
+            return "PROTO   EXPIRES   SOURCE(SNAT)    DESTINATION(DNAT)\n" + "".join(f"{r['proto']:<7} -         {r['inside']:<15} {r['outside']}\n" for r in rows)
+        return f"total session {len(rows)}\n"
+    if low in ("get system arp", "diagnose ip arp list"):
+        rows = sorted(getattr(s.device, "arp_table", {}).items())
+        if low.startswith("diagnose"):
+            return "".join(f"index={n} ifname={ifn} {ip} {mac} state=00000002 use=0 confirm=0 update=0 ref=1\n" for n, (ip, (mac, ifn)) in enumerate(rows))
+        return "Address           Age(min)   Hardware Addr      Interface\n" + "".join(f"{ip!s:<17} 0          {mac!s:<18} {ifn}\n" for ip, (mac, ifn) in rows)
+    if low == "get hardware status":
+        return (f"Model name: {vshow.model_name(s).replace(' ', '-', 1)}\n"
+                "ASIC version: not available\nCPU: NetGeo virtual CPU\nRAM: 8000 MB\nHard disk: not available\n"
+                f"Network Card chipset: NetGeo virtual NIC ({len(s.device.interfaces)} ports)\n")
+    if low == "get system ha status":
+        return "HA Health Status: not configured\nNetGeo: FortiGate HA is not simulated; this unit runs standalone\n"
+    if low == "diagnose sys top":
+        up = vshow.uptime(s)
+        return (f"Run Time:  {up // 86400} days, {up % 86400 // 3600} hours and {up % 3600 // 60} minutes\n"
+                "0U, 0S, 100I, 0WA, 0HI, 0SI, 0ST; 8000T, 6800F\nNetGeo: the simulated unit has no processes to list\n")
+    if low == "execute reboot":
+        return "NetGeo: reboot is not simulated; use Stop and Play on the toolbar to restart the node\n"
     if low.startswith("get hardware nic ") and len(w) == 4:
         i = s.device.interfaces.get(w[3])
         if i is None:
@@ -471,6 +561,12 @@ def _pa_op(s: CliSession, w: list[str], low: str) -> str:
             "".join(f"{'':<21} {'':<18} {n:<3} {'':<40} Commit                       FIN    OK     {vshow.clock_text(s, 'unix')}\n" for n in range(2, s.pa_jobs + 1))
     if low == "show config running":
         return _pa_tree(s.pa_run).replace("[edit]\n", "")
+    if low in ("show running security-policy", "show running nat-policy"):
+        key = "security" if "security" in low else "nat"
+        rules = [c for c in s.pa_run if c[:3] == ["rulebase", key, "rules"] and len(c) > 3]
+        return _pa_tree(rules).replace("[edit]\n", "") + _NOT_ENFORCED if rules else ""
+    if low == "request restart system":
+        return "NetGeo: restart is not simulated; use Stop and Play on the toolbar to restart the node\n"
     if w[0] in ("exit", "quit"):
         return ""
     return f"Unknown command: {w[0] if w[0] not in ('show', 'ping', 'traceroute', 'request', 'clear', 'test', 'debug') else ' '.join(w[:2])}\n"
@@ -623,6 +719,13 @@ def _vy_op(s: CliSession, w: list[str]) -> str:
         if low.endswith("commands"):
             return "".join(f"set {' '.join(c)}\n" for c in s.vy_run)
         return _pa_tree(s.vy_run).replace("[edit]\n", "")
+    if low == "show system memory":
+        return "Total: 8000\nFree:  6800\nUsed:  1200\nBuffers: 0\nCached: 0\n"
+    if low == "show nat source translations":
+        rows = s.device.nat_rows() if hasattr(s.device, "nat_rows") else []
+        return "Pre-NAT src address   Post-NAT src address   Proto\n" + "".join(f"{r['inside']:<21} {r['outside']:<21} {r['proto']}\n" for r in rows)
+    if low == "reboot":
+        return "NetGeo: reboot is not simulated; use Stop and Play on the toolbar to restart the node\n"
     if low == "show version":
         return f"Version:          VyOS 1.4.0 (simulated)\nRelease train:    sagitta\nHostname:         {_host(s)}\nUptime:           {vshow.duration(vshow.uptime(s))}\n"
     if low == "show system uptime":
