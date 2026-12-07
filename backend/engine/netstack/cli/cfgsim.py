@@ -257,7 +257,25 @@ def _sync_svis(s: CliSession) -> None:
         svi = dev.ensure_svi(s.net, svi_vlan(name), name)
         svi.ips, svi.enabled = ips, enabled
     dev.routed_ports = {n for n in routed if n in dev.interfaces}  # a routed port stops bridging (N-02)
+    if dev.nos in ("ios", "eos"):
+        dev.ip_forwarding = any(ln.strip() == "ip routing" for ln in s.runcfg.lines)  # `no ip routing` stops inter-VLAN routing (N-67)
     dev.sync_connected_routes()
+
+
+def _sync_vlan_state(s: CliSession) -> None:
+    """``vlan N`` / ``shutdown`` (or ``state suspend``): the VLAN stops forwarding on this switch and its SVI goes down (N-67)."""
+    from engine.netstack.switching import Switch
+
+    if not isinstance(s.device, Switch):
+        return
+    down, vlans = set(), []
+    for raw in s.runcfg.lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            vlans = [int(v) for v in w[1].split(",") if v.isdigit()] if w[:1] == ["vlan"] and len(w) == 2 else []
+        elif vlans and (w == ["shutdown"] or w == ["state", "suspend"]):
+            down.update(vlans)
+    s.device.suspended_vlans = down
 
 
 def _sync_nat_dhcp_ios(s: CliSession) -> None:
@@ -296,10 +314,10 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
             dns = IPv4Address(cfg["dns-server"][0]) if cfg.get("dns-server") else None
         except (KeyError, IndexError, ValueError):
             continue
-        p = DhcpPool(network=net, gateway=gw, dns=dns, from_cli=True)
-        for lo, hi in excluded:  # the pool starts after the excluded block that sits at its start
-            if IPv4Address(lo) in net and IPv4Address(hi) in net and int(IPv4Address(lo)) - int(net.network_address) <= p.range_start:
-                p.range_start = max(p.range_start, int(IPv4Address(hi)) - int(net.network_address) + 1)
+        base = int(net.network_address)
+        p = DhcpPool(network=net, gateway=gw, dns=dns, from_cli=True, range_start=1, range_end=net.num_addresses - 2)  # IOS: the whole subnet
+        p.excluded = tuple((int(IPv4Address(lo)) - base, int(IPv4Address(hi)) - base) for lo, hi in excluded
+                           if IPv4Address(lo) in net and IPv4Address(hi) in net)
         dev.add_dhcp_pool(p)
 
 
@@ -794,6 +812,8 @@ def sync(s: CliSession) -> None:
         _sync_loopbacks(s)
     if dev.nos in ("ios", "eos", "nxos"):
         _sync_svis(s)
+    if dev.nos in ("ios", "eos"):
+        _sync_vlan_state(s)
     if dev.nos == "ios":
         _sync_nat_dhcp_ios(s)
     if dev.nos in ("ios", "eos", "junos"):

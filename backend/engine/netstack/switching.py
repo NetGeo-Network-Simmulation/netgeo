@@ -170,6 +170,7 @@ class Switch(Device):
         self._mac_moves: dict[tuple[int, str], list[float]] = {}
         self._flood_n, self._flood_sec = 0, -1
         self.mac_flaps: list[tuple[float, int, str, str, str]] = []   # (time, vlan, mac, old port, new port)
+        self.suspended_vlans: set[int] = set()   # VLANs shut down in the console (N-67)
 
     # ----- identity ----------------------------------------------------------
     @property
@@ -550,6 +551,10 @@ class Switch(Device):
             if not iface.vlan_allows(vlan):
                 net.record_drop("vlan_filtered")
                 return
+
+        if vlan in self.suspended_vlans:  # `vlan N` / `shutdown`
+            net.record_drop("vlan_shutdown")
+            return
 
         # Learn source MAC — Learning does this, just doesn't forward yet.
         src = str(frame.src_mac)

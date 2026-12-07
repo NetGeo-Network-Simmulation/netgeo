@@ -750,7 +750,7 @@ def _fw_rule(r: dict, dev) -> tuple[str | None, str | None, list] | None:
     try:
         port = lambda v: int(v) if v.isdigit() else _PORTS[v]  # noqa: E731
         proto = r.get("protocol")
-        rule = AclRule("permit" if r["action"] == "accept" else "deny", {"icmp": "icmp", "tcp": "tcp", "udp": "udp"}.get(proto, proto),
+        rule = AclRule({"accept": "permit", "drop": "discard"}.get(r["action"], "deny"),  # drop is silent, reject answers unreachable {"icmp": "icmp", "tcp": "tcp", "udp": "udp"}.get(proto, proto),
                        src=IPv4Network(r["src-address"], strict=False) if r.get("src-address") else None,
                        dst=IPv4Network(r["dst-address"], strict=False) if r.get("dst-address") else None,
                        src_port=port(r["src-port"]) if r.get("src-port") else None,

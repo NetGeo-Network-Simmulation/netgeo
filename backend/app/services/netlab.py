@@ -248,6 +248,10 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
         intent = n.intent or {}
         if isinstance(dev, Switch) and (stp := intent.get("stp")):
             dev.priority, dev.stp_enabled = int(stp.get("priority", 32768)), bool(stp.get("enabled", True))
+        if isinstance(dev, Switch):
+            dev.suspended_vlans = {int(v) for v in intent.get("shutdown_vlans") or []}
+            if intent.get("no_ip_routing"):
+                dev.ip_forwarding = False
         vlans = intent.get("vlans") or {}
         siblings = {i.name for i in n.interfaces}
         dev.iface_alias = {}  # stored pack name -> lab name, where they differ (N-01)

@@ -15,7 +15,9 @@ _SRL = ("SR Linux OSPF/BGP is not simulated (no adjacency or session forms); use
         "NX-OS, IOS-XR or VRP for dynamic routing")
 _ISIS = "IS-IS is simulated from the IOS and Junos consoles only; on this NOS it forms no adjacency"
 
+_SPEED = "interface speed/duplex do not change the simulated link, which always runs at its native rate and never mismatches"
 _CISCO = [
+    (r"(speed (10|100|1000|10000|nonegotiate|forced \S+)|duplex (half|full))$", _SPEED),
     (r"(ipv6 router ospf|router ospfv3|ipv6 ospf \S+ area|ospfv3 \S+ ipv6 area)\b", _OSPF3),
     (r"address-family ipv6\b", _BGP6),
     (r"(tunnel mode gre|interface tunnel\S*)\b", _GRE),
