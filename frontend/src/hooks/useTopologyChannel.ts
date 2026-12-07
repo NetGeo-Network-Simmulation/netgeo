@@ -31,7 +31,16 @@ export function useTopologyChannel(enabled: boolean, projectId?: string | null):
       }
       applyEvent(ev);
     });
-    const offState = channel.onState(setState);
+    let wasOpen = false;
+    const offState = channel.onState((s) => {
+      setState(s);
+      // A dropped or frozen engine is said out loud, once per outage; the status dot alone was easy to miss (RC24 T-34).
+      if (s === 'open') wasOpen = true;
+      else if (s === 'reconnecting' && wasOpen) {
+        wasOpen = false;
+        window.dispatchEvent(new CustomEvent(NOTIFY_ERROR_EVENT, { detail: 'Lost the connection to the NetGeo engine. Reconnecting; changes you make now may not be saved.' }));
+      }
+    });
     channel.connect();
     // Ticks only arrive while a run is live: read where this project's run stands now (RC24 T-02).
     void simApi.status(projectId).then((st: { state?: string; sim_time?: number; metrics?: Record<string, number> }) => {
