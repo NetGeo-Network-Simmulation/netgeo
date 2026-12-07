@@ -499,15 +499,20 @@ def ios_if_trunk(s: CliSession) -> str:
     tr = [i for i in ports(s) + lags(s) if i.vlan_mode == "trunk" and i.lag_parent is None]
     if not tr:
         return ""
+    short = (lambda n: "Et" + n[8:] if n.startswith("Ethernet") else _short(n)) if s.device.nos == "eos" else _short
     out = ["", "Port        Mode             Encapsulation  Status        Native vlan"]
-    out += [f"{_short(i.name):<11} {'on':<16} {'802.1q':<14} {'trunking' if i.is_up else 'not-trunking':<13} {i.native_vlan}" for i in tr]
+    out += [f"{short(i.name):<11} {'on':<16} {'802.1q':<14} {'trunking' if i.is_up else 'not-trunking':<13} {i.native_vlan}" for i in tr]
     out += ["", "Port        Vlans allowed on trunk"]
-    out += [f"{_short(i.name):<11} {_vlist(i.trunk_vlans)}" for i in tr]
+    out += [f"{short(i.name):<11} {_vlist(i.trunk_vlans)}" for i in tr]
     known = {1} | {v for i in ports(s) for v in ([i.access_vlan] if i.vlan_mode == "access" else [])}
+    for ln in s.runcfg.lines if s.runcfg else ():   # a VLAN created with `vlan N` is active even with no access port
+        if m := re.fullmatch(r"vlan ([\d,]+)", ln.strip()):
+            known |= {int(v) for v in m[1].split(",") if v}
+    known -= getattr(s.device, "suspended_vlans", set())
     out += ["", "Port        Vlans allowed and active in management domain"]
-    out += [f"{_short(i.name):<11} {_vlist(sorted(known if i.trunk_vlans is None else known & set(i.trunk_vlans)))}" for i in tr]
+    out += [f"{short(i.name):<11} {_vlist(sorted(known if i.trunk_vlans is None else known & set(i.trunk_vlans)))}" for i in tr]
     out += ["", "Port        Vlans in spanning tree forwarding state and not pruned"]
-    out += [f"{_short(i.name):<11} {_vlist(sorted(known if i.trunk_vlans is None else known & set(i.trunk_vlans))) if i.stp_state == 'forwarding' else 'none'}" for i in tr]
+    out += [f"{short(i.name):<11} {_vlist(sorted(known if i.trunk_vlans is None else known & set(i.trunk_vlans))) if i.stp_state == 'forwarding' else 'none'}" for i in tr]
     return "\n".join(out) + "\n"
 
 

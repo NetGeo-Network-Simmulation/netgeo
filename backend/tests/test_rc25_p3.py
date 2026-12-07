@@ -310,3 +310,18 @@ async def test_n57_ios_ospfv3_and_qos_blocks_are_kept_with_a_note(client):
     assert "ipv6 router ospf 1" in cfg and "policy-map QOS" in cfg and "priority percent 20" in cfg, cfg
     for cmd in ("show ipv6 ospf neighbor", "show bgp ipv6 unicast summary", "show class-map", "show policy-map"):
         assert "not implemented in the NetGeo console" in await lab.cli("r", cmd, ok=False), cmd
+
+
+# --- N-58: EOS trunk table counts declared VLANs, uses Et names; show vlan wraps its Ports column ----------------------
+
+EOS = "switches:arista-7050sx3-48yc8c-leaf"
+
+
+async def test_n58_eos_trunk_active_vlans_and_show_vlan_wrap(client):
+    lab = await _lab(client)
+    await lab.node("e", EOS)
+    await lab.cli("e", "enable", "configure terminal", "vlan 10", "exit", "vlan 20", "exit", "interface Ethernet1", "switchport mode trunk", "end")
+    trunk = await lab.cli("e", "show interfaces trunk")
+    assert re.search(r"Et1\s+1,10,20\s", trunk) and "Eth1" not in trunk, trunk
+    rows = (await lab.cli("e", "show vlan")).splitlines()
+    assert all(len(r) <= 80 for r in rows) and any(r.startswith(" " * 49) for r in rows), rows
