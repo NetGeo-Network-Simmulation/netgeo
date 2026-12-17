@@ -433,7 +433,13 @@ export const educationApi = {
   get: (id: string) => http.get<Activity>(`/activities/${id}`).then((r) => r.data),
   create: (body: ActivityCreate) =>
     http.post<Activity>('/activities', body).then((r) => r.data),
+  update: (id: string, body: Partial<ActivityCreate>) =>
+    http.patch<Activity>(`/activities/${id}`, body).then((r) => r.data),
   remove: (id: string) => http.delete(`/activities/${id}`).then(() => undefined),
+  /** Per-activity class overview (#22): attempts, students, mean/best score, on-time share. */
+  summary: () => http.get<ActivitySummary[]>('/activities/summary').then((r) => r.data),
+  /** Graded attempts, newest first (#22 results table). */
+  results: (id: string) => http.get<GradeResult[]>(`/activities/${id}/results`).then((r) => r.data),
   /** Live, side-effect-free grade of a student's project against this activity. */
   grade: (activityId: string, projectId: string) =>
     http
@@ -1585,3 +1591,13 @@ export const updateApi = {
       })
       .then((r) => r.data),
 };
+
+export interface ActivitySummary {
+  activity_id: string;
+  submissions: number;
+  students: number;
+  avg_score: number | null;
+  best_score: number | null;
+  on_time_pct: number | null;
+  last_submitted: string | null;
+}

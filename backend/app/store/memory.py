@@ -824,6 +824,16 @@ class MemoryRepository:
             self._save()
             return activity
 
+    async def update_activity(self, aid: str, patch: dict) -> Activity:
+        """``patch`` holds only the fields the caller sent; ``None`` clears (e.g. the time limit)."""
+        async with self._lock:
+            if aid not in self._activities:
+                raise NotFound(aid)
+            updated = Activity.model_validate({**self._activities[aid].model_dump(), **patch})
+            self._activities[aid] = updated
+            self._save()
+            return updated
+
     async def delete_activity(self, aid: str) -> None:
         async with self._lock:
             if aid not in self._activities:

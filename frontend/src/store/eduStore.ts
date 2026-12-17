@@ -7,9 +7,8 @@
  * fresh project and points the app at it; the existing `['topology', projectId]`
  * query in App.tsx then repopulates the canvas for free (no extra plumbing).
  *
- * ponytail: no PATCH — the backend has no `PATCH /activities/{id}`, so "editing" is
- * delete + recreate. selectForAuthor(id) clones an existing activity into the draft
- * as a starting point; Save always POSTs a new one.
+ * selectForAuthor(id) loads an existing activity into the draft; Save PATCHes it in
+ * place (#22). A blank draft (id null) POSTs a new one.
  */
 import { create } from 'zustand';
 import { educationApi, projectsApi } from '@/api/client';
@@ -109,7 +108,6 @@ export const useEduStore = create<EduState>((set, get) => ({
       return;
     }
     const a = get().activities.find((x) => x.id === id);
-    // Clone into the draft as a starting point (no PATCH; Save posts a new one).
     const draft: ActivityCreate = a
       ? {
           name: a.name,
@@ -161,7 +159,8 @@ export const useEduStore = create<EduState>((set, get) => ({
     }
     set({ saving: true, error: null });
     try {
-      const activity = await educationApi.create(draft);
+      const id = get().selectedId;
+      const activity = id ? await educationApi.update(id, draft) : await educationApi.create(draft);
       await get().loadActivities();
       set({ saving: false, mode: 'browse', selectedId: null, draft: blankDraft() });
       return activity;

@@ -20,6 +20,7 @@ from app.api.deps import repo, translate_not_found
 from app.models import (
     Activity,
     ActivityCreate,
+    ActivityUpdate,
     GradeReport,
     GradeResult,
     GradeSubmit,
@@ -56,12 +57,52 @@ async def list_activities(r: Annotated[MemoryRepository, Depends(repo)]):
     return await r.list_activities()
 
 
+@router.get("/activities/summary")
+async def activities_summary(r: Annotated[MemoryRepository, Depends(repo)]) -> list[dict]:
+    """Class overview (#22): per activity, attempts, distinct students, mean/best score, on-time share."""
+    out = []
+    for a in await r.list_activities():
+        res = await r.list_grade_results(a.id)
+        timed = [g.within_time for g in res if g.within_time is not None]
+        out.append({
+            "activity_id": a.id,
+            "submissions": len(res),
+            "students": len({g.student for g in res}),
+            "avg_score": round(sum(g.score_pct for g in res) / len(res), 1) if res else None,
+            "best_score": max((g.score_pct for g in res), default=None),
+            "on_time_pct": round(100 * sum(timed) / len(timed), 1) if timed else None,
+            "last_submitted": max((g.graded_at for g in res), default=None),
+        })
+    return out
+
+
 @router.get("/activities/{activity_id}", response_model=Activity)
 async def get_activity(activity_id: str, r: Annotated[MemoryRepository, Depends(repo)]):
     try:
         return await r.get_activity(activity_id)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
+
+
+@router.patch("/activities/{activity_id}", response_model=Activity)
+async def update_activity(
+    activity_id: str, body: ActivityUpdate, r: Annotated[MemoryRepository, Depends(repo)]
+):
+    """Edit an activity in place (#22); only the fields sent change."""
+    try:
+        return await r.update_activity(activity_id, body.model_dump(exclude_unset=True))
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+
+
+@router.get("/activities/{activity_id}/results", response_model=list[GradeResult])
+async def list_results(activity_id: str, r: Annotated[MemoryRepository, Depends(repo)]):
+    """Graded attempts for the results table / classroom view (#22), newest first."""
+    try:
+        await r.get_activity(activity_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    return sorted(await r.list_grade_results(activity_id), key=lambda g: g.graded_at, reverse=True)
 
 
 @router.delete("/activities/{activity_id}", status_code=200)

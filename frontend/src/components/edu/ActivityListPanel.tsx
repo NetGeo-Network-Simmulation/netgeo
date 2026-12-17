@@ -6,6 +6,7 @@
  * guidance.
  */
 import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   GraduationCap,
   Plus,
@@ -20,11 +21,14 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { useEduStore } from '@/store/eduStore';
-import { educationApi } from '@/api/client';
+import { educationApi, type ActivitySummary } from '@/api/client';
 import { zc } from '@/theme/z';
 
 export function ActivityListPanel() {
   const activities = useEduStore((s) => s.activities);
+  // Class overview (#22); refetched whenever the activity list changes.
+  const { data: summaryRows } = useQuery({ queryKey: ['activity-summary', activities.length], queryFn: educationApi.summary });
+  const summary = new Map((summaryRows ?? []).map((s) => [s.activity_id, s]));
   const loading = useEduStore((s) => s.loading);
   const saving = useEduStore((s) => s.saving);
   const error = useEduStore((s) => s.error);
@@ -137,6 +141,7 @@ export function ActivityListPanel() {
                       <span>· {Math.round(a.time_limit_s / 60)} min limit</span>
                     )}
                   </p>
+                  <ClassLine s={summary.get(a.id)} />
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1">
@@ -202,5 +207,16 @@ function IconBtn({
     >
       <Icon className="h-3.5 w-3.5" />
     </button>
+  );
+}
+
+/** One line of class progress under an activity (#22); nothing until someone submits. */
+function ClassLine({ s }: { s?: ActivitySummary }) {
+  if (!s?.submissions) return null;
+  return (
+    <p className="mt-0.5 text-[11px] text-fg/55">
+      {s.students} student{s.students === 1 ? '' : 's'} · {s.submissions} attempt{s.submissions === 1 ? '' : 's'} · avg{' '}
+      {s.avg_score?.toFixed(0)}%{s.on_time_pct != null && ` · ${s.on_time_pct.toFixed(0)}% on time`}
+    </p>
   );
 }

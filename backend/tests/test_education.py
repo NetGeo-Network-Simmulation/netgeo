@@ -312,3 +312,40 @@ async def test_results_csv_neutralises_formula_student_names(client):
     await client.post(f"/api/activities/{aid}/submit", json={"project_id": pid, "student": "=HYPERLINK(\"http://x\")", "elapsed_s": 1.0})
     rows = list(csv.reader(io.StringIO((await client.get(f"/api/activities/{aid}/results.csv")).text)))
     assert rows[1][0].startswith("'=")
+
+
+async def test_patch_activity_changes_only_sent_fields_and_null_clears_limit(client):
+    aid = await _make_timed_activity(client, _checks(), time_limit_s=300)
+    resp = await client.patch(f"/api/activities/{aid}", json={"instructions": "## Step 1\nAdd a VLAN"})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["instructions"] == "## Step 1\nAdd a VLAN" and body["time_limit_s"] == 300
+    assert body["checks"] == (await client.get(f"/api/activities/{aid}")).json()["checks"]
+    cleared = (await client.patch(f"/api/activities/{aid}", json={"time_limit_s": None})).json()
+    assert cleared["time_limit_s"] is None and cleared["instructions"].startswith("## Step 1")
+    assert (await client.patch(f"/api/activities/{aid}", json={"name": "x" * 201})).status_code == 422
+    assert (await client.patch("/api/activities/nope", json={"name": "x"})).status_code == 404
+
+
+async def test_results_list_is_newest_first(client):
+    pid = await _build_project(client, with_vlan=True)
+    aid = await _make_timed_activity(client, _checks(), time_limit_s=300)
+    assert (await client.get(f"/api/activities/{aid}/results")).json() == []
+    for who in ("alice", "bob"):
+        await client.post(f"/api/activities/{aid}/submit", json={"project_id": pid, "student": who, "elapsed_s": 1})
+    rows = (await client.get(f"/api/activities/{aid}/results")).json()
+    assert [r["student"] for r in rows] == ["bob", "alice"]
+    assert (await client.get("/api/activities/nope/results")).status_code == 404
+
+
+async def test_activities_summary_aggregates_attempts(client):
+    pid = await _build_project(client, with_vlan=True)
+    aid = await _make_timed_activity(client, _checks(), time_limit_s=300)
+    empty = next(s for s in (await client.get("/api/activities/summary")).json() if s["activity_id"] == aid)
+    assert empty["submissions"] == 0 and empty["avg_score"] is None
+    for who, t in (("alice", 10), ("alice", 999), ("bob", 20)):
+        await client.post(f"/api/activities/{aid}/submit", json={"project_id": pid, "student": who, "elapsed_s": t})
+    s = next(s for s in (await client.get("/api/activities/summary")).json() if s["activity_id"] == aid)
+    assert (s["submissions"], s["students"], s["avg_score"], s["best_score"]) == (3, 2, 100.0, 100.0)
+    assert s["on_time_pct"] == 66.7 and s["last_submitted"]
+

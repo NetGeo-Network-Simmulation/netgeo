@@ -353,7 +353,7 @@ class PostgresRepository:
                 stmt = stmt.where(getattr(row_cls, col) == val)
             return [_doc_out(model_cls, r) for r in (await s.execute(stmt)).scalars()]
 
-    async def _update_doc(self, model_cls, key: str, patch: dict):
+    async def _update_doc(self, model_cls, key: str, patch: dict, keep_none: bool = False):
         row_cls, keys = _DOCS[model_cls]
         async with self._txn() as s:
             row = await s.get(row_cls, key)
@@ -361,7 +361,7 @@ class PostgresRepository:
                 raise NotFound(key)
             # revalidate the merged dict (same as MemoryRepository): a bad patch is rejected, not stored raw
             updated = model_cls.model_validate(
-                {**row.data, **{k: v for k, v in patch.items() if v is not None}}
+                {**row.data, **{k: v for k, v in patch.items() if keep_none or v is not None}}
             )
             row.data = updated.model_dump(mode="json")
             for k in keys:
@@ -643,6 +643,9 @@ class PostgresRepository:
 
     async def add_activity(self, activity: Activity) -> Activity:
         return await self._add_doc(activity)
+
+    async def update_activity(self, aid: str, patch: dict) -> Activity:
+        return await self._update_doc(Activity, aid, patch, keep_none=True)
 
     async def delete_activity(self, aid: str) -> None:
         await self._delete_doc(Activity, aid)
