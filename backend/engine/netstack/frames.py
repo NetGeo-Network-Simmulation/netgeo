@@ -61,6 +61,10 @@ class IcmpMessage:
     original: tuple[str, str] | None = None   # (src_ip, dst_ip)
     orig_ident: int = 0
     orig_seq: int = 0
+    # The offending packet's protocol and L4 source port (0 for ICMP), so a NAT can find the
+    # binding an error belongs to and rewrite the quoted header (RFC 5508 REQ-3, NAT-3).
+    orig_proto: str = ""
+    orig_sport: int = 0
 
     @property
     def wire_size(self) -> int:
