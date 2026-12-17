@@ -491,7 +491,21 @@ export const twinApi = {
     http
       .post<ReachabilityResult>(`/projects/${projectId}/reachability`, { src, dst, count })
       .then((r) => r.data),
+  /** Pre-run OSPF lint (#24): rows already in the Problem Center's shape. */
+  lintOspf: (projectId: string) =>
+    http.get<LintFinding[]>(`/projects/${projectId}/lint/ospf`).then((r) => r.data),
 };
+
+export interface LintFinding {
+  id: string;
+  severity: 'critical' | 'warning' | 'info';
+  title: string;
+  node: string;
+  nodeId?: string;
+  detail: string;
+  evidence: string[];
+  actions: string[];
+}
 
 /* ----------------------------- Simulation -------------------------------- */
 export const simApi = {

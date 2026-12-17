@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from app.api.deps import repo, translate_not_found
 from app.exceptions.base import AppException, SimulationError
 from app.models import DriftReport, ImportSnapshot, Interface, Link, Node
-from app.services import configimport, notify, reachability, twindiff
+from app.services import configimport, notify, ospf_lint, reachability, twindiff
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -127,6 +127,16 @@ async def infer_links(project_id: str, r: Annotated[MemoryRepository, Depends(re
         await notify.link_changed(r, link)
         created.append(link)
     return created
+
+
+@router.get("/projects/{project_id}/lint/ospf")
+async def lint_ospf(project_id: str, r: Annotated[MemoryRepository, Depends(repo)]) -> list[dict]:
+    """Pre-run OSPF lint (#24): neighbor pairs whose intent can never reach Full."""
+    try:
+        topo = await r.topology(project_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    return ospf_lint.ospf_mismatches(topo)
 
 
 @router.get("/projects/{project_id}/nodes/{node_id}/drift", response_model=DriftReport)
