@@ -43,6 +43,13 @@ def test_redundant_square_reroutes():
     assert res.path_before != res.path_after
 
 
+def test_probe_counts_any_address_of_the_destination():
+    # r2's first address is on r1-r2; with that link down r2 is still reachable via r4 and r3.
+    square = [("r1", "r2", 1000), ("r2", "r3", 1000), ("r1", "r4", 10), ("r4", "r3", 10)]
+    (res,) = _run(_topo(square), [("link_down", "r1-r2")], probes=(("r1", "r2"),))
+    assert res.after and res.verdict == "rerouted"
+
+
 def test_node_up_restores_and_no_change_is_unchanged():
     (res,) = _run(_topo(CHAIN, off=("r2",)), [("node_up", "r2")])
     assert (res.before, res.after, res.verdict) == (False, True, "restored")

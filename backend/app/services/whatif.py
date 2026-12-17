@@ -48,10 +48,19 @@ def _verdict(before: dict, after: dict) -> str:
 
 
 def _ask(net, src: str, dst: str) -> dict:
-    try:
-        return reachability.probe(net, src, dst, count=2)
-    except ValueError:  # a powered-off end has no device/addresses in the built network
-        return {"reachable": False, "path": []}
+    """``src`` reaches node ``dst`` if any of its addresses answers (not just the first: that one may
+    sit on the very link the scenario takes down while the node stays reachable another way)."""
+    dev = net.find_device(dst)
+    ips = [str(i.ip) for i in (dev.all_ips() + dev.all_ips6())] if dev is not None else []
+    last = {"reachable": False, "path": []}
+    for ip in ips:
+        try:
+            last = reachability.probe(net, src, ip, count=2)
+        except ValueError:  # a powered-off source has no device in the built network
+            return {"reachable": False, "path": []}
+        if last["reachable"]:
+            break
+    return last
 
 
 def run(topo: Topology, scenario: WhatIfScenario) -> WhatIfRun:

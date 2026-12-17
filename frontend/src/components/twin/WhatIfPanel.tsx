@@ -54,8 +54,9 @@ export function WhatIfPanel({ nodes, links }: { nodes: NodeModel[]; links: LinkM
   const err = (run.error ?? remove.error) as ApiError | null;
 
   return (
-    <div className={cn('pointer-events-none absolute bottom-20 left-4 w-[320px] max-w-[85vw]', zc.workspace)}>
-      <div className="glass pointer-events-auto rounded-lg border border-fg/10 shadow-glass">
+    // left-28 clears the navigation rail (left-6 + 76 px); data-occupant moves the minimap out of the way.
+    <div className={cn('pointer-events-none absolute bottom-20 left-28 w-[272px] max-w-[calc(100vw-8rem)]', zc.workspace)}>
+      <div data-occupant className="glass pointer-events-auto rounded-lg border border-fg/10 shadow-glass">
         <button
           onClick={() => setOpen((o) => !o)}
           className="flex w-full items-center justify-between gap-2 px-3 py-2"
