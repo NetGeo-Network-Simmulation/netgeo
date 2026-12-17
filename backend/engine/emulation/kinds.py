@@ -197,6 +197,9 @@ KINDS: dict[str, KindSpec] = {
         oneshot_flag="-c",
         push_strategy="frr-vtysh",
         capture_image=FRR_CAPTURE_IMAGE,
+        # The image's own CMD under tini, in a loop: `frrinit.sh stop` then restarts
+        # the daemons in place (PodmanAdaptor._restart_ready), no container restart.
+        command=("bash", "-c", "while :; do /usr/lib/frr/docker-start; sleep 0.2; done"),
     ),
     # Built locally from packaging/nos/ovs/Containerfile (userspace netdev datapath,
     # so no kernel module). bundlable=False: NetGeo never pulls it. NET_ADMIN +

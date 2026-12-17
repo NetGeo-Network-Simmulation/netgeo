@@ -543,8 +543,11 @@ class PodmanAdaptor(EmulationAdaptor):
     @classmethod
     def _restart_ready(cls, container) -> None:
         # Restart resets daemon state, making the file a replacement instead
-        # of vtysh -b's additive merge. Podman keeps container networks.
-        container.restart()
+        # of vtysh -b's additive merge. In-container: the FRR kind's start loop
+        # relaunches watchfrr with the new daemon list. A container restart would
+        # tear down the rootless netns, which Ubuntu 24.04's AppArmor refuses
+        # ("rootless netns: kill network process: permission denied").
+        cls._exec(container, ["/usr/lib/frr/frrinit.sh", "stop"])
         _, enabled = cls._exec(container, ["grep", "-E", "^[a-z0-9]+d=yes", "/etc/frr/daemons"])
         want = {"mgmtd", "zebra", "staticd"} | {l.split("=")[0] for l in enabled.split()}
         for _ in range(int(KINDS["frr"].boot_timeout_s / 0.5)):
@@ -580,7 +583,7 @@ class PodmanAdaptor(EmulationAdaptor):
         if code == 0:
             cls._enable_daemons(container, config)
         cls._restart_ready(container)
-        # A restart may have dropped the VRF devices, and `vtysh -b` needs them in place first.
+        # `vtysh -b` needs the VRF devices in place first (idempotent when they survived).
         if code == 0:
             cls._bind_vrfs(container, config)
         return cls._exec(container, ["vtysh", "-b"])

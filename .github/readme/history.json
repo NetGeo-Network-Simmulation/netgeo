@@ -154,11 +154,51 @@
   },
   {
    "date": "2026-11-08",
-   "sha": "456e49a6d170",
+   "sha": "e32a5bcf3813",
    "devices": 170,
    "modules": 265,
    "glb_files": 414,
-   "tests": 1951
+   "tests": 1974
+  },
+  {
+   "date": "2026-11-15",
+   "sha": "479b0df756ad",
+   "devices": 170,
+   "modules": 265,
+   "glb_files": 417,
+   "tests": 2068
+  },
+  {
+   "date": "2026-11-22",
+   "sha": "fd79ac9e55e2",
+   "devices": 170,
+   "modules": 265,
+   "glb_files": 417,
+   "tests": 2091
+  },
+  {
+   "date": "2026-11-28",
+   "sha": "d67a57767bf3",
+   "devices": 170,
+   "modules": 266,
+   "glb_files": 417,
+   "tests": 2214
+  },
+  {
+   "date": "2026-12-06",
+   "sha": "1ab383068965",
+   "devices": 170,
+   "modules": 266,
+   "glb_files": 417,
+   "tests": 2281
+  },
+  {
+   "date": "2026-12-07",
+   "sha": "3b2ac3c605ca",
+   "devices": 170,
+   "modules": 266,
+   "glb_files": 417,
+   "tests": 2394
   }
  ]
 }

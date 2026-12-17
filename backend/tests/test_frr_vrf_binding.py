@@ -35,8 +35,11 @@ class FakeBox:
             self.links = {n: {"master": None} for n, l in self.links.items() if "table" not in l}
 
     def exec_run(self, argv, demux=True):
-        self.log.append(argv)
         ok = lambda out="": (0, (out.encode(), b""))
+        if argv == ["/usr/lib/frr/frrinit.sh", "stop"]:  # in-container FRR restart
+            self.restart()
+            return ok()
+        self.log.append(argv)
         bad = lambda out: (1, (b"", out.encode()))
         if argv[:2] == ["vtysh", "-c"]:
             return ok("mgmtd zebra staticd bgpd")
