@@ -336,3 +336,16 @@ async def test_results_list_is_newest_first(client):
     rows = (await client.get(f"/api/activities/{aid}/results")).json()
     assert [r["student"] for r in rows] == ["bob", "alice"]
     assert (await client.get("/api/activities/nope/results")).status_code == 404
+
+
+async def test_activities_summary_aggregates_attempts(client):
+    pid = await _build_project(client, with_vlan=True)
+    aid = await _make_timed_activity(client, _checks(), time_limit_s=300)
+    empty = next(s for s in (await client.get("/api/activities/summary")).json() if s["activity_id"] == aid)
+    assert empty["submissions"] == 0 and empty["avg_score"] is None
+    for who, t in (("alice", 10), ("alice", 999), ("bob", 20)):
+        await client.post(f"/api/activities/{aid}/submit", json={"project_id": pid, "student": who, "elapsed_s": t})
+    s = next(s for s in (await client.get("/api/activities/summary")).json() if s["activity_id"] == aid)
+    assert (s["submissions"], s["students"], s["avg_score"], s["best_score"]) == (3, 2, 100.0, 100.0)
+    assert s["on_time_pct"] == 66.7 and s["last_submitted"]
+

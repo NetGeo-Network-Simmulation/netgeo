@@ -57,6 +57,25 @@ async def list_activities(r: Annotated[MemoryRepository, Depends(repo)]):
     return await r.list_activities()
 
 
+@router.get("/activities/summary")
+async def activities_summary(r: Annotated[MemoryRepository, Depends(repo)]) -> list[dict]:
+    """Class overview (#22): per activity, attempts, distinct students, mean/best score, on-time share."""
+    out = []
+    for a in await r.list_activities():
+        res = await r.list_grade_results(a.id)
+        timed = [g.within_time for g in res if g.within_time is not None]
+        out.append({
+            "activity_id": a.id,
+            "submissions": len(res),
+            "students": len({g.student for g in res}),
+            "avg_score": round(sum(g.score_pct for g in res) / len(res), 1) if res else None,
+            "best_score": max((g.score_pct for g in res), default=None),
+            "on_time_pct": round(100 * sum(timed) / len(timed), 1) if timed else None,
+            "last_submitted": max((g.graded_at for g in res), default=None),
+        })
+    return out
+
+
 @router.get("/activities/{activity_id}", response_model=Activity)
 async def get_activity(activity_id: str, r: Annotated[MemoryRepository, Depends(repo)]):
     try:
