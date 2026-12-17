@@ -165,9 +165,9 @@ async def _build(adaptor: PodmanAdaptor):
     for name in NODES:
         await adaptor.spawn(Device(name=name, node_id=name, nos="frr", mode="emul"))
     boxes = {n: client.containers.get(f"{CONTAINER_PREFIX}{n}") for n in NODES}
-    for pe in LO:  # bgpd/ospfd/ldpd are off in the image; restart BEFORE wiring (a restart reshuffles podman's addresses)
+    for pe in LO:  # bgpd/ospfd/ldpd are off in the image: restart the daemons in place (no container restart)
         _put_text(boxes[pe], "/etc/frr", "daemons", _DAEMONS_PE)
-        boxes[pe].restart(timeout=5)
+        PodmanAdaptor._restart_ready(boxes[pe])
     for link_id, a, b in LINKS:
         await adaptor.wire_link(LinkModel(id=link_id, a_iface=f"{link_id}-a", b_iface=f"{link_id}-b"),
                                 InterfaceModel(id=f"{link_id}-a", node_id=a, name="ethX"),
@@ -177,7 +177,7 @@ async def _build(adaptor: PodmanAdaptor):
         ports = {link: _iface_for_ip(boxes[name], _addr(link, name)) for link, *_ in LINKS if name in _ends(link)}
         configs[name] = configgen.render(_node(name, ports), "frr")
         await adaptor.push_config(name, configs[name])  # the product path: it also builds the kernel VRF + enslaves the port
-        if name in LO and HOST_HAS_MPLS:  # after the push: its restart gives the container a fresh netns
+        if name in LO and HOST_HAS_MPLS:  # after the push, which builds the VRF device
             _mpls_on(name, [VRF] + [p for l, p in ports.items() if "pe1-pe2" in l])
     return boxes, configs
 
@@ -266,4 +266,11 @@ def test_ce_to_ce_ping_crosses_the_vpn(lab):
     """UNVERIFIED live: needs host MPLS forwarding, which the WSL2 kernel does not have (see the module docstring)."""
     assert HOST_HAS_MPLS, "NETGEO_REQUIRE_MPLS is set but the host has no /proc/sys/net/mpls (modprobe mpls_router mpls_iptunnel)"
     boxes, _ = lab
-    _until(lambda: _sh(boxes["ce1"], f"ping -c 2 -W 2 -I {CE_LAN['ce1']} {CE_LAN['ce2']}")[0] == 0, "ce1 -> ce2 ping", timeout=60)
+    try:
+        _until(lambda: _sh(boxes["ce1"], f"ping -c 2 -W 2 -I {CE_LAN['ce1']} {CE_LAN['ce2']}")[0] == 0, "ce1 -> ce2 ping", timeout=60)
+    except AssertionError as exc:  # the data plane has never passed: leave the forwarding state in the CI log
+        dump = "; ".join(f"echo '## {c}'; {c} 2>&1" for c in (
+            "ip -br addr", "ip -M route", f"ip route show vrf {VRF}", "ip -d link show type vrf",
+            "grep -H . /proc/sys/net/mpls/platform_labels /proc/sys/net/mpls/conf/*/input",
+            "cat /proc/sys/net/ipv4/ip_forward", "vtysh -c 'show mpls table'"))
+        raise AssertionError(f"{exc}\n" + "\n".join(f"==== {n}\n{_sh(boxes[n], dump)[1]}" for n in NODES)) from None
