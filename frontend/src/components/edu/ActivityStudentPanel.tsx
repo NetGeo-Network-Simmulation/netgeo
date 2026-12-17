@@ -101,7 +101,7 @@ export function ActivityStudentPanel() {
   if (!activity) {
     // Selected id points at nothing (e.g. it was just deleted) — recover, don't blank.
     return (
-      <aside className={cn('glass-strong pointer-events-auto absolute left-3 top-36 w-[340px] max-w-[calc(100vw-5rem)] rounded-2xl border border-fg/12 p-5 text-center shadow-glass-lg', zc.workspace)}>
+      <aside className={cn('glass-strong pointer-events-auto absolute left-28 top-36 w-[340px] max-w-[calc(100vw-8rem)] rounded-2xl border border-fg/12 p-5 text-center shadow-glass-lg', zc.workspace)}>
         <p className="text-sm text-fg/70">This activity is no longer available.</p>
         <button onClick={toBrowse} className="mt-3 text-xs font-semibold text-fg hover:underline">
           Back to activities
@@ -214,14 +214,14 @@ export function ActivityStudentPanel() {
           aria-label="Objectives"
           data-occupant
           data-docked="left"
-          className={cn('glass-strong pointer-events-auto absolute left-3 top-36 bottom-16 flex w-[340px] max-w-[calc(100vw-5rem)] flex-col rounded-2xl border border-fg/12 shadow-glass-lg', zc.workspace)}
+          className={cn('glass-strong pointer-events-auto absolute left-28 top-36 bottom-16 flex w-[340px] max-w-[calc(100vw-8rem)] flex-col rounded-2xl border border-fg/12 shadow-glass-lg', zc.workspace)}
         >
           {objectives}
         </aside>
       )}
 
       {/* Control bar (bottom): status chips + score + actions. */}
-      <div className={cn('pointer-events-auto absolute bottom-3 left-3 right-3', zc.workspace)}>
+      <div data-occupant className={cn('pointer-events-auto absolute bottom-3 left-28 right-3', zc.workspace)}>
         <div className="glass-strong flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-fg/12 px-3 py-2 shadow-glass-lg">
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto ng-scroll">
             {checks.length === 0 ? (

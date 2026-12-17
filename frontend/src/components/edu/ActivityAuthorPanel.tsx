@@ -154,11 +154,11 @@ export function ActivityAuthorPanel() {
     <aside
       aria-label="Author activity"
       // top-36 clears the canvas's own top-left column (mode bar + overlay
-      // chips + toolbar row, now stacked together — see TopologyCanvas
+      // chips + toolbar row, now stacked together — see TopologyCanvas; left-28 clears the navigation rail
       // topLeftExtra), not just the mode bar alone.
       data-occupant
       data-docked="left"
-      className={`glass-strong pointer-events-auto absolute left-3 top-36 bottom-3 ${zc.workspace} flex w-[360px] max-w-[calc(100vw-5rem)] flex-col rounded-2xl border border-fg/12 shadow-glass-lg`}
+      className={`glass-strong pointer-events-auto absolute left-28 top-36 bottom-3 ${zc.workspace} flex w-[360px] max-w-[calc(100vw-8rem)] flex-col rounded-2xl border border-fg/12 shadow-glass-lg`}
     >
       {content}
     </aside>
