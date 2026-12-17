@@ -47,8 +47,11 @@ for size in 128 256 512; do
     install -m644 %{_icons_dir}/netgeo-${size}.png %{buildroot}/usr/share/icons/hicolor/${size}x${size}/apps/netgeo.png
 done
 
+install -Dm644 %{_unit_file} %{buildroot}/usr/lib/systemd/system/netgeo.service
+
 %files
 /opt/netgeo
+/usr/lib/systemd/system/netgeo.service
 /usr/bin/netgeo
 /usr/share/applications/netgeo.desktop
 /usr/share/icons/hicolor/*/apps/netgeo.png
@@ -56,6 +59,12 @@ done
 %post
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications || :
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || :
+
+command -v systemctl >/dev/null 2>&1 && systemctl daemon-reload || :
+
+%preun
+# Erase only (not upgrade): stop the headless service before its binary goes away.
+[ "$1" -eq 0 ] && command -v systemctl >/dev/null 2>&1 && systemctl disable --now netgeo.service >/dev/null 2>&1 || :
 
 %postun
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications || :

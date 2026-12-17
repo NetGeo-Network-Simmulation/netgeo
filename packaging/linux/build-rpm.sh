@@ -44,6 +44,7 @@ rpmbuild -bb \
     --define "_bundle_dir $BUNDLE_DIR" \
     --define "_desktop_file $DESKTOP_FILE" \
     --define "_icons_dir $REPO_ROOT/packaging/icons" \
+    --define "_unit_file $REPO_ROOT/packaging/headless/netgeo.service" \
     --buildroot "$TOPDIR/BUILDROOT" \
     "$REPO_ROOT/packaging/linux/rpm/netgeo.spec"
 

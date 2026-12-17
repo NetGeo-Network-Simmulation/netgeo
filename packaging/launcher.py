@@ -2011,9 +2011,11 @@ def main() -> None:
         print(f"[netgeo-launcher] remote engine healthy ({version}) at {profile['engineOrigin']}")
         return
     reason = _no_window_reason(args)
-    runtime = _start_runtime(profile, args, headless_ui=bool(reason))
+    no_browser = os.environ.get("NETGEO_NO_BROWSER") == "1"
+    # No window either way: no native session, and the first-run claim link goes to the log (service installs, #15).
+    runtime = _start_runtime(profile, args, headless_ui=bool(reason) or no_browser)
     try:
-        if os.environ.get("NETGEO_NO_BROWSER") == "1":
+        if no_browser:
             runtime[3].join()
             return
         if reason:

@@ -1,0 +1,43 @@
+# NetGeo headless engine (#15): the packaged app without a window, as a system service.
+#
+# Shipped disabled by the .deb/.rpm at /usr/lib/systemd/system/netgeo.service. Enable with:
+#   sudo systemctl enable --now netgeo
+#   journalctl -u netgeo | grep 'first-run setup link'    # one-time admin claim link
+# It listens on loopback only: put a TLS reverse proxy in front (README.md next to this file).
+# Change port/hosts with `sudo systemctl edit netgeo` instead of editing this file.
+#
+# ponytail: DynamicUser runs the simulator only. Live NOS emulation needs rootless podman, which
+# needs a real user with subuids: override User= and drop DynamicUser= for that.
+[Unit]
+Description=NetGeo network simulator (headless engine)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/netgeo/netgeo --engine-host 127.0.0.1 --engine-port 8765
+Environment=NETGEO_NO_BROWSER=1
+# The public name your proxy serves, e.g. netgeo.example.com (loopback is always allowed).
+Environment=NETGEO_ALLOWED_HOSTS=
+# The proxy is the TCP peer: trust its X-Forwarded-For for rate limits and audit logs.
+Environment=NETGEO_TRUSTED_PROXIES=127.0.0.1,::1
+Environment=HOME=/var/lib/netgeo
+Environment=XDG_CONFIG_HOME=/var/lib/netgeo/config
+Environment=XDG_STATE_HOME=/var/lib/netgeo/state
+Environment=NETGEO_STATE_STORE=/var/lib/netgeo/config/netgeo/state.json
+DynamicUser=yes
+StateDirectory=netgeo
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/netgeo
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
