@@ -34,6 +34,7 @@ from app.api import (
     report,
     rf,
     scenarios,
+    whatif,
     signal,
     simulate,
     system,
@@ -67,6 +68,7 @@ api_router.include_router(fiber.router, dependencies=_require_auth)
 api_router.include_router(report.router, dependencies=_require_auth)
 api_router.include_router(twin.router, dependencies=_require_auth)
 api_router.include_router(scenarios.router, dependencies=_require_auth)
+api_router.include_router(whatif.router, dependencies=_require_auth)
 api_router.include_router(simulate.router, dependencies=_require_auth)
 api_router.include_router(configs.router, dependencies=_require_auth)
 api_router.include_router(system.router, dependencies=_require_auth)

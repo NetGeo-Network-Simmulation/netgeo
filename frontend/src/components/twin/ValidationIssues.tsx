@@ -1,7 +1,7 @@
 /**
  * ValidationIssues — bottom-right list of derived twin lint (NG-TW). Purely
  * client-side (deriveValidationIssues); graceful empty state when the twin is
- * clean. Sits above the reachability bar's right edge.
+ * clean. Sits above the reachability bar, right of the What-if panel.
  */
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
@@ -14,8 +14,9 @@ export function ValidationIssues({ issues }: { issues: ValidationIssue[] }) {
   const clean = issues.length === 0;
 
   return (
-    <div className={cn('pointer-events-none absolute bottom-4 right-[376px] w-[300px] max-w-[85vw]', zc.workspace)}>
-      <div className="glass pointer-events-auto rounded-lg border border-fg/10 shadow-glass">
+    // bottom-20: above the reachability bar, which it covered at 1024 px (Analyze unclickable).
+    <div className={cn('pointer-events-none absolute bottom-20 right-[376px] w-[260px] max-w-[85vw]', zc.workspace)}>
+      <div data-occupant className="glass pointer-events-auto rounded-lg border border-fg/10 shadow-glass">
         <button
           onClick={() => setOpen((o) => !o)}
           className="flex w-full items-center justify-between gap-2 px-3 py-2"

@@ -40,6 +40,7 @@ from app.models import (
     Project,
     Rack,
     RfStudy,
+    WhatIfScenario,
     Scenario,
     Site,
     Topology,
@@ -76,6 +77,7 @@ _PERSISTED: list[tuple[str, type, str]] = [
     ("_activities", Activity, "id"),
     ("_grade_results", GradeResult, "id"),
     ("_import_snapshots", ImportSnapshot, "node_id"),  # keyed by node, not its own id
+    ("_whatif", WhatIfScenario, "id"),
 ]
 
 
@@ -137,6 +139,7 @@ class MemoryRepository:
         self._fiber_paths: dict[str, FiberPath] = {}
         # RF study persistence (R4 cross-cutting)
         self._rf_studies: dict[str, RfStudy] = {}
+        self._whatif: dict[str, WhatIfScenario] = {}
         # Education activities (NG-EDU-01)
         self._activities: dict[str, Activity] = {}
         # Graded attempts (NG-EDU-03), keyed by result id.
@@ -315,7 +318,7 @@ class MemoryRepository:
             await self.get_project(pid)
             node_ids = {n.id for n in self._nodes.values() if n.project_id == pid}
             for attr in ("_nodes", "_links", "_scenarios", "_sites", "_racks",
-                         "_cables", "_power_feeds", "_fiber_paths", "_rf_studies", "_import_snapshots"):
+                         "_cables", "_power_feeds", "_fiber_paths", "_rf_studies", "_import_snapshots", "_whatif"):
                 items = getattr(self, attr)
                 for key, item in list(items.items()):
                     if item.project_id == pid:
@@ -891,6 +894,29 @@ class MemoryRepository:
             self._save()
 
     # --- RF study persistence (R4 cross-cutting) ----------------------------
+    # --- saved what-if scenarios (NG-TW-05) ------------------------------------
+    async def list_whatif(self, pid: str) -> list[WhatIfScenario]:
+        return [s for s in self._whatif.values() if s.project_id == pid]
+
+    async def get_whatif(self, sid: str) -> WhatIfScenario:
+        try:
+            return self._whatif[sid]
+        except KeyError as exc:
+            raise NotFound(sid) from exc
+
+    async def add_whatif(self, scenario: WhatIfScenario) -> WhatIfScenario:
+        async with self._lock:
+            self._whatif[scenario.id] = scenario
+            self._save()
+            return scenario
+
+    async def delete_whatif(self, sid: str) -> None:
+        async with self._lock:
+            if sid not in self._whatif:
+                raise NotFound(sid)
+            del self._whatif[sid]
+            self._save()
+
     async def list_rf_studies(self, pid: str) -> list[RfStudy]:
         return [s for s in self._rf_studies.values() if s.project_id == pid]
 

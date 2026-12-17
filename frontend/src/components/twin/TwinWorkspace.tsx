@@ -3,8 +3,8 @@
  *
  * Reuses the live TopologyCanvas as the device canvas (the twin operates on the
  * *current* project's graph), and layers the twin chrome over it: a derived
- * stepper, the Link Inference inspector, a reachability query bar, and a
- * validation list. Import/reachability hit the backend; proposals + validation
+ * stepper, the Link Inference inspector, a reachability query bar, a
+ * validation list and saved what-if scenarios (NG-TW-05). Import/reachability hit the backend; proposals + validation
  * are derived client-side from the topology store.
  */
 import { useMemo, useState } from 'react';
@@ -17,6 +17,7 @@ import { TwinStepper } from './TwinStepper';
 import { LinkInferencePanel } from './LinkInferencePanel';
 import { ReachabilityBar } from './ReachabilityBar';
 import { ValidationIssues } from './ValidationIssues';
+import { WhatIfPanel } from './WhatIfPanel';
 import { ImportConfigModal } from './ImportConfigModal';
 import {
   deriveProposals,
@@ -75,6 +76,7 @@ export function TwinWorkspace() {
       />
       <ReachabilityBar nodes={nodeList} />
       <ValidationIssues issues={issues} />
+      <WhatIfPanel nodes={nodeList} links={linkList} />
 
       {importOpen && <ImportConfigModal onClose={closeImport} />}
     </>
