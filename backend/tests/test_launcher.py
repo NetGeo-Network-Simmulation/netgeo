@@ -379,7 +379,7 @@ def test_headless_local_runs_backend_on_the_same_validated_origin(monkeypatch):
     launcher.main()
 
     assert calls[0][0] == {"mode": "native-offline", "engineOrigin": ""}
-    assert calls[0][2] is False
+    assert calls[0][2] is True  # no window: claim link printed, no native session
     assert calls[1] == ("stopped", runtime)
 
 

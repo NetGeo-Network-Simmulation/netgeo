@@ -46,6 +46,9 @@ ln -s /opt/netgeo/netgeo "$STAGE/usr/bin/netgeo"
 sed "s|__NETGEO_EXEC__|/opt/netgeo/netgeo|" "$REPO_ROOT/packaging/linux/netgeo.desktop" \
     > "$STAGE/usr/share/applications/netgeo.desktop"
 
+# Headless engine unit (#15), shipped disabled: `systemctl enable --now netgeo`.
+install -Dm644 "$REPO_ROOT/packaging/headless/netgeo.service" "$STAGE/usr/lib/systemd/system/netgeo.service"
+
 for size in 128 256 512; do
     dest_dir="$STAGE/usr/share/icons/hicolor/${size}x${size}/apps"
     mkdir -p "$dest_dir"
@@ -93,9 +96,15 @@ cat > "$STAGE/DEBIAN/postinst" <<'EOF'
 set -e
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications || true
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+[ -d /run/systemd/system ] && systemctl daemon-reload || true
 EOF
 cp "$STAGE/DEBIAN/postinst" "$STAGE/DEBIAN/postrm"
-chmod 755 "$STAGE/DEBIAN/postinst" "$STAGE/DEBIAN/postrm"
+# Stop the headless service before its binary goes away (no-op when it was never enabled).
+cat > "$STAGE/DEBIAN/prerm" <<'EOF'
+#!/bin/sh
+[ -d /run/systemd/system ] && systemctl disable --now netgeo.service >/dev/null 2>&1 || true
+EOF
+chmod 755 "$STAGE/DEBIAN/postinst" "$STAGE/DEBIAN/postrm" "$STAGE/DEBIAN/prerm"
 
 echo "Packing .deb ..."
 OUT_FILE="$OUT_DIR/netgeo_${VERSION}_${DEB_ARCH}.deb"
