@@ -32,7 +32,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { projectsApi } from '@/api/client';
+import { projectsApi, twinApi } from '@/api/client';
 import type { Topology, NodeModel } from '@/api/types';
 import { useUiStore } from '@/store/uiStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
@@ -219,8 +219,19 @@ export function ProblemsWorkspace() {
     staleTime: 60_000,
   });
 
+  // Backend OSPF lint (#24); keyed on the topology version so an edit re-lints.
+  const { data: lint } = useQuery({
+    queryKey: ['lint-ospf', projectId, topo?.project?.version],
+    queryFn: () => twinApi.lintOspf(projectId!),
+    enabled: !!projectId && !!topo,
+    staleTime: 60_000,
+  });
+
   // Memoized over the cache — a large topology re-derives only on real change.
-  const problems = useMemo(() => (topo ? deriveProblems(topo) : []), [topo]);
+  const problems = useMemo(() => {
+    const all = [...(topo ? deriveProblems(topo) : []), ...(lint ?? [])];
+    return all.sort((x, y) => SEV_META[x.severity].order - SEV_META[y.severity].order || x.node.localeCompare(y.node));
+  }, [topo, lint]);
 
   const counts = useMemo(() => {
     const c = { all: problems.length, critical: 0, warning: 0, info: 0 };

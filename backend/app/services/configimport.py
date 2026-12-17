@@ -18,6 +18,9 @@ from collections import defaultdict
 _HOSTNAME = re.compile(r"^\s*hostname\s+(\S+)", re.MULTILINE)
 _INTERFACE = re.compile(r"^\s*interface\s+(\S+)", re.IGNORECASE)
 _IP_ADDR = re.compile(r"^\s*ip\s+address\s+(\d+\.\d+\.\d+\.\d+)\s+(\d+\.\d+\.\d+\.\d+)", re.IGNORECASE)
+# Global/ULA only: link-local needs no import (derived per port) and eui-64 needs the MAC.
+_IPV6_ADDR = re.compile(r"^\s*ipv6\s+address\s+([0-9A-Fa-f:.]+/\d{1,3})\s*$", re.IGNORECASE)
+_IPV6_ROUTE = re.compile(r"^\s*ipv6\s+route\s+([0-9A-Fa-f:.]+/\d{1,3})\s+(\S+)", re.IGNORECASE | re.MULTILINE)
 _IP_ROUTE = re.compile(
     r"^\s*ip\s+route\s+(\d+\.\d+\.\d+\.\d+)\s+(\d+\.\d+\.\d+\.\d+)\s+(\S+)", re.IGNORECASE | re.MULTILINE
 )
@@ -36,6 +39,13 @@ _BGP_NETWORK = re.compile(
 
 def _mask_to_prefix(mask: str) -> int:
     return ipaddress.IPv4Network(f"0.0.0.0/{mask}").prefixlen
+
+
+def _is_v6(cidr: str) -> bool:
+    try:
+        return not ipaddress.IPv6Interface(cidr).is_link_local
+    except ValueError:
+        return False
 
 
 def _wildcard_to_network(net: str, wildcard: str) -> ipaddress.IPv4Network:
@@ -97,9 +107,15 @@ def parse_ios(text: str) -> dict:
             ip_m = _IP_ADDR.match(line)
             if ip_m:
                 current["ip"].append(f"{ip_m.group(1)}/{_mask_to_prefix(ip_m.group(2))}")
+            v6_m = _IPV6_ADDR.match(line)
+            if v6_m and _is_v6(v6_m.group(1)):
+                current["ip"].append(str(ipaddress.IPv6Interface(v6_m.group(1))))
     static_routes = [
         {"prefix": f"{net}/{_mask_to_prefix(mask)}", "next_hop": nh}
         for net, mask, nh in _IP_ROUTE.findall(text)
+    ] + [
+        {"prefix": str(ipaddress.IPv6Network(pfx, strict=False)), "next_hop": nh}
+        for pfx, nh in _IPV6_ROUTE.findall(text) if _is_v6(pfx)
     ]
     out = {
         "hostname": hostname_m.group(1) if hostname_m else "imported",
@@ -122,7 +138,7 @@ _ROS_KV = re.compile(r"(\S+?)=([^\s]+)")
 def parse_routeros(text: str) -> dict:
     """Parse a RouterOS (MikroTik) export into the same shape as ``parse_ios``.
 
-    Section-aware line scan: ``/ip address add address=.../len interface=...``
+    Section-aware line scan: ``/ip[v6] address add address=.../len interface=...``
     become interfaces; ``/ip route add dst-address=... gateway=...`` become
     static routes. OSPF/BGP stanzas are not parsed yet (partial import).
     """
@@ -138,13 +154,16 @@ def parse_routeros(text: str) -> dict:
         if not stripped.startswith("add "):
             continue
         kv = dict(_ROS_KV.findall(stripped))
-        if section.startswith("/ip address") and "address" in kv and "interface" in kv:
+        v6 = section.startswith("/ipv6")
+        if section.startswith(("/ip address", "/ipv6 address")) and "address" in kv and "interface" in kv:
+            if v6 and not _is_v6(kv["address"] if "/" in kv["address"] else f"{kv['address']}/128"):
+                continue
             name = kv["interface"]
             by_iface.setdefault(name, {"name": name, "ip": []})
-            addr = kv["address"] if "/" in kv["address"] else f"{kv['address']}/32"
+            addr = kv["address"] if "/" in kv["address"] else f"{kv['address']}/{128 if v6 else 32}"
             by_iface[name]["ip"].append(addr)
-        elif section.startswith("/ip route") and kv.get("gateway"):
-            dst = kv.get("dst-address", "0.0.0.0/0")
+        elif section.startswith(("/ip route", "/ipv6 route")) and kv.get("gateway"):
+            dst = kv.get("dst-address", "::/0" if v6 else "0.0.0.0/0")
             static_routes.append({"prefix": dst, "next_hop": kv["gateway"]})
     return {
         "hostname": identity.group(1) if identity else "imported",
