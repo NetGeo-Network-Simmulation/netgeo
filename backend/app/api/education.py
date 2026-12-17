@@ -20,6 +20,7 @@ from app.api.deps import repo, translate_not_found
 from app.models import (
     Activity,
     ActivityCreate,
+    ActivityUpdate,
     GradeReport,
     GradeResult,
     GradeSubmit,
@@ -62,6 +63,27 @@ async def get_activity(activity_id: str, r: Annotated[MemoryRepository, Depends(
         return await r.get_activity(activity_id)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
+
+
+@router.patch("/activities/{activity_id}", response_model=Activity)
+async def update_activity(
+    activity_id: str, body: ActivityUpdate, r: Annotated[MemoryRepository, Depends(repo)]
+):
+    """Edit an activity in place (#22); only the fields sent change."""
+    try:
+        return await r.update_activity(activity_id, body.model_dump(exclude_unset=True))
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+
+
+@router.get("/activities/{activity_id}/results", response_model=list[GradeResult])
+async def list_results(activity_id: str, r: Annotated[MemoryRepository, Depends(repo)]):
+    """Graded attempts for the results table / classroom view (#22), newest first."""
+    try:
+        await r.get_activity(activity_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    return sorted(await r.list_grade_results(activity_id), key=lambda g: g.graded_at, reverse=True)
 
 
 @router.delete("/activities/{activity_id}", status_code=200)

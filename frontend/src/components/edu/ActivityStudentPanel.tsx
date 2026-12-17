@@ -31,6 +31,7 @@ import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
+import { Markdown } from './Markdown';
 import {
   checkLabel,
   checkStatuses,
@@ -138,9 +139,7 @@ export function ActivityStudentPanel() {
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto ng-scroll px-4 py-4">
         {activity.instructions?.trim() && (
-          <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-fg/70">
-            {activity.instructions}
-          </p>
+          <Markdown text={activity.instructions} className="space-y-2 text-[13px] leading-relaxed text-fg/70" />
         )}
 
         <div>

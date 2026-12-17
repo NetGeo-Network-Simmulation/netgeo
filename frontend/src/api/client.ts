@@ -433,7 +433,11 @@ export const educationApi = {
   get: (id: string) => http.get<Activity>(`/activities/${id}`).then((r) => r.data),
   create: (body: ActivityCreate) =>
     http.post<Activity>('/activities', body).then((r) => r.data),
+  update: (id: string, body: Partial<ActivityCreate>) =>
+    http.patch<Activity>(`/activities/${id}`, body).then((r) => r.data),
   remove: (id: string) => http.delete(`/activities/${id}`).then(() => undefined),
+  /** Graded attempts, newest first (#22 results table). */
+  results: (id: string) => http.get<GradeResult[]>(`/activities/${id}/results`).then((r) => r.data),
   /** Live, side-effect-free grade of a student's project against this activity. */
   grade: (activityId: string, projectId: string) =>
     http

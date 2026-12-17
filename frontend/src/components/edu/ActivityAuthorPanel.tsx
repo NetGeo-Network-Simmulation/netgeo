@@ -1,8 +1,8 @@
 /**
  * ActivityAuthorPanel — author mode's left dock. Composes a whole activity in one
  * pass (name, instructions, optional time limit, captured initial/answer networks,
- * grading checks) then POSTs it — there is no PATCH, so this is create-once and
- * "editing" an existing one clones it into a fresh draft (see eduStore).
+ * grading checks). A new draft POSTs; an existing activity is PATCHed in place and
+ * shows its graded attempts below (#22).
  *
  * "Capture" snapshots the *current* project's live network (the canvas underneath)
  * into the draft's initial/answer archive envelope, so the author builds the graph
@@ -20,6 +20,7 @@ import { useEduStore } from '@/store/eduStore';
 import { zc } from '@/theme/z';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import { CheckListEditor } from './CheckListEditor';
+import { ResultsTable } from './ResultsTable';
 
 function isCaptured(env: Record<string, unknown> | undefined): boolean {
   return !!env && Object.keys(env).length > 0;
@@ -33,6 +34,7 @@ export function ActivityAuthorPanel() {
   const captureNetwork = useEduStore((s) => s.captureNetwork);
   const saveActivity = useEduStore((s) => s.saveActivity);
   const toBrowse = useEduStore((s) => s.toBrowse);
+  const selectedId = useEduStore((s) => s.selectedId);
   const dock = useDock('edu-author', {
     mode: 'docked',
     rect: { x: 16, y: 120, w: 360, h: Math.max(320, Math.min(760, window.innerHeight - 168)) },
@@ -73,7 +75,7 @@ export function ActivityAuthorPanel() {
             value={draft.instructions ?? ''}
             onChange={(e) => updateDraft({ instructions: e.target.value })}
             rows={5}
-            placeholder="What should the student build? Plain text — line breaks are preserved."
+            placeholder="What should the student build? Markdown: # heading, - list, **bold**, `code`."
             className="w-full resize-y rounded-md border border-fg/15 bg-recess/20 px-2.5 py-1.5 text-xs leading-relaxed text-fg/85 placeholder:text-fg/30 focus:border-fg/40 focus:outline-none"
           />
         </Field>
@@ -110,6 +112,8 @@ export function ActivityAuthorPanel() {
         <div className="border-t border-fg/10 pt-3">
           <CheckListEditor />
         </div>
+
+        {selectedId && <ResultsTable activityId={selectedId} />}
       </div>
 
       {/* Footer actions */}
@@ -126,7 +130,7 @@ export function ActivityAuthorPanel() {
           className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-fg transition-colors hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Save activity
+          {selectedId ? 'Save changes' : 'Save activity'}
         </button>
       </footer>
     </>

@@ -885,6 +885,18 @@ class ActivityCreate(_Base):
     time_limit_s: int | None = None
 
 
+class ActivityUpdate(_Base):
+    """PATCH body (#22): only the fields sent are changed; ``time_limit_s: null`` removes the limit."""
+
+    name: Name | None = None
+    instructions: str | None = None
+    initial: dict | None = None
+    answer: dict | None = None
+    locked_ui: list[str] | None = None
+    checks: list[GradeCheck] | None = None
+    time_limit_s: int | None = None
+
+
 class GradeItem(_Base):
     """One graded check's verdict, with a human-readable reason (the AC)."""
 
