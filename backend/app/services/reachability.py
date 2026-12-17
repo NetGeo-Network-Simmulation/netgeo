@@ -30,12 +30,21 @@ def _resolve_dst(net, ref: str) -> str:
     raise ValueError(f"cannot resolve destination '{ref}' to an IP address")
 
 
-def answer(topo: Topology, src: str, dst: str, count: int = 3) -> dict:
-    """Return ``{reachable, path, route, ...}`` for the question A→B."""
+def settled(topo: Topology):
+    """An isolated, converged network for ``topo`` (never the live lab)."""
     net = netlab.build_network(topo, seed=0)
     net.start()
     net.run(until=net.now + netlab._settle_time(net))
+    return net
 
+
+def answer(topo: Topology, src: str, dst: str, count: int = 3) -> dict:
+    """Return ``{reachable, path, route, ...}`` for the question A→B."""
+    return probe(settled(topo), src, dst, count)
+
+
+def probe(net, src: str, dst: str, count: int = 3) -> dict:
+    """Ask A→B on an already settled network."""
     src_dev = net.find_device(src)
     if src_dev is None:
         raise ValueError(f"unknown source device '{src}'")

@@ -73,6 +73,7 @@ from app.models import (
     Project,
     Rack,
     RfStudy,
+    WhatIfScenario,
     Scenario,
     Site,
     Topology,
@@ -219,6 +220,13 @@ class RfStudyRow(Base):
     data: Mapped[dict] = mapped_column(JSON)
 
 
+class WhatIfRow(Base):
+    __tablename__ = "whatif_scenarios"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
 class ActivityRow(Base):
     __tablename__ = "activities"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -275,6 +283,7 @@ _DOCS: dict[type, tuple[type, tuple[str, ...]]] = {
     PowerFeed: (PowerFeedRow, ("id", "project_id")),
     FiberPath: (FiberPathRow, ("id", "project_id")),
     RfStudy: (RfStudyRow, ("id", "project_id")),
+    WhatIfScenario: (WhatIfRow, ("id", "project_id")),
     Activity: (ActivityRow, ("id",)),
     GradeResult: (GradeResultRow, ("id", "activity_id")),
     ImportSnapshot: (ImportSnapshotRow, ("node_id", "project_id")),
@@ -402,7 +411,7 @@ class PostgresRepository:
             if node_ids:
                 await s.execute(delete(ConfigRow).where(ConfigRow.node_id.in_(node_ids)))
             for cls in (NodeRow, LinkRow, ScenarioRow, SiteRow, RackRow, CableRow,
-                        PowerFeedRow, FiberPathRow, RfStudyRow, ImportSnapshotRow):
+                        PowerFeedRow, FiberPathRow, RfStudyRow, ImportSnapshotRow, WhatIfRow):
                 await s.execute(delete(cls).where(cls.project_id == pid))
             await s.execute(delete(ProjectRow).where(ProjectRow.id == pid))
 
@@ -670,6 +679,19 @@ class PostgresRepository:
         await self._delete_doc(FiberPath, fid)
 
     # --- RF study persistence (R4 cross-cutting) ----------------------------
+    # --- saved what-if scenarios (NG-TW-05) ------------------------------------
+    async def list_whatif(self, pid: str) -> list[WhatIfScenario]:
+        return await self._list_docs(WhatIfScenario, project_id=pid)
+
+    async def get_whatif(self, sid: str) -> WhatIfScenario:
+        return await self._get_doc(WhatIfScenario, sid)
+
+    async def add_whatif(self, scenario: WhatIfScenario) -> WhatIfScenario:
+        return await self._add_doc(scenario)
+
+    async def delete_whatif(self, sid: str) -> None:
+        await self._delete_doc(WhatIfScenario, sid)
+
     async def list_rf_studies(self, pid: str) -> list[RfStudy]:
         return await self._list_docs(RfStudy, project_id=pid)
 

@@ -636,6 +636,38 @@ export interface ReachabilityResult {
   route: Record<string, unknown> | null;
 }
 
+/** Saved what-if scenario (NG-TW-05): link/node up-down changes + probes, re-run on demand. */
+export interface WhatIfMutation {
+  kind: 'link_down' | 'link_up' | 'node_down' | 'node_up';
+  target_id: string;
+}
+export interface WhatIfProbe {
+  src: string;
+  dst: string;
+}
+export interface WhatIfScenario {
+  id: string;
+  project_id: string;
+  name: string;
+  mutations: WhatIfMutation[];
+  probes: WhatIfProbe[];
+  created_at: string;
+}
+export interface WhatIfProbeResult {
+  src: string;
+  dst: string;
+  before: boolean;
+  after: boolean;
+  verdict: 'unchanged' | 'broken' | 'restored' | 'rerouted';
+  path_before: string[];
+  path_after: string[];
+}
+export interface WhatIfRun {
+  scenario_id: string;
+  ran_at: string;
+  results: WhatIfProbeResult[];
+}
+
 /** Simulation lifecycle. */
 export type SimState = 'idle' | 'running' | 'paused' | 'stepping';
 

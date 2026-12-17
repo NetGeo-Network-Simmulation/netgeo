@@ -1529,3 +1529,47 @@ class DriftReport(_Base):
     drifted: bool         # diff non-empty
     diff: str             # unified diff, "" when clean or no snapshot
     imported_at: datetime | None
+
+
+# --- digital twin: saved what-if scenarios (NG-TW-05) ----------------------
+
+class WhatIfMutation(_Base):
+    kind: Literal["link_down", "link_up", "node_down", "node_up"]
+    target_id: str
+
+
+class WhatIfProbe(_Base):
+    src: str   # node id
+    dst: str   # node id
+
+
+class WhatIfScenarioCreate(_Base):
+    name: Name
+    mutations: list[WhatIfMutation] = Field(default_factory=list, max_length=200)
+    probes: list[WhatIfProbe] = Field(min_length=1, max_length=50)
+
+
+class WhatIfScenario(WhatIfScenarioCreate):
+    """A named set of link/node up-down changes, re-run on demand against the current twin."""
+
+    id: str
+    project_id: str
+    created_at: datetime = Field(default_factory=_now)
+
+
+class WhatIfProbeResult(_Base):
+    src: str
+    dst: str
+    before: bool
+    after: bool
+    verdict: Literal["unchanged", "broken", "restored", "rerouted"]
+    path_before: list[str] = Field(default_factory=list)
+    path_after: list[str] = Field(default_factory=list)
+
+
+class WhatIfRun(_Base):
+    """One run's result; returned to the caller, not stored."""
+
+    scenario_id: str
+    ran_at: datetime = Field(default_factory=_now)
+    results: list[WhatIfProbeResult] = Field(default_factory=list)

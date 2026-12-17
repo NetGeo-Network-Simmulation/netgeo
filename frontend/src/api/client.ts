@@ -28,6 +28,8 @@ import type {
   RackCreate,
   RackUpdate,
   ReachabilityResult,
+  WhatIfRun,
+  WhatIfScenario,
   Scenario,
   SimulateRequest,
   Site,
@@ -491,6 +493,14 @@ export const twinApi = {
     http
       .post<ReachabilityResult>(`/projects/${projectId}/reachability`, { src, dst, count })
       .then((r) => r.data),
+  listWhatIf: (projectId: string) =>
+    http.get<WhatIfScenario[]>(`/projects/${projectId}/whatif`).then((r) => r.data),
+  createWhatIf: (projectId: string, body: Pick<WhatIfScenario, 'name' | 'mutations' | 'probes'>) =>
+    http.post<WhatIfScenario>(`/projects/${projectId}/whatif`, body).then((r) => r.data),
+  deleteWhatIf: (projectId: string, id: string) =>
+    http.delete(`/projects/${projectId}/whatif/${id}`).then(() => undefined),
+  runWhatIf: (projectId: string, id: string) =>
+    http.post<WhatIfRun>(`/projects/${projectId}/whatif/${id}/run`).then((r) => r.data),
 };
 
 /* ----------------------------- Simulation -------------------------------- */
