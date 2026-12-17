@@ -94,7 +94,8 @@ async def test_builtin_kinds_pass_no_devices_or_sysctls_to_create():
             return super().create(image, name, labels)
 
     await adaptor_with(Client()).spawn(Device(name="r1", node_id="r1", nos="frr", mode="emul"))
-    assert not {"devices", "sysctls", "privileged", "volumes", "command", "environment", "user"} & created.keys()
+    assert not {"devices", "sysctls", "privileged", "volumes", "environment", "user"} & created.keys()
+    assert created["command"] == list(KINDS["frr"].command)  # the in-container restart loop
 
 
 async def test_unsupported_config_format_is_rejected_before_any_container_lookup():
