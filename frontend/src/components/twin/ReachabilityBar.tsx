@@ -30,7 +30,7 @@ export function ReachabilityBar({ nodes }: { nodes: NodeModel[] }) {
   };
 
   return (
-    <div data-occupant className={cn('pointer-events-none absolute bottom-4 left-0 right-[360px] flex justify-center px-4', zc.workspace)}>
+    <div className={cn('pointer-events-none absolute bottom-4 left-0 right-[360px] flex justify-start pl-28 pr-4 2xl:justify-center 2xl:px-4', zc.workspace)}>
       <div className="glass pointer-events-auto flex items-center gap-2 rounded-full border border-fg/10 px-3 py-2 shadow-glass">
         <span className="pl-1 text-xs text-fg/50">Can</span>
         <Select
