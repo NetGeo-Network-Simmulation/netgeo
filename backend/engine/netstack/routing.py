@@ -966,6 +966,12 @@ class Router(L3Device):
         ):
             return
 
+        # Hairpin: an inside host reaching another one through our outside address.
+        if self.nat_outside and iface.name in self.nat_inside and self._nat_hairpin(net, pkt):
+            if pkt.src != pkt.dst:
+                self._forward(net, iface, pkt)
+            return
+
         # NAT precedes local delivery: traffic arriving on the outside iface
         # addressed to the NAT address may belong to an inside binding.
         if (
@@ -1571,6 +1577,7 @@ class Router(L3Device):
             return
         orig_ident = getattr(inner, "ident", 0) if isinstance(inner, IcmpMessage) else 0
         orig_seq = getattr(inner, "seq", 0) if isinstance(inner, IcmpMessage) else 0
+        orig_sport = inner.src_port if isinstance(inner, (UdpSegment, TcpSegment)) else 0
         self.send_ip(
             net,
             Ipv4Packet(
@@ -1585,6 +1592,8 @@ class Router(L3Device):
                     original=(str(offending.src), str(offending.dst)),
                     orig_ident=orig_ident,
                     orig_seq=orig_seq,
+                    orig_proto=offending.proto_name,
+                    orig_sport=orig_sport,
                 ),
             ),
         )
@@ -1663,12 +1672,13 @@ class Router(L3Device):
         if key is None:
             net.record_drop("nat_unsupported_proto")
             return False
+        # A static mapping owns its inside endpoint (endpoint-independent mapping, RFC 4787 REQ-1):
+        # a forwarded server's replies leave from the published port, not a fresh dynamic one.
         binding = next(
             (
                 b
-                for b in self._nat_bindings
-                if not b.static
-                and b.inside_ip == pkt.src
+                for b in sorted(self._nat_bindings, key=lambda b: not b.static)
+                if b.inside_ip == pkt.src
                 and b.inside_key == key
                 and b.proto == pkt.proto_name
             ),
@@ -1701,6 +1711,8 @@ class Router(L3Device):
         """Restore the inside destination for a reply. True if translated."""
         l4 = pkt.payload
         self._nat_expire(net.now)
+        if isinstance(l4, IcmpMessage) and l4.type in (3, 11) and l4.original:
+            return self._nat_inbound_error(pkt, l4)
         key: int | None = None
         if isinstance(l4, IcmpMessage):
             key = l4.ident
@@ -1725,6 +1737,42 @@ class Router(L3Device):
             l4.ident = binding.inside_key
         elif isinstance(l4, (UdpSegment, TcpSegment)):
             l4.dst_port = binding.inside_key
+        return True
+
+    def _nat_inbound_error(self, pkt: Ipv4Packet, err: IcmpMessage) -> bool:
+        """An ICMP error about a translated packet: find its binding from the quoted header and
+        rewrite both the outer destination and the quoted source (RFC 5508 REQ-3/REQ-4, NAT-3), so
+        traceroute and PMTUD work through the NAT. Errors do not refresh the binding."""
+        proto = err.orig_proto or "icmp"
+        key = err.orig_sport if proto in ("udp", "tcp") else err.orig_ident
+        quoted_src, quoted_dst = err.original
+        binding = next(
+            (b for b in self._nat_bindings
+             if b.proto == proto and b.outside_key == key and str(b.outside_ip) == quoted_src),
+            None,
+        )
+        if binding is None:
+            return False
+        pkt.dst = binding.inside_ip
+        err.original = (str(binding.inside_ip), quoted_dst)
+        if proto in ("udp", "tcp"):
+            err.orig_sport = binding.inside_key
+        else:
+            err.orig_ident = binding.inside_key
+        return True
+
+    def _nat_hairpin(self, net: Network, pkt: Ipv4Packet) -> bool:
+        """Inside host -> our outside address:mapped port of another inside host (RFC 4787 REQ-9,
+        RFC 5382 REQ-8): translate the destination to that host and the source to the sender's own
+        mapping, so the peer answers through the NAT too. TCP/UDP only: a ping to the outside
+        address is for the router itself."""
+        out = self.interfaces.get(self.nat_outside) if self.nat_outside else None
+        if out is None or out.ip is None or pkt.dst != out.ip.ip:
+            return False
+        if not isinstance(pkt.payload, (UdpSegment, TcpSegment)) or not self._nat_inbound(net, pkt):
+            return False
+        if not self._nat_outbound(net, out, pkt):
+            net.record_drop("nat_hairpin_no_mapping")
         return True
 
     # ----- NPTv6 (RFC 6296) ---------------------------------------------------------------
