@@ -131,3 +131,10 @@ jobs:
         working-directory: backend
         continue-on-error: true
         run: pytest tests/test_bird_e2e.py -q -rs
+
+      # Ubuntu runners refused signals inside rootless containers before (AppArmor); show any denial.
+      - name: Kernel security denials (on failure)
+        if: failure()
+        run: |
+          podman version || true
+          sudo dmesg 2>/dev/null | grep -iE 'apparmor="DENIED"|audit:' | tail -60 || true

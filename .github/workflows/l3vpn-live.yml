@@ -97,3 +97,10 @@ jobs:
         run: |
           python -c 'from engine.emulation.podman_adaptor import socket_reachable; assert socket_reachable()'
           pytest tests/test_l3vpn_frr_live.py -q -rs
+
+      # Ubuntu runners refused signals inside rootless containers before (AppArmor); show any denial.
+      - name: Kernel security denials (on failure)
+        if: failure()
+        run: |
+          podman version || true
+          sudo dmesg 2>/dev/null | grep -iE 'apparmor="DENIED"|audit:' | tail -60 || true
