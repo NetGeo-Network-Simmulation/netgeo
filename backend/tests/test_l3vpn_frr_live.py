@@ -272,5 +272,7 @@ def test_ce_to_ce_ping_crosses_the_vpn(lab):
         dump = "; ".join(f"echo '## {c}'; {c} 2>&1" for c in (
             "ip -br addr", "ip -M route", f"ip route show vrf {VRF}", "ip -d link show type vrf",
             "grep -H . /proc/sys/net/mpls/platform_labels /proc/sys/net/mpls/conf/*/input",
-            "cat /proc/sys/net/ipv4/ip_forward", "vtysh -c 'show mpls table'"))
+            "cat /proc/sys/net/ipv4/ip_forward", "vtysh -c 'show mpls table'",
+            "ip route", "grep -H . /proc/sys/net/ipv4/conf/*/rp_filter", "grep -A1 '^Ip:' /proc/net/snmp",
+            "cat /proc/net/dev"))
         raise AssertionError(f"{exc}\n" + "\n".join(f"==== {n}\n{_sh(boxes[n], dump)[1]}" for n in NODES)) from None
