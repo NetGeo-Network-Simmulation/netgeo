@@ -204,6 +204,8 @@ CFG = _pats([
     ("router ospf <tag?>", "router_ospf", "g"), ("router bgp <asn?>", "router_bgp", "g"), ("router isis <tag?>", "router_isis", "g"),
     ("vrf context <name?>", "vrfctx", "g"), ("vlan <id?>", "vlan", "g"),
     ("route-map <name> <action> <seq?>", "rmapblk", "g"),
+    ("ip access-list <name?>", "acl", "g"),
+    *[(f"{seq}{a} <rest...>", "ace", "acl") for seq in ("", "<seq> ") for a in ("permit", "deny", "remark")],
     ("ip domain-lookup", "cfg", "g"),
     *[(f"ip {k} <rest...>", "cfg", "g") for k in _IP_GEN],
     *[(f"{k} <rest...>", "cfg", "g") for k in _GLOBAL_GEN],
@@ -283,12 +285,14 @@ def _kind(s: CliSession) -> str:
         return "nbr-af" if up[:1] == ["neighbor"] else "vrf-af" if up[:2] == ["vrf", "context"] else "bgp-af"
     if h[:2] == ["vrf", "context"]:
         return "vrf"
+    if h[:2] == ["ip", "access-list"]:
+        return "acl"
     return {"vlan": "vlan", "hsrp": "hsrp", "route-map": "rmap"}.get(h[0], "other")
 
 
 _SUB = {"if": "if", "ospf": "router", "bgp": "router", "isis": "router", "bgp-af": "router-af", "nbr": "router-neighbor",
         "nbr-af": "router-neighbor-af", "vrf": "vrf", "vrf-af": "vrf-af-ipv4", "vlan": "vlan", "hsrp": "if-hsrp",
-        "rmap": "route-map"}
+        "rmap": "route-map", "acl": "acl"}
 
 
 def prompt(s: CliSession) -> str:
@@ -501,6 +505,17 @@ def h_vrfctx(s, c):
     if c.neg:
         return _negate(s, f"vrf context {c.w[2]}")
     return _open(s, f"vrf context {c.w[2]}")
+
+
+def h_acl(s, c):
+    if len(c.w) < 3:
+        raise Incomplete
+    return _negate(s, f"ip access-list {c.w[2]}") if c.neg else _open(s, f"ip access-list {c.w[2]}")
+
+
+def h_ace(s, c):
+    stmt = " ".join(c.w)
+    return _negate(s, stmt) if c.neg else (_put(s, stmt) or "")
 
 
 def h_vrfmember(s, c):
@@ -983,10 +998,7 @@ def h_ipaddr(s, c):
 
 
 def h_cfg(s, c):
-    """IPv4 ACLs have no NX-OS grammar here yet: refuse them instead of storing a filter that never filters (N-20)."""
-    if not c.neg and len(c.w) > 1 and c.w[0] == "ip" and c.w[1].startswith(("access-l", "access-g")):
-        return "% NetGeo: IPv4 ACLs are not simulated on the NX-OS console yet; the command was not applied\n"
-    return iosxe.h_cfg(s, c)
+    return iosxe.h_cfg(s, c)  # IPv4 ACLs included: acl4.sync enforces `ip access-list` + `ip access-group` (N-20)
 
 
 _SHARED = ("noop", "ghost", "hostname", "desc", "shut", "vname", "rid", "rd", "swmode", "swaccess", "swnative",

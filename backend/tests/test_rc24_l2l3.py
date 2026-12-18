@@ -306,12 +306,32 @@ async def test_n20_eos_and_junos_filters_are_enforced(client):
     assert await lab.ping("h1", "9.9.9.9") == 0
 
 
+async def test_n20_nxos_filter_is_enforced(client):
+    lab = await _lab(client)
+    await lab.node("nx", "switches:cisco-n9k-c93180yc-fx3-leaf")
+    await lab.node("h1", kind="host", intent={"gateway": "10.1.0.1"},
+                   interfaces=[{"id": "", "node_id": "", "name": "eth0", "type": "sfp28", "ip": ["10.1.0.10/24"]}])
+    await lab.node("h2", kind="host", intent={"gateway": "10.2.0.1"},
+                   interfaces=[{"id": "", "node_id": "", "name": "eth0", "type": "sfp28", "ip": ["10.2.0.10/24"]}])
+    await lab.link("h1", "eth0", "nx", "Ethernet1/1")
+    await lab.link("h2", "eth0", "nx", "Ethernet1/2")
+    await lab.cli("nx", "configure terminal", "feature interface-vlan",
+                  "interface Ethernet1/1", "no switchport", "ip address 10.1.0.1/24", "no shutdown", "exit",
+                  "interface Ethernet1/2", "no switchport", "ip address 10.2.0.1/24", "no shutdown", "end")
+    assert await lab.ping("h1", "10.2.0.10") == 3
+    await lab.cli("nx", "configure terminal", "ip access-list NOICMP", "10 deny icmp any any", "20 permit ip any any",
+                  "exit", "interface Ethernet1/1", "ip access-group NOICMP in", "end")
+    assert await lab.ping("h1", "10.2.0.10") == 0
+    assert "10 deny icmp any any" in await lab.cli("nx", "show running-config", ok=False)
+    await lab.restart()
+    assert await lab.ping("h1", "10.2.0.10") == 0  # rebuilt from the stored running-config
+    await lab.cli("nx", "configure terminal", "interface Ethernet1/1", "no ip access-group NOICMP in", "end")
+    assert await lab.ping("h1", "10.2.0.10") == 3
+
+
 async def test_n20_unsimulated_acl_commands_say_so(client):
     lab = await _lab(client)
-    await lab.node("nx", kind="switch", nos="nxos", interfaces=[{"id": "", "node_id": "", "name": "Ethernet1/1", "type": "eth"}])
     await lab.node("hw", kind="router", nos="vrp", interfaces=[{"id": "", "node_id": "", "name": "GigabitEthernet0/0/1", "type": "eth"}])
-    assert "not simulated" in await lab.cli("nx", "configure terminal", "ip access-list A", ok=False)
-    assert "ip access-list A" not in await lab.cli("nx", "end", "show running-config", ok=False)
     out = await lab.cli("hw", "system-view", "interface GigabitEthernet0/0/1", "traffic-filter inbound acl 3000", ok=False)
     assert "does not simulate" in out, out
 
