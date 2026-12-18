@@ -1,0 +1,16 @@
+[package]
+name = "netgeo-wire"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+# std only: nothing to vendor or audit.
+[dependencies]
+
+[profile.release]
+lto = true
+strip = true
+panic = "abort"
+
+[workspace]

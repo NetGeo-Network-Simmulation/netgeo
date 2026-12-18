@@ -16,8 +16,9 @@ from pathlib import Path
 from app.core.config import get_settings
 from app.core.native_session import native_session_enabled
 from app.exceptions.base import NotFound, SimulationError
-from app.models import LinkStatus, Node, NodeMode, Topology
+from app.models import LinkStatus, Node, NodeKind, NodeMode, Topology
 from app.services import byoi
+from engine.emulation.cloud_nat import CloudFailed, CloudNat
 from engine.emulation.kinds import KINDS
 from engine.emulation.netns_tap import TapFailed, open_tap
 from engine.emulation.vm_adaptor import (
@@ -123,7 +124,8 @@ class VmLab:
         self._project: dict[str, str] = {}
         self._errors: dict[str, str] = {}
         self._taps: dict[str, tuple[str, int, str]] = {}  # container interface id -> (project, container pid, tap name)
-        self._tap_errors: dict[str, str] = {}
+        self._tap_errors: dict[str, str] = {}  # also the reason a cable to a cloud node stays out
+        self._clouds: dict[str, tuple[str, CloudNat]] = {}  # cloud node id -> (project, its uplink process)
 
     # --- wiring --------------------------------------------------------------------------------
     @staticmethod
@@ -152,7 +154,8 @@ class VmLab:
         return node_id in self._live()
 
     def has_project(self, project_id: str) -> bool:
-        return project_id in self._project.values() or any(t[0] == project_id for t in self._taps.values())
+        return (project_id in self._project.values() or any(t[0] == project_id for t in self._taps.values())
+                or any(c[0] == project_id for c in self._clouds.values()))
 
     def reap(self) -> int:
         """Kill VMs left by a crash; called with the emulation lease held."""
@@ -324,9 +327,13 @@ class VmLab:
             await self._stop(node_id)
         for iface_id in [i for i, t in self._taps.items() if t[0] == project_id]:
             self._untap(iface_id)
+        for node_id in [n for n, c in self._clouds.items() if c[0] == project_id]:
+            self._uncloud(node_id)
 
     async def shutdown_all(self) -> None:
         await asyncio.gather(*(self._stop(n) for n in list(self._live())), return_exceptions=True)
+        for node_id in list(self._clouds):
+            self._uncloud(node_id)
 
     # --- links ---------------------------------------------------------------------------------
     async def sync(self, topo: Topology) -> None:
@@ -337,7 +344,7 @@ class VmLab:
     async def _sync(self, topo: Topology) -> None:
         pid = topo.project.id
         mine = {n for n, p in self._project.items() if p == pid}
-        if not mine and not any(t[0] == pid for t in self._taps.values()):
+        if not mine and not self.has_project(pid):
             return
         nodes = {n.id: n for n in topo.nodes}
         for node_id in list(mine):
@@ -348,7 +355,7 @@ class VmLab:
         live = self._live()
         owner = {i.id: n.id for n in topo.nodes for i in n.interfaces}
         maps = {n: nic_map(nodes[n]) for n in mine if n in live}
-        pairs, wanted = [], set()
+        pairs, wanted, clouds = [], set(), set()
         for link in topo.links:
             if link.status != LinkStatus.up:
                 continue
@@ -358,12 +365,20 @@ class VmLab:
             elif any(nic is not None for _, nic in ends):
                 vm_end, iface_id = (ends[0], link.b_iface) if ends[0][1] is not None else (ends[1], link.a_iface)
                 peer = nodes.get(owner.get(iface_id, ""))
-                if peer and peer.mode == NodeMode.emul and not is_vm(peer):
+                if peer and peer.kind == NodeKind.cloud:
+                    if peer.id in clouds:
+                        self._tap_errors[iface_id] = f"{peer.name} takes one cable only"
+                    elif key := await asyncio.to_thread(self._cloud, pid, peer, iface_id):
+                        clouds.add(peer.id)
+                        pairs.append((vm_end, key))
+                elif peer and peer.mode == NodeMode.emul and not is_vm(peer):
                     wanted.add(iface_id)
                     if key := await asyncio.to_thread(self._tap, pid, peer, iface_id):
                         pairs.append((vm_end, key))
         for iface_id in [i for i, t in self._taps.items() if t[0] == pid and i not in wanted]:
             self._untap(iface_id)
+        for node_id in [n for n, c in self._clouds.items() if c[0] == pid and n not in clouds]:
+            self._uncloud(node_id)
         self.relay.set_links(pairs, mine)
         await asyncio.to_thread(self._carriers, [n for n in maps])
 
@@ -408,6 +423,41 @@ class VmLab:
         self._taps.pop(iface_id, None)
         self.relay.remove_port((f"tap:{iface_id}", 0))
 
+    def _cloud(self, project_id: str, node: Node, iface_id: str) -> PortKey | None:
+        """The relay port of a cloud node's NAT uplink, made on first use (and again if its process died)."""
+        uplink = (node.intent or {}).get("uplink")
+        mode = uplink.get("mode") if isinstance(uplink, dict) else None
+        if mode != "nat" or node.power_state == "off":  # the internet only when it was asked for
+            self._uncloud(node.id)
+            self._tap_errors[iface_id] = (f"{node.name} is powered off" if node.power_state == "off" else
+                                          "bridge mode is not available yet, choose NAT" if mode == "bridge" else
+                                          f"choose NAT in the properties of {node.name}")
+            return None
+        key = (node.id, 0)
+        known = self._clouds.get(node.id)
+        if known and known[1].alive() and key in self.relay.ports:
+            return key
+        self._uncloud(node.id)
+        try:
+            nat = CloudNat(self.run_root())
+        except (CloudFailed, OSError) as exc:
+            self._tap_errors[iface_id] = str(exc) if isinstance(exc, CloudFailed) else "the cloud uplink could not be made"
+            return None
+        self._clouds[node.id] = (project_id, nat)
+        try:
+            self.relay.add_port(key, nat.local, nat.remote)
+        except OSError:
+            self._uncloud(node.id)
+            self._tap_errors[iface_id] = "the cloud uplink could not be made"
+            return None
+        self._tap_errors.pop(iface_id, None)
+        return key
+
+    def _uncloud(self, node_id: str) -> None:
+        self.relay.remove_port((node_id, 0))
+        if known := self._clouds.pop(node_id, None):
+            known[1].close()
+
     def _carriers(self, node_ids: list[str]) -> None:
         live = self._live()
         for node_id in node_ids:
@@ -439,6 +489,8 @@ class VmLab:
             why, peer_iface = None, ends.get(iface.id) if iface else None
             if peer_iface in self._taps and port and port.peer:
                 why = f"in {peer.name} this link is interface {self._taps[peer_iface][2]}"
+            elif peer is not None and peer.kind == NodeKind.cloud and not (port and port.peer):
+                why = self._tap_errors.get(peer_iface) if state == "running" else None
             elif peer is not None and not (port and port.peer):
                 why = (f"{peer.name} is simulated; traffic between a VM and a simulated device is not possible yet"
                        if peer.mode != NodeMode.emul else

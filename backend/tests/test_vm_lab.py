@@ -546,3 +546,47 @@ async def test_tap_helper_refuses_bad_input():
     for pid, name in ((1, "vm0"), (os.getpid(), "a b"), (os.getpid(), "x" * 16), (os.getpid(), "-x"), (2**22 + 5, "vm0")):
         with pytest.raises(TapFailed):
             open_tap(pid, name)
+
+
+FAKE_WIRE = """
+import os, socket, sys
+s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+s.bind(sys.argv[1])
+while os.read(0, 4096):
+    pass
+"""
+
+
+async def test_cable_to_a_cloud_node_is_a_nat_uplink(client, vms, monkeypatch, tmp_path):
+    from app.store import get_repo
+    from engine.emulation import cloud_nat
+
+    wire = program(tmp_path, "netgeo-wire", FAKE_WIRE)
+    program(tmp_path, "passt", "")
+    monkeypatch.setenv("NETGEO_WIRE", wire)
+    monkeypatch.setattr(cloud_nat, "CLEAN_ENV", {"PATH": str(tmp_path)})
+    pid = await project(client)
+    img = (await add_image(client, raw_image(vms.images / "a"))).json()["id"]
+    a = await vm_node(client, pid, "a", img)
+
+    async def cloud(name, uplink):
+        r = await client.post("/api/nodes", json={
+            "project_id": pid, "name": name, "kind": "cloud", "intent": uplink and {"uplink": uplink},
+            "interfaces": [{"id": f"{name}-0", "node_id": "", "name": "eth0"}]})
+        assert r.status_code == 201, r.text
+        return r.json()["id"]
+
+    nat = await cloud("net", {"adapter": "eth0", "mode": "nat"})
+    await cloud("unset", None)
+    for n, name in enumerate(("net", "unset")):
+        await client.post("/api/links", json={"project_id": pid, "a_iface": f"a-i{n}", "b_iface": f"{name}-0"})
+    await call(client, a, "start")
+    ports = (await client.get(f"/api/nodes/{a}/vm")).json()["ports"]
+    assert ports[0]["connected"] and ports[0]["why"] is None
+    assert not ports[1]["connected"] and "choose NAT" in ports[1]["why"]  # no internet unless asked for
+    proc = vms._clouds[nat][1].proc
+    await vms.sync(await get_repo().topology(pid))
+    assert vms._clouds[nat][1].proc is proc  # one process per cloud node, kept
+
+    await call(client, a, "stop")
+    assert not vms._clouds and (nat, 0) not in vms.relay.ports and proc.poll() == 0  # gone with the last VM
