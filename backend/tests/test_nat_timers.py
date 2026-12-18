@@ -7,11 +7,15 @@ from __future__ import annotations
 
 from ipaddress import IPv4Address, IPv6Address
 
-import pytest
-
 from engine.netstack import Network
 from engine.netstack.device import Host
-from engine.netstack.frames import PROTO_UDP, Ipv4Packet, Ipv6Packet, UdpSegment
+from engine.netstack.frames import (
+    PROTO_UDP,
+    Ipv4Packet,
+    Ipv6Packet,
+    TcpSegment,
+    UdpSegment,
+)
 from engine.netstack.routing import (
     NAT_PORT_MIN,
     NAT_TCP_ESTABLISHED_TIMEOUT,
@@ -24,7 +28,6 @@ from engine.netstack.routing import (
     _tcp_established,
     nat64_wkp_allowed,
 )
-from engine.netstack.frames import TcpSegment
 
 
 def test_timer_values_match_rfcs():

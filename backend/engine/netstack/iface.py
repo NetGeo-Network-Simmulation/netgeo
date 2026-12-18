@@ -35,7 +35,14 @@ def _zeros() -> list:
 from engine.events import EventType, SimEvent
 from engine.netstack.addr import MacAddr, link_local_for, solicited_node
 from engine.netstack.frames import EthernetFrame, Ipv4Packet, Ipv6Packet
-from engine.netstack.qos import DRAIN_ORDER, N_CLASSES, QosClass, QosConfig, class_name, classify
+from engine.netstack.qos import (
+    DRAIN_ORDER,
+    N_CLASSES,
+    QosClass,
+    QosConfig,
+    class_name,
+    classify,
+)
 
 # shortcut: logical ports are told apart from physical ones by name; upgrade when interfaces carry a kind.
 _LOGICAL = re.compile(r"(?i)(?:lo|loopback|vlan|vlanif|bvi|irb|system|tunnel|tun|gre|bridge|br|dummy|null|po"

@@ -33,7 +33,7 @@ def is_rackable_form_factor(form_factor: str | None) -> bool:
     return not form_factor.startswith("outdoor-") and form_factor not in NON_RACK_FORM_FACTORS
 
 
-def rack_placement_refusal(device: "DeviceType | None", node_name: str) -> str | None:
+def rack_placement_refusal(device: DeviceType | None, node_name: str) -> str | None:
     """Human-readable reason a catalog device cannot enter a rack, or None when it can."""
     form_factor = (device.physical or {}).get("form_factor") if device else None
     if is_rackable_form_factor(form_factor):
@@ -41,7 +41,7 @@ def rack_placement_refusal(device: "DeviceType | None", node_name: str) -> str |
     return f"{device.name if device else node_name} is not rack equipment ({form_factor})"
 
 
-def pack_ru_span(device: "DeviceType | None") -> int | None:
+def pack_ru_span(device: DeviceType | None) -> int | None:
     """Verified rack-unit span declared by a device pack, else None."""
     ru = (device.physical or {}).get("ru") if device else None
     if isinstance(ru, int) and not isinstance(ru, bool):

@@ -21,7 +21,7 @@ ALLOW = {
     "engine/runtime.py": "flow-sim node handler schedules follow-ups via sim.scheduler.schedule_after",
     "engine/simulation.py": "builds the Scheduler in the kernel scenario lambda; exposes the alias for runtime.py",
 }
-IMPORT = re.compile(r"^\s*(from engine\.scheduler import|import engine\.scheduler|from engine import .*\bScheduler\b)", re.M)
+IMPORT = re.compile(r"^\s*(from engine\.scheduler import|import engine\.scheduler|from engine import .*\bScheduler\b)", re.MULTILINE)
 ATTR = re.compile(r"\.(scheduler|ledger)\b(?!\s*\()")
 
 

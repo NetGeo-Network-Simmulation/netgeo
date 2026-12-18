@@ -75,7 +75,7 @@ async def _ok(client, pid: str, node: str, *lines: str) -> str:
         )
         assert response.status_code == 200, response.text
         out += response.json()["output"]
-    assert not re.search(r"(?:% Invalid|error:|syntax error|expected end)", out, re.I), out
+    assert not re.search(r"(?:% Invalid|error:|syntax error|expected end)", out, re.IGNORECASE), out
     return out
 
 

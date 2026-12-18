@@ -11,7 +11,14 @@ from fastapi import APIRouter, Depends
 from app.api.deps import repo, translate_not_found
 from app.core.config import storagehub_enabled
 from app.exceptions.base import ValidationError
-from app.models import Annotation, AnnotationsUpdate, Project, ProjectCreate, Topology, project_capabilities
+from app.models import (
+    Annotation,
+    AnnotationsUpdate,
+    Project,
+    ProjectCreate,
+    Topology,
+    project_capabilities,
+)
 from app.services import archive as archive_svc
 from app.services import storagehub_client
 from app.store import MemoryRepository

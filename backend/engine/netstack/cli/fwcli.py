@@ -112,7 +112,7 @@ def fw_pipe(out: str, segs: list[str], dialect: str) -> str:
             flags = 0
             while arg.startswith("-") and arg.split(" ", 1)[0] in ("-i", "-v", "-c"):
                 flag, _, arg = arg.partition(" ")
-                flags |= re.I if flag == "-i" else 0
+                flags |= re.IGNORECASE if flag == "-i" else 0
                 drop = drop or flag == "-v"
                 arg = arg.strip()
             try:

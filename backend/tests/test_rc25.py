@@ -121,7 +121,7 @@ async def test_n41_ios_interface_spanning_tree(client):
     await lab.cli("s1", "enable", "configure terminal", "spanning-tree vlan 1 priority 4096", "end")
     await _step(lab)
     await lab.cli("s2", "enable")
-    root = lambda out: next(ln.split()[0] for ln in out.splitlines() if re.match(r"\S+ +Root ", ln))  # noqa: E731
+    root = lambda out: next(ln.split()[0] for ln in out.splitlines() if re.match(r"\S+ +Root ", ln))
     assert root(await lab.cli("s2", "show spanning-tree")) == "Gi1/0/1"
     await lab.cli("s2", "configure terminal", "interface GigabitEthernet1/0/1", "spanning-tree portfast",
                   "spanning-tree cost 200000")
@@ -263,7 +263,7 @@ async def test_n71_ios_bgp_route_map_sets(client):
                       f"router bgp {asn}", f"bgp router-id {asn - 65000}.{asn - 65000}.{asn - 65000}.{asn - 65000}",
                       f"neighbor {ip[:-1]}1 remote-as 65001", "network 9.9.9.9 mask 255.255.255.255", "end")
     await _step(lab, 30)
-    best = lambda out: re.search(r"\* (10\.0\.1\d\.2)", out)[1]  # noqa: E731
+    best = lambda out: re.search(r"\* (10\.0\.1\d\.2)", out)[1]
     assert best(await lab.cli("r1", "show ip route 9.9.9.9")) == "10.0.12.2"  # tie: lower router-id
     # outbound prepend on r2 makes its path longer: r1 moves to r3 (applies at once)
     await lab.cli("r2", "configure terminal", "route-map PP permit 10", "set as-path prepend 65002 65002", "exit",
@@ -354,7 +354,7 @@ async def test_n63_n42_ospf_bgp_on_xr_vrp_nxos_vyos(client):
         await _step(lab, 60)
         assert await lab.ping("xr", "10.3.3.2") == 3  # XR -> VRP -> NX-OS -> VyOS over OSPF
         assert re.search(r"10\.2\.2\.0/30 \[110/2\] via 10\.1\.1\.2", await lab.cli("xr", "show route"))
-        assert re.search(r"2\.2\.2\.2 .*FULL.*4\.4\.4\.4 .*FULL", await lab.cli("nx", "show ip ospf neighbors"), re.S)
+        assert re.search(r"2\.2\.2\.2 .*FULL.*4\.4\.4\.4 .*FULL", await lab.cli("nx", "show ip ospf neighbors"), re.DOTALL)
         assert "3.3.3.3" in await lab.cli("vy", "show ip ospf neighbor")
         assert re.search(r"10\.1\.1\.1 .*65001 .*Established", await lab.cli("vrp", "display bgp peer"))
         await lab.restart()
@@ -417,7 +417,7 @@ async def test_n48_junos_routeros_mtu_and_df_ping(client):
                   *_ios_if("GigabitEthernet0/0/2", "10.1.1.1"), "end")
     await lab.cli("j", "configure", f"set interfaces {jif} unit 0 family inet address 10.5.5.2/30", "commit and-quit")
     await lab.cli("m", "/ip address add address=10.1.1.2/30 interface=sfp-sfpplus1")
-    jdf, jfrag = f"ping 10.5.5.1 size 1450 do-not-fragment count 2", "ping 10.5.5.1 size 1450 count 2"
+    jdf, jfrag = "ping 10.5.5.1 size 1450 do-not-fragment count 2", "ping 10.5.5.1 size 1450 count 2"
     mdf, mfrag = "/ping 10.1.1.1 size=1450 do-not-fragment count=2", "/ping 10.1.1.1 size=1450 count=2"
     assert _rx(await lab.cli("j", jdf), True) == 2
     assert _rx(await lab.cli("m", mdf), False) == 2

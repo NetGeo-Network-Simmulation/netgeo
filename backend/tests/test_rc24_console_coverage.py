@@ -48,8 +48,8 @@ def test_ios_show_ip_bgp_lists_local_and_learned_paths():
     s = _priv(CliSession(net, r1))
     out = s.execute("show ip bgp")
     assert out.startswith("BGP table version is 3, local router ID is 1.1.1.1\n")
-    assert re.search(r"^ \*>  192\.0\.2\.0/24 +0\.0\.0\.0 +0 +32768 i$", out, re.M)
-    assert re.search(r"^ \*>  198\.51\.100\.0/24 +10\.0\.0\.2 +0 +0 65001 i$", out, re.M)
+    assert re.search(r"^ \*>  192\.0\.2\.0/24 +0\.0\.0\.0 +0 +32768 i$", out, re.MULTILINE)
+    assert re.search(r"^ \*>  198\.51\.100\.0/24 +10\.0\.0\.2 +0 +0 65001 i$", out, re.MULTILINE)
     assert s.execute("show bgp ipv4 unicast") == out
     adv = s.execute("show ip bgp neighbors 10.0.0.2 advertised-routes")
     assert "192.0.2.0/24" in adv and "198.51.100.0/24" not in adv and adv.endswith("Total number of prefixes 1 \n")
@@ -57,7 +57,7 @@ def test_ios_show_ip_bgp_lists_local_and_learned_paths():
     assert "BGP state = Established" in s.execute("show ip bgp neighbors 10.0.0.2")
     assert "Paths: (1 available, best #1)" in s.execute("show ip bgp 198.51.100.0")
     route = s.execute("show ip route bgp")
-    assert re.search(r"^B +198\.51\.100\.0/24 \[20/\d+\] via 10\.0\.0\.2", route, re.M) and "is directly connected" not in route
+    assert re.search(r"^B +198\.51\.100\.0/24 \[20/\d+\] via 10\.0\.0\.2", route, re.MULTILINE) and "is directly connected" not in route
 
 
 def test_frr_and_eos_and_junos_and_vrp_bgp_tables():
@@ -65,16 +65,16 @@ def test_frr_and_eos_and_junos_and_vrp_bgp_tables():
     frr = CliSession(net, r2)
     out = frr.execute("show ip bgp")
     assert out.startswith("BGP table version is 3, local router ID is 2.2.2.2, vrf id 0\nDefault local pref 100, local AS 65001\n")
-    assert re.search(r"^ \*>  192\.0\.2\.0/24 +10\.0\.0\.1 .* 65000 i$", out, re.M) and "Displayed  2 routes and 2 total paths" in out
+    assert re.search(r"^ \*>  192\.0\.2\.0/24 +10\.0\.0\.1 .* 65000 i$", out, re.MULTILINE) and "Displayed  2 routes and 2 total paths" in out
     assert "192.0.2.0/24" in frr.execute("show ip route bgp") and "C>" not in frr.execute("show ip route bgp")
     r1.nos = "eos"
     assert "Router identifier 1.1.1.1, local AS number 65000" in _priv(CliSession(net, r1)).execute("show ip bgp")
     r1.nos = "junos"
     j = CliSession(net, r1)
     adv = j.execute("show route advertising-protocol bgp 10.0.0.2")
-    assert re.search(r"^\* 192\.0\.2\.0/24 +Self +I$", adv, re.M)
+    assert re.search(r"^\* 192\.0\.2\.0/24 +Self +I$", adv, re.MULTILINE)
     rcv = j.execute("show route receive-protocol bgp 10.0.0.2")
-    assert re.search(r"^\* 198\.51\.100\.0/24 +10\.0\.0\.2 +65001 I$", rcv, re.M)
+    assert re.search(r"^\* 198\.51\.100\.0/24 +10\.0\.0\.2 +65001 I$", rcv, re.MULTILINE)
     r1.nos = "vrp"
     v = CliSession(net, r1)
     assert " BGP Local router ID is 1.1.1.1" in v.execute("display bgp routing-table")
@@ -120,7 +120,7 @@ def test_ios_prefix_list_filters_advertisements():
     s.execute("end")
     run = s.execute("show running-config")
     assert "ip route 10.9.9.0 255.255.255.0 Null0 name TEST" in run and "ip route 10.8.8.0 255.255.255.0 10.0.0.2 tag 7 name VIA-R2" in run
-    assert re.search(r"^S +10\.8\.8\.0/24 \[1/0\] via 10\.0\.0\.2$", s.execute("show ip route static"), re.M)
+    assert re.search(r"^S +10\.8\.8\.0/24 \[1/0\] via 10\.0\.0\.2$", s.execute("show ip route static"), re.MULTILINE)
 
 
 # ----------------------------- N-17 items 2-6: L2 tables and OSPF LSDB -------------------------------------
@@ -129,7 +129,7 @@ def test_ios_l2_tables_and_ospf_database():
     s = _priv(CliSession(net, r1))
     db = s.execute("show ip ospf database")
     assert "OSPF Router with ID (1.1.1.1) (Process ID 1)" in db and "Router Link States (Area 0)" in db
-    assert re.search(r"^2\.2\.2\.2 +2\.2\.2\.2 +1 +0x8000", db, re.M)
+    assert re.search(r"^2\.2\.2\.2 +2\.2\.2\.2 +1 +0x8000", db, re.MULTILINE)
 
     snet = Network(seed=1)
     sw = snet.add_device(Switch("SW1", nos="ios"))
@@ -143,9 +143,9 @@ def test_ios_l2_tables_and_ospf_database():
     snet.run_for(5.0)
     c = _priv(CliSession(snet, sw))
     st = c.execute("show interfaces status")
-    assert re.search(r"^Gi1/0/1 +connected +1 +a-full +a-1000 ", st, re.M) and re.search(r"^Gi1/0/2 +connected +trunk ", st, re.M)
+    assert re.search(r"^Gi1/0/1 +connected +1 +a-full +a-1000 ", st, re.MULTILINE) and re.search(r"^Gi1/0/2 +connected +trunk ", st, re.MULTILINE)
     tr = c.execute("show interfaces trunk")
-    assert re.search(r"^Gi1/0/2 +on +802\.1q +trunking +1$", tr, re.M) and re.search(r"^Gi1/0/2 +10,20$", tr, re.M)
+    assert re.search(r"^Gi1/0/2 +on +802\.1q +trunking +1$", tr, re.MULTILINE) and re.search(r"^Gi1/0/2 +10,20$", tr, re.MULTILINE)
     sp = c.execute("show interfaces Gi1/0/2 switchport")
     assert "Administrative Mode: trunk" in sp and "Trunking VLANs Enabled: 10,20" in sp
     assert "Spanning tree instance(s) for vlan 99 does not exist." in c.execute("show spanning-tree vlan 99")
@@ -166,7 +166,7 @@ def test_eos_and_nxos_switch_tables():
     assert s.execute("show spanning-tree").startswith("MST0\n  Spanning tree enabled protocol mstp")
     assert "Number of channels in use: 0" in s.execute("show port-channel summary")
     assert "state               :          Disabled" in s.execute("show mlag")
-    assert re.search(r"^leaf2 +Et1 ", s.execute("show lldp neighbors"), re.M) or "leaf2" in s.execute("show lldp neighbors")
+    assert re.search(r"^leaf2 +Et1 ", s.execute("show lldp neighbors"), re.MULTILINE) or "leaf2" in s.execute("show lldp neighbors")
     s.execute("configure")
     assert s.execute("spanning-tree mode mstp") == ""
     sw.nos = "nxos"
@@ -203,7 +203,7 @@ def test_dhcp_pool_views_and_routeros_menus():
     net.start()
     s = CliSession(net, r)
     lease = s.execute("/ip dhcp-server lease print")
-    assert re.search(r"^0 D 192\.168\.88\.10 +02:00:00:00:00:01 +dhcp1 +bound$", lease, re.M)
+    assert re.search(r"^0 D 192\.168\.88\.10 +02:00:00:00:00:01 +dhcp1 +bound$", lease, re.MULTILINE)
     refused = s.execute("/ip firewall mangle add chain=prerouting action=mark-routing new-routing-mark=x")
     assert refused.startswith("failure: /ip firewall mangle is not simulated in NetGeo")       # never a rule with no effect
     assert s.execute("/ip firewall mangle print") == "" and "firewall mangle" not in s.execute("/export")
@@ -243,7 +243,7 @@ def test_fortios_panos_vyos_first_lab_pings_end_to_end():
                  "config router static", "edit 1", "set gateway 10.1.0.2", "set device port1", "next", "end"):
         assert fg.execute(line) == "", line
     assert "set ip 10.1.0.1 255.255.255.0" in fg.execute("show system interface port1")
-    assert re.search(r"^S\* +0\.0\.0\.0/0 \[1/0\] via 10\.1\.0\.2, port1$", fg.execute("get router info routing-table all"), re.M)
+    assert re.search(r"^S\* +0\.0\.0\.0/0 \[1/0\] via 10\.1\.0\.2, port1$", fg.execute("get router info routing-table all"), re.MULTILINE)
     assert fg.execute("get system status").startswith("Version: FortiGate-")
     assert fg.execute("get frobnicate") == "command parse error before 'frobnicate'\nCommand fail. Return code -61\n"
     assert pa.execute("configure") == "Entering configuration mode\n[edit]\n" and pa.prompt == "admin@PA1# "
@@ -259,7 +259,7 @@ def test_fortios_panos_vyos_first_lab_pings_end_to_end():
     assert "Set failed" in vy.execute("set frobnicate x y")
     assert vy.execute("commit") == "" and vy.execute("save").endswith("Done\n")
     assert vy.execute("exit") == "exit\n"
-    assert re.search(r"^eth0 +10\.1\.0\.2/24 +u/u", vy.execute("show interfaces"), re.M)
+    assert re.search(r"^eth0 +10\.1\.0\.2/24 +u/u", vy.execute("show interfaces"), re.MULTILINE)
     assert "0% packet loss" in fg.execute("execute ping 10.1.0.2")
     assert "0% packet loss" in pa.execute("ping host 10.2.0.2")
     assert "0% packet loss" in vy.execute("ping 10.1.0.1 count 2")

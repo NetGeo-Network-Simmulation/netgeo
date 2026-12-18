@@ -522,7 +522,7 @@ class PodmanAdaptor(EmulationAdaptor):
                     done[sid] = r.status_code == 200 and not r.json().get("Running", True)
                 if done[sid]:
                     os.kill(int(d.name), signal.SIGTERM)
-        except Exception:  # noqa: BLE001 - leak cleanup must never fail the exec that triggered it
+        except Exception:
             logger.debug("exec conmon reap skipped", exc_info=True)
 
     @classmethod
@@ -536,7 +536,7 @@ class PodmanAdaptor(EmulationAdaptor):
     def _enable_daemons(cls, container, config: str) -> None:
         """The image ships ``ospfd=no`` etc.: a ``router ospf`` section needs its daemon switched on
         before the restart, or ``vtysh -b`` cannot apply it."""
-        names = {FRR_CONFIG_DAEMONS[m] for m in re.findall(r"^(router \w+|mpls ldp|bfd)\b", config, re.M)
+        names = {FRR_CONFIG_DAEMONS[m] for m in re.findall(r"^(router \w+|mpls ldp|bfd)\b", config, re.MULTILINE)
                  if m in FRR_CONFIG_DAEMONS}
         for name in sorted(names):
             if cls._exec(container, ["sed", "-i", f"s/^{name}=no/{name}=yes/", "/etc/frr/daemons"])[0]:

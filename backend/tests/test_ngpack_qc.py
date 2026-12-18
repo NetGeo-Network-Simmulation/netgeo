@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import ngpack_qc as qc  # noqa: E402
+import ngpack_qc as qc
 
 BUNDLES = ROOT / "network/devices/bundles"
 SR650 = "servers:lenovo-sr650-v4"

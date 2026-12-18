@@ -35,7 +35,7 @@ _RULES: dict[str, list[tuple[str, str]]] = {
             (r"(isis( \d+)?|isis enable( \d+)?)$", _ISIS)],
     "routeros": [(r"/?(routing ospf instance) (add|set) .*version=3\b", _OSPF3)],
 }
-_COMPILED = {nos: [(re.compile(rx, re.I), msg) for rx, msg in rules] for nos, rules in _RULES.items()}
+_COMPILED = {nos: [(re.compile(rx, re.IGNORECASE), msg) for rx, msg in rules] for nos, rules in _RULES.items()}
 
 
 def note(s, line: str, out: str) -> str:

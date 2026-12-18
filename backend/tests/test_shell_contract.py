@@ -1,8 +1,8 @@
 """Unit tests for packaging/shell_contract.py (launcher <-> engine seam)."""
 from __future__ import annotations
 
-import importlib.util
 import asyncio
+import importlib.util
 import json
 import threading
 from pathlib import Path
@@ -137,7 +137,7 @@ def _spawn_engine(*extra):
 
 def test_engine_hidden_from_help():
     out = subprocess.run([sys.executable, str(_LAUNCHER), "--help"], capture_output=True, text=True).stdout
-    assert not re.search(r"^\s*engine\b|\[engine\]", out, re.M)
+    assert not re.search(r"^\s*engine\b|\[engine\]", out, re.MULTILINE)
 
 
 def test_engine_rejects_bad_port():

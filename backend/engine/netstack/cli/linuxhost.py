@@ -10,8 +10,9 @@ only the default route can be added; no job control, globbing, variables or ``&&
 from __future__ import annotations
 
 import re
-from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address
-from typing import TYPE_CHECKING, Callable
+from collections.abc import Callable
+from ipaddress import IPv4Address, IPv4Interface, ip_address
+from typing import TYPE_CHECKING
 
 from engine.netstack.cli import hostsh
 from engine.netstack.cli.hostsh import clock, tokenize, uptime_s
@@ -520,10 +521,10 @@ def c_route(s, a, inp):
     gw = dev.default_gateway
     nic = next((i for i in _ifaces(s) for ip in i.ips if gw is not None and gw in ip.network), None)
     if gw is not None and nic is not None:
-        out.append(f"{'0.0.0.0':<15} {str(gw):<15} {'0.0.0.0':<15} {'UG':<5} {0:<6} {0:<6} {0:>3} {nic.name}\n")
+        out.append(f"{'0.0.0.0':<15} {gw!s:<15} {'0.0.0.0':<15} {'UG':<5} {0:<6} {0:<6} {0:>3} {nic.name}\n")
     for i in _ifaces(s):
         for ip in i.ips:
-            out.append(f"{str(ip.network.network_address):<15} {'0.0.0.0':<15} {str(ip.netmask):<15} {'U':<5} {0:<6} {0:<6} {0:>3} {i.name}\n")
+            out.append(f"{ip.network.network_address!s:<15} {'0.0.0.0':<15} {ip.netmask!s:<15} {'U':<5} {0:<6} {0:<6} {0:>3} {i.name}\n")
     return "".join(out)
 
 
@@ -543,7 +544,7 @@ def c_arp(s, a, inp):
         return "" if table.pop(key, None) else "No ARP entry for " + who + "\n"
     if "-a" in a:  # BSD style
         return "".join(f"? ({ip}) at {mac} [ether] on {ifn}\n" for ip, (mac, ifn) in table.items())
-    rows = [f"{str(ip):<24}{'ether':<9}{mac:<20}{'C':<6}{'':<7}{ifn}\n" for ip, (mac, ifn) in s.device.arp_table.items()]
+    rows = [f"{ip!s:<24}{'ether':<9}{mac:<20}{'C':<6}{'':<7}{ifn}\n" for ip, (mac, ifn) in s.device.arp_table.items()]
     return f"{'Address':<24}{'HWtype':<9}{'HWaddress':<20}{'Flags':<6}{'Mask':<7}Iface\n" + "".join(rows) if rows else ""
 
 
@@ -590,7 +591,7 @@ def c_ping(s, a, inp):
                 size = int(val)
             elif o == "-M":  # path-MTU discovery: do = DF set; dont/want = may fragment
                 if val not in ("do", "dont", "want", "probe"):
-                    return f"ping: wrong value for -M: do, dont, want are valid ones.\n"
+                    return "ping: wrong value for -M: do, dont, want are valid ones.\n"
                 df = val != "dont"
             elif o == "-c":
                 if not val.isdigit() or int(val) < 1:
@@ -791,7 +792,7 @@ def c_dhclient(s, a, inp):
         return f"Cannot find device \"{names[0]}\"\n" if names else "No broadcast interfaces found - exiting.\n"
     if "-r" in a:
         nic.ips = []
-        return f"Killed old client process\n"
+        return "Killed old client process\n"
     s.net.start()
     dev.dhcp_discover(s.net, nic.name)
     s.net.run_for(5.0)
@@ -1051,9 +1052,9 @@ def c_grep(s, a, inp):
     pat, files = args[0], args[1:]
     text, err = _stdin_or_files(s, files, inp, "grep")
     try:
-        rx = re.compile(pat, re.I if "i" in flags else 0)
+        rx = re.compile(pat, re.IGNORECASE if "i" in flags else 0)
     except re.error:
-        return f"grep: Invalid regular expression\n"
+        return "grep: Invalid regular expression\n"
     hits = [(n, ln) for n, ln in enumerate(text.splitlines(), 1) if bool(rx.search(ln)) != ("v" in flags)]
     if "c" in flags:
         return f"{len(hits)}\n" + err
@@ -1228,7 +1229,7 @@ def c_top(s, a, inp):
 
 
 def _unit(name: str) -> str:
-    return name[:-8] if name.endswith(".service") else name
+    return name.removesuffix(".service")
 
 
 def _svc_port(unit: str) -> int | None:
@@ -1261,7 +1262,7 @@ def c_systemctl(s, a, inp):
         if on:
             return head + (f"     Active: active (running) since {since:%a %Y-%m-%d %H:%M:%S} UTC; {_up_words(max(age, 1))} ago\n"
                            f"   Main PID: {hs.pid_base + 12 * (sorted(hs.active).index(unit) + 1)} ({UNIT_PROC.get(unit, unit)})\n")
-        return head + f"     Active: inactive (dead)\n"
+        return head + "     Active: inactive (dead)\n"
     if verb == "is-active":
         return "active\n" if unit in hs.active else "inactive\n"
     if verb == "is-enabled":

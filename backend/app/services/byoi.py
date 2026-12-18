@@ -29,7 +29,13 @@ from app.core.fileio import write_private_text
 from app.exceptions.base import SimulationError
 from app.utils.ids import new_id
 from engine.emulation.kinds import KINDS
-from engine.emulation.vm_images import ImageFacts, ImageRejected, check_disk, check_ios, still_same
+from engine.emulation.vm_images import (
+    ImageFacts,
+    ImageRejected,
+    check_disk,
+    check_ios,
+    still_same,
+)
 from engine.emulation.vm_kinds import VM_KINDS
 
 logger = logging.getLogger(__name__)

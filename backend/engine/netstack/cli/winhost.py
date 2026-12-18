@@ -10,8 +10,9 @@ no batch files, ``%VAR%`` beyond a few built-ins and ``set``. Upgrade when stude
 from __future__ import annotations
 
 import zlib
-from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address
-from typing import TYPE_CHECKING, Callable
+from collections.abc import Callable
+from ipaddress import IPv4Address, IPv4Interface, ip_address
+from typing import TYPE_CHECKING
 
 from engine.netstack.cli import hostsh
 from engine.netstack.cli.hostsh import clock, tokenize, uptime_s
@@ -83,8 +84,7 @@ def run(s: CliSession, line: str) -> str:
 
 def _one(s: CliSession, argv: list[str], inp: str | None) -> str:
     name = argv[0].lower()
-    if name.endswith(".exe"):
-        name = name[:-4]
+    name = name.removesuffix(".exe")
     fn = CMDS.get(name)
     if fn is None:
         if name in ("show", "tcp"):     # generic console verbs older projects use
@@ -242,7 +242,7 @@ def c_ping(s, a, inp):
                 ttl = int(val)
             elif o == "-n":
                 if not val.isdigit() or int(val) < 1:
-                    return f"Bad value for option -n, valid range is from 1 to 4294967295.\n"
+                    return "Bad value for option -n, valid range is from 1 to 4294967295.\n"
                 count = min(int(val), 100)
             elif o == "-l" and val.isdigit():
                 size = int(val)
@@ -341,16 +341,16 @@ def c_route(s, a, inp):
         if not (_connected(i) and i.ips):
             continue
         if gw is not None and _gw_for(s, i):
-            out += f"{'0.0.0.0':>19}{'0.0.0.0':>17}{str(gw):>15}{str(i.ips[0].ip):>14}{25:>8}\n"
+            out += f"{'0.0.0.0':>19}{'0.0.0.0':>17}{gw!s:>15}{i.ips[0].ip!s:>14}{25:>8}\n"
     out += f"{'127.0.0.0':>19}{'255.0.0.0':>17}{'On-link':>15}{'127.0.0.1':>14}{331:>8}\n"
     for _n, i in _adapters(s):
         if _connected(i):
             for ip in i.ips:
-                out += (f"{str(ip.network.network_address):>19}{str(ip.netmask):>17}{'On-link':>15}{str(ip.ip):>14}{281:>8}\n"
-                        f"{str(ip.ip):>19}{'255.255.255.255':>17}{'On-link':>15}{str(ip.ip):>14}{281:>8}\n"
-                        f"{str(ip.network.broadcast_address):>19}{'255.255.255.255':>17}{'On-link':>15}{str(ip.ip):>14}{281:>8}\n")
+                out += (f"{ip.network.network_address!s:>19}{ip.netmask!s:>17}{'On-link':>15}{ip.ip!s:>14}{281:>8}\n"
+                        f"{ip.ip!s:>19}{'255.255.255.255':>17}{'On-link':>15}{ip.ip!s:>14}{281:>8}\n"
+                        f"{ip.network.broadcast_address!s:>19}{'255.255.255.255':>17}{'On-link':>15}{ip.ip!s:>14}{281:>8}\n")
     out += f"{sep}\nPersistent Routes:\n  None\n\nIPv6 Route Table\n{sep}\nActive Routes:\n If Metric Network Destination      Gateway\n"
-    out += f"  1    331 ::1/128                  On-link\n"
+    out += "  1    331 ::1/128                  On-link\n"
     for _n, i in _adapters(s):
         if _connected(i):
             out += f"{_idx(s, i):>3}    281 fe80::/64                On-link\n"
@@ -378,7 +378,7 @@ def c_arp(s, a, inp):
         out += f"\nInterface: {i.ips[0].ip} --- 0x{_idx(s, i):x}\n  {'Internet Address':<22}{'Physical Address':<22}Type\n"
         for ip, (mac, ifn) in s.device.arp_table.items():
             if ifn == i.name:
-                out += f"  {str(ip):<22}{hostsh.fmt_mac(mac, '-'):<22}dynamic\n"
+                out += f"  {ip!s:<22}{hostsh.fmt_mac(mac, '-'):<22}dynamic\n"
     return out or "No ARP Entries Found.\n"
 
 
@@ -467,8 +467,8 @@ def c_nslookup(s, a, inp):
         return "Default Server:  UnKnown\nAddress:  " + str(dev.dns_server or "127.0.0.1") + "\n\n> "
     dns = dev.dns_server or dev.dns_server6
     if dns is None:
-        return (f"DNS request timed out.\n    timeout was 2 seconds.\nServer:  UnKnown\nAddress:  127.0.0.1\n\n"
-                f"DNS request timed out.\n    timeout was 2 seconds.\n*** Request to UnKnown timed-out\n")
+        return ("DNS request timed out.\n    timeout was 2 seconds.\nServer:  UnKnown\nAddress:  127.0.0.1\n\n"
+                "DNS request timed out.\n    timeout was 2 seconds.\n*** Request to UnKnown timed-out\n")
     ans, _ms = hostsh.dns_lookup(s, a[0])
     head = f"Server:  UnKnown\nAddress:  {dns}\n\n"
     if ans is None:
@@ -553,7 +553,7 @@ def c_echo(s, a, inp):
     if a[0].lower() in ("off", "on") and len(a) == 1:
         return ""
     text = " ".join(a)
-    return _env(s, text[1:] if text.startswith(".") else text) + "\n"
+    return _env(s, text.removeprefix(".")) + "\n"
 
 
 @cmd("set")

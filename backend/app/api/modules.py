@@ -38,8 +38,8 @@ from app.services.modules import (
     install_module,
     install_transceiver,
     node_state,
-    remove_module,
     power_health,
+    remove_module,
     remove_transceiver,
 )
 from app.services.rack_power import rack_power

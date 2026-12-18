@@ -1,5 +1,4 @@
 """ITU-R P.838-3 (03/2005) coefficients, P.530 §2.4.1 effective path, RF-2 earth bulge."""
-import math
 
 import pytest
 

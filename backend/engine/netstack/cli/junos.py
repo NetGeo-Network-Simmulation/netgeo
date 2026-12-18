@@ -1308,7 +1308,7 @@ def h_bgp_nbr(s, w):
         up = uptime_text(r["up_since"], s.display_now, "00:00:00")
         out += [f"Peer: {r['neighbor']}+179 AS {r['remote_as']}   Local: {proc.router_id}+0 AS {proc.asn}",
                 f"  Type: {kind}    State: {str(r['state']).capitalize()}    Flags: <>",
-                f"  Last State: Idle    Last Event: RecvKeepAlive    Last Error: None",
+                "  Last State: Idle    Last Event: RecvKeepAlive    Last Error: None",
                 f"  Peer ID: {peer.router_id or '0.0.0.0'}    Up Time: {up}",
                 f"  Received prefixes: {r['prefixes_received']}",
                 f"  Input messages:  Total {r['msgs_in']}", f"  Output messages: Total {r['msgs_out']}", ""]
@@ -1898,7 +1898,7 @@ def _sim(s: CliSession, old: N, new: N) -> None:
 
 
 # =============================== RC24 N-17/N-04: common operational commands ======================
-from engine.netstack.cli import vshow as _vs  # noqa: E402
+from engine.netstack.cli import vshow as _vs
 
 OP[:0] = _pats([
     ("show route <pfx> exact", "x_rexact", "*"),
@@ -1936,7 +1936,7 @@ def h_x_radv(s, w):
         path = " ".join(str(a) for a in (r["path"][1:] if out and not r["ibgp"] else r["path"]))
         nh = "Self" if out else r["nh"]
         lp = str(r["lp"]) if r["ibgp"] else ""
-        lines.append(f"* {str(r['prefix']):<23} {nh:<20} {r['med'] or '':<7} {lp:<10} {path + ' ' if path else ''}{r['origin'][0].upper()}")
+        lines.append(f"* {r['prefix']!s:<23} {nh:<20} {r['med'] or '':<7} {lp:<10} {path + ' ' if path else ''}{r['origin'][0].upper()}")
     return "\n".join(lines) + "\n"
 
 
@@ -1949,7 +1949,7 @@ def h_x_esw(s, w):
            f"Ethernet switching table : {len(rows)} entries, {len(rows)} learned", "Routing instance : default-switch",
            "   Vlan                MAC                 MAC         Age    Logical                NH        RTR ",
            "   name                address             flags              interface              Index     ID"]
-    out += [f"   {('vlan-' + str(r['vlan'])):<19} {str(r['mac']):<19} {'D':<11} {'-':<6} {_lif(r['port']):<22} 0         0" for r in rows]
+    out += [f"   {('vlan-' + str(r['vlan'])):<19} {r['mac']!s:<19} {'D':<11} {'-':<6} {_lif(r['port']):<22} 0         0" for r in rows]
     return "\n".join(out) + "\n"
 
 
@@ -1963,7 +1963,7 @@ def h_x_stpb(s, w):
         f"  Root ID                           : {st['root_prio']}.{st['root_mac']}",
         *([] if st["is_root"] else [f"  Root cost                         : {st['cost']}", f"  Root port                         : {st['root_port']}"]),
         "  Hello time                        : 2 seconds", "  Maximum age                       : 20 seconds",
-        "  Forward delay                     : 15 seconds", f"  Local parameters ",
+        "  Forward delay                     : 15 seconds", "  Local parameters ",
         f"    Bridge ID                       : {st['prio']}.{st['mac']}", "    Extended system ID              : 0"]) + "\n"
 
 

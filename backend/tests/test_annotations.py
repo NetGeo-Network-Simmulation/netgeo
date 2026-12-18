@@ -10,7 +10,6 @@ from app.api.projects import update_annotations
 from app.models import Annotation, AnnotationsUpdate
 from app.store.memory import MemoryRepository
 
-
 ANNOTATIONS = [
     {
         "id": "zone-a",

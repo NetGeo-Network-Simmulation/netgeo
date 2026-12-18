@@ -2,8 +2,7 @@
 import json
 from pathlib import Path
 
-from app.api.device_types import device_index
-from app.api.device_types import _device_json_to_type
+from app.api.device_types import _device_json_to_type, device_index
 from app.models import Node, Rack
 from app.services.auto_rack import plan, rack_placement_refusal
 

@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import re
 
-from tests.test_rc24_l2l3 import C8235, C9300, _fresh_labs, _lab  # noqa: F401  (autouse fixture)
+from tests.test_rc24_l2l3 import (  # noqa: F401  (autouse fixture)
+    C8235,
+    C9300,
+    _fresh_labs,
+    _lab,
+)
 
 ROS = "routers:mikrotik-ccr2004-1g-12s-2xs"
 

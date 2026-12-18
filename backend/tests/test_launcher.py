@@ -8,11 +8,11 @@ so this never needs real WebKitGTK installed in CI.
 from __future__ import annotations
 
 import importlib.util
-import json
 import inspect
+import json
 import os
-import subprocess
 import socket
+import subprocess
 import sys
 import threading
 import time

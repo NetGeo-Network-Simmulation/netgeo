@@ -22,7 +22,7 @@ async def test_failed_write_is_flagged_on_the_response_and_retry_saves(client, b
     repo, good = broken_store
     r = await client.post("/api/projects", json={"name": "Lab"})
     assert r.status_code in (200, 201)
-    assert "x-netgeo-save-error" in r.headers and r.headers["x-netgeo-save-error"]
+    assert r.headers.get("x-netgeo-save-error")
     # reads stay clean; the banner is driven by writes and the health poll
     assert "x-netgeo-save-error" not in (await client.get("/api/projects")).headers
 

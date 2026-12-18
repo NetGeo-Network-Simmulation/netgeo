@@ -406,7 +406,9 @@ def _describe(s: CliSession, line: str, cursor: int, answer: Completion) -> Comp
     out = [ln for ln in lines if not ln.startswith("  ")] or ["Possible completions:"]
     ros = name == "mikrotik"   # RouterOS prints `name -- description`; an argument we have no text for gets its own words
     sep = " -- " if ros else "  "
-    from engine.netstack.cli.rosext import NOT_SIMULATED   # refused menus stay marked (RC24)
+    from engine.netstack.cli.rosext import (
+        NOT_SIMULATED,  # refused menus stay marked (RC24)
+    )
     for key in rows:
         text = ref.get(key, "") or (key.rstrip("=").replace(".", " ").replace("-", " ") if ros and key.endswith("=") else "")
         if ros and (*context, key) in NOT_SIMULATED:

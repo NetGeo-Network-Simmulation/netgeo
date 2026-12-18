@@ -216,7 +216,7 @@ async def test_routeros_timer_mismatch_drops_the_learned_route(client):
 async def test_topology_reports_running_nodes_while_the_sim_runs(client):
     """RC6 F22: node.status follows the run instead of the stored "stopped"."""
     pid = await _pair(client, "frr")
-    status = lambda: client.get(f"/api/projects/{pid}/topology")  # noqa: E731
+    status = lambda: client.get(f"/api/projects/{pid}/topology")
     assert {n["status"] for n in (await status()).json()["nodes"]} == {"stopped"}
     await client.post(f"/api/lab/{pid}/run")
     assert {n["status"] for n in (await status()).json()["nodes"]} == {"running"}

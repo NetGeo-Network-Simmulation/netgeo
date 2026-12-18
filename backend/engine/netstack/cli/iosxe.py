@@ -2098,7 +2098,7 @@ HANDLERS = {k[2:]: v for k, v in globals().items() if k.startswith("h_") and cal
 
 # =============================== RC24 N-17/N-09/N-14: common show / clear ==========================
 # Rows go in front of EXEC so they win over the older ``<rest...>`` ghost rows (``_resolve`` takes the first done row).
-from engine.netstack.cli import vshow as _vs  # noqa: E402
+from engine.netstack.cli import vshow as _vs
 
 _EXT = [
     ("show ip bgp", "x_bgp", "user"), ("show ip bgp <addr>", "x_bgp_pfx", "user"),

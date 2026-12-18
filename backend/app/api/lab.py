@@ -11,7 +11,6 @@ from __future__ import annotations
 from collections import deque
 from typing import Annotated
 
-from engine.emulation.kinds import is_routing, routing_kinds_text
 from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
@@ -24,6 +23,7 @@ from app.services import cliwriteback, netlab, notify
 from app.services import console as console_service
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
+from engine.emulation.kinds import is_routing, routing_kinds_text
 
 router = APIRouter(prefix="/lab", tags=["lab"])
 _EMUL_CAPTURE_REASON = (
