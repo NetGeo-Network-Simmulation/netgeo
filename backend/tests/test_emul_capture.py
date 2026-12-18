@@ -280,6 +280,7 @@ async def test_local_capture_image_is_selected_without_pulling_base():
     client = Mock()
     client.images.exists.side_effect = lambda image: image == FRR_CAPTURE_IMAGE
     container = Mock(id="cid", status="running")
+    container.exec_run.return_value = (0, (b"mgmtd zebra staticd", None))  # daemons up after start
     client.containers.create.return_value = container
     client.containers.list.return_value = []  # N-7 quota check lists live containers
     adaptor._client = client

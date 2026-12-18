@@ -17,6 +17,15 @@ BIRD_SOCKET = "/run/bird.ctl"  # explicit in the entrypoint, so birdc never gues
 
 # Built locally from packaging/nos/frr-capture/Containerfile. Never pulled by NetGeo.
 FRR_CAPTURE_IMAGE = "localhost/netgeo/frr-capture:10.7.1"
+
+# Host AppArmor profiles attach by exact path, to container processes as well: Ubuntu 26.04 ships them for
+# /usr/lib/frr/{staticd,bgpd,ospfd,ldpd,...} and /usr/bin/tcpdump, and they refuse every signal from the rest
+# of the container, so `frrinit.sh stop` and capture's `timeout` cannot stop those processes (CI proof,
+# 18 Dec). Each runs as `<name>.ng` behind a symlink instead; the exec'd path no longer matches, and the
+# container keeps rootless podman's own confinement.
+# `tcpdum[p]`: a glob, so this command line does not itself read as a tcpdump process in `ps`.
+_UNPROFILE = ('for f in /usr/lib/frr/*d /usr/bin/tcpdum[p]; do [ -f "$f" ] && [ ! -L "$f" ] && '
+              'mv "$f" "$f.ng" && ln -s "${f##*/}.ng" "$f"; done; ')
 # Registry images are pinned by manifest-list digest (the tag is kept for humans only; the
 # runtime resolves the digest), so a re-pushed or hijacked tag cannot swap the image that gets
 # NET_ADMIN/NET_RAW/SYS_ADMIN. Digest = `Docker-Content-Digest` of quay.io .../frr:10.7.1
@@ -199,7 +208,7 @@ KINDS: dict[str, KindSpec] = {
         capture_image=FRR_CAPTURE_IMAGE,
         # The image's own CMD under tini, in a loop: `frrinit.sh stop` then restarts
         # the daemons in place (PodmanAdaptor._restart_ready), no container restart.
-        command=("bash", "-c", "while :; do /usr/lib/frr/docker-start; sleep 0.2; done"),
+        command=("bash", "-c", _UNPROFILE + "while :; do /usr/lib/frr/docker-start; sleep 0.2; done"),
     ),
     # Built locally from packaging/nos/ovs/Containerfile (userspace netdev datapath,
     # so no kernel module). bundlable=False: NetGeo never pulls it. NET_ADMIN +

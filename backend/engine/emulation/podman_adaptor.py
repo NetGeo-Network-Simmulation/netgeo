@@ -433,6 +433,8 @@ class PodmanAdaptor(EmulationAdaptor):
             self._deferred.append(container)
         else:
             container.start()
+            if kind == "frr":  # a config push or console right after spawn must find the daemons up
+                self._frr_ready(container, "after start")
         container.reload()
         return EmulatedNodeHandle(
             node_id=device.node_id,
@@ -548,6 +550,11 @@ class PodmanAdaptor(EmulationAdaptor):
         # tear down the rootless netns, which Ubuntu 24.04's AppArmor refuses
         # ("rootless netns: kill network process: permission denied").
         _, stopped = cls._exec(container, ["/usr/lib/frr/frrinit.sh", "stop"])
+        cls._frr_ready(container, f"after restart (stop: {stopped.strip()[-300:]!r})")
+
+    @classmethod
+    def _frr_ready(cls, container, when: str) -> None:
+        """Wait until vtysh reaches every daemon /etc/frr/daemons enables."""
         _, enabled = cls._exec(container, ["grep", "-E", "^[a-z0-9]+d=yes", "/etc/frr/daemons"])
         want = {"mgmtd", "zebra", "staticd"} | {l.split("=")[0] for l in enabled.split()}
         for _ in range(int(KINDS["frr"].boot_timeout_s / 0.5)):
@@ -556,9 +563,8 @@ class PodmanAdaptor(EmulationAdaptor):
                 return
             time.sleep(0.5)
         _, procs = cls._exec(container, ["ps", "-eo", "pid,ppid,stat,args"])
-        raise RuntimeError(
-            f"FRR daemons did not become ready after restart: want {sorted(want)}, "
-            f"vtysh={daemons.strip()!r}, stop={stopped.strip()[-300:]!r}, ps={procs.strip()[-800:]!r}")
+        raise RuntimeError(f"FRR daemons did not become ready {when}: want {sorted(want)}, "
+                           f"vtysh={daemons.strip()[-300:]!r}, ps={procs.strip()[-800:]!r}")
 
     @classmethod
     def _bind_vrfs(cls, container, config: str) -> None:

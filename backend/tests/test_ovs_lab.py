@@ -27,6 +27,8 @@ class LabContainer(FakeContainer):
         self.attrs = {"NetworkSettings": {"Networks": {}}}
 
     def exec_run(self, argv, demux=False):
+        if argv == ["vtysh", "-c", "show daemons"]:  # spawn's readiness wait, not part of the lab's own work
+            return 0, (b"mgmtd zebra staticd", None)
         self.execs.append(list(argv))
         if argv[:2] == ["ip", "-4"]:
             nets = self.attrs["NetworkSettings"]["Networks"].values()
