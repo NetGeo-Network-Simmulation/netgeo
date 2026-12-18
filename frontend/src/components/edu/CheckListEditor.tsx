@@ -74,7 +74,7 @@ function CheckRow({ index, check }: { index: number; check: GradeCheck }) {
           options={CHECK_KIND_OPTIONS}
           className="flex-1"
         />
-        <label className="flex items-center gap-1 rounded-md border border-fg/15 bg-recess/50 px-2 py-1">
+        <label className="flex items-center gap-1 rounded-md border border-fg/15 px-2 py-1">
           <span className="text-[9px] font-medium text-fg/80">Wt</span>
           <input
             type="number"

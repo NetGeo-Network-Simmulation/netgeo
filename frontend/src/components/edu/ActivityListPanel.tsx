@@ -53,7 +53,7 @@ export function ActivityListPanel() {
   return (
     <section
       aria-label="Activities"
-      className={`glass-strong pointer-events-auto absolute left-28 top-40 ${zc.workspace} flex max-h-[calc(100vh-12rem)] xl:top-14 xl:max-h-[calc(100vh-8rem)] w-[560px] max-w-[calc(100vw-9rem)] xl:left-1/2 xl:-translate-x-1/2 flex-col rounded-2xl border border-fg/12 shadow-glass-lg`}
+      className={`glass-strong pointer-events-auto absolute left-28 top-40 ${zc.workspace} flex max-h-[calc(100vh-16rem)] xl:top-14 xl:max-h-[calc(100vh-9rem)] w-[560px] max-w-[calc(100vw-9rem)] xl:left-1/2 xl:-translate-x-1/2 flex-col rounded-2xl border border-fg/12 shadow-glass-lg`}
     >
       {/* Header */}
       <header className="flex items-center gap-2 border-b border-fg/10 px-4 py-3">
