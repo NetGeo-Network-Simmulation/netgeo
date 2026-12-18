@@ -34,7 +34,6 @@ from app.api import (
     report,
     rf,
     scenarios,
-    whatif,
     signal,
     simulate,
     system,
@@ -42,6 +41,7 @@ from app.api import (
     ui_prefs,
     update,
     vms,
+    whatif,
     wireless,
 )
 from app.api.deps import get_current_user

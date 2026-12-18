@@ -1156,8 +1156,9 @@ def test_enable_override_persists_across_calls(tmp_path, monkeypatch):
 
 def test_pack_summary_is_generated_and_stale_user_copy_is_ignored(tmp_path):
     from fastapi.testclient import TestClient
-    from app.main import app
+
     from app.api import device_types as dt
+    from app.main import app
     from tests.conftest import make_auth_headers
 
     stale = dt._USER_PACKS_DIR / "oldmikrotik"

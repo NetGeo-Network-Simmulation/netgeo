@@ -49,7 +49,7 @@ def test_traceroute_through_nat_sees_hops_beyond_it():
 
 
 def test_forwarded_server_answers_from_the_published_port():
-    net, _pc, _pc2, gw, _r2, server = _lab()
+    net, _pc, _pc2, _gw, _r2, server = _lab()
     server.send_ip(net, Ipv4Packet(src=IPv4Address("198.51.100.10"), dst=IPv4Address("203.0.113.2"),
                                    proto=PROTO_TCP, payload=TcpSegment(src_port=51000, dst_port=8080, flags="SYN")))
     net.run_for(2.0)

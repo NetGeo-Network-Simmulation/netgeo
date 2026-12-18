@@ -12,11 +12,11 @@ Thread-safety: guarded by a single ``asyncio.Lock`` — adequate for the single
 from __future__ import annotations
 
 import asyncio
+import atexit
 import json
 import logging
 import re
 import shutil
-import atexit
 import threading
 import time
 from collections import defaultdict
@@ -40,10 +40,10 @@ from app.models import (
     Project,
     Rack,
     RfStudy,
-    WhatIfScenario,
     Scenario,
     Site,
     Topology,
+    WhatIfScenario,
     derive_project_mode,
 )
 from app.models.schemas import IGNORE_UNKNOWN_FIELDS, VmConfig

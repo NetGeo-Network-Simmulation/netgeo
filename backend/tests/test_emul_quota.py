@@ -32,6 +32,9 @@ class FakeContainer:
     def reload(self): ...
     def stop(self): ...
 
+    def exec_run(self, argv, demux=False):  # an FRR whose daemons are up (spawn waits for them)
+        return (0, (b"mgmtd zebra staticd", None)) if argv[:1] == ["vtysh"] else (1, (b"", None))
+
     def remove(self, force=False):
         self.removed = True
 

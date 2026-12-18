@@ -1341,7 +1341,7 @@ def h_ospf_nbr_detail(s, c):
         out += [f"Neighbor {n['router_id']}, instance {getattr(proc, 'pid', 1)}, VRF default, interface address {n['ip']}",
                 f"  In area {n['area']} interface {n['iface']}",
                 f"  Neighbor priority is {n['priority']}, State is {str(n['state']).upper()}",
-                f"  Options is E", f"  Dead timer is due in {proc.dead_for(n['iface']):g} seconds"]
+                "  Options is E", f"  Dead timer is due in {proc.dead_for(n['iface']):g} seconds"]
     return "\n".join(out) + "\n"
 
 
@@ -1512,7 +1512,7 @@ HANDLERS = {**{n: getattr(iosxe, "h_" + n) for n in _SHARED},
 
 
 # =============================== RC24 N-17: common show commands over vshow ==========================
-from engine.netstack.cli import vshow as _vs  # noqa: E402
+from engine.netstack.cli import vshow as _vs
 
 EXEC[:0] = _pats([
     ("show ip bgp", "x_ebgp", "user"), ("show bgp ipv4 unicast", "x_ebgp", "user"), ("show ip bgp <addr>", "x_bgp_pfx", "user"),

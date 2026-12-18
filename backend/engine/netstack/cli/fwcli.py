@@ -14,6 +14,7 @@ firewall policy engine.
 """
 from __future__ import annotations
 
+import itertools
 import re
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from typing import TYPE_CHECKING
@@ -112,7 +113,7 @@ def fw_pipe(out: str, segs: list[str], dialect: str) -> str:
             flags = 0
             while arg.startswith("-") and arg.split(" ", 1)[0] in ("-i", "-v", "-c"):
                 flag, _, arg = arg.partition(" ")
-                flags |= re.I if flag == "-i" else 0
+                flags |= re.IGNORECASE if flag == "-i" else 0
                 drop = drop or flag == "-v"
                 arg = arg.strip()
             try:
@@ -359,7 +360,7 @@ def _fg_apply(s: CliSession, path: tuple, key: str) -> str:
     if path == ("system", "interface") and "ip" in ent:
         parts = ent["ip"].split()
         cidr = parts[0] if "/" in parts[0] else f"{parts[0]}/{parts[1]}" if len(parts) > 1 else None
-        if cidr is None or (err := _set_ip(s, key, cidr)):
+        if cidr is None or _set_ip(s, key, cidr):
             return "value parse error before 'ip'\nCommand fail. Return code -651\n"
         if ent.get("status") == "down":
             s.device.interfaces[key].enabled = False
@@ -468,7 +469,7 @@ def _pa_apply(s: CliSession, cfg: list[list[str]]) -> None:
         if c[:2] == ["network", "virtual-router"] and "static-route" in c:
             i = c.index("static-route")
             name, rest = c[i + 1], c[i + 2:]
-            kv = dict(zip(rest[::1], rest[1:]))
+            kv = dict(itertools.pairwise(rest))
             dst = kv.get("destination")
             gw = kv.get("ip-address")
             if dst:

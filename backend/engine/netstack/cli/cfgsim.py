@@ -592,7 +592,6 @@ def parse_fhrp(lines: list[str], junos: bool) -> dict[tuple[str, int, str], dict
 
 def _sync_fhrp(s: CliSession) -> None:
     """Make the device's console-built HSRP/VRRP groups match the running config (RC23 N-26)."""
-    from engine.netstack.protocols.vrrp import VrrpProcess
 
     if isinstance(s.device, Router):
         apply_fhrp(s, parse_fhrp(s.runcfg.lines, s.device.nos == "junos"))
@@ -928,7 +927,7 @@ def ospf_interfaces(proc, brief: bool, only: str | None = None) -> str:
     """IOS ``show ip ospf interface [brief|IF]`` / FRR ``show ip ospf interface`` over the live process (shape replica)."""
     dr = {r["iface"]: r for r in proc.dr_rows()}
     rows = [(i, proc.iface_area(i.name), dr.get(i.name)) for i in proc._enabled_ifaces() if only in (None, i.name)]
-    full = lambda i: sum(1 for n in proc.neighbors.values() if n.iface_name == i.name and n.state == "full")  # noqa: E731
+    full = lambda i: sum(1 for n in proc.neighbors.values() if n.iface_name == i.name and n.state == "full")
     if brief:
         out = ["Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C"]
         for i, a, d in rows:
@@ -940,8 +939,8 @@ def ospf_interfaces(proc, brief: bool, only: str | None = None) -> str:
     for i, a, d in rows:
         out += [f"{i.name} is {'up' if i.is_up else 'down'}", f"  Internet Address {i.ip}, Area {a}",
                 f"  Router ID {proc.router_id}, Network Type {'BROADCAST' if d else 'POINTOPOINT'}, Cost: {proc._iface_cost(i)}",
-                f"  Timer intervals configured, Hello {proc.hello_for(i.name):g}, Dead {proc.dead_for(i.name):g}, "
-                f"Wait {proc.dead_for(i.name):g}, Retransmit 5",
+                (f"  Timer intervals configured, Hello {proc.hello_for(i.name):g}, Dead {proc.dead_for(i.name):g}, "
+                f"Wait {proc.dead_for(i.name):g}, Retransmit 5"),
                 *({"md5": ["  Cryptographic authentication enabled", f"    Youngest key id is {proc.auth.get(i.name, '')[4:].split(':')[0]}"],
                    "tex": ["  Simple password authentication enabled"]}.get(proc.auth.get(i.name, "")[:3], [])),
                 f"  Neighbor Count is {sum(1 for x in proc.neighbors.values() if x.iface_name == i.name)}, Adjacent neighbor count is {full(i)}"]

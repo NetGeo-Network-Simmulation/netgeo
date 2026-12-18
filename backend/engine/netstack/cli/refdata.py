@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
 _DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[4])) / "network" / "cli-reference"
@@ -24,7 +24,7 @@ def _merge(base: list[dict], over: list[dict]) -> list[dict]:
     return list(out.values())
 
 
-@lru_cache(maxsize=None)
+@cache
 def _modes(dialect: str) -> dict[str, list[dict]]:
     try:
         doc = json.loads((_DIR / f"{dialect}.json").read_text(encoding="utf-8"))

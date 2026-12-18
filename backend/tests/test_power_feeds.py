@@ -7,8 +7,8 @@ from app.api import device_types as dt
 from app.api.device_types import DeviceType
 from app.exceptions.base import AppException
 from app.models import InstalledModule, PowerFeed, Rack
-from app.services.power_graph import connector_compat, validate_feed
 from app.services.modules import ModuleType
+from app.services.power_graph import connector_compat, validate_feed
 from tests.power_graph_support import PROJECT, devices, feed, node, pdu, server, ups
 
 DEVS = devices(ups(), ups("p:ups2"), pdu(), server(), server("p:one", psus=1))

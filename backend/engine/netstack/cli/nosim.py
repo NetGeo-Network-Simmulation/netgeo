@@ -26,7 +26,7 @@ _CISCO = [
     (r"(tunnel mode gre|interface tunnel\S*)\b", _GRE),
 ]
 _RULES: dict[str, list[tuple[str, str]]] = {
-    "ios": _CISCO, **dict.fromkeys(("eos", "nxos", "iosxr"), [*_CISCO, (r"(router isis|ip router isis)\b", _ISIS)]),
+    "ios": _CISCO, **{n: [*_CISCO, (r"(router isis|ip router isis)\b", _ISIS)] for n in ("eos", "nxos", "iosxr")},
     "frr": [(r"(router ospf6|ipv6 ospf6)\b", _OSPF3), (r"address-family ipv6\b", _BGP6), (r"(router isis|ip router isis)\b", _ISIS)],
     "junos": [(r"set routing-options (rib \S+ )?static route \S+ (discard|reject)\b", _DISCARD), (r"set protocols ospf3\b", _OSPF3), (r"set protocols bgp .*family inet6\b", _BGP6),
               (r"set interfaces (gr|ip)-\S+", _GRE), (r"set protocols bgp .*\bimport\b", _JPOL),
@@ -35,7 +35,7 @@ _RULES: dict[str, list[tuple[str, str]]] = {
             (r"(isis( \d+)?|isis enable( \d+)?)$", _ISIS)],
     "routeros": [(r"/?(routing ospf instance) (add|set) .*version=3\b", _OSPF3)],
 }
-_COMPILED = {nos: [(re.compile(rx, re.I), msg) for rx, msg in rules] for nos, rules in _RULES.items()}
+_COMPILED = {nos: [(re.compile(rx, re.IGNORECASE), msg) for rx, msg in rules] for nos, rules in _RULES.items()}
 
 
 def note(s, line: str, out: str) -> str:

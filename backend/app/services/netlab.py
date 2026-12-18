@@ -86,9 +86,18 @@ from dataclasses import dataclass, field
 from functools import lru_cache, partial
 from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network
 
+from fastapi.concurrency import run_in_threadpool
+
+from app.exceptions.base import SeekUnavailable
+from app.models import Topology, project_capabilities
+from app.models.schemas import NODE_UI_ONLY_FIELDS
+from app.services.events import get_bus
+from app.services.ifnames import sim_name
 from engine.netstack import Network
+from engine.netstack.addr import cidr_error, parse_ip_interface
 from engine.netstack.cli import CliSession
 from engine.netstack.device import Device, Host, L3Device
+from engine.netstack.l3switch import BridgeRouter, L3Switch, svi_vlan
 from engine.netstack.protocols.bgp import BgpProcess, RouteMap
 from engine.netstack.protocols.isis import IsisProcess
 from engine.netstack.protocols.mpls import L3vpnProcess, LdpProcess
@@ -106,15 +115,6 @@ from engine.netstack.routing import (
     Router,
 )
 from engine.netstack.switching import Switch
-from engine.netstack.addr import cidr_error, parse_ip_interface
-from engine.netstack.l3switch import BridgeRouter, L3Switch, svi_vlan
-from fastapi.concurrency import run_in_threadpool
-
-from app.exceptions.base import SeekUnavailable
-from app.models import Topology, project_capabilities
-from app.models.schemas import NODE_UI_ONLY_FIELDS
-from app.services.events import get_bus
-from app.services.ifnames import sim_name
 
 logger = logging.getLogger("netgeo.netlab")
 
@@ -146,7 +146,7 @@ def _console_config(node):
 def _vendor_cli_nos(device_type_id: str) -> str | None:
     """The pack's first vendor NOS outside the API enum that has a console dialect (fortios, panos)."""
     from app.api.device_types import device_index
-    from engine.netstack.cli.dialects import _BY_NOS, canonical_nos
+    from engine.netstack.cli.dialects import canonical_nos
 
     dt = device_index().get(device_type_id)
     return next((canonical_nos(str(x)) for x in (dt.nos if dt else []) if canonical_nos(str(x)) in ("fortios", "panos")), None)

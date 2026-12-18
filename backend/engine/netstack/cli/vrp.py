@@ -1700,7 +1700,7 @@ HANDLERS = {k[2:]: v for k, v in globals().items() if k.startswith("h_") and cal
 
 
 # =============================== RC24 N-17: common display commands over vshow =====================
-from engine.netstack.cli import vshow as _vs  # noqa: E402
+from engine.netstack.cli import vshow as _vs
 
 CMDS[:0] = _pats([
     ("display bgp routing-table", "x_bgp", _ANY), ("display bgp routing-table peer <peer> advertised-routes", "x_bgpadj", _ANY),
@@ -1741,7 +1741,7 @@ def _vrp_bgp(p, rows) -> str:
     for r in rows:
         flags = "*" + (">" if r["best"] else " ") + ("i" if r["ibgp"] else " ")
         path = " ".join(str(a) for a in r["path"])
-        out.append(f" {flags:<6} {str(r['prefix']):<18} {r['nh']:<14} {r['med']:<10} {r['lp'] if r['lp'] is not None else '':<9} "
+        out.append(f" {flags:<6} {r['prefix']!s:<18} {r['nh']:<14} {r['med']:<10} {r['lp'] if r['lp'] is not None else '':<9} "
                    f"{r['weight'] if not r['local'] else 0:<7} {path + ' ' if path else ''}{_vs.origin_code(r['origin'])}")
     return "\n".join(out) + "\n"
 
@@ -1801,9 +1801,9 @@ def h_x_trunk(s, c):
     for lag in ls:
         r = lag.status_row(s.net.now)
         out += [f"{lag.name}'s state information is:",
-                f"{'Local: ' if lag.mode != 'static' else ''}WorkingMode: {'LACP' if lag.mode != 'static' else 'NORMAL'}"
-                "      Hash arithmetic: According to SIP-XOR-DIP",
-                f"Least Active-linknumber: 1  Max Bandwidth-affected-linknumber: 8",
+                (f"{'Local: ' if lag.mode != 'static' else ''}WorkingMode: {'LACP' if lag.mode != 'static' else 'NORMAL'}"
+                "      Hash arithmetic: According to SIP-XOR-DIP"),
+                "Least Active-linknumber: 1  Max Bandwidth-affected-linknumber: 8",
                 f"Operate status: {'up' if lag.is_up else 'down'}        Number Of Up Port In Trunk: {sum(1 for m in r['members'] if m['bundled'])}",
                 "--------------------------------------------------------------------------------",
                 "PortName                      Status      Weight",
@@ -1874,7 +1874,7 @@ def h_x_pool(s, c):
     if not pools:
         return ""
     out = ["-----------------------------------------------------------------------------",
-           "  Pool-name      : (simulated)", f"  Pool-No        : 0", " -----------------------------------------------------------------------------",
+           "  Pool-name      : (simulated)", "  Pool-No        : 0", " -----------------------------------------------------------------------------",
            "  Pool-name                     Total  Used  Idle(Expired)  Conflict  Disabled"]
     for n, p in enumerate(pools):
         total = p.range_end - p.range_start + 1

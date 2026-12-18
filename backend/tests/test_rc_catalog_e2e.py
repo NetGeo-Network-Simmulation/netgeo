@@ -31,7 +31,7 @@ async def test_catalog_lab_end_to_end(client, tmp_path, monkeypatch):
 
     r1, r2, r3 = await add(CCR2116, "R1"), await add(CCR2116, "R2"), await add(CCR2004, "R3")
     sw, host = await add(C9300, "SW1"), await add(SERVER, "H1")
-    port = lambda n, name: next(i["id"] for i in n["interfaces"] if i["name"] == name)  # noqa: E731
+    port = lambda n, name: next(i["id"] for i in n["interfaces"] if i["name"] == name)
     assert [i["name"] for i in r1["interfaces"]][:2] == ["ether1", "ether2"] and "ether0" not in str(r1["interfaces"])
     assert (r1["kind"], r1["nos"], sw["kind"]) == ("router", "routeros", "switch")
 

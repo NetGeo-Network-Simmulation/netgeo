@@ -58,7 +58,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.exceptions.base import Conflict
-from app.models.schemas import IGNORE_UNKNOWN_FIELDS
 from app.models import (
     Activity,
     Annotation,
@@ -73,12 +72,13 @@ from app.models import (
     Project,
     Rack,
     RfStudy,
-    WhatIfScenario,
     Scenario,
     Site,
     Topology,
+    WhatIfScenario,
     derive_project_mode,
 )
+from app.models.schemas import IGNORE_UNKNOWN_FIELDS
 from app.services.physical import apply_physical, apply_power
 from app.store.memory import MemoryRepository, NotFound, _unique_node_name
 from app.utils.ids import new_id

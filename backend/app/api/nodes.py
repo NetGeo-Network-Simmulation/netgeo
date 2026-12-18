@@ -10,10 +10,19 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import repo, translate_not_found
 from app.exceptions.base import Conflict, ValidationError
-from app.models import IfaceType, Interface, Node, NodeCreate, NodeKind, NodePower, NodeUpdate, Nos
+from app.models import (
+    IfaceType,
+    Interface,
+    Node,
+    NodeCreate,
+    NodeKind,
+    NodePower,
+    NodeUpdate,
+    Nos,
+)
 from app.services import notify
-from app.services.ifnames import native_name
 from app.services.auto_rack import pack_ru_span, rack_placement_refusal
+from app.services.ifnames import native_name
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -135,7 +144,7 @@ async def update_node(
             current = await r.get_node(node_id)
         except StoreNotFound as exc:
             raise translate_not_found(exc) from exc
-        target_rack = fields["rack_id"] if "rack_id" in fields else current.rack_id
+        target_rack = fields.get("rack_id", current.rack_id)
         if target_rack is not None:
             from app.api.device_types import device_index
 

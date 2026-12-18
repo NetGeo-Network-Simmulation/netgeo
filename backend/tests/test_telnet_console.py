@@ -5,6 +5,7 @@ import shutil
 
 import pytest
 import pytest_asyncio
+
 from app.core.config import get_settings
 from app.services.telnet_console import (
     DO,

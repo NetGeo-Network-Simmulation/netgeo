@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import re
 
-from tests.test_rc24_l2l3 import C8235, C9300, _fresh_labs, _lab  # noqa: F401  (autouse fixture)
+from tests.test_rc24_l2l3 import (  # noqa: F401  (autouse fixture)
+    C8235,
+    C9300,
+    _fresh_labs,
+    _lab,
+)
 
 MX204 = "routers:juniper-mx204-edge"
 CCR = "routers:mikrotik-ccr2004-1g-12s-2xs"
@@ -59,7 +64,7 @@ async def test_n23_route_reflector_reflects_between_clients(client):
         jr = await lab.cli("j", "show route protocol bgp")
         assert "10.255.2.1/32" in jr, jr
         if nhs_all:  # next hop is the RR, so the reflected route resolves on every client
-            assert re.search(r"^B +10\.255\.2\.1/32 \[200/\d+\] via 10\.0\.1\.1", c1, re.M), c1
+            assert re.search(r"^B +10\.255\.2\.1/32 \[200/\d+\] via 10\.0\.1\.1", c1, re.MULTILINE), c1
         detail = await lab.cli("c1", "show ip bgp 10.255.2.1")
         assert "Originator: 10.255.2.1, Cluster list: 10.255.0.1" in detail or "Cluster list: 10.255.0.1" in detail, detail
 
@@ -98,10 +103,10 @@ async def test_n24_junos_export_policy_advertises_own_prefixes(client):
     async def check():
         await _run(lab, 10)
         adv = await lab.cli("j", "show route advertising-protocol bgp 10.0.9.1")
-        assert re.search(r"^\* 10\.255\.1\.1/32 +Self", adv, re.M) and "192.0.2.0/24" in adv, adv
+        assert re.search(r"^\* 10\.255\.1\.1/32 +Self", adv, re.MULTILINE) and "192.0.2.0/24" in adv, adv
         assert "10.0.9.0/30" not in adv, adv  # the direct /30 is not accepted by any term
         r1 = await lab.cli("r1", "show ip route bgp")
-        assert "10.255.1.1/32" in r1 and re.search(r"^B +192\.0\.2\.0/24 \[20/", r1, re.M), r1
+        assert "10.255.1.1/32" in r1 and re.search(r"^B +192\.0\.2\.0/24 \[20/", r1, re.MULTILINE), r1
 
     await check()
     await lab.restart()
@@ -247,7 +252,7 @@ async def test_n19_stp_priority_root_and_disable(client):
         assert _root(out) and "Priority    4097" in out and "(priority 4096 sys-id-ext 1)" in out, out
         assert not _root(await lab.cli("swa", "show spanning-tree")) and not _root(await lab.cli("swb", "show spanning-tree"))
         roles = await lab.cli("swa", "show spanning-tree") + await lab.cli("swb", "show spanning-tree")
-        assert re.search(r"^Gi1/0/[12] +Altn BLK", roles, re.M), roles  # the loop is cut away from the new root
+        assert re.search(r"^Gi1/0/[12] +Altn BLK", roles, re.MULTILINE), roles  # the loop is cut away from the new root
         assert await lab.ping("h1", "10.1.1.2") == 3
 
     await swc_root()
@@ -436,7 +441,7 @@ async def test_routeros_firewall_filter_enforced(client):
                         "/ip firewall filter add chain=input action=drop protocol=icmp in-interface=sfp-sfpplus1",
                         "/ip firewall filter add chain=input action=accept connection-state=established,related", ok=False)
     assert "not simulated (never matches)" in out and "connection-state" in out, out
-    assert re.search(r"^0 +forward +drop +icmp", await lab.cli("m", "/ip firewall filter print"), re.M)
+    assert re.search(r"^0 +forward +drop +icmp", await lab.cli("m", "/ip firewall filter print"), re.MULTILINE)
 
     async def enforced():
         assert await lab.ping("h1", "192.168.20.10") == 0          # forward chain drops it

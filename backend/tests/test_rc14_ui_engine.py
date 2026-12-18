@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import pytest
 
+from app.exceptions.base import Conflict, ValidationError
+from app.models import Node, Rack
+from app.store.memory import MemoryRepository
 from engine.netstack import Network
 from engine.netstack.cli import CliSession
 from engine.netstack.cli.dialects import dialect_banner, for_nos
 from engine.netstack.device import Host
 from engine.netstack.routing import Router
-from app.exceptions.base import Conflict, ValidationError
-from app.models import Node, Rack
-from app.store.memory import MemoryRepository
 
 
 def _session(nos: str) -> CliSession:

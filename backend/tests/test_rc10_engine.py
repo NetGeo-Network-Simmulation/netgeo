@@ -75,7 +75,7 @@ async def _ok(client, pid: str, node: str, *lines: str) -> str:
         )
         assert response.status_code == 200, response.text
         out += response.json()["output"]
-    assert not re.search(r"(?:% Invalid|error:|syntax error|expected end)", out, re.I), out
+    assert not re.search(r"(?:% Invalid|error:|syntax error|expected end)", out, re.IGNORECASE), out
     return out
 
 
@@ -287,7 +287,7 @@ async def test_e04_rebuild_keeps_ledger_clock_and_bgp_uptime(client):
 
 
 async def test_e05_frr_and_junos_reject_unknown_physical_interfaces(client):
-    pid, nodes = await _project(
+    pid, _nodes = await _project(
         client, "e05", [("FRR", "frr", ["eth0"]), ("JUN", "junos", ["ge-0/0/0"])]
     )
     frr_bad = await _cli(
@@ -339,7 +339,7 @@ async def test_e06_routeros_ospf_instance_survives_relaunch(client, relaunch):
 
 
 async def test_e07_ios_route_queries_show_the_longest_match(client):
-    pid, nodes = await _project(client, "e07", [("IOS", "ios", ["eth0"])])
+    pid, _nodes = await _project(client, "e07", [("IOS", "ios", ["eth0"])])
     await _ok(
         client, pid, "IOS",
         "enable", "configure terminal", "ip routing",
@@ -355,7 +355,7 @@ async def test_e07_ios_route_queries_show_the_longest_match(client):
 
 
 async def test_e09_ios_separators_and_frr_interface_order(client):
-    pid, nodes = await _project(
+    pid, _nodes = await _project(
         client, "e09", [("IOS", "ios", ["eth0"]), ("FRR", "frr", ["eth0", "eth1"])]
     )
     await _ok(

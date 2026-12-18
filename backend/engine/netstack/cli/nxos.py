@@ -999,7 +999,7 @@ FAM.handlers.update({
 
 
 # =============================== RC24 N-17: common show commands over vshow ==========================
-from engine.netstack.cli import vshow as _vs  # noqa: E402
+from engine.netstack.cli import vshow as _vs
 
 EXEC[:0] = _pats([
     ("show interface", "x_nxif", "u"), ("show interface status", "x_nxstatus", "u"),

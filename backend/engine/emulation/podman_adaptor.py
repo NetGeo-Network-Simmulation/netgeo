@@ -433,6 +433,8 @@ class PodmanAdaptor(EmulationAdaptor):
             self._deferred.append(container)
         else:
             container.start()
+            if kind == "frr":  # a config push or console right after spawn must find the daemons up
+                self._frr_ready(container, "after start")
         container.reload()
         return EmulatedNodeHandle(
             node_id=device.node_id,
@@ -520,7 +522,7 @@ class PodmanAdaptor(EmulationAdaptor):
                     done[sid] = r.status_code == 200 and not r.json().get("Running", True)
                 if done[sid]:
                     os.kill(int(d.name), signal.SIGTERM)
-        except Exception:  # noqa: BLE001 - leak cleanup must never fail the exec that triggered it
+        except Exception:
             logger.debug("exec conmon reap skipped", exc_info=True)
 
     @classmethod
@@ -534,7 +536,7 @@ class PodmanAdaptor(EmulationAdaptor):
     def _enable_daemons(cls, container, config: str) -> None:
         """The image ships ``ospfd=no`` etc.: a ``router ospf`` section needs its daemon switched on
         before the restart, or ``vtysh -b`` cannot apply it."""
-        names = {FRR_CONFIG_DAEMONS[m] for m in re.findall(r"^(router \w+|mpls ldp|bfd)\b", config, re.M)
+        names = {FRR_CONFIG_DAEMONS[m] for m in re.findall(r"^(router \w+|mpls ldp|bfd)\b", config, re.MULTILINE)
                  if m in FRR_CONFIG_DAEMONS}
         for name in sorted(names):
             if cls._exec(container, ["sed", "-i", f"s/^{name}=no/{name}=yes/", "/etc/frr/daemons"])[0]:
@@ -547,7 +549,12 @@ class PodmanAdaptor(EmulationAdaptor):
         # relaunches watchfrr with the new daemon list. A container restart would
         # tear down the rootless netns, which Ubuntu 24.04's AppArmor refuses
         # ("rootless netns: kill network process: permission denied").
-        cls._exec(container, ["/usr/lib/frr/frrinit.sh", "stop"])
+        _, stopped = cls._exec(container, ["/usr/lib/frr/frrinit.sh", "stop"])
+        cls._frr_ready(container, f"after restart (stop: {stopped.strip()[-300:]!r})")
+
+    @classmethod
+    def _frr_ready(cls, container, when: str) -> None:
+        """Wait until vtysh reaches every daemon /etc/frr/daemons enables."""
         _, enabled = cls._exec(container, ["grep", "-E", "^[a-z0-9]+d=yes", "/etc/frr/daemons"])
         want = {"mgmtd", "zebra", "staticd"} | {l.split("=")[0] for l in enabled.split()}
         for _ in range(int(KINDS["frr"].boot_timeout_s / 0.5)):
@@ -555,7 +562,9 @@ class PodmanAdaptor(EmulationAdaptor):
             if code == 0 and want.issubset(daemons.split()):
                 return
             time.sleep(0.5)
-        raise RuntimeError("FRR daemons did not become ready after restart")
+        _, procs = cls._exec(container, ["ps", "-eo", "pid,ppid,stat,args"])
+        raise RuntimeError(f"FRR daemons did not become ready {when}: want {sorted(want)}, "
+                           f"vtysh={daemons.strip()[-300:]!r}, ps={procs.strip()[-800:]!r}")
 
     @classmethod
     def _bind_vrfs(cls, container, config: str) -> None:

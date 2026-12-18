@@ -34,7 +34,20 @@ import difflib
 import re
 from typing import TYPE_CHECKING
 
-from engine.netstack.cli import eos, fwcli, iosxe, iosxr, junos, linuxhost, nxos, routeros, srl, sros, vrp, winhost
+from engine.netstack.cli import (
+    eos,
+    fwcli,
+    iosxe,
+    iosxr,
+    junos,
+    linuxhost,
+    nxos,
+    routeros,
+    srl,
+    sros,
+    vrp,
+    winhost,
+)
 from engine.netstack.cli.runcfg import RunningConfig
 
 if TYPE_CHECKING:  # pragma: no cover

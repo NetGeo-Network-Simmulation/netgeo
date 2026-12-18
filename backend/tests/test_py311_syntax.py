@@ -16,6 +16,6 @@ def test_backend_and_packaging_parse_as_python_311():
     r = subprocess.run(
         [ruff, "check", "--no-cache", "--isolated", "--target-version", "py311", "--select", "E9",
          "--exclude", ".venv", str(ROOT / "backend"), str(ROOT / "packaging"), str(ROOT / "scripts")],
-        capture_output=True, text=True,
+        capture_output=True, text=True, check=False,
     )
     assert r.returncode == 0, r.stdout[-4000:]

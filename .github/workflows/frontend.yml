@@ -26,7 +26,12 @@ jobs:
             git fetch -q origin "${{ github.base_ref }}"
             files=$(git diff --name-only "$base"...HEAD)
           else
-            files=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo frontend/)
+            before="${{ github.event.before }}"  # the whole push, not only its last commit
+            if git cat-file -e "$before^{commit}" 2>/dev/null; then
+              files=$(git diff --name-only "$before" HEAD)
+            else
+              files=frontend/  # new branch or unknown base: check everything
+            fi
           fi
           if echo "$files" | grep -qE '^(frontend/|\.github/workflows/frontend\.yml)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"

@@ -174,8 +174,8 @@ async def test_r06_r07_one_active_route_per_prefix_and_an_uncabled_port_is_not_c
 @pytest.mark.parametrize("nos,show", [("ios", "show ip bgp summary"), ("frr", "show ip bgp summary"),
                                       ("routeros", "/routing bgp session print")])
 async def test_r08_bgp_summary_counts_messages_and_uptime(client, nos, show):
-    from tests.test_rc8_sim import _BGP
     from tests.test_rc5_sim import _pair
+    from tests.test_rc8_sim import _BGP
     pid = await _pair(client, nos)
     for n in (1, 2):
         await _ok(client, pid, f"R{n}", *_BGP[nos][0](n))

@@ -23,10 +23,10 @@ from dataclasses import dataclass, field
 
 from engine.emulation import EmulationAdaptor, NullEmulationAdaptor
 from engine.events import EventType, SimEvent
+from engine.kernel import get_kernel_factory
 from engine.model import NetworkModel
 from engine.packet import Packet
 from engine.runtime import NodeRuntime
-from engine.kernel import get_kernel_factory
 from engine.scheduler import Scheduler
 
 logger = logging.getLogger(__name__)

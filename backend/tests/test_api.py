@@ -221,6 +221,7 @@ async def test_name_rejects_control_characters(client):
 def test_stored_bad_name_heals_on_load_but_api_input_is_strict():
     # Pre-RC19 state may hold control chars / >200 chars: load heals, API rejects (R19-18).
     import pydantic
+
     from app.models.schemas import IGNORE_UNKNOWN_FIELDS, Project
 
     token = IGNORE_UNKNOWN_FIELDS.set(True)

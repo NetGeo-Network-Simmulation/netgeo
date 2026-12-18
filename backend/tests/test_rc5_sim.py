@@ -89,7 +89,7 @@ async def test_ospf_config_forms_an_adjacency_and_survives_restart(client, nos):
             out = await _cli(client, pid, f"R{n}", line)
             assert "nvalid" not in out, (nos, line, out)
     assert (await client.post(f"/api/lab/{pid}/step", json={"duration": 60})).status_code == 200
-    show = "show ip ospf neighbor" if nos == "ios" else "show ip ospf neighbor"
+    show = "show ip ospf neighbor"
     out = await _cli(client, pid, "R1", show)
     assert "2.2.2.2" in out and "full" in out.lower(), out
     assert "1.1.1.1" in await _cli(client, pid, "R1", "show ip ospf")
@@ -216,7 +216,7 @@ async def test_routeros_timer_mismatch_drops_the_learned_route(client):
 async def test_topology_reports_running_nodes_while_the_sim_runs(client):
     """RC6 F22: node.status follows the run instead of the stored "stopped"."""
     pid = await _pair(client, "frr")
-    status = lambda: client.get(f"/api/projects/{pid}/topology")  # noqa: E731
+    status = lambda: client.get(f"/api/projects/{pid}/topology")
     assert {n["status"] for n in (await status()).json()["nodes"]} == {"stopped"}
     await client.post(f"/api/lab/{pid}/run")
     assert {n["status"] for n in (await status()).json()["nodes"]} == {"running"}

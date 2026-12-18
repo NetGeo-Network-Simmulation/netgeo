@@ -338,7 +338,7 @@ def view(s: CliSession, virtual: tuple[str, ...]) -> list[dict]:
     rows, seen = [], set()
     names = [(i.name, i) for i in dev.interfaces.values()]
     names += [(ln.split(None, 1)[1], None) for ln in rc.lines if ln.startswith("interface ")]
-    slot = lambda n: (m := re.search(r"(\d+(?:/\d+)*)$", n)) and m[1]  # noqa: E731
+    slot = lambda n: (m := re.search(r"(\d+(?:/\d+)*)$", n)) and m[1]
     for name, i in names:
         if name.lower() in seen:
             continue

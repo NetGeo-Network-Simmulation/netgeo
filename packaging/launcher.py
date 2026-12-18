@@ -14,6 +14,7 @@ Smoke:  curl http://127.0.0.1:<port>/api/health
 """
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import ctypes.util
 import functools
@@ -48,18 +49,35 @@ else:
     ICONS_DIR = REPO_ROOT / "packaging" / "icons"
     sys.path.insert(0, str(Path(__file__).resolve().parent))  # shell_contract sits beside this file
 
-import shell_contract  # noqa: E402  (after the sys.path setup above)
-from shell_contract import (  # noqa: E402
+import shell_contract
+from shell_contract import (
     allow_insecure_lan as _allow_insecure_lan,
-    cleartext_ok as _cleartext_ok,
+)
+from shell_contract import (
     free_port as _free_port,
+)
+from shell_contract import (
     local_bind as _local_bind,
+)
+from shell_contract import (
     normalize_engine_origin as _normalize_engine_origin,
+)
+from shell_contract import (
     option_value as _option_value,
+)
+from shell_contract import (
     origin as _origin,
+)
+from shell_contract import (
     remote_profile as _remote_profile,
+)
+from shell_contract import (
     runtime_config_path as _runtime_config_path,
+)
+from shell_contract import (
     validated_switch_command as _validated_switch_command,
+)
+from shell_contract import (
     wait_until_ready as _wait_until_ready,
 )
 
@@ -1389,10 +1407,8 @@ def _warn_qt_permission_once(message: str, log=_log) -> None:
     if _qt_permission_warning_logged:
         return
     _qt_permission_warning_logged = True
-    try:
+    with contextlib.suppress(Exception):  # diagnostics must never break startup
         log("WARNING", message)
-    except Exception:  # noqa: BLE001 - diagnostics must never break startup
-        pass
 
 
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}

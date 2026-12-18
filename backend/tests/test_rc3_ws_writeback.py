@@ -46,7 +46,7 @@ def test_ws_console_config_persists_and_feeds_configgen(tmp_path, monkeypatch):
     assert "address=192.168.1.1/24 interface=ether1" in cfg and "/routing ospf" in cfg, cfg
     assert "networks=192.168.1.0/24 passive=yes" in cfg, cfg  # N3
     assert "address=10.0.0.2/30 interface=ether1" in cfg and "/routing ospf instance add name=o1 " in cfg, cfg  # RC3 R7
-    gen = lambda n, **kw: c.post("/api/configs/generate", json={"node_id": n["id"], **kw}, headers=h).json()["content"]  # noqa: E731
+    gen = lambda n, **kw: c.post("/api/configs/generate", json={"node_id": n["id"], **kw}, headers=h).json()["content"]
     assert "gateway: 192.168.1.1" in gen(host), "N4 forgeos"
 
 

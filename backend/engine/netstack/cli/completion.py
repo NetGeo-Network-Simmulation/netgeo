@@ -204,7 +204,7 @@ def _frr(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
 
 def _ios(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
     pats = iosxe._pats_for(s, s.mode != "exec", listing=True)
-    start, _end, context, _prefix = _word_span(line, cursor)
+    _start, _end, _context, _prefix = _word_span(line, cursor)
     help_text = ""
     if trigger == "question":
         try:
@@ -406,7 +406,9 @@ def _describe(s: CliSession, line: str, cursor: int, answer: Completion) -> Comp
     out = [ln for ln in lines if not ln.startswith("  ")] or ["Possible completions:"]
     ros = name == "mikrotik"   # RouterOS prints `name -- description`; an argument we have no text for gets its own words
     sep = " -- " if ros else "  "
-    from engine.netstack.cli.rosext import NOT_SIMULATED   # refused menus stay marked (RC24)
+    from engine.netstack.cli.rosext import (
+        NOT_SIMULATED,  # refused menus stay marked (RC24)
+    )
     for key in rows:
         text = ref.get(key, "") or (key.rstrip("=").replace(".", " ").replace("-", " ") if ros and key.endswith("=") else "")
         if ros and (*context, key) in NOT_SIMULATED:

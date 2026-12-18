@@ -368,7 +368,7 @@ def ios_bgp_neighbors(s: CliSession, ip: str | None = None) -> str:
                 "  BGP version 4, remote router ID " + (str(p.peers[IPv4Address(r['neighbor'])].router_id or "0.0.0.0")),
                 f"  BGP state = {'Established' if est else str(r['state']).capitalize()}"
                 + (f", up for {uptime_text(r['up_since'], s.display_now)}" if est else ""),
-                f"  Message statistics:", f"    Total: {r['msgs_out']} sent, {r['msgs_in']} received",
+                "  Message statistics:", f"    Total: {r['msgs_out']} sent, {r['msgs_in']} received",
                 f"  Prefixes received: {r['prefixes_received']}", ""]
     if ip and not out:
         return "% No such neighbor or address family\n"
@@ -558,9 +558,9 @@ def ios_ip_interface(s: CliSession, only: str | None = None) -> str:
                 f"  MTU is {i.attachment.mtu if i.attachment else 1500} bytes",
                 "  Helper address is " + (next((c.split()[2] for c in cfg if c.startswith("ip helper-address ")), None) or "not set"),
                 "  Directed broadcast forwarding is disabled",
-                f"  Outgoing Common access list is not set",
+                "  Outgoing Common access list is not set",
                 f"  Outgoing access list is {acl['out'] or 'not set'}",
-                f"  Inbound Common access list is not set",
+                "  Inbound Common access list is not set",
                 f"  Inbound  access list is {acl['in'] or 'not set'}",
                 "  Proxy ARP is enabled", "  Security level is default", "  Split horizon is enabled",
                 "  ICMP redirects are always sent", "  ICMP unreachables are always sent", "  ICMP mask replies are never sent",
@@ -617,8 +617,8 @@ def ios_standby(s: CliSession, brief: bool) -> str:
     for r in rows:
         st = _HSRP_STATE[r["state"]]
         out += [f"{r['iface']} - Group {r['vrid']}" + (" (version 2)" if r["vmac"].startswith("00:00:0c:9f") else ""),
-                f"  State is {st}", f"    {r['changes']} state change{'s' if r['changes'] != 1 else ''}, last state change "
-                f"{(t := int(s.net.now - r['since'])) // 3600:02d}:{t // 60 % 60:02d}:{t % 60:02d}", f"  Virtual IP address is {r['vip']}",
+                f"  State is {st}", (f"    {r['changes']} state change{'s' if r['changes'] != 1 else ''}, last state change "
+                f"{(t := int(s.net.now - r['since'])) // 3600:02d}:{t // 60 % 60:02d}:{t % 60:02d}"), f"  Virtual IP address is {r['vip']}",
                 f"  Active virtual MAC address is {_cisco_mac(r['vmac']) if r['state'] != 'init' else 'unknown'}"
                 + (" (MAC In Use)" if r["state"] == "master" else ""),
                 f"    Local virtual MAC address is {_cisco_mac(r['vmac'])} (v{2 if r['vmac'].startswith('00:00:0c:9f') else 1} default)",
@@ -688,8 +688,8 @@ def ios_dhcp_pool(s: CliSession) -> str:
                 f" Excluded addresses             : {ex}", " Pending event                  : none",
                 " 1 subnet is currently in the pool :",
                 " Current index        IP address range                    Leased/Excluded/Total",
-                f" {IPv4Address(base + first + len(pool.leases))!s:<20} {IPv4Address(base + pool.range_start)!s:<15} - "
-                f"{IPv4Address(base + pool.range_end)!s:<17} {len(pool.leases)} / {ex} / {total}"]
+                (f" {IPv4Address(base + first + len(pool.leases))!s:<20} {IPv4Address(base + pool.range_start)!s:<15} - "
+                f"{IPv4Address(base + pool.range_end)!s:<17} {len(pool.leases)} / {ex} / {total}")]
     if not out:
         for name in names:  # declared in the config but not served (no network statement yet)
             out += ["", f"Pool {name} :", " Utilization mark (high/low)    : 100 / 0", " Subnet size (first/next)       : 0 / 0 ",
@@ -762,7 +762,7 @@ def ios_environment(s: CliSession) -> str:
     psus = [p for p in ("PS1", "PS2")]
     return ("Switch  FAN     Speed   State   Airflow direction\n---------------------------------------------------\n"
             "  1       1     5440     OK     Front to Back\n\n"
-            + "".join(f"SW  PID                 Serial#     Status           Sys Pwr  PoE Pwr  Watts\n" if n == 0 else "" for n, _ in enumerate(psus))
+            + "".join("SW  PID                 Serial#     Status           Sys Pwr  PoE Pwr  Watts\n" if n == 0 else "" for n, _ in enumerate(psus))
             + "1A  PWR-NETGEO          NG0000001   OK               Good     Good     715\n"
             "(NetGeo: environment values are fixed defaults; the simulation has no sensors)\n")
 
@@ -952,7 +952,7 @@ def eos_bgp_table(s: CliSession, rows: list[dict] | None = None) -> str:
     for r in rows:
         nh = "-" if r["local"] else r["nh"]
         path = " ".join(str(a) for a in r["path"])
-        out.append(f" {'*' if True else ' '} {'>' if r['best'] else ' '}      {str(r['prefix']):<22} {nh:<21} {r['med'] if not r['local'] else '-':<7} "
+        out.append(f" {'*' if True else ' '} {'>' if r['best'] else ' '}      {r['prefix']!s:<22} {nh:<21} {r['med'] if not r['local'] else '-':<7} "
                    f"{'-':<10} {(r['lp'] or 100) if not r['local'] else '-':<7} {r['weight'] if not r['local'] else 0:<7} {path + ' ' if path else ''}{origin_code(r['origin'])}")
     return "\n".join(out) + "\n"
 
@@ -971,7 +971,7 @@ def nxos_bgp_table(s: CliSession, rows: list[dict] | None = None) -> str:
     for r in rows:
         t = "l" if r["local"] else "i" if r["ibgp"] else "e"
         path = " ".join(str(a) for a in r["path"])
-        out.append(f"*{'>' if r['best'] else ' '}{t}{str(r['prefix']):<18} {r['nh']:<18} {'' if r['local'] else r['med']:>8} "
+        out.append(f"*{'>' if r['best'] else ' '}{t}{r['prefix']!s:<18} {r['nh']:<18} {'' if r['local'] else r['med']:>8} "
                    f"{100 if r['local'] or r['ibgp'] else '':>10} {r['weight']:>10} {path + ' ' if path else ''}{origin_code(r['origin'])}")
     return "\n".join(out) + "\n"
 

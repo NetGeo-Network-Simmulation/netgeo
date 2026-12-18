@@ -604,7 +604,7 @@ def _sync_ospf(s: CliSession) -> None:
     dev = s.device
     if not isinstance(dev, Router):
         return
-    on = lambda leaf: [r.stored for r in _cfg_rows(s.runcfg, ("routing", "ospf", leaf), MENUS[("routing", "ospf", leaf)]) if not r.off]  # noqa: E731
+    on = lambda leaf: [r.stored for r in _cfg_rows(s.runcfg, ("routing", "ospf", leaf), MENUS[("routing", "ospf", leaf)]) if not r.off]
     inst, areas, templates = on("instance"), {"backbone": 0}, on("interface-template")
     for a in on("area"):
         if a.get("name") and a.get("area-id"):
@@ -624,7 +624,7 @@ def _sync_ospf(s: CliSession) -> None:
     for old in olds:
         old.stop()
     if inst and joined:
-        secs = lambda key: next((float(re.sub(r"s$", "", t[key])) for t in templates if t.get(key)), None)  # noqa: E731
+        secs = lambda key: next((float(re.sub(r"s$", "", t[key])) for t in templates if t.get(key)), None)
         hello = secs("hello-interval") or 10.0
         proc = OspfProcess(dev, router_id=inst[0].get("router-id"), hello_interval=hello,
                            dead_interval=secs("dead-interval") or hello * 4, ifaces=list(joined), areas=joined)
@@ -644,7 +644,7 @@ def _sync_bgp(s: CliSession) -> None:
 
     if not isinstance(s.device, Router):
         return
-    on = lambda leaf: [r.stored for r in _cfg_rows(s.runcfg, ("routing", "bgp", leaf), MENUS[("routing", "bgp", leaf)]) if not r.off]  # noqa: E731
+    on = lambda leaf: [r.stored for r in _cfg_rows(s.runcfg, ("routing", "bgp", leaf), MENUS[("routing", "bgp", leaf)]) if not r.off]
     inst, tmpl = on("instance"), {t.get("name"): t for t in on("template")}
     cfg: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False, "opts": {},
                  "cluster_id": (inst[0].get("cluster-id") if inst else None) or None}
@@ -678,7 +678,7 @@ def _sync_nat_dhcp(s: CliSession) -> None:
     dev = s.device
     if not isinstance(dev, Router):
         return
-    rows = lambda *path: [r.stored for r in _cfg_rows(s.runcfg, path, MENUS[path]) if not r.off]  # noqa: E731
+    rows = lambda *path: [r.stored for r in _cfg_rows(s.runcfg, path, MENUS[path]) if not r.off]
     out = next((n["out-interface"] for n in rows("ip", "firewall", "nat")
                 if n.get("chain") == "srcnat" and n.get("action") in ("masquerade", "src-nat") and n.get("out-interface") in dev.interfaces), None)
     if out:
@@ -725,7 +725,7 @@ def _sync_vrrp(s: CliSession) -> None:
 
     if not isinstance(s.device, Router):
         return
-    on = lambda path: [r.stored for r in _cfg_rows(s.runcfg, path, MENUS[path]) if not r.off]  # noqa: E731
+    on = lambda path: [r.stored for r in _cfg_rows(s.runcfg, path, MENUS[path]) if not r.off]
     addrs = on(("ip", "address"))
     want = {}
     for n, r in enumerate(on(("interface", "vrrp")), 1):
@@ -757,7 +757,7 @@ def _fw_rule(r: dict, dev) -> tuple[str | None, str | None, list] | None:
     if r.get("in-interface") and r.get("out-interface"):
         return None  # shortcut: one ACL per port, so an in+out pair cannot be expressed; upgrade with a chain-aware filter
     try:
-        port = lambda v: int(v) if v.isdigit() else _PORTS[v]  # noqa: E731
+        port = lambda v: int(v) if v.isdigit() else _PORTS[v]
         proto = r.get("protocol")
         rule = AclRule({"accept": "permit", "drop": "discard"}.get(r["action"], "deny"),  # drop is silent, reject answers unreachable {"icmp": "icmp", "tcp": "tcp", "udp": "udp"}.get(proto, proto),
                        src=IPv4Network(r["src-address"], strict=False) if r.get("src-address") else None,

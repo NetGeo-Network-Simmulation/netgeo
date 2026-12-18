@@ -52,7 +52,8 @@ def _exec_conmons() -> set[int]:  # exec-session conmons (they carry the `contai
     out = set()
     for d in os.scandir("/proc"):
         try:
-            a = open(f"{d.path}/cmdline", "rb").read()
+            with open(f"{d.path}/cmdline", "rb") as f:
+                a = f.read()
         except OSError:
             continue
         if a.startswith(b"/usr/bin/conmon") and b"\0--exec\0" in a:

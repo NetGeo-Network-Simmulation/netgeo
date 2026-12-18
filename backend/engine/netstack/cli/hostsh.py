@@ -21,7 +21,7 @@ if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.iface import Interface
 
 BOOT_AGE_S = 300          # every host booted five minutes before simulated t=0
-BOOT = datetime.now().replace(microsecond=0) - timedelta(seconds=BOOT_AGE_S)  # follows the system clock (R19-19)
+BOOT = datetime.now().replace(microsecond=0) - timedelta(seconds=BOOT_AGE_S)  # noqa: DTZ005 - local wall clock, as a host shows it (R19-19)
 
 
 # =============================== filesystem ======================================

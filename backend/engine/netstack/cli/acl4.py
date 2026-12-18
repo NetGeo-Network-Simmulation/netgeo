@@ -85,7 +85,7 @@ def junos_term(frm: dict[str, list[str]], action: str) -> list[AclRule]:
         src = [IPv4Network(a, strict=False) for a in frm.get("source-address", [])] or [IPv4Network("0.0.0.0/0")]
         dst = [IPv4Network(a, strict=False) for a in frm.get("destination-address", [])] or [None]
         protos = [_PROTO.get(p, p) for p in frm.get("protocol", [])] or [None]
-        port = lambda p: int(p) if p.isdigit() else _PORTS[p]  # noqa: E731
+        port = lambda p: int(p) if p.isdigit() else _PORTS[p]
         sports = [port(p) for p in frm.get("source-port", [])] or [None]
         dports = [port(p) for p in frm.get("destination-port", [])] or [None]
         icmps = [int(t) if t.isdigit() else {**_ICMP, "echo-request": 8}[t] for t in frm.get("icmp-type", [])] or [None]

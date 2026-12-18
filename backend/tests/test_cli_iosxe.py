@@ -764,11 +764,11 @@ def test_switch_console_shows_the_mac_table_and_stp():
     assert c.prompt == "SW1>"
     sw.mac_table[(1, "aa:bb:cc:00:00:01")] = "GigabitEthernet1/0/1"   # a learned station
     mac = c.execute("show mac address-table")
-    assert mac.startswith("          Mac Address Table") and re.search(r"^ +1 +\w{4}\.\w{4}\.\w{4} +DYNAMIC +Gi1/0/1$", mac, re.M)
+    assert mac.startswith("          Mac Address Table") and re.search(r"^ +1 +\w{4}\.\w{4}\.\w{4} +DYNAMIC +Gi1/0/1$", mac, re.MULTILINE)
     assert "aabb.cc00.0001" in mac and mac.endswith("Total Mac Addresses for this criterion: 1\n")
     stp = c.execute("show spanning-tree")
     assert stp.startswith("VLAN0001\n  Spanning tree enabled protocol rstp") and "Bridge ID  Priority    32769" in stp
-    assert re.search(r"^Gi1/0/1 +Desg FWD 20000 +128\.1 ", stp, re.M)
+    assert re.search(r"^Gi1/0/1 +Desg FWD 20000 +128\.1 ", stp, re.MULTILINE)
 
 
 def test_show_running_config_needs_enable_and_ospf_interface_lists_all(lab):   # RC7 M14

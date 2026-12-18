@@ -13,13 +13,13 @@ from app.services.modules import (
     ModuleError,
     check_slot_install,
     compatible_modules,
+    expand_module_ports,
     install_module,
     install_transceiver,
     node_state,
     port_names,
     remove_module,
 )
-from app.services.modules import expand_module_ports
 from app.services.rack_power import rack_power
 
 DEVICES = {d.id: d for d in dt._load_enabled_pack_devices()}
