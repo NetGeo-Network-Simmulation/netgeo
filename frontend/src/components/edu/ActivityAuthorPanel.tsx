@@ -218,7 +218,7 @@ function CaptureButton({
         )}
         {label}
       </span>
-      <span className="text-[10px] text-fg/45">
+      <span className="text-[10px] text-fg/70">
         {captured ? 'Captured — click to re-capture' : 'Capture current canvas'}
       </span>
     </button>

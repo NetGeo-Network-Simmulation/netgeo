@@ -51,7 +51,7 @@ export function StatusBar({ conn }: { conn: ConnState }) {
       </span>
       <span className="hidden sm:inline">{selection}</span>
       <span className="hidden tabular-nums md:inline">
-        {nodeCount} nodes, {linkCount} links
+        {nodeCount} node{nodeCount === 1 ? '' : 's'}, {linkCount} link{linkCount === 1 ? '' : 's'}
       </span>
       {drawerHosted && (
         <div className="flex items-center gap-0.5" aria-label="Diagnostics drawer">

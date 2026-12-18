@@ -15,7 +15,7 @@ export function ValidationIssues({ issues }: { issues: ValidationIssue[] }) {
 
   return (
     // bottom-20: above the reachability bar, which it covered at 1024 px (Analyze unclickable).
-    <div className={cn('pointer-events-none absolute bottom-20 right-[376px] w-[260px] max-w-[85vw]', zc.workspace)}>
+    <div className={cn('pointer-events-none absolute bottom-20 right-[420px] w-[260px] max-w-[85vw]', zc.workspace)}>
       <div data-occupant className="glass pointer-events-auto rounded-lg border border-fg/10 shadow-glass">
         <button
           onClick={() => setOpen((o) => !o)}
