@@ -80,6 +80,7 @@ Section: net
 Priority: optional
 Architecture: $DEB_ARCH
 Depends: libgl1, libegl1, libxkbcommon0, libxcb-cursor0, libnss3, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libasound2, libatspi2.0-0, libstdc++6, libx11-6, libxkbfile1, libxkbcommon-x11-0, libxcb-xkb1, libxcb-shape0, libxcb-keysyms1, libxcb-icccm4, libfreetype6, libfontconfig1, libwayland-cursor0, libpulse0, libxfixes3, libpango-1.0-0, libharfbuzz0b, libcairo2, libwayland-server0, libgbm1
+Recommends: passt
 Maintainer: NetGeo <noreply@netgeo.invalid>
 Homepage: https://github.com/NetGeo-Network-Simmulation/netgeo
 Description: Network simulation + GIS/digital-twin platform
