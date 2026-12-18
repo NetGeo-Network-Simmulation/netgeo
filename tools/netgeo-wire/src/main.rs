@@ -8,14 +8,15 @@
 //!   Runs until stdin closes.
 //!   The paths must sit in a 0700 directory, as NetGeo's VM runtime directory is.
 //!
-//! The lab gets 10.0.2.15/24, gateway 10.0.2.2, DNS 10.0.2.3, and reaches public IPv4 only: not the host,
-//! not the host's LAN. A public address assigned to the host itself is NOT covered.
+//! The lab gets 10.0.2.15/24, gateway 10.0.2.2, DNS 10.0.2.3, and reaches public IPv4 only: not the host
+//! (any address it holds, public ones included), not the host's LAN.
 
 use std::io::{self, Read, Write};
 use std::os::unix::fs::{FileTypeExt, PermissionsExt};
 use std::os::unix::net::{UnixDatagram, UnixStream};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::ffi::{c_char, c_int, c_uint, c_void};
+use std::time::{Duration, Instant};
 use std::net::Ipv4Addr;
 use std::process::{Child, Command, Stdio};
 use std::{env, fs, process, thread};
@@ -27,29 +28,85 @@ const PASST_ARGS: &[&str] = &[
     "-D", "10.0.2.3", "--dns-forward", "10.0.2.3", "--no-map-gw", "-t", "none", "-u", "none",
 ];
 
-/// Egress policy: ARP, and IPv4 to the virtual subnet, DHCP broadcast or a public address. All else is dropped
-/// (IPv6 and VLAN tags included).
-fn allowed(frame: &[u8]) -> bool {
+const HOST_REFRESH: Duration = Duration::from_secs(2);
+
+/// Egress policy: ARP, and IPv4 to passt's gateway or DNS, DHCP broadcast, or a public address the host does not
+/// hold. All else is dropped (IPv6 and VLAN tags included). The rest of 10.0.2.0/24 is dropped too: on a host whose
+/// own LAN is 10.0.2.0/24 (a VirtualBox NAT guest) passt would carry it there.
+fn allowed(frame: &[u8], host: &[Ipv4Addr]) -> bool {
     match frame.get(12..14) {
         Some([0x08, 0x06]) => true,
         Some([0x08, 0x00]) => frame.get(30..34).is_some_and(|d| {
             let ip = Ipv4Addr::new(d[0], d[1], d[2], d[3]);
-            let [a, b, c, _] = ip.octets();
+            let [a, b, _, _] = ip.octets();
             ip.is_broadcast()
-                || (a, b, c) == (10, 0, 2)
+                || ip == Ipv4Addr::new(10, 0, 2, 2)
+                || ip == Ipv4Addr::new(10, 0, 2, 3)
                 || !(a == 0 || a >= 224 || ip.is_private() || ip.is_loopback() || ip.is_link_local()
-                    || (a == 100 && (64..128).contains(&b)))
+                    || (a == 100 && (64..128).contains(&b)) || host.contains(&ip))
         }),
         _ => false,
+    }
+}
+
+#[repr(C)]
+struct IfAddrs {
+    next: *mut IfAddrs,
+    name: *mut c_char,
+    flags: c_uint,
+    addr: *mut SockAddrIn, // read only when its family is AF_INET
+    netmask: *mut c_void,
+    broadaddr: *mut c_void,
+    data: *mut c_void,
+}
+
+#[repr(C)]
+struct SockAddrIn {
+    family: u16,
+    port: u16,
+    addr: [u8; 4],
+}
+
+extern "C" {
+    fn getifaddrs(out: *mut *mut IfAddrs) -> c_int;
+    fn freeifaddrs(list: *mut IfAddrs);
+}
+
+/// Every IPv4 address on the host's interfaces. passt connects from the host, so a lab packet to one of them
+/// reaches a host service even with `--no-map-gw`. Read again while running: DHCP and VPNs change them.
+fn host_addrs() -> Vec<Ipv4Addr> {
+    const AF_INET: u16 = 2;
+    let mut list = std::ptr::null_mut();
+    // SAFETY: getifaddrs fills `list` on success; it is walked read-only and freed once.
+    unsafe {
+        if getifaddrs(&mut list) != 0 {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        let mut it = list;
+        while let Some(entry) = it.as_ref() {
+            if let Some(sa) = entry.addr.as_ref() {
+                if sa.family == AF_INET {
+                    out.push(Ipv4Addr::from(sa.addr));
+                }
+            }
+            it = entry.next;
+        }
+        freeifaddrs(list);
+        out
     }
 }
 
 /// Frames from the VM to passt. `buf[..4]` is reserved for the length, so each frame is one write, no copy.
 fn uplink(vm: &UnixDatagram, mut passt: impl Write) -> io::Result<()> {
     let mut buf = vec![0u8; 4 + MAX_FRAME];
+    let (mut host, mut read_at) = (host_addrs(), Instant::now());
     loop {
         let n = vm.recv(&mut buf[4..])?;
-        if n < MIN_FRAME || !allowed(&buf[4..4 + n]) {
+        if read_at.elapsed() > HOST_REFRESH {
+            (host, read_at) = (host_addrs(), Instant::now());
+        }
+        if n < MIN_FRAME || !allowed(&buf[4..4 + n], &host) {
             continue;
         }
         buf[..4].copy_from_slice(&(n as u32).to_be_bytes());
@@ -196,14 +253,20 @@ mod tests {
             let mut f = [0u8; 34];
             f[12] = 0x08;
             f[30..].copy_from_slice(&ip);
-            allowed(&f)
+            allowed(&f, &[Ipv4Addr::new(203, 0, 113, 7)])
         };
         for ip in [[1, 1, 1, 1], [10, 0, 2, 2], [10, 0, 2, 3], [255, 255, 255, 255]] {
             assert!(to(ip), "{ip:?}");
         }
-        for ip in [[127, 0, 0, 1], [10, 1, 0, 1], [172, 16, 0, 1], [192, 168, 1, 1], [100, 72, 0, 1], [169, 254, 1, 1], [224, 0, 0, 1]] {
+        for ip in [[127, 0, 0, 1], [10, 1, 0, 1], [10, 0, 2, 1], [10, 0, 2, 99], [172, 16, 0, 1], [192, 168, 1, 1],
+                   [100, 72, 0, 1], [169, 254, 1, 1], [224, 0, 0, 1], [203, 0, 113, 7]] {
             assert!(!to(ip), "{ip:?}");
         }
+    }
+
+    #[test]
+    fn the_host_addresses_are_read() {
+        assert!(host_addrs().contains(&Ipv4Addr::LOCALHOST));
     }
 
     #[test]

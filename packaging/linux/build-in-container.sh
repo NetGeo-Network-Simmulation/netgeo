@@ -42,6 +42,18 @@ if [ ! -d "$REPO_ROOT/frontend/dist" ]; then
     (cd "$REPO_ROOT/frontend" && npm ci --silent && npm run build --silent)
 fi
 
+WIRE_DIR="$REPO_ROOT/tools/netgeo-wire/target/$(uname -m)-unknown-linux-musl/release"
+if [ ! -x "$WIRE_DIR/netgeo-wire" ]; then
+    if command -v cargo >/dev/null; then
+        echo "Building netgeo-wire on host (Rust, static musl) ..."
+        (cd "$REPO_ROOT/tools/netgeo-wire" && rustup target add $(uname -m)-unknown-linux-musl >/dev/null &&
+         cargo build --locked --release --target $(uname -m)-unknown-linux-musl)
+    else
+        echo "WARNING: cargo not found, the bundle ships without the cloud node's NAT uplink" >&2
+    fi
+fi
+mkdir -p "$WIRE_DIR"
+
 rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"
 
@@ -63,6 +75,7 @@ podman run --rm --network=host \
     -v "$REPO_ROOT/network/cli-reference:/repo-ro/network/cli-reference:ro,Z" \
     -v "$REPO_ROOT/packaging:/repo-ro/packaging:ro,Z" \
     -v "$REPO_ROOT/frontend/dist:/repo-ro/frontend/dist:ro,Z" \
+    -v "$WIRE_DIR:/repo-ro/tools/netgeo-wire/target/$(uname -m)-unknown-linux-musl/release:ro,Z" \
     -v "$OUT_DIR:/out:Z" \
     -v netgeo-build-apt-cache:/var/cache/apt/archives \
     -v netgeo-build-pip-cache:/root/.cache/pip \
@@ -97,6 +110,7 @@ podman run --rm --network=host \
         cp -r /repo-ro/network/cli-reference /work/network/cli-reference
         cp -r /repo-ro/packaging /work/packaging
         cp -r /repo-ro/frontend/dist /work/frontend/dist
+        mkdir -p /work/tools && cp -r /repo-ro/tools/netgeo-wire /work/tools/netgeo-wire
         # PyInstaller silently drops a module that fails to compile (e.g. 3.12-only
         # f-string quoting) and the bundle dies at import; fail the build instead.
         /build-venv/bin/python -m compileall -q /work/backend/app /work/backend/engine >/dev/null

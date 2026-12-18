@@ -1,4 +1,4 @@
-# netgeo-wire (DRAFT)
+# netgeo-wire
 
 Uplink NAT rootless untuk node `cloud`, Linux saja: socket datagram (Relay) <-> `passt`.
 
@@ -16,11 +16,12 @@ cargo build --release --target x86_64-unknown-linux-musl
 - Framing `u32 BE + frame`; DHCP untuk MAC lab dibalas. Tanpa default route di host, `-a/-n/-g` wajib.
 - TCP dari lab ke internet (1.1.1.1:53) tersambung dengan `--no-map-gw`.
 - Default passt membuka loopback host lewat alamat gateway; `--no-map-gw` menutupnya.
-- `--no-map-gw` TIDAK menutup alamat host sendiri, karena itu `netgeo-wire` memfilter tujuan non-publik.
+- `--no-map-gw` TIDAK menutup alamat host sendiri, karena itu `netgeo-wire` memfilter tujuan non-publik dan semua
+  alamat IPv4 milik host (`getifaddrs`, dibaca ulang tiap 2 detik). Dari 10.0.2.0/24 hanya gateway .2 dan DNS .3.
 
 ## Hasil biner asli (Rust 1.100.1, Fedora 44 WSL, VM palsu lewat socket datagram)
 
-4 tes unit lulus. ARP dan DHCP dibalas (DNS 10.0.2.3), TCP ke 1.1.1.1:53 tersambung, DNS example.com dijawab,
+5 tes unit lulus (18 Des, termasuk filter alamat host). ARP dan DHCP dibalas (DNS 10.0.2.3), TCP ke 1.1.1.1:53 tersambung, DNS example.com dijawab,
 akses ke host (lewat gateway maupun alamatnya) tidak dijawab, passt tidak tertinggal setelah proses dihentikan.
 
 ## Integrasi engine
@@ -29,9 +30,15 @@ Kabel dari VM ke node `cloud` dengan `intent.uplink.mode == "nat"` menyalakan up
 (`engine/emulation/cloud_nat.py`, `VmLab._sync`). Biner dicari di `$NETGEO_WIRE` lalu `PATH`; `passt` harus ada.
 Satu kabel per node cloud. Proses berhenti saat kabel/VM hilang atau NetGeo mati (stdin tertutup).
 
+## Pemaketan
+
+`packaging/netgeo.spec` memasukkan biner musl ke bundel Linux bila sudah di-build (CI `desktop.yml` dan
+`build-in-container.sh` mem-build-nya); `cloud_nat.wire_program()` mencarinya di `$NETGEO_WIRE`, lalu di bundel,
+lalu `PATH`. Paket .deb/.rpm merekomendasikan `passt`.
+
 ## Belum ada
 
-- Container <-> cloud, mode bridge, dan pemaketan biner ke installer (sekarang dipasang manual).
+- Container <-> cloud dan mode bridge.
 - Pilihan "Host adapter" di UI diabaikan: passt memakai default route host.
 - Lebih dari satu perangkat per uplink (perlu switch di depannya).
-- Alamat publik milik host sendiri belum difilter. Belum diuji dengan QEMU asli dan belum diukur throughput-nya.
+- Belum diuji dengan QEMU asli dan belum diukur throughput-nya.

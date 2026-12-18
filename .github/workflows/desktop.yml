@@ -135,6 +135,16 @@ jobs:
           [ -n "$v" ] || { echo "APP_VERSION not found" >&2; exit 1; }
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
+      # Static (musl) so it runs on every distro the bundle does; picked up by netgeo.spec.
+      - name: Build netgeo-wire (Linux)
+        if: runner.os == 'Linux'
+        working-directory: tools/netgeo-wire
+        run: |
+          t="$(uname -m)-unknown-linux-musl"
+          rustup target add "$t"
+          cargo test --locked --target "$t"
+          cargo build --locked --release --target "$t"
+
       # macOS runs PyInstaller inside build-dmg.sh (needs the .icns first).
       - name: PyInstaller build
         if: runner.os != 'macOS'

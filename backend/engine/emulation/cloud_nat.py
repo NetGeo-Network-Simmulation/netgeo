@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -21,9 +22,16 @@ class CloudFailed(RuntimeError):
     pass
 
 
+def wire_program() -> str | None:
+    """``$NETGEO_WIRE``, else the copy the native package ships next to its libraries, else ``PATH``."""
+    bundled = Path(getattr(sys, "_MEIPASS", "")) / "netgeo-wire" if getattr(sys, "frozen", False) else None
+    return (os.environ.get("NETGEO_WIRE") or (str(bundled) if bundled and bundled.is_file() else None)
+            or shutil.which("netgeo-wire"))
+
+
 class CloudNat:
     def __init__(self, run_root: Path) -> None:
-        program = os.environ.get("NETGEO_WIRE") or shutil.which("netgeo-wire")
+        program = wire_program()
         if not program:
             raise CloudFailed("the cloud uplink needs the netgeo-wire program, which is not installed")
         if not shutil.which("passt", path=CLEAN_ENV["PATH"]):

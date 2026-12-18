@@ -29,6 +29,8 @@ URL: https://github.com/NetGeo-Network-Simmulation/netgeo
 # they exist. libgcc_s.so.1 isn't named directly: libstdc++ already
 # requires the matching libgcc, so it rides along transitively.
 Requires: mesa-libGL, mesa-libEGL, libxkbcommon, libxkbcommon-x11, xcb-util-cursor, nss, libXcomposite, libXdamage, libXrandr, libXtst, alsa-lib, at-spi2-core, libstdc++, libX11, mesa-libgbm
+# passt carries the cloud node's NAT uplink (bundled netgeo-wire); the rest of NetGeo runs without it.
+Recommends: passt
 
 %description
 NetGeo simulates IP/routing networks with a GIS/digital-twin overlay for
