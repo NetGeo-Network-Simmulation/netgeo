@@ -939,8 +939,8 @@ def ospf_interfaces(proc, brief: bool, only: str | None = None) -> str:
     for i, a, d in rows:
         out += [f"{i.name} is {'up' if i.is_up else 'down'}", f"  Internet Address {i.ip}, Area {a}",
                 f"  Router ID {proc.router_id}, Network Type {'BROADCAST' if d else 'POINTOPOINT'}, Cost: {proc._iface_cost(i)}",
-                f"  Timer intervals configured, Hello {proc.hello_for(i.name):g}, Dead {proc.dead_for(i.name):g}, "
-                f"Wait {proc.dead_for(i.name):g}, Retransmit 5",
+                (f"  Timer intervals configured, Hello {proc.hello_for(i.name):g}, Dead {proc.dead_for(i.name):g}, "
+                f"Wait {proc.dead_for(i.name):g}, Retransmit 5"),
                 *({"md5": ["  Cryptographic authentication enabled", f"    Youngest key id is {proc.auth.get(i.name, '')[4:].split(':')[0]}"],
                    "tex": ["  Simple password authentication enabled"]}.get(proc.auth.get(i.name, "")[:3], [])),
                 f"  Neighbor Count is {sum(1 for x in proc.neighbors.values() if x.iface_name == i.name)}, Adjacent neighbor count is {full(i)}"]

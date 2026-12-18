@@ -18,6 +18,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import ClassVar
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 
@@ -234,7 +235,7 @@ def test_qt_download_cancelled_dialog_cancels_request():
 
 def test_webview_downloads_are_enabled_for_native_window():
     class Webview:
-        settings = {"ALLOW_DOWNLOADS": False}
+        settings: ClassVar[dict] = {"ALLOW_DOWNLOADS": False}
 
     fake = Webview()
     assert launcher._enable_webview_downloads(fake, lambda *_: None)
@@ -1584,7 +1585,7 @@ def test_strip_pywebview_eval_removes_new_function():
 
 def test_run_js_window_routes_evaluate_js_to_run_js():
     class W:
-        _functions = {"f": 1}
+        _functions: ClassVar[dict] = {"f": 1}
 
         def run_js(self, script):
             return "ran:" + script

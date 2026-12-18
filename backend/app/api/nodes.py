@@ -144,7 +144,7 @@ async def update_node(
             current = await r.get_node(node_id)
         except StoreNotFound as exc:
             raise translate_not_found(exc) from exc
-        target_rack = fields["rack_id"] if "rack_id" in fields else current.rack_id
+        target_rack = fields.get("rack_id", current.rack_id)
         if target_rack is not None:
             from app.api.device_types import device_index
 

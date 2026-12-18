@@ -4,7 +4,7 @@ from __future__ import annotations
 import io
 import re
 import zipfile
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 
@@ -98,6 +98,6 @@ async def test_project_download_is_a_named_zip_with_vendor_files(client):
     ("bird", ".conf"),
 ])
 def test_single_device_filename_uses_target_tool_extension(vendor, extension):
-    assert configgen.config_filename("edge-1", vendor, datetime(2026, 11, 26, 18, 45)) == (
+    assert configgen.config_filename("edge-1", vendor, datetime(2026, 11, 26, 18, 45, tzinfo=UTC)) == (
         f"edge-1-{vendor}-20261126-1845{extension}"
     )

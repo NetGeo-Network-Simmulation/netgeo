@@ -15,7 +15,7 @@ from ipaddress import IPv4Address, IPv4Interface, ip_address
 from typing import TYPE_CHECKING
 
 from engine.netstack.cli import hostsh
-from engine.netstack.cli.hostsh import clock, tokenize, uptime_s
+from engine.netstack.cli.hostsh import clock, tokenize
 
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
@@ -229,7 +229,7 @@ def _resolve(s: CliSession, who: str, family: int = 0):
 
 @cmd("ping")
 def c_ping(s, a, inp):
-    count, size, src, dest, i, ttl, family = 4, 32, None, None, 0, 128, 0
+    count, size, dest, i, ttl, family = 4, 32, None, 0, 128, 0
     while i < len(a):
         o = a[i].lower().replace("/", "-", 1)
         if o in ("-4", "-6"):
@@ -492,7 +492,8 @@ def c_not_simulated(s, a, inp):
 @cmd("getmac")
 def c_getmac(s, a, inp):
     def transport(i) -> str:
-        return "\\Device\\Tcpip_{%08X-0000-4000-8000-000000000000}" % zlib.crc32(i.name.encode()) if _connected(i) else "Media disconnected"
+        return (f"\\Device\\Tcpip_{{{zlib.crc32(i.name.encode()):08X}-0000-4000-8000-000000000000}}" if _connected(i)
+                else "Media disconnected")
 
     rows = "".join(f"{hostsh.fmt_mac(i.mac, '-').upper():<20}{transport(i)}\n" for _n, i in _adapters(s))
     return f"\nPhysical Address    Transport Name\n{'=' * 19} {'=' * 58}\n{rows}"
@@ -750,7 +751,6 @@ def c_where(s, a, inp):
 @cmd("systeminfo")
 def c_systeminfo(s, a, inp):
     dev = s.device
-    up = uptime_s(s)
     boot = hostsh.BOOT
     out = [("Host Name", _cname(s)), ("OS Name", "Microsoft Windows 11 Pro"), ("OS Version", "10.0.22631 N/A Build 22631"),
            ("OS Manufacturer", "Microsoft Corporation"), ("OS Configuration", "Standalone Workstation"),

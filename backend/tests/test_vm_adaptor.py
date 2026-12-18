@@ -268,7 +268,7 @@ async def test_disk_limit_reaches_the_process(rig):
 async def test_orphans_are_killed_and_strangers_are_not(rig):
     await rig.start()
     orphan = rig.qemu.vms["n1"].proc
-    stranger = subprocess.Popen(["sleep", "60"], start_new_session=True)
+    stranger = subprocess.Popen(["sleep", "60"], start_new_session=True)  # noqa: ASYNC220 - a bystander process, started once
     try:
         for name, record in (
             ("0123456789ab", json.dumps({"pid": stranger.pid, "start": start_ticks(stranger.pid)})),  # not our command

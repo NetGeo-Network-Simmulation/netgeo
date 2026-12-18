@@ -29,8 +29,8 @@ _BGP = {  # nos -> lines for router n (AS 6500n, loopback n.n.n.n/32 advertised)
             "show ip bgp summary", "show ip route"),
     "routeros": (lambda n: [f"/ip address add address=10.0.0.{n}/30 interface=eth0", "/interface bridge add name=lo0",
                             f"/ip address add address={n}.{n}.{n}.{n}/32 interface=lo0",
-                            f"/routing bgp connection add name=peer as=6500{n} remote.address=10.0.0.{3 - n} remote.as=6500{3 - n} "
-                            "local.role=ebgp output.redistribute=connected"],
+                            (f"/routing bgp connection add name=peer as=6500{n} remote.address=10.0.0.{3 - n} remote.as=6500{3 - n} "
+                            "local.role=ebgp output.redistribute=connected")],
                  "/routing bgp session print", "/ip route print"),
 }
 

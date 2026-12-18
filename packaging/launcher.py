@@ -14,6 +14,7 @@ Smoke:  curl http://127.0.0.1:<port>/api/health
 """
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import ctypes.util
 import functools
@@ -1406,10 +1407,8 @@ def _warn_qt_permission_once(message: str, log=_log) -> None:
     if _qt_permission_warning_logged:
         return
     _qt_permission_warning_logged = True
-    try:
+    with contextlib.suppress(Exception):  # diagnostics must never break startup
         log("WARNING", message)
-    except Exception:  # noqa: BLE001 - diagnostics must never break startup
-        pass
 
 
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}

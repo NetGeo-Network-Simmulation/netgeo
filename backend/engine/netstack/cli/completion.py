@@ -204,7 +204,7 @@ def _frr(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
 
 def _ios(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
     pats = iosxe._pats_for(s, s.mode != "exec", listing=True)
-    start, _end, context, _prefix = _word_span(line, cursor)
+    _start, _end, _context, _prefix = _word_span(line, cursor)
     help_text = ""
     if trigger == "question":
         try:

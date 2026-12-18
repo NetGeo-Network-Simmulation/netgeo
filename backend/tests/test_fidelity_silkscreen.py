@@ -69,7 +69,7 @@ def test_dense_faceplates_use_padded_high_resolution_atlases_and_9px_keeps_its_s
         atlas = spec.atlas(sku)
         assert sku['atlas_w'] >= 4096
         for upper, lower in (('front', 'rear'), ('rear', 'top')):
-            x, y, w, h = atlas[upper]
+            _x, y, _w, h = atlas[upper]
             assert atlas[lower][1] >= y + h + spec.ATLAS_PAD
 
     ups = spec.SKUS['eaton-9px3000irt2u']()

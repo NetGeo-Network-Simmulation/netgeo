@@ -2170,8 +2170,9 @@ def h_x_bgp_adj(s, c):
     kind, peer = c.w[-1], c.w[-2]
     if _vs.proc(s, "bgp") is None:
         return "% BGP not active\n"
-    if kind == "received-routes":   # needs soft-reconfiguration inbound on the device
-        if not any(ln.strip() == f"neighbor {peer} soft-reconfiguration inbound" for ln in s.runcfg.lines):
+    # received-routes needs soft-reconfiguration inbound on the device
+    if kind == "received-routes" and not any(
+            ln.strip() == f"neighbor {peer} soft-reconfiguration inbound" for ln in s.runcfg.lines):
             return f"% Inbound soft reconfiguration not enabled on {peer}\n"
     rows = _vs.bgp_adj(s, peer, out=kind == "advertised-routes")
     if rows is None:

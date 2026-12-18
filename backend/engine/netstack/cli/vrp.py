@@ -1801,8 +1801,8 @@ def h_x_trunk(s, c):
     for lag in ls:
         r = lag.status_row(s.net.now)
         out += [f"{lag.name}'s state information is:",
-                f"{'Local: ' if lag.mode != 'static' else ''}WorkingMode: {'LACP' if lag.mode != 'static' else 'NORMAL'}"
-                "      Hash arithmetic: According to SIP-XOR-DIP",
+                (f"{'Local: ' if lag.mode != 'static' else ''}WorkingMode: {'LACP' if lag.mode != 'static' else 'NORMAL'}"
+                "      Hash arithmetic: According to SIP-XOR-DIP"),
                 "Least Active-linknumber: 1  Max Bandwidth-affected-linknumber: 8",
                 f"Operate status: {'up' if lag.is_up else 'down'}        Number Of Up Port In Trunk: {sum(1 for m in r['members'] if m['bundled'])}",
                 "--------------------------------------------------------------------------------",

@@ -617,8 +617,8 @@ def ios_standby(s: CliSession, brief: bool) -> str:
     for r in rows:
         st = _HSRP_STATE[r["state"]]
         out += [f"{r['iface']} - Group {r['vrid']}" + (" (version 2)" if r["vmac"].startswith("00:00:0c:9f") else ""),
-                f"  State is {st}", f"    {r['changes']} state change{'s' if r['changes'] != 1 else ''}, last state change "
-                f"{(t := int(s.net.now - r['since'])) // 3600:02d}:{t // 60 % 60:02d}:{t % 60:02d}", f"  Virtual IP address is {r['vip']}",
+                f"  State is {st}", (f"    {r['changes']} state change{'s' if r['changes'] != 1 else ''}, last state change "
+                f"{(t := int(s.net.now - r['since'])) // 3600:02d}:{t // 60 % 60:02d}:{t % 60:02d}"), f"  Virtual IP address is {r['vip']}",
                 f"  Active virtual MAC address is {_cisco_mac(r['vmac']) if r['state'] != 'init' else 'unknown'}"
                 + (" (MAC In Use)" if r["state"] == "master" else ""),
                 f"    Local virtual MAC address is {_cisco_mac(r['vmac'])} (v{2 if r['vmac'].startswith('00:00:0c:9f') else 1} default)",
@@ -688,8 +688,8 @@ def ios_dhcp_pool(s: CliSession) -> str:
                 f" Excluded addresses             : {ex}", " Pending event                  : none",
                 " 1 subnet is currently in the pool :",
                 " Current index        IP address range                    Leased/Excluded/Total",
-                f" {IPv4Address(base + first + len(pool.leases))!s:<20} {IPv4Address(base + pool.range_start)!s:<15} - "
-                f"{IPv4Address(base + pool.range_end)!s:<17} {len(pool.leases)} / {ex} / {total}"]
+                (f" {IPv4Address(base + first + len(pool.leases))!s:<20} {IPv4Address(base + pool.range_start)!s:<15} - "
+                f"{IPv4Address(base + pool.range_end)!s:<17} {len(pool.leases)} / {ex} / {total}")]
     if not out:
         for name in names:  # declared in the config but not served (no network statement yet)
             out += ["", f"Pool {name} :", " Utilization mark (high/low)    : 100 / 0", " Subnet size (first/next)       : 0 / 0 ",

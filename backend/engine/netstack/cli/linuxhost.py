@@ -472,7 +472,7 @@ def c_ifconfig(s, a, inp):
     for i in _ifaces(s):
         if a and a[0] in ifs and a[0] != i.name:
             continue
-        flags, state = _flags(i)
+        flags, _state = _flags(i)
         code = 4163 if "LOWER_UP" in flags else 4099 if i.enabled else 4098
         run = ",RUNNING" if code == 4163 else ""
         c = i.counters
@@ -745,7 +745,7 @@ def c_nslookup(s, a, inp):
     if dns is None:
         return ";; connection timed out; no servers could be reached\n\n"
     name = a[0]
-    ans, _ms_ = hostsh.dns_lookup(s, name)
+    ans, _ = hostsh.dns_lookup(s, name)
     head = f"Server:\t\t{dns}\nAddress:\t{dns}#53\n\n"
     if ans is None:
         return head + f"** server can't find {name}: NXDOMAIN\n\n"
@@ -882,7 +882,7 @@ def c_ls(s, a, inp):
         if "l" in flags:
             lines = [f"{'d' if d else '-'}{'rwxr-xr-x' if d else 'rw-r--r--'} {2 if d else 1} {'root' if p.startswith(('/etc', '/root', '/var', '/usr')) else 'user'} "
                      f"{'root' if p.startswith(('/etc', '/root', '/var', '/usr')) else 'user'} {4096 if d else n:>5} {t:%b %e %H:%M} {name}\n" for name, d, n, t in ents]
-            out.append(f"total {sum(4 if d else 4 for _, d, _, _ in ents)}\n" + "".join(lines))
+            out.append(f"total {4 * len(ents)}\n" + "".join(lines))
         else:
             names = [x[0] for x in ents]
             out.append(_columns(names))
@@ -1171,7 +1171,7 @@ def c_free(s, a, inp):
     total, used = _mem(s)
     cache = 310000
     free = total - used - cache
-    div, unit = (1024, "m") if "-m" in a else (1, "k")
+    div = 1024 if "-m" in a else 1
     if "-h" in a:
         h = lambda kb: f"{kb / 1024 / 1024:.1f}Gi" if kb > 1048576 else f"{kb // 1024}Mi"
         return (f"{'':<14}{'total':>12}{'used':>12}{'free':>12}{'shared':>12}{'buff/cache':>12}{'available':>12}\n"
