@@ -40,7 +40,7 @@ export function ResultsTable({ activityId }: { activityId: string }) {
         <p className="text-[11px] text-fg/40">No submissions yet.</p>
       ) : (
         <table className="w-full text-[11px]">
-          <thead className="text-left text-fg/45">
+          <thead className="text-left text-fg/60">
             <tr>
               <th className="py-1 font-medium">Student</th>
               <th className="py-1 text-right font-medium">Score</th>

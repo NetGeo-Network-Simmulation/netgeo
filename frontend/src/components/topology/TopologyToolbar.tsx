@@ -48,7 +48,7 @@ export function TopologyToolbar() {
         : 'Delete';
 
   return (
-    <div data-occupant data-canvas-cover data-topo-toolbar className={cn('pointer-events-auto absolute bottom-4 left-4 flex items-center gap-1', zc.workspace)}>
+    <div data-occupant data-canvas-cover data-topo-toolbar className={cn('pointer-events-auto absolute bottom-4 left-4 flex max-w-[calc(100%-400px)] flex-wrap items-center gap-1', zc.workspace)}>
       <div className="glass flex items-center gap-0.5 rounded-full border border-fg/10 p-1">
         <button
           onClick={() => openPicker()}

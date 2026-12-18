@@ -44,8 +44,10 @@ export function Markdown({ text, className }: { text: string; className?: string
     if (!line) flush();
     else if (h) {
       flush();
-      const size = ['text-sm', 'text-[13px]', 'text-xs'][(h[1] ?? '#').length - 1];
-      blocks.push(<h4 key={blocks.length} className={`${size} font-semibold text-fg/90`}>{inline(h[2] ?? '')}</h4>);
+      const level = (h[1] ?? '#').length;
+      const Tag = (['h3', 'h4', 'h5'] as const)[level - 1] ?? 'h5';
+      const size = ['text-base', 'text-sm', 'text-xs'][level - 1];
+      blocks.push(<Tag key={blocks.length} className={`${size} font-semibold text-fg/90`}>{inline(h[2] ?? '')}</Tag>);
     } else if (li) {
       const ordered = !!li[2];
       if (para.length || (list && list.ordered !== ordered)) flush();

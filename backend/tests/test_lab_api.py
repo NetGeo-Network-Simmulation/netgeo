@@ -397,3 +397,19 @@ async def test_auto_address_host_cabled_to_router_gets_gateway(client):
     assert intent["gateway6"] == r1_node["interfaces"][0]["ip"][1].split("/")[0]
     ping = await client.post(f"/api/lab/{pid}/ping", json={"src": "h1", "dst": intent["gateway"], "count": 1})
     assert ping.json()["received"] == 1
+
+
+async def test_auto_address_router_between_two_switches_gets_two_subnets(client):
+    """A router cabled to two switches joins two LANs: each port gets its own /24 (QA 18 Dec)."""
+    pid = await _mk_project(client)
+    r1 = await _mk_node(client, pid, "r1", "router")
+    for n in (1, 2):
+        sw = await _mk_node(client, pid, f"sw{n}", "switch")
+        h = await _mk_node(client, pid, f"h{n}", "host")
+        await _mk_link(client, pid, r1["id"], sw["id"])
+        await _mk_link(client, pid, h["id"], sw["id"])
+    resp = await client.post(f"/api/lab/{pid}/auto-address")
+    assert resp.status_code == 200, resp.text
+    nets = {ip.rsplit(".", 1)[0] for i in (await client.get(f"/api/nodes/{r1['id']}")).json()["interfaces"]
+            for ip in i["ip"] if "." in ip}
+    assert len(nets) == 2, nets

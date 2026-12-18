@@ -75,7 +75,7 @@ function CheckRow({ index, check }: { index: number; check: GradeCheck }) {
           className="flex-1"
         />
         <label className="flex items-center gap-1 rounded-md border border-fg/15 bg-recess/50 px-2 py-1">
-          <span className="text-[9px] font-medium text-fg/40">Wt</span>
+          <span className="text-[9px] font-medium text-fg/60">Wt</span>
           <input
             type="number"
             min={0}
@@ -102,7 +102,7 @@ function CheckRow({ index, check }: { index: number; check: GradeCheck }) {
           const raw = check[f];
           return (
             <label key={f as string} className="flex flex-col gap-0.5">
-              <span className="text-[9px] font-medium text-fg/40">
+              <span className="text-[9px] font-medium text-fg/60">
                 {meta.label}
               </span>
               <input

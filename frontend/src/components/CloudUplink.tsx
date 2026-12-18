@@ -34,8 +34,9 @@ export function CloudUplink({
       const [list, status] = await Promise.all([systemApi.interfaces(), systemApi.internet()]);
       setIfaces(list);
       setNet(status);
-      // Auto-pick a sensible uplink the first time (primary → real/up → first).
-      if (!uplink && list.length) {
+      // Auto-pick a sensible uplink the first time (primary → real/up → first); not on the temporary
+      // node a placement shows until the server's copy replaces it (that one reloads and picks).
+      if (!uplink && list.length && !node.id.startsWith('tmp-node-')) {
         const pick =
           list.find((i) => i.is_primary) ??
           list.find((i) => !i.is_virtual && i.is_up) ??
@@ -47,7 +48,7 @@ export function CloudUplink({
     } finally {
       setLoading(false);
     }
-  }, [uplink, setUplink]);
+  }, [uplink, setUplink, node.id]);
 
   useEffect(() => {
     void load();

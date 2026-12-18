@@ -155,7 +155,7 @@ function place(
 
   const tempId = `tmp-node-${Date.now()}`;
   // Spaces become '-' so "SmartAX MA5800-X2" reads SmartAX-MA5800-X2-1, not SmartAXMA5800-X2-1 (F-25).
-  const base = tpl.label.trim().replace(/\s+/g, '-').replace(/[^A-Za-z0-9._-]/g, '');
+  const base = tpl.label.trim().replace(/[^A-Za-z0-9._\s-]/g, '').replace(/\s+/g, '-');
   const draft: NodeModel = {
     id: tempId,
     project_id: projectId,

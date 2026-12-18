@@ -221,7 +221,7 @@ export function ActivityStudentPanel() {
       )}
 
       {/* Control bar (bottom): status chips + score + actions. */}
-      <div data-occupant className={cn('pointer-events-auto absolute bottom-3 left-28 right-3', zc.workspace)}>
+      <div data-occupant className={cn('pointer-events-auto absolute bottom-3 left-28 right-14', zc.workspace)}>
         <div className="glass-strong flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-fg/12 px-3 py-2 shadow-glass-lg">
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto ng-scroll">
             {checks.length === 0 ? (

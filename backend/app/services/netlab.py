@@ -1428,6 +1428,9 @@ def plan_auto_addressing(topo: Topology) -> dict:
     def union(a: str, b: str) -> None:
         parent[find(a)] = find(b)
 
+    def key(nid: str, ref: str) -> str:  # a switch is one domain; a router port is its own, or two LANs merge (QA 18 Dec)
+        return f"n:{nid}" if is_l2(nid) else f"i:{ref}"
+
     p2p: list[tuple[str, str, str, str]] = []  # (link id, a_iface, b_iface, kind)
     for l in topo.links:
         na, nb = node_of(l.a_iface), node_of(l.b_iface)
@@ -1436,7 +1439,7 @@ def plan_auto_addressing(topo: Topology) -> dict:
         if is_l3(na) and is_l3(nb):
             p2p.append((l.id, l.a_iface, l.b_iface, "p2p"))
         else:
-            union(f"n:{na}", f"n:{nb}")
+            union(key(na, l.a_iface), key(nb, l.b_iface))
 
     assignments: dict[str, dict[str, str]] = {}
     gateways: dict[str, str] = {}
@@ -1471,7 +1474,7 @@ def plan_auto_addressing(topo: Topology) -> dict:
             continue
         for nid, ref in ((na, l.a_iface), (nb, l.b_iface)):
             if is_l3(nid):
-                domains.setdefault(find(f"n:{nid}"), []).append((nid, ref))
+                domains.setdefault(find(key(nid, ref)), []).append((nid, ref))
 
     for lan_index, members in enumerate(domains.values(), start=1):
         base = IPv4Address("10.0.0.0") + lan_index * 65536  # 10.<n>.0.0/24
