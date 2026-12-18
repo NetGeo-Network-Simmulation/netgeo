@@ -104,7 +104,7 @@ class CliSession:
             if isinstance(self.device, Router):
                 out += vshow.dupaddr_notices(self)
             cfgsim.sync(self)
-            if self.device.nos in ("ios", "eos", "nxos"):
+            if self.device.nos in ("ios", "eos", "nxos", "vrp"):
                 out += acl4.sync(self)  # every line, after acl6.sync_cisco rewrote the IPv6 tables
             vshow.sync_plists(self)
             return out

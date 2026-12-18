@@ -329,11 +329,24 @@ async def test_n20_nxos_filter_is_enforced(client):
     assert await lab.ping("h1", "10.2.0.10") == 3
 
 
-async def test_n20_unsimulated_acl_commands_say_so(client):
+async def test_n20_vrp_traffic_filter_is_enforced(client):
     lab = await _lab(client)
-    await lab.node("hw", kind="router", nos="vrp", interfaces=[{"id": "", "node_id": "", "name": "GigabitEthernet0/0/1", "type": "eth"}])
-    out = await lab.cli("hw", "system-view", "interface GigabitEthernet0/0/1", "traffic-filter inbound acl 3000", ok=False)
-    assert "does not simulate" in out, out
+    await lab.node("hw", kind="router", nos="vrp", interfaces=[
+        {"id": "", "node_id": "", "name": f"GigabitEthernet0/0/{n}", "type": "eth"} for n in (1, 2)])
+    for n in (1, 2):
+        await lab.node(f"h{n}", kind="host", intent={"gateway": f"10.{n}.0.1"},
+                       interfaces=[{"id": "", "node_id": "", "name": "eth0", "type": "eth", "ip": [f"10.{n}.0.10/24"]}])
+        await lab.link(f"h{n}", "eth0", "hw", f"GigabitEthernet0/0/{n}")
+    await lab.cli("hw", "system-view", "interface GigabitEthernet0/0/1", "ip address 10.1.0.1 255.255.255.0", "quit",
+                  "interface GigabitEthernet0/0/2", "ip address 10.2.0.1 255.255.255.0", "return")
+    assert await lab.ping("h1", "10.2.0.10") == 3
+    await lab.cli("hw", "system-view", "acl number 3000", "rule 5 deny icmp source 10.1.0.10 0 destination any",
+                  "rule 10 permit ip", "quit", "interface GigabitEthernet0/0/1", "traffic-filter inbound acl 3000", "return")
+    assert await lab.ping("h1", "10.2.0.10") == 0
+    await lab.restart()
+    assert await lab.ping("h1", "10.2.0.10") == 0  # rebuilt from the stored configuration
+    await lab.cli("hw", "system-view", "interface GigabitEthernet0/0/1", "undo traffic-filter inbound", "return")
+    assert await lab.ping("h1", "10.2.0.10") == 3
 
 
 # --- N-01 / N-32 / F-18: one IOS name per port, no `-sfp` twin in tables or exported config --------------------------

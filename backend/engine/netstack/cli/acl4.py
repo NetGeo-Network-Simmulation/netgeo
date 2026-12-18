@@ -128,6 +128,63 @@ def acls(lines: list[str]) -> tuple[dict[str, list[tuple[str, AclRule | None]]],
     return lists, binds
 
 
+def _vrp_words(rule: list[str], basic: bool) -> list[str] | None:
+    """``rule [N] permit|deny [proto] [source A W|any] [destination B W|any] [source-port|destination-port eq P]
+    [icmp-type T]`` -> the IOS ACE words parse_ace reads; None for anything else (never matches)."""
+    w = rule[2:] if len(rule) > 1 and rule[1].isdigit() else rule[1:]
+    if not w or w[0] not in ("permit", "deny"):
+        return None
+    act, rest = w[0], w[1:]
+    proto = "ip" if basic or not rest or rest[0] in ("source", "destination") else rest.pop(0)
+    part = {"source": ["any"], "destination": ["any"], "source-port": [], "destination-port": [], "icmp-type": []}
+    i = 0
+    while i < len(rest):
+        k = rest[i]
+        if k in ("source", "destination") and i + 1 < len(rest):
+            if rest[i + 1] == "any":
+                part[k], i = ["any"], i + 2
+            elif i + 2 < len(rest) and (rest[i + 2] == "0" or rest[i + 2].count(".") == 3):
+                part[k] = ["host", rest[i + 1]] if rest[i + 2] in ("0", "0.0.0.0") else rest[i + 1:i + 3]
+                i += 3
+            else:
+                part[k], i = ["host", rest[i + 1]], i + 2
+        elif k in ("source-port", "destination-port") and rest[i + 1:i + 2] == ["eq"] and i + 2 < len(rest):
+            part[k], i = ["eq", rest[i + 2]], i + 3
+        elif k == "icmp-type" and i + 1 < len(rest):
+            part[k], i = [rest[i + 1]], i + 2
+        else:
+            return None
+    if basic:
+        return [act, *part["source"]]
+    return [act, proto, *part["source"], *part["source-port"], *part["destination"], *part["destination-port"],
+            *part["icmp-type"]]
+
+
+def vrp_acls(lines: list[str]) -> tuple[dict[str, list[tuple[str, AclRule | None]]], list[tuple[str, str, str]]]:
+    """Huawei VRP: ``acl number N`` (2000-2999 basic, 3000-3999 advanced) bound by ``traffic-filter inbound|outbound
+    acl N`` under an interface; same shape as :func:`acls`."""
+    lists: dict[str, list[tuple[str, AclRule | None]]] = {}
+    binds: list[tuple[str, str, str]] = []
+    head: list[str] = []
+    for raw in lines:
+        w = raw.split()
+        if not w or w[0].startswith("#"):
+            continue
+        if not raw.startswith(" "):
+            head = w
+            if w[:2] == ["acl", "number"] and len(w) >= 3:
+                lists.setdefault(w[2], [])
+            continue
+        if head[:2] == ["acl", "number"] and len(head) >= 3 and w[0] == "rule":
+            basic = head[2].isdigit() and int(head[2]) < 3000
+            words = _vrp_words(w, basic)
+            lists[head[2]].append((" ".join(w), words and parse_ace(words, basic)))
+        elif head[:1] == ["interface"] and len(head) == 2 and w[:1] == ["traffic-filter"] and len(w) == 4 \
+                and w[2] == "acl" and w[1] in ("inbound", "outbound"):
+            binds.append((head[1], w[3], "in" if w[1] == "inbound" else "out"))
+    return lists, binds
+
+
 def unsupported(lines: list[str]) -> set[str]:
     """ACE lines the sim does not enforce (``remark`` lines excluded)."""
     lists, _ = acls(lines)
@@ -157,6 +214,9 @@ def sync(s) -> str:
     """Re-derive the device's IPv4 ACLs from its running config; a note for ACEs typed but not simulated."""
     dev = s.device
     if s.runcfg is None or not hasattr(dev, "acl_in"):
+        return ""
+    if dev.nos == "vrp":
+        apply(dev, *vrp_acls(s.runcfg.lines))
         return ""
     lists, binds = acls(s.runcfg.lines)
     apply(dev, lists, binds)
