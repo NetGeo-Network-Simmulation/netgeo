@@ -34,7 +34,14 @@ jobs:
             git fetch -q origin "${{ github.base_ref }}"
             files=$(git diff --name-only "$base"...HEAD)
           else
-            files=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo backend/)
+            # Everything this push brought, not just its last commit: a docs-only tip commit
+            # must not skip lint+tests for the backend commits pushed with it.
+            before="${{ github.event.before }}"
+            if git cat-file -e "$before^{commit}" 2>/dev/null; then  # full history (fetch-depth: 0)
+              files=$(git diff --name-only "$before" HEAD)
+            else
+              files=backend/  # new branch or unknown base: check everything
+            fi
           fi
           if echo "$files" | grep -qE '^(backend/|infra/db/|packaging/|\.github/workflows/backend\.yml)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
