@@ -657,9 +657,6 @@ def h_save(s, c):
 # =============================== config handlers ==================================
 def h_cfg(s, c):
     stmt = " ".join(c.w)
-    if c.w[0] == "traffic-filter" and not c.neg:  # accepted, never enforced: say so (RC23 N-20)
-        _put(s, stmt)
-        return "Warning: NetGeo does not simulate VRP traffic-filter; the ACL is kept in the configuration only.\n"
     return _undo(s, stmt) if c.neg else (_put(s, stmt) or "")
 
 
