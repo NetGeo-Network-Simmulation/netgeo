@@ -434,6 +434,9 @@ class PodmanAdaptor(EmulationAdaptor):
         else:
             container.start()
             if kind == "frr":  # a config push or console right after spawn must find the daemons up
+                # podman's default route (eth0, management) is a kernel route: zebra never installs a lab
+                # 0/0 over it, so lab traffic to remote prefixes left through the host instead.
+                self._exec(container, ["ip", "route", "del", "default", "dev", "eth0"])
                 self._frr_ready(container, "after start")
         container.reload()
         return EmulatedNodeHandle(
