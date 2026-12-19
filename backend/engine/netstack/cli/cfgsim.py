@@ -233,6 +233,63 @@ def _sync_loopbacks(s: CliSession) -> None:
                 dev.sync_connected_routes()
 
 
+_TUN = re.compile(r"(?i)tunnel\d+")
+
+
+def _ip_of(dev, word: str) -> IPv4Address | None:
+    """``tunnel source`` names a port (its first address) or an address."""
+    ifc = dev.interfaces.get(word)
+    if ifc is not None:
+        return ifc.ips[0].ip if ifc.ips else None
+    try:
+        return IPv4Address(word)
+    except ValueError:
+        return None
+
+
+def _sync_gre(s: CliSession) -> None:
+    """IOS/EOS ``interface TunnelN`` + ``tunnel source``/``tunnel destination`` (``tunnel mode gre ip``, the default)
+    becomes a GRE port: what routes out of it is carried in GRE toward the destination (RFC 2784). Static routes only:
+    no IGP hellos ride the tunnel."""
+    dev = s.device
+    if not isinstance(dev, Router):
+        return
+    cfg: dict[str, dict] = {}
+    name = None
+    for raw in s.runcfg.lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            name = w[1] if w[:1] == ["interface"] and len(w) == 2 and _TUN.fullmatch(w[1]) else None
+            if name:
+                cfg[name] = {"ips": [], "mode": ["gre", "ip"]}
+        elif name:
+            c = cfg[name]
+            if w[:2] == ["ip", "address"] and len(w) >= 3:
+                try:
+                    c["ips"].append(IPv4Interface(w[2] if "/" in w[2] else f"{w[2]}/{w[3]}"))
+                except (ValueError, IndexError):
+                    continue
+            elif w[:2] in (["tunnel", "source"], ["tunnel", "destination"]) and len(w) == 3:
+                c[w[1]] = w[2]
+            elif w[:2] == ["tunnel", "mode"]:
+                c["mode"] = w[2:]
+            elif w == ["shutdown"]:
+                c["down"] = True
+    gre: dict[str, tuple[IPv4Address, IPv4Address]] = {}
+    changed = False
+    for name, c in cfg.items():
+        ifc = dev.interfaces.get(name) or s.net.add_iface(dev, name)
+        ifc.virtual = True
+        if ifc.attachment is None and ifc.ips != c["ips"]:
+            ifc.ips, changed = c["ips"], True
+        src, dst = _ip_of(dev, c.get("source", "")), _ip_of(dev, c.get("destination", ""))
+        if src and dst and not c.get("down") and c["mode"] == ["gre", "ip"]:
+            gre[name] = (src, dst)
+    if changed or gre != dev.gre:
+        dev.gre = gre
+        dev.sync_connected_routes()
+
+
 def _sync_svis(s: CliSession) -> None:
     """``interface VlanN`` blocks on a multilayer switch become SVIs (block-style Cisco-like configs)."""
     from engine.netstack.l3switch import L3Switch, svi_vlan
@@ -815,6 +872,8 @@ def sync(s: CliSession) -> None:
         _sync_lags(s)
     if dev.nos in ("ios", "frr", "junos", "eos"):
         _sync_loopbacks(s)
+    if dev.nos in ("ios", "eos"):
+        _sync_gre(s)
     if dev.nos in ("ios", "eos", "nxos"):
         _sync_svis(s)
     if dev.nos in ("ios", "eos"):

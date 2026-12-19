@@ -400,6 +400,8 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
         except (KeyError, ValueError) as exc:
             logger.warning("%s: bad static route %r: %s", dev.name, sr, exc)
 
+    for sr in intent.get("iface_routes") or []:
+        dev.routes.append(Route(prefix=IPv4Network(sr["prefix"]), next_hop=None, iface_name=sr["iface"], source="static"))
     for prefix in intent.get("blackhole_routes") or []:
         dev.routes.append(Route(prefix=IPv4Network(prefix), next_hop=None, iface_name=None, source="static", blackhole=True))
     for sr in intent.get("static_routes6") or []:
@@ -725,6 +727,7 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
             from engine.netstack.cli import cfgsim
 
             cfgsim.replay_ospf_iface(s)  # per-interface OSPF hello/dead/cost/auth (N-65)
+            cfgsim._sync_gre(s)  # GRE source/destination live only in the console text
         if nos in ("ios", "eos", "nxos"):
             from engine.netstack.cli import vshow
 

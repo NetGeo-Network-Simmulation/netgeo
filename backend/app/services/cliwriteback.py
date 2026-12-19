@@ -111,6 +111,12 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
                   if r.source == "static" and r.next_hop is not None]
         if routes != (intent.get("static_routes") or []):
             intent["static_routes"] = routes
+        ifr = [{"prefix": str(r.prefix), "iface": r.iface_name} for r in dev.routes
+               if r.source == "static" and r.next_hop is None and r.iface_name and not r.blackhole]
+        if ifr != (intent.get("iface_routes") or []):
+            intent["iface_routes"] = ifr  # `ip route P Tunnel0` (no next hop) survives a rebuild
+            if not ifr:
+                del intent["iface_routes"]
         holes = sorted(str(r.prefix) for r in dev.routes if r.blackhole)
         if holes != (intent.get("blackhole_routes") or []):
             intent["blackhole_routes"] = holes  # RouterOS `blackhole` routes (kept apart: config-gen reads static_routes)

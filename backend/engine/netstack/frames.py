@@ -32,6 +32,7 @@ PROTO_TCP = 6
 PROTO_UDP = 17
 PROTO_ICMPV6 = 58
 PROTO_OSPF = 89
+PROTO_GRE = 47
 
 _PROTO_NAMES = {
     PROTO_ICMP: "icmp",
@@ -39,6 +40,7 @@ _PROTO_NAMES = {
     PROTO_UDP: "udp",
     PROTO_ICMPV6: "icmpv6",
     PROTO_OSPF: "ospf",
+    PROTO_GRE: "gre",
 }
 
 
@@ -648,6 +650,20 @@ MPLS_L2_PDUS = (LdpBinding,)
 # ingress-replication) routes ride the existing BGP TCP:179 side-channel, like
 # the VPNv4 side-channel used by mpls.L3vpnProcess.
 VXLAN_UDP_PORT = 4789
+
+
+@dataclass(slots=True)
+class GrePacket:
+    """RFC 2784 GRE carrying an IPv4 datagram (protocol type 0x0800): a 4-byte header, no key/checksum/sequence."""
+
+    inner: Any = None       # inner Ipv4Packet
+
+    @property
+    def wire_size(self) -> int:
+        return 4 + getattr(self.inner, "wire_size", 0)
+
+    def summary(self) -> str:
+        return f"GRE | {self.inner.summary() if self.inner is not None else '-'}"
 
 
 @dataclass(slots=True)
