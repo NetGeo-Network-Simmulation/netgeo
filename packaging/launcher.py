@@ -1745,6 +1745,31 @@ def _relaunch_argv() -> list[str]:
     return [sys.executable, str(Path(__file__).resolve())]
 
 
+def _webview2_shell() -> Path | None:
+    """Windows: the Rust WebView2 window (tools/netgeo-shell) that replaced the QtWebEngine child. Qt showed stale
+    compositor frames there: whole panels blinked in and out (Surya QA 19 Dec 2026). PYWEBVIEW_GUI=qt still forces Qt
+    on a source run that has PySide6."""
+    if sys.platform != "win32" or os.environ.get("PYWEBVIEW_GUI"):
+        return None
+    root = BUNDLE_DIR if FROZEN else REPO_ROOT / "tools" / "netgeo-shell" / "target" / "release"
+    exe = root / "netgeo-shell.exe"
+    return exe if exe.is_file() else None
+
+
+def _check_switch(args: list[str]) -> None:
+    """Hidden `--check-switch JSON --control-file P`: the Rust window asks us to validate a runtime switch. Prints the
+    engine version and writes the control file, or exits 1 with the reason on stderr."""
+    request = json.loads(args[args.index("--check-switch") + 1])
+    try:
+        command = shell_contract.validated_switch_command(request)
+        remote = command["mode"] == "native-remote"
+        version = _check_remote_health(command["engineOrigin"]) if remote else "local"
+    except (RuntimeError, ValueError) as exc:
+        sys.exit(str(exc))
+    _write_json_atomic(Path(args[args.index("--control-file") + 1]), command)
+    print(version)
+
+
 def _pump_child_stderr(stream) -> None:
     """Copy the window child's stderr to ours (-> terminal + log) until EOF."""
     if sys.platform.startswith("linux"):
@@ -1779,13 +1804,17 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
     if control_path is not None:
         child_args.extend(["--control-file", str(control_path)])
     ready_path = shell_contract.ready_marker_path(control_path) if control_path is not None else None
+    shell = _webview2_shell()
+    env = {**os.environ, "NETGEO_GL": "sw"} if force_sw else None
+    if shell is not None:
+        env = {**os.environ, "NETGEO_LAUNCHER_ARGV": json.dumps(_relaunch_argv())}
     try:
         started = time.monotonic()
         child = subprocess.Popen(
-            _relaunch_argv() + child_args,
+            ([str(shell)] if shell is not None else _relaunch_argv()) + child_args,
             stdin=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            env={**os.environ, "NETGEO_GL": "sw"} if force_sw else None,
+            env=env,
         )
         child.stdin.write(url.encode() + b"\n")
         child.stdin.close()
@@ -1995,6 +2024,9 @@ def main() -> None:
         return
     if args[:1] == ["engine"]:  # hidden from --help, like --window-child
         _run_engine(args[1:])
+        return
+    if "--check-switch" in args:
+        _check_switch(args)
         return
     if "--window-child" in args:
         # ponytail: internal-only re-exec target for _run_webview_in_

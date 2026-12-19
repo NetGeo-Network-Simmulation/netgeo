@@ -21,7 +21,10 @@ export function useInteractionQuality() {
     let clearTimer: ReturnType<typeof setTimeout> | undefined;
     const media = window.matchMedia?.('(prefers-reduced-transparency: reduce)');
 
-    const syncTransparency = () => root.toggleAttribute('data-reduced-transparency', Boolean(media?.matches));
+    // Stacked backdrop blurs make some Intel drivers present half-drawn frames on Windows (panels blink). The WebView2
+    // shell turns the faulty path off; a browser tab cannot, so it gets the opaque surfaces.
+    const blinks = /Windows/.test(navigator.userAgent) && window.pywebview?.platform !== 'webview2';
+    const syncTransparency = () => root.toggleAttribute('data-reduced-transparency', blinks || Boolean(media?.matches));
     const start = (event: Event) => {
       active.add((event as CustomEvent<InteractionSource>).detail);
       if (clearTimer !== undefined) clearTimeout(clearTimer);
