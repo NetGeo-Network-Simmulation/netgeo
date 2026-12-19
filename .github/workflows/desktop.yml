@@ -12,7 +12,7 @@
 #   linux-arm64     ubuntu-24.04-arm  .deb .rpm .AppImage .tar.gz
 #   windows-amd64   windows-latest    .exe (Inno Setup; SignPath on release)
 #   windows-arm64   windows-11-arm    .exe (best-effort, continue-on-error)
-#   macos-arm64     macos-14          .dmg (ad-hoc signed, not notarized)
+#   macos-arm64     macos-15          .dmg (ad-hoc signed, not notarized)
 #   macos-amd64     macos-15-intel    .dmg (ad-hoc signed, not notarized)
 #
 # Linux glibc floors (a PyInstaller bundle links the *build host's* glibc,
@@ -78,7 +78,7 @@ jobs:
           # asyncpg do not (sdist builds) and QtWebEngine on Windows-on-Arm is
           # unproven -> never block the release on this leg.
           - { leg: windows-arm64, os: windows-11-arm, arch: arm64, experimental: true }
-          - { leg: macos-arm64, os: macos-14, arch: arm64, experimental: false }
+          - { leg: macos-arm64, os: macos-15, arch: arm64, experimental: false }
           - { leg: macos-amd64, os: macos-15-intel, arch: amd64, experimental: false }
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.experimental }}
