@@ -13,7 +13,7 @@ from app.store import get_repo
 def broken_store(tmp_path):
     repo = get_repo()
     old = (repo._state_path, repo._save_error, repo._dirty)
-    repo._state_path = Path("/proc/nope/state.json")  # unwritable, like permission denied / disk full
+    repo._state_path = Path(__file__) / "nope" / "state.json"  # under a regular file: unwritable on every OS, like permission denied / disk full
     yield repo, tmp_path / "state.json"
     repo._state_path, repo._save_error, repo._dirty = old
 
