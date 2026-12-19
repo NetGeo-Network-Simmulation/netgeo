@@ -1240,7 +1240,7 @@ class PtpRequest(_Base):
     rx_height_m: float = Field(5.0, gt=0)
     model_id: str = "fspl"
     params: dict[str, object] = Field(default_factory=dict)
-    samples: int = Field(24, ge=2, le=128)
+    samples: int = Field(24, ge=2, le=256)
     profile: list[ElevationPoint] | None = None
     radio_a: PtpRadio | None = None
     radio_b: PtpRadio | None = None

@@ -150,3 +150,11 @@ async def test_legacy_ptp_request_without_rain_rate_is_unchanged(client):
     assert a["rssi_dbm"] == b["rssi_dbm"]
     assert a["fade_margin_db"] == b["fade_margin_db"]
     assert a["rain_fade_db"] == pytest.approx(0.0)
+
+
+async def test_rain_fade_reaches_both_directions(client):
+    """Rain lowered the shared RSSI but not ``a_to_b``/``b_to_a``, so the capacity ignored the weather."""
+    out = (await client.post("/api/rf/ptp", json=_base_payload(freq_mhz=24000, rain_rate_mm_hr=25))).json()
+    assert out["rain_fade_db"] > 5
+    for way in ("a_to_b", "b_to_a"):
+        assert out[way]["rssi_dbm"] == pytest.approx(out["rssi_dbm"], abs=0.02)

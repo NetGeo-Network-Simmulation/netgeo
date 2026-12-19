@@ -158,6 +158,9 @@ class _DeadProviderClient:
     async def __aexit__(self, *a):
         return False
 
+    async def get(self, *a, **kw):
+        raise httpx.ConnectError("simulated provider outage")
+
     async def post(self, *a, **kw):
         raise httpx.ConnectError("simulated provider outage")
 
@@ -183,6 +186,57 @@ async def test_los_check_flags_flat_fallback_when_provider_down(client, monkeypa
     body = resp.json()
     assert body["profile"]["terrain_source"] == "flat_fallback"
     assert all(p["elevation_m"] == 0.0 for p in body["profile"]["points"])
+
+
+def _terrarium_png(height_at) -> bytes:
+    """A 256x256 RGB tile whose rows cycle through the five PNG filters."""
+    import struct
+    import zlib
+
+    raw, prev = b"", bytes(768)
+    for y in range(256):
+        row = b"".join(struct.pack(">HB", int(height_at(x, y)) + 32768, 128) for x in range(256))  # .5 m fraction
+        kind, line = y % 5, bytearray()
+        for i in range(768):
+            a, b, c = (row[i - 3] if i >= 3 else 0), prev[i], (prev[i - 3] if i >= 3 else 0)
+            p = a + b - c
+            paeth = min((a, b, c), key=lambda v: abs(p - v))
+            line.append((row[i] - (0, a, b, (a + b) // 2, paeth)[kind]) & 255)
+        raw += bytes([kind]) + bytes(line)
+        prev = row
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 256, 256, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+async def test_profile_reads_terrain_tiles(monkeypatch):
+    """Terrain tiles are the first source; a path near 0,0 spans two of them and each pixel gives its own height."""
+    asked = []
+
+    class Tiles(_DeadProviderClient):
+        async def get(self, url):
+            asked.append(url)
+            x = int(url.split("/")[-2])
+            png = _terrarium_png(lambda px, py: (1000 if x == 2048 else 0) + px + py)
+            return httpx.Response(200, content=png, request=httpx.Request("GET", url))
+
+    class Fake(_FakeHttpxModule):
+        AsyncClient = Tiles
+
+    monkeypatch.setattr(esvc, "httpx", Fake)
+    monkeypatch.setattr(esvc, "_tiles", {})
+    profile, source = await esvc.fetch_profile(0.001, -0.01, 0.001, 0.01, 9)
+    assert source == "dem" and len(asked) == 2
+    heights = [p["elevation_m"] for p in profile]
+    assert heights == sorted(heights)  # west to east: rises inside each tile and jumps 1000 m at the seam
+    for p in profile:
+        x, y = esvc._pixel(p["lat"], p["lon"], 12)
+        assert p["elevation_m"] == (1000 if x // 256 == 2048 else 0) + x % 256 + y % 256 + 0.5
+    await esvc.fetch_profile(0.001, -0.01, 0.001, 0.01, 9)
+    assert len(asked) == 2  # cached
 
 
 async def test_wireless_plan_endpoint(client):

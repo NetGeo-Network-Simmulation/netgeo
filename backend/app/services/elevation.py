@@ -1,9 +1,11 @@
 """Terrain elevation provider + line-of-sight analysis service.
 
-Fetches a sampled elevation profile between two WGS84 points from a public
-elevation API (open-elevation by default) and feeds it to the engine's
-``line_of_sight`` / Fresnel analysis. The provider call is **best-effort and
-sandboxed**:
+Fetches a sampled elevation profile between two WGS84 points from public data
+and feeds it to the engine's ``line_of_sight`` / Fresnel analysis. Source: the
+AWS Open Data "Terrain Tiles" (Terrarium PNG, no key; SRTM/GMTED and national
+DEMs, attribution in LEGAL.md), then the open-elevation API when the tiles fail
+(open-elevation alone answered 503 on 19 Dec 2026, so every profile was flat).
+The provider call is **best-effort and sandboxed**:
 
   * hard request timeout (no hanging the event loop),
   * the host is pinned to an allowlisted provider (no SSRF: callers cannot point
@@ -22,7 +24,11 @@ terrain-flattened rather than presenting it as real DEM data.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
+import math
+import struct
+import zlib
 from typing import Literal
 
 import httpx
@@ -33,8 +39,13 @@ logger = logging.getLogger("netgeo.elevation")
 
 # Allowlisted provider — pinned to avoid SSRF via a user-supplied base URL.
 _PROVIDER_URL = "https://api.open-elevation.com/api/v1/lookup"
+_TILE_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+_TILE_PX = 256
+_MAX_ZOOM = 12        # ~38 m per pixel at the equator, about the native DEM step
+_MAX_TILES = 6        # per profile; longer paths drop a zoom level instead of fetching more
+_TILE_CACHE_SIZE = 64  # decoded tiles (~200 kB each) kept in memory, oldest dropped first
 _TIMEOUT_S = 8.0
-_MAX_SAMPLES = 128
+_MAX_SAMPLES = 256
 
 
 class ElevationUnavailable(RuntimeError):
@@ -72,6 +83,84 @@ def _flat_profile(pts: list[tuple[float, float, float]]) -> list[dict]:
     ]
 
 
+def _decode_png_rgb(data: bytes) -> bytes:
+    """Raw RGB rows of a 256x256 8-bit, non-interlaced RGB PNG (the only kind the Terrarium set holds)."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    pos, idat = 8, b""
+    while pos + 8 <= len(data):
+        size, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + size]
+        if kind == b"IHDR" and struct.unpack(">IIBBBBB", body) != (_TILE_PX, _TILE_PX, 8, 2, 0, 0, 0):
+            raise ValueError("unexpected elevation tile format")
+        if kind == b"IDAT":
+            idat += body
+        pos += 12 + size
+    stride = _TILE_PX * 3
+    want = (stride + 1) * _TILE_PX
+    raw = zlib.decompressobj().decompress(idat, want)  # bounded: a hostile tile cannot inflate past one image
+    if len(raw) != want:
+        raise ValueError("truncated elevation tile")
+    out = bytearray()
+    prev = bytearray(stride)
+    for y in range(_TILE_PX):
+        kind, row = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a, b, c = (row[i - 3] if i >= 3 else 0), prev[i], (prev[i - 3] if i >= 3 else 0)
+            if kind == 1:
+                row[i] = (row[i] + a) & 255
+            elif kind == 2:
+                row[i] = (row[i] + b) & 255
+            elif kind == 3:
+                row[i] = (row[i] + (a + b) // 2) & 255
+            elif kind == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                row[i] = (row[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        out += row
+        prev = row
+    return bytes(out)
+
+
+_tiles: dict[tuple[int, int, int], bytes] = {}
+
+
+def _pixel(lat: float, lon: float, zoom: int) -> tuple[int, int]:
+    """Web Mercator pixel of a point at ``zoom``."""
+    size = _TILE_PX << zoom
+    phi = math.radians(max(-85.0, min(85.0, lat)))
+    x = int((lon + 180.0) / 360.0 * size)
+    y = int((1.0 - math.asinh(math.tan(phi)) / math.pi) / 2.0 * size)
+    return min(max(x, 0), size - 1), min(max(y, 0), size - 1)
+
+
+async def _tile_elevations(pts: list[tuple[float, float, float]]) -> list[float]:
+    """Terrain height (m) at each point from the Terrarium tiles; raises httpx.HTTPError/ValueError."""
+    for zoom in range(_MAX_ZOOM, -1, -1):
+        pixels = [_pixel(lat, lon, zoom) for lat, lon, _ in pts]
+        keys = {(zoom, x // _TILE_PX, y // _TILE_PX) for x, y in pixels}
+        if len(keys) <= _MAX_TILES:
+            break
+    tiles = {k: _tiles[k] for k in keys if k in _tiles}
+    missing = [k for k in keys if k not in tiles]
+    if missing:
+        async with httpx.AsyncClient(timeout=_TIMEOUT_S) as client:
+            answers = await asyncio.gather(*(client.get(_TILE_URL.format(z=z, x=x, y=y)) for z, x, y in missing))
+        for key, resp in zip(missing, answers, strict=True):
+            resp.raise_for_status()
+            try:
+                tiles[key] = _tiles[key] = await asyncio.to_thread(_decode_png_rgb, resp.content)
+            except (zlib.error, struct.error) as exc:
+                raise ValueError(f"bad elevation tile: {exc}") from exc
+        while len(_tiles) > _TILE_CACHE_SIZE:
+            _tiles.pop(next(iter(_tiles)))
+    out = []
+    for x, y in pixels:
+        tile = tiles[zoom, x // _TILE_PX, y // _TILE_PX]
+        i = ((y % _TILE_PX) * _TILE_PX + x % _TILE_PX) * 3
+        out.append(round(tile[i] * 256 + tile[i + 1] + tile[i + 2] / 256 - 32768, 1))
+    return out
+
+
 async def fetch_profile(
     a_lat: float, a_lon: float, b_lat: float, b_lon: float, samples: int = 24,
     *, fallback_to_flat: bool = False,
@@ -89,6 +178,15 @@ async def fetch_profile(
     flat-fallback result must never be presented to the user as real terrain.
     """
     pts = _interpolate_points(a_lat, a_lon, b_lat, b_lon, samples)
+    try:
+        heights = await _tile_elevations(pts)
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("terrain tiles unavailable: %s", exc)
+    else:
+        return [
+            {"lat": lat, "lon": lon, "elevation_m": h, "distance_m": round(dist, 2)}
+            for (lat, lon, dist), h in zip(pts, heights, strict=True)
+        ], "dem"
     locations = [{"latitude": lat, "longitude": lon} for lat, lon, _ in pts]
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT_S) as client:

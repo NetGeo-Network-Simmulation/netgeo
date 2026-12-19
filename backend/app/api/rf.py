@@ -174,7 +174,7 @@ async def plan_ptp(body: PtpRequest):
         profile=profile,
     )
     link_ok = budget["rssi_dbm"] >= body.rx_sensitivity_dbm and los.fresnel_clear
-    directions = wsvc.ptp_directions(body, budget["path_loss_db"])
+    directions = wsvc.ptp_directions(body, budget["path_loss_db"] + budget["rain_fade_db"])
     return PtpResult(
         model_id=body.model_id,
         distance_m=round(distance_m, 2),
