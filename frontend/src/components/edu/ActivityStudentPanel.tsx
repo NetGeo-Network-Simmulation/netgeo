@@ -317,9 +317,9 @@ function ObjectiveItem({
 }) {
   if (status === 'pass') {
     return (
-      <li className="flex items-start gap-3 opacity-60">
+      <li className="flex items-start gap-3">
         <CheckCircle2 className="mt-0.5 h-[18px] w-[18px] shrink-0 text-success" />
-        <p className="text-sm text-fg/90 line-through">{label}</p>
+        <p className="text-sm text-success">{label}</p>
       </li>
     );
   }

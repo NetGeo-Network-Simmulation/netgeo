@@ -65,6 +65,7 @@ describe('ConsoleView paste (N-12)', () => {
     emit!('', 'text');
     key('\r');
     expect(sent.at(-1)).toBe('sh'); // unfinished tail stayed on the edit line
+    emit!('', 'text'); // keys typed while 'sh' is unanswered would queue behind it (QA 18 Dec P3-6)
 
     key('a\rb\rc\r');
     key('\x03');

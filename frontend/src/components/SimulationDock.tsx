@@ -120,7 +120,7 @@ export function SimulationDock() {
           disabled={busy && !playing}
           aria-label={playing ? 'Pause' : 'Play'}
           aria-pressed={playing}
-          title={playing ? 'Pause' : 'Play'}
+          title="Play / pause"
           className={cn(
             'mx-0.5 grid h-9 w-9 place-items-center rounded-full shadow-glass transition-transform hover:scale-105 disabled:opacity-50',
             // Live playback = amber heartbeat (Stitch sim-active-pulse); idle =

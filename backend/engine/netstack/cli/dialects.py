@@ -521,4 +521,6 @@ def dialect_banner(nos: str) -> str:
         return f"{_DIALECT_LABELS[_BY_NOS[target].name]} dialect"
     if key in ("frr", "cumulus", "sonic"):
         return "FRRouting command format"
+    if key in ("forgeos", "netgeo", ""):
+        return "NetGeo OS dialect"  # the default OS: nothing is unavailable
     return f"generic NetGeo OS dialect (native {nos} CLI unavailable)"

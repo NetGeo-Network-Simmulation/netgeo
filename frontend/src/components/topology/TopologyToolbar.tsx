@@ -48,7 +48,7 @@ export function TopologyToolbar() {
         : 'Delete';
 
   return (
-    <div data-occupant data-canvas-cover data-topo-toolbar className={cn('pointer-events-auto absolute bottom-4 left-4 flex max-w-[calc(100%-400px)] flex-wrap items-center gap-1', zc.workspace)}>
+    <div data-occupant data-canvas-cover data-topo-toolbar className={cn('pointer-events-auto absolute bottom-4 left-4 flex flex-wrap items-center gap-1', hasSelection && 'max-w-[calc(100%-400px)]', zc.workspace)}>
       <div className="glass flex flex-wrap items-center gap-0.5 rounded-full border border-fg/10 p-1">
         <button
           onClick={() => openPicker()}
@@ -86,8 +86,10 @@ export function TopologyToolbar() {
           <span className="hidden lg:inline">Delete</span>
         </button>
 
+        <span className="flex items-center gap-0.5">
         <ToolButton active={false} onClick={() => void undo()} disabled={!undoLabel || busy} icon={Undo2} label="Undo" compact hint={undoLabel ? `Undo ${undoLabel} (Ctrl+Z)` : 'Nothing to undo: the history keeps this session\'s edits and starts empty when the app or page reloads'} />
         <ToolButton active={false} onClick={() => void redo()} disabled={!redoLabel || busy} icon={Redo2} label="Redo" compact hint={redoLabel ? `Redo ${redoLabel} (Ctrl+Shift+Z)` : 'Nothing to redo'} />
+        </span>
 
         <span className="mx-0.5 h-6 w-px bg-fg/10" aria-hidden />
 

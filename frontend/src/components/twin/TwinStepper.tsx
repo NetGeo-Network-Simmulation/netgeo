@@ -20,7 +20,8 @@ export function TwinStepper({
   onImport: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    // The Link Inference panel (360 px) is docked right on Twin: wrap before reaching it.
+    <div className="flex max-w-[calc(100vw-31rem)] flex-wrap items-center gap-2">
       <ol className="glass flex flex-wrap items-center gap-1 rounded-full border border-fg/10 px-2 py-1.5 shadow-glass">
         {TWIN_STEPS.map((step, i) => {
           const done = i < stepIndex;
