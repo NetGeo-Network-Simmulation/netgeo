@@ -38,6 +38,7 @@ from engine.netstack.frames import (
     ETH_MPLS,
     ISIS_PDUS,
     MPLS_L2_PDUS,
+    PROTO_GRE,
     PROTO_ICMP,
     PROTO_ICMPV6,
     PROTO_OSPF,
@@ -48,6 +49,7 @@ from engine.netstack.frames import (
     DhcpMessage,
     DnsMessage,
     EthernetFrame,
+    GrePacket,
     IcmpMessage,
     Icmpv6Message,
     Ipv4Packet,
@@ -752,6 +754,7 @@ class Router(L3Device):
         self.mpls_fec: dict[IPv4Network, LfibEntry] = {}  # FEC prefix -> push
         self.vrfs: dict[str, Vrf] = {}                # vrf name -> instance
         self.iface_vrf: dict[str, str] = {}           # iface name -> vrf name
+        self.gre: dict[str, tuple[IPv4Address, IPv4Address]] = {}  # tunnel iface -> (source, destination)
         self.vpn_labels: dict[int, str] = {}          # my VPN label -> vrf name
         self.sr_adj: dict[int, AdjSidEntry] = {}      # SR adjacency-SID -> egress
         # VXLAN access ports (NG-SIM-10): iface names whose ingress frames are
@@ -1255,6 +1258,20 @@ class Router(L3Device):
             return
         super().send_ip(net, packet)
 
+    def _resolve_and_send(
+        self, net: Network, iface: Interface, next_hop: IPv4Address, packet: Ipv4Packet
+    ) -> None:
+        tun = self.gre.get(iface.name)
+        if tun is None:
+            super()._resolve_and_send(net, iface, next_hop, packet)
+            return
+        out = self.egress_for(tun[1])
+        if out is None or out[0].name in self.gre:  # IOS takes the tunnel down on recursive routing
+            net.record_drop("gre_recursion" if out else "no_route")
+            return
+        self.send_ip(net, Ipv4Packet(src=tun[0], dst=tun[1], proto=PROTO_GRE, ttl=255, dscp=packet.dscp,
+                                     dont_fragment=False, payload=GrePacket(packet)))
+
     # ----- local delivery ------------------------------------------------------------
     def _local_deliver(self, net: Network, iface: Interface, pkt: Ipv4Packet) -> None:
         # Local import: engine.netstack.protocols/__init__ pulls in ospf.py et al,
@@ -1282,6 +1299,18 @@ class Router(L3Device):
             for proc in self.processes:
                 if getattr(proc, "proto", "") == "ospf":
                     proc.on_packet(net, iface, pkt)
+            return
+        if pkt.proto == PROTO_GRE and isinstance(pkt.payload, GrePacket):
+            inner = pkt.payload.inner
+            tun = next((n for n, (src, dst) in self.gre.items() if src == pkt.dst and dst == pkt.src), None)
+            if tun is None or not isinstance(inner, Ipv4Packet):
+                net.record_drop("gre_no_tunnel")
+                return
+            ifc = self.interfaces[tun]
+            if self.owns_ip(inner.dst) or inner.dst.is_multicast:
+                self._local_deliver(net, ifc, inner)
+            else:
+                self._forward(net, ifc, inner)
             return
         if pkt.proto == PROTO_VRRP:
             for proc in self.processes:

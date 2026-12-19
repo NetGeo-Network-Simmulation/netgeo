@@ -18,7 +18,7 @@ def test_engine_has_no_unseeded_random():
     offenders = []
     for py in ENGINE.rglob("*.py"):
         rel = py.relative_to(ENGINE).as_posix()
-        text = py.read_text()
+        text = py.read_text(encoding="utf-8")
         if re.search(r"^\s*(import random|from random import)", text, re.MULTILINE) and rel not in _ALLOWED:
             offenders.append(rel)
         # Even allowed files must only construct random.Random(seed) —

@@ -230,6 +230,7 @@ export function ConsoleView({
       const l = live.current;
       if (l.ptyState === 'open') return l.sendPtyInput(data);
       if (data === '\x03') paste.current.clear();
+      else if (paste.current.active && data.startsWith('\x1b')) return; // arrows/history wait for the answer
       else if (paste.current.active || PasteQueue.isBlock(data)) {
         paste.current.add(data);
         return pump();
@@ -257,8 +258,10 @@ export function ConsoleView({
         return;
       }
       put(r.out);
-      if (r.run) l.send(r.run);
-      else if (r.out === '\r\n' || r.interrupt) put(prompt()); // empty Enter / Ctrl+C
+      if (r.run) {
+        paste.current.sent(); // keys typed before the answer queue behind it, so output stays in order
+        l.send(r.run);
+      } else if (r.out === '\r\n' || r.interrupt) put(prompt()); // empty Enter / Ctrl+C
     });
     pump();
     const resized = term.onResize(({ cols, rows }) => live.current.ptyState === 'open' && live.current.resizePty(cols, rows));

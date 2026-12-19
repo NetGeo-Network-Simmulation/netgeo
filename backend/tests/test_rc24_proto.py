@@ -414,7 +414,7 @@ async def test_n21_n34_unsimulated_features_are_marked(client):
                         "router bgp 65001", "address-family ipv6", "exit-address-family", "exit",
                         "interface Tunnel0", "tunnel mode gre ip", "end", ok=False)
     assert "OSPFv3 (IPv6 OSPF) is not simulated" in out and "IPv6 address family is not simulated" in out, out
-    assert "GRE/IP tunnels are not simulated" in out, out
+    assert "GRE" not in out, out  # IOS runs GRE now (test_gre_tunnel_carries_lan_traffic_over_a_transit_router)
     assert "ipv6 ospf 1 area 0" in await lab.cli("r1", "show running-config", ok=False)
     out = await lab.cli("j", "configure", "set protocols ospf3 area 0 interface xe-0/1/0.0",
                         "set interfaces gr-0/0/0 unit 0 tunnel source 1.1.1.1", ok=False)
@@ -422,6 +422,43 @@ async def test_n21_n34_unsimulated_features_are_marked(client):
     assert "OSPFv3" in await lab.cli("m", "/routing ospf instance add name=v3 version=3", ok=False)
     assert "IS-IS is simulated from the IOS and Junos consoles only" in await lab.cli(
         "e", "enable", "configure", "router isis X", ok=False)
+
+
+# --- GRE (RFC 2784) on IOS: LAN traffic crosses a transit router that has no route to either LAN ------------------
+
+async def test_gre_tunnel_carries_lan_traffic_over_a_transit_router(client):
+    lab = await _lab(client)
+    for n in ("r1", "r2", "r3"):
+        await lab.node(n, C8235)
+    await lab.host("h1", "192.168.1.10/24", gw="192.168.1.1")
+    await lab.host("h3", "192.168.3.10/24", gw="192.168.3.1")
+    await lab.link("r1", "GigabitEthernet0/0/1-sfp", "r2", "GigabitEthernet0/0/1-sfp")
+    await lab.link("r2", "GigabitEthernet0/0/2-sfp", "r3", "GigabitEthernet0/0/1-sfp")
+    await lab.link("h1", "eth0", "r1", "TwoPointFiveGigE0/0/1")
+    await lab.link("h3", "eth0", "r3", "TwoPointFiveGigE0/0/1")
+    await lab.cli("r2", "enable", "configure terminal",
+                  "interface GigabitEthernet0/0/1", "ip address 10.12.0.2 255.255.255.252", "no shutdown", "exit",
+                  "interface GigabitEthernet0/0/2", "ip address 10.23.0.2 255.255.255.252", "no shutdown", "end")
+    for n, wan, gw, lan, tun, peer, far, far_lan in (
+            ("r1", "10.12.0.1", "10.12.0.2", "192.168.1.1", "172.16.0.1", "10.23.0.1", "10.23.0.0", "192.168.3.0"),
+            ("r3", "10.23.0.1", "10.23.0.2", "192.168.3.1", "172.16.0.2", "10.12.0.1", "10.12.0.0", "192.168.1.0")):
+        await lab.cli(n, "enable", "configure terminal",
+                      "interface GigabitEthernet0/0/1", f"ip address {wan} 255.255.255.252", "no shutdown", "exit",
+                      "interface TwoPointFiveGigE0/0/1", f"ip address {lan} 255.255.255.0", "no shutdown", "exit",
+                      "interface Tunnel0", f"ip address {tun} 255.255.255.252", "tunnel source GigabitEthernet0/0/1",
+                      f"tunnel destination {peer}", "exit",
+                      f"ip route {far} 255.255.255.252 {gw}", f"ip route {far_lan} 255.255.255.0 Tunnel0", "end")
+
+    async def check():
+        assert await lab.ping("h1", "192.168.3.10") == 3
+        assert "Success rate is 100" in await lab.cli("r1", "ping 172.16.0.2")
+        assert "192.168.3.0" not in await lab.cli("r2", "show ip route", ok=False)  # only the tunnel knows the LANs
+
+    await check()
+    await lab.restart()
+    await check()
+    await lab.cli("r3", "enable", "configure terminal", "interface Tunnel0", "shutdown", "end")
+    assert await lab.ping("h1", "192.168.3.10") == 0
 
 
 # --- RouterOS /ip firewall filter is enforced on the IPv4 ACL path (N-17 item 10) ------------------------------

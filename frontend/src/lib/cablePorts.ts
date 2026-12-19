@@ -28,7 +28,7 @@ export function portCompatibility(a: Interface, b: Interface, choice: CableChoic
   if (!picked || picked === 'auto' || !shared.includes(picked)) {
     return {
       ok: false,
-      reason: `${a.name} (${a.type}) and ${b.name} (${b.type}) do not share ${choice === 'auto' ? 'a compatible medium' : choice}.`,
+      reason: `${a.name.replace(/^Auto-provision /, 'new port ')} (${a.type}) and ${b.name.replace(/^Auto-provision /, 'new port ')} (${b.type}) do not share ${choice === 'auto' ? 'a compatible medium' : choice}.`,
       media: null,
       linkType: 'virtual',
     };

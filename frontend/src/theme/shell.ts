@@ -106,3 +106,11 @@ export const CHROME_INSET_PL = 'pl-[136px]';
  */
 export const RAIL_TOP_CLEAR = 'top-[136px]';
 export const RAIL_BOTTOM_CLEAR = 'bottom-[74px]';
+
+/**
+ * House style for sidebars (Surya, 19 Dec 2026): the Map's look everywhere. A rounded glass card floating 12 px off the
+ * edges, never a full-height slab glued to the window. Add a width (`w-[360px]`) and `zc.workspace`; new features with
+ * a side panel start from this. `theme/sidePanel.test.ts` fails on a hand-made edge-glued one.
+ */
+export const SIDE_PANEL =
+  'glass-strong pointer-events-auto absolute right-3 top-3 bottom-3 flex max-w-[85vw] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg';

@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { Cable, Check, X, AlertTriangle, Loader2, FileText, ListTree } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { SIDE_PANEL } from '@/theme/shell';
 import { zc } from '@/theme/z';
 import { useFiberStore } from '@/store/fiberStore';
 import { useUiStore } from '@/store/uiStore';
@@ -247,7 +248,7 @@ export function FiberBudgetPanel() {
       aria-label="Optical Budget"
       data-occupant
       data-docked="right"
-      className={cn('glass-strong pointer-events-auto absolute right-0 top-0 flex h-full w-[380px] max-w-[85vw] flex-col border-l border-fg/12 shadow-glass-lg', zc.workspace)}
+      className={cn(SIDE_PANEL, 'w-[380px]', zc.workspace)}
     >
       {body}
     </aside>

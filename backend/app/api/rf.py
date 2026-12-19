@@ -173,8 +173,14 @@ async def plan_ptp(body: PtpRequest):
         rx_height_m=body.rx_height_m,
         profile=profile,
     )
+    # Free space knows nothing of the ground: add what the terrain takes. The empirical models already average it in.
+    terrain_db = esvc.terrain_loss_db(
+        distance_m, body.freq_mhz / 1000.0, body.tx_height_m, body.rx_height_m, profile
+    ) if body.model_id == "fspl" else 0.0
+    for key in ("rssi_dbm", "fade_margin_db"):
+        budget[key] = round(budget[key] - terrain_db, 2)
     link_ok = budget["rssi_dbm"] >= body.rx_sensitivity_dbm and los.fresnel_clear
-    directions = wsvc.ptp_directions(body, budget["path_loss_db"])
+    directions = wsvc.ptp_directions(body, budget["path_loss_db"] + budget["rain_fade_db"] + terrain_db)
     return PtpResult(
         model_id=body.model_id,
         distance_m=round(distance_m, 2),
@@ -185,6 +191,7 @@ async def plan_ptp(body: PtpRequest):
         verdict="clear" if los.los_clear else "obstructed",
         link_ok=link_ok,
         profile=out_profile,
+        terrain_loss_db=round(terrain_db, 2),
         **budget,
         **directions,
     )

@@ -150,3 +150,40 @@ async def test_legacy_ptp_request_without_rain_rate_is_unchanged(client):
     assert a["rssi_dbm"] == b["rssi_dbm"]
     assert a["fade_margin_db"] == b["fade_margin_db"]
     assert a["rain_fade_db"] == pytest.approx(0.0)
+
+
+async def test_rain_fade_reaches_both_directions(client):
+    """Rain lowered the shared RSSI but not ``a_to_b``/``b_to_a``, so the capacity ignored the weather."""
+    out = (await client.post("/api/rf/ptp", json=_base_payload(freq_mhz=24000, rain_rate_mm_hr=25))).json()
+    assert out["rain_fade_db"] > 5
+    for way in ("a_to_b", "b_to_a"):
+        assert out[way]["rssi_dbm"] == pytest.approx(out["rssi_dbm"], abs=0.02)
+
+
+def test_diffraction_loss_follows_p526():
+    """Knife-edge values of ITU-R P.526 fig. 9 inside the Bullington construction, then a path that sees past it."""
+    import math
+
+    from engine.wireless import diffraction_loss_db
+
+    d, f = 10_000.0, 5.8e9
+    flat = [(d * i / 100, 0.0) for i in range(101)]
+    assert diffraction_loss_db(d, f, 60, 60, flat) == 0.0  # ample clearance
+
+    def ridge(height):
+        return diffraction_loss_db(d, f, 60, 60, [(x, height if i == 50 else 0.0) for i, (x, _) in enumerate(flat)])
+
+    bulge = 5000 * 5000 / (2 * 4 / 3 * 6_371_000)
+    grazing = 6.9 + 20 * math.log10(math.sqrt(1.01) - 0.1)  # J(0) = 6.0 dB
+    assert ridge(60 - bulge) == pytest.approx(grazing + (1 - math.exp(-grazing / 6)) * 10.2, abs=0.1)
+    assert ridge(70) < ridge(90) < ridge(150)
+    assert ridge(150) == pytest.approx(ridge(150 + 1e-6), abs=1e-3)
+
+
+async def test_a_ridge_costs_signal_in_both_directions(client):
+    ridge = [{"lat": 0.0, "lon": 0.0, "elevation_m": e, "distance_m": m} for m, e in ((0, 0), (5000, 120), (10000, 0))]
+    clear = (await client.post("/api/rf/ptp", json=_base_payload(tx_height_m=60, rx_height_m=60))).json()
+    out = (await client.post("/api/rf/ptp", json=_base_payload(tx_height_m=60, rx_height_m=60, profile=ridge))).json()
+    assert clear["terrain_loss_db"] == 0.0 and out["terrain_loss_db"] > 25
+    assert out["rssi_dbm"] == pytest.approx(clear["rssi_dbm"] - out["terrain_loss_db"], abs=0.05)
+    assert out["b_to_a"]["rssi_dbm"] == pytest.approx(clear["b_to_a"]["rssi_dbm"] - out["terrain_loss_db"], abs=0.05)

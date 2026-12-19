@@ -1,0 +1,3 @@
+# Static CRT: the exe must not depend on a vcruntime the machine may lack.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -854,6 +854,24 @@ export interface PtpRequest {
   params?: Record<string, unknown>;
   samples?: number;
   profile?: ElevationSample[] | null;
+  rain_rate_mm_hr?: number;
+  radio_a?: PtpRadio;
+  radio_b?: PtpRadio;
+}
+/** One side's radio of a two-way budget. */
+export interface PtpRadio {
+  tx_power_dbm?: number;
+  gain_dbi?: number;
+  bandwidth_mhz?: number;
+  sensitivity_dbm?: number;
+}
+export interface PtpDirection {
+  rssi_dbm: number;
+  snr_db: number;
+  mcs: number | null;
+  modulation: string | null;
+  throughput_mbps: number;
+  fade_margin_db: number;
 }
 export interface PtpResult {
   model_id: string;
@@ -869,6 +887,12 @@ export interface PtpResult {
   verdict: string; // "clear" | "obstructed"
   link_ok: boolean;
   profile: ElevationProfile | null;
+  rain_fade_db?: number;
+  terrain_loss_db?: number;
+  a_to_b?: PtpDirection | null;
+  b_to_a?: PtpDirection | null;
+  bearing_a_to_b?: number | null;
+  bearing_b_to_a?: number | null;
 }
 /**
  * PtMP sector planning (NG-RF-04) and auto product-select (NG-RF-05) — both

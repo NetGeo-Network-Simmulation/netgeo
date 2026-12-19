@@ -238,7 +238,7 @@ def clock_text(s: CliSession, fmt: str = "ios") -> str:
 
     t = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc) + dt.timedelta(seconds=s.display_now)
     if fmt == "ios":
-        return t.strftime("*%H:%M:%S.") + f"{t.microsecond // 1000:03d}" + t.strftime(" UTC %a %b %-d %Y")
+        return t.strftime("*%H:%M:%S.") + f"{t.microsecond // 1000:03d}" + t.strftime(" UTC %a %b ") + f"{t.day} {t.year}"  # %-d is glibc-only (Windows: invalid format)
     if fmt == "junos":
         return t.strftime("%Y-%m-%d %H:%M:%S UTC")
     if fmt == "vrp":

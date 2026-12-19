@@ -32,6 +32,7 @@ def test_vendor_nos_aliases_and_console_fallbacks_are_explicit():
     assert for_nos("cisco-ios-xe").name == "iosxe"
     assert dialect_banner("fortios") == "Fortinet FortiOS dialect"   # RC24 N-05: own first-lab CLI
     assert dialect_banner("panos") == "Palo Alto PAN-OS dialect"
+    assert dialect_banner("forgeos") == "NetGeo OS dialect"   # QA 18 Dec P3-7: the default OS is not "unavailable"
     assert "FRRouting" in dialect_banner("frr")
     assert _session("frr").execute("show version").startswith("FRRouting 10.0.1")
 

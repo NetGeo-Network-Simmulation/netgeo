@@ -154,7 +154,8 @@ export default function App() {
       className={cn(
         'relative flex h-screen w-screen flex-col overflow-hidden',
         isNative && 'ng-native-frame',
-        isNative && isMaximized && 'ng-native-frame--maximized',
+        // Windows 11 rounds the window itself; our larger radius left black wedges in the corners.
+        isNative && (isMaximized || window.pywebview?.platform === 'webview2') && 'ng-native-frame--maximized',
       )}
     >
       <TooltipLayer />

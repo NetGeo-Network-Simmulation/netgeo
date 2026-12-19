@@ -19,6 +19,7 @@ import ctypes
 import ctypes.util
 import functools
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -148,6 +149,19 @@ def _setup_diagnostics(role: str):
     import logging
     from logging.handlers import RotatingFileHandler
 
+    class LogFile(RotatingFileHandler):
+        """Windows cannot rename a file another NetGeo has open: keep appending then. A failed write stays silent, since
+        the default report goes to stderr, which is mirrored here: endless recursion."""
+
+        def doRollover(self) -> None:
+            try:
+                super().doRollover()
+            except OSError:
+                self.maxBytes += _LOG_MAX_BYTES  # try again later: each try shifts the older backups
+
+        def handleError(self, record) -> None:
+            pass
+
     global _fault_file
     log = logging.getLogger("netgeo.launcher")
     if log.handlers:
@@ -156,7 +170,7 @@ def _setup_diagnostics(role: str):
         directory = _state_dir()
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         directory.chmod(0o700)  # an older install left 0775: tighten on upgrade (RC19 R19-17)
-        handler = RotatingFileHandler(
+        handler = LogFile(
             directory / "netgeo.log", maxBytes=_LOG_MAX_BYTES, backupCount=_LOG_BACKUPS, encoding="utf-8"
         )
         _fault_file = open(directory / "netgeo-fault.log", "a", buffering=1, encoding="utf-8")  # noqa: SIM115
@@ -255,6 +269,7 @@ def _bundled_backend():
     """Import the bundled engine only for local modes, never remote clients."""
     _ensure_secret_key()
     import uvicorn
+
     from app.main import app
 
     return uvicorn, app
@@ -316,6 +331,12 @@ class _ReservedWebSocketGuard:
                 return
         await self.app(scope, receive, send)
 
+
+# Windows takes types from the registry: .mjs came out as text/plain there, the browser refused MapLibre's worker, and
+# no vector layer (sites, links, labels' lines) ever drew on the map.
+for _ext, _type in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".svg", "image/svg+xml"),
+                    (".webp", "image/webp"), (".wasm", "application/wasm"), (".glb", "model/gltf-binary")):
+    mimetypes.add_type(_type, _ext)
 
 _FRONTEND_MOUNTED = False
 
@@ -383,7 +404,7 @@ class _FrontendOnlyHandler(SimpleHTTPRequestHandler):
     def end_headers(self) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         if self.csp:
             self.send_header("Content-Security-Policy", self.csp)
@@ -1745,6 +1766,31 @@ def _relaunch_argv() -> list[str]:
     return [sys.executable, str(Path(__file__).resolve())]
 
 
+def _webview2_shell() -> Path | None:
+    """Windows: the Rust WebView2 window (tools/netgeo-shell) that replaced the QtWebEngine child. Qt showed stale
+    compositor frames there: whole panels blinked in and out (Surya QA 19 Dec 2026). PYWEBVIEW_GUI=qt still forces Qt
+    on a source run that has PySide6."""
+    if sys.platform != "win32" or os.environ.get("PYWEBVIEW_GUI"):
+        return None
+    root = BUNDLE_DIR if FROZEN else REPO_ROOT / "tools" / "netgeo-shell" / "target" / "release"
+    exe = root / "netgeo-shell.exe"
+    return exe if exe.is_file() else None
+
+
+def _check_switch(args: list[str]) -> None:
+    """Hidden `--check-switch JSON --control-file P`: the Rust window asks us to validate a runtime switch. Prints the
+    engine version and writes the control file, or exits 1 with the reason on stderr."""
+    request = json.loads(args[args.index("--check-switch") + 1])
+    try:
+        command = shell_contract.validated_switch_command(request)
+        remote = command["mode"] == "native-remote"
+        version = _check_remote_health(command["engineOrigin"]) if remote else "local"
+    except (RuntimeError, ValueError) as exc:
+        sys.exit(str(exc))
+    _write_json_atomic(Path(args[args.index("--control-file") + 1]), command)
+    print(version)
+
+
 def _pump_child_stderr(stream) -> None:
     """Copy the window child's stderr to ours (-> terminal + log) until EOF."""
     if sys.platform.startswith("linux"):
@@ -1779,13 +1825,17 @@ def _run_webview_in_subprocess(url: str, control_path: Path | None = None, force
     if control_path is not None:
         child_args.extend(["--control-file", str(control_path)])
     ready_path = shell_contract.ready_marker_path(control_path) if control_path is not None else None
+    shell = _webview2_shell()
+    env = {**os.environ, "NETGEO_GL": "sw"} if force_sw else None
+    if shell is not None:
+        env = {**os.environ, "NETGEO_LAUNCHER_ARGV": json.dumps(_relaunch_argv())}
     try:
         started = time.monotonic()
         child = subprocess.Popen(
-            _relaunch_argv() + child_args,
+            ([str(shell)] if shell is not None else _relaunch_argv()) + child_args,
             stdin=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            env={**os.environ, "NETGEO_GL": "sw"} if force_sw else None,
+            env=env,
         )
         child.stdin.write(url.encode() + b"\n")
         child.stdin.close()
@@ -1995,6 +2045,9 @@ def main() -> None:
         return
     if args[:1] == ["engine"]:  # hidden from --help, like --window-child
         _run_engine(args[1:])
+        return
+    if "--check-switch" in args:
+        _check_switch(args)
         return
     if "--window-child" in args:
         # ponytail: internal-only re-exec target for _run_webview_in_

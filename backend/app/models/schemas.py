@@ -1240,7 +1240,7 @@ class PtpRequest(_Base):
     rx_height_m: float = Field(5.0, gt=0)
     model_id: str = "fspl"
     params: dict[str, object] = Field(default_factory=dict)
-    samples: int = Field(24, ge=2, le=128)
+    samples: int = Field(24, ge=2, le=256)
     profile: list[ElevationPoint] | None = None
     radio_a: PtpRadio | None = None
     radio_b: PtpRadio | None = None
@@ -1275,6 +1275,7 @@ class PtpResult(_Base):
     distance_m: float
     eirp_dbm: float
     path_loss_db: float
+    terrain_loss_db: float = 0.0  # ITU-R P.526 diffraction over the profile (free-space model only), in rssi below
     rain_fade_db: float = 0.0    # RF-1: ITU-R P.838 rain attenuation already
                                  # folded into rssi_dbm/fade_margin_db below
     rssi_dbm: float

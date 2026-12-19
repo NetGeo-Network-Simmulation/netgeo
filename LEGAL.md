@@ -70,6 +70,10 @@ you redistribute NetGeo or run it commercially, read the licences yourself or as
   the public OpenStreetMap tile servers, Nominatim and Overpass). Each service has its own terms
   and usage policy; **complying with them is the responsibility of whoever runs the instance.**
   Esri imagery and the public OSM tile servers are not meant for heavy or commercial use.
+- Link planning reads terrain heights from the AWS Open Data "Terrain Tiles" set
+  (https://registry.opendata.aws/terrain-tiles/), which is built from SRTM, GMTED2010, ETOPO1 and national elevation
+  models; their attributions are listed at https://github.com/tilezen/joerd/blob/master/docs/attribution.md.
+  When that set cannot be reached NetGeo asks api.open-elevation.com, and without either it says the profile is flat.
 - Offline alternative: the backend serves tiles from a local `.mbtiles` file you provide
   ([README](README.en.md), "Offline map region"). Data inside that file keeps its own licence
   (for example OpenStreetMap data is under the ODbL and needs attribution).

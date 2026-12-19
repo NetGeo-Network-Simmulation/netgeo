@@ -8,11 +8,21 @@
  *     written by theme/tokens.ts, so Light/Dark/High-Contrast re-skin instantly.
  * @type {import('tailwindcss').Config}
  */
+
+// Text floor: `text-fg/30..65` (some 700 uses) read 2-4:1 on the light panels, below WCAG AA. Lift that range to
+// .66-.70 (>= 4.5:1 on panel in every theme) and keep its order. Below .25 it is decoration and stays as written.
+const readable = (a) => (a >= 0.25 && a < 0.7 ? +(0.66 + ((a - 0.25) / 0.45) * 0.04).toFixed(3) : a);
+const fgText = ({ opacityValue }) =>
+  `rgb(var(--ng-fg-rgb) / ${opacityValue === undefined ? 1 : Number.isNaN(Number(opacityValue)) ? opacityValue : readable(Number(opacityValue))})`;
+
 export default {
   darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      textColor: { fg: fgText },
+      placeholderColor: { fg: fgText },
+      fill: { fg: fgText },
       fontFamily: {
         // Platform system stacks, no bundled fonts. Mono only for console/config/code.
         sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Ubuntu', 'Cantarell', 'Noto Sans', 'sans-serif'],

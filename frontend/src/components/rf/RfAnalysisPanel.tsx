@@ -15,6 +15,7 @@ import { RadioTower, X, Loader2, AlertTriangle, Radio, Plus } from 'lucide-react
 import { useMapStore } from '@/store/mapStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useRfStore, RF_ANT_GAIN_DBI, type RfTab, type RfMode, type PtmpCpeInput } from '@/store/rfStore';
+import { SIDE_PANEL } from '@/theme/shell';
 import { zc } from '@/theme/z';
 import { cn } from '@/lib/cn';
 import { ProfileChart, TerrainSourceNotice, type ChartPoint } from '@/components/map/ProfileChart';
@@ -902,7 +903,7 @@ export function RfAnalysisPanel() {
       aria-label="RF Planning"
       data-occupant
       data-docked="right"
-      className={cn('glass-strong pointer-events-auto absolute right-0 top-0', zc.workspace, 'flex h-full w-[380px] max-w-[85vw] flex-col border-l border-fg/12 shadow-glass-lg')}
+      className={cn(SIDE_PANEL, 'w-[380px]', zc.workspace)}
     >
       {body}
     </aside>

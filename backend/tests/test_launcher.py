@@ -1603,6 +1603,7 @@ def diag_log(tmp_path, monkeypatch):
     import logging
 
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))  # Windows: never the developer's own NetGeo log
     monkeypatch.setattr(sys, "stderr", sys.__stderr__)
     logger = logging.getLogger("netgeo.launcher")
     for h in list(logger.handlers):
@@ -1651,6 +1652,22 @@ def test_log_rotates(diag_log, monkeypatch):
     for i in range(200):
         log.info("line %d %s", i, "x" * 50)
     assert (diag_log.parent / "netgeo.log.1").is_file()
+
+
+def test_log_survives_a_rotation_it_cannot_do(diag_log, monkeypatch, capsys):
+    """A second NetGeo holds the file open on Windows: the rename fails, yet every line must still land, without recursion."""
+    import logging.handlers
+
+    def locked(*_a):
+        raise PermissionError("in use by another process")
+
+    monkeypatch.setattr(launcher, "_LOG_MAX_BYTES", 500)
+    monkeypatch.setattr(logging.handlers.RotatingFileHandler, "rotate", locked)
+    log = launcher._setup_diagnostics("launcher")
+    for i in range(50):
+        log.info("line %d", i)
+    text = diag_log.read_text(encoding="utf-8")
+    assert "line 0" in text and "line 49" in text
 
 
 def test_busiest_ranks_cpu_deltas():
@@ -1845,3 +1862,46 @@ def test_stale_runtime_dirs_of_dead_launchers_are_swept(tmp_path, monkeypatch):
         d.mkdir()
     launcher._sweep_stale_runtime_dirs()
     assert not stale.exists() and live.exists() and legacy.exists()
+
+
+def test_module_scripts_have_a_script_type_on_every_os():
+    """Windows' registry gave `.mjs` as text/plain: browsers then refuse MapLibre's worker and the map draws no lines."""
+    import mimetypes
+
+    assert launcher is not None
+    for name in ("maplibre-gl-worker.mjs", "index.js"):
+        assert mimetypes.guess_type(name)[0] == "text/javascript"
+
+
+def test_windows_uses_the_webview2_shell_unless_qt_is_forced(monkeypatch, tmp_path):
+    exe = tmp_path / "tools" / "netgeo-shell" / "target" / "release" / "netgeo-shell.exe"
+    exe.parent.mkdir(parents=True)
+    exe.write_bytes(b"")
+    monkeypatch.setattr(launcher, "REPO_ROOT", tmp_path)
+    monkeypatch.delenv("PYWEBVIEW_GUI", raising=False)
+    monkeypatch.setattr(launcher.sys, "platform", "win32")
+    assert launcher._webview2_shell() == exe
+    monkeypatch.setenv("PYWEBVIEW_GUI", "qt")
+    assert launcher._webview2_shell() is None
+    monkeypatch.delenv("PYWEBVIEW_GUI")
+    monkeypatch.setattr(launcher.sys, "platform", "linux")
+    assert launcher._webview2_shell() is None
+
+
+def test_check_switch_validates_before_writing_the_control_file(monkeypatch, tmp_path, capsys):
+    import json
+
+    control = tmp_path / "switch.json"
+
+    def ask(**request):
+        launcher._check_switch(["--check-switch", json.dumps(request), "--control-file", str(control)])
+
+    with pytest.raises(SystemExit):
+        ask(mode="native-remote", engineOrigin="http://example.com")  # plain http to a public host
+    with pytest.raises(SystemExit):
+        ask(mode="other")
+    assert not control.exists()
+    monkeypatch.setattr(launcher, "_check_remote_health", lambda origin: "1.3.0")
+    ask(mode="native-remote", engineOrigin="https://netgeo.example")
+    assert json.loads(control.read_text())["engineOrigin"] == "https://netgeo.example"
+    assert capsys.readouterr().out.strip() == "1.3.0"

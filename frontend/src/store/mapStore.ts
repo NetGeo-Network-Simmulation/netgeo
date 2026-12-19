@@ -29,7 +29,6 @@
  * new device placement belongs on the `Node` path (`deployAt()`).
  */
 import { create } from 'zustand';
-import type { LosStatus } from '@/services/signalSim';
 import type { GeoResult } from '@/services/geocodeService';
 import type { MapTileKey } from '@/config/mapTiles';
 import { DEFAULT_TILE, normalizeMapLayer } from '@/config/mapTiles';
@@ -51,31 +50,9 @@ function initialGisLayers(): Record<string, GisLayerState> {
   return out;
 }
 
-export type MapTool = 'select' | 'ap' | 'cpe' | 'tower' | 'measure' | 'profile' | 'deploy' | 'site' | 'site-move';
+export type LosStatus = 'clear' | 'partial' | 'blocked' | 'unknown';
+export type MapTool = 'select' | 'ap' | 'cpe' | 'tower' | 'measure' | 'deploy' | 'site' | 'site-move';
 export type MapDeviceKind = 'ap' | 'cpe' | 'tower';
-
-/**
- * Elevation-profile tool state (Phase B1). The two picked endpoints, the fetched
- * terrain profile + LoS/Fresnel verdict (reused from the backend `los-check`
- * endpoint, which proxies the DEM provider), and request parameters.
- */
-export interface ProfileSample {
-  distance_m: number;
-  elevation_m: number;
-}
-
-export interface ProfileData {
-  points: ProfileSample[];
-  totalDistanceM: number;
-  losClear: boolean;
-  fresnelClear: boolean;
-  worstObstructionM: number;
-  minClearanceRatio: number;
-  /** F67: "flat_fallback" means the DEM provider was unreachable and every
-   *  elevation was flattened to 0 m — the LoS/Fresnel verdict above is based
-   *  on flat terrain, not real elevation data. */
-  terrainSource: 'dem' | 'flat_fallback';
-}
 
 export interface MapDevice {
   id: string;
@@ -228,14 +205,6 @@ interface MapState {
   mapNotice: string | null;   // transient non-blocking notice (auto-clears)
   movingSiteId: string | null; // site armed for reposition — next map click PATCHes its lat/lon
 
-  // Elevation-profile tool (Phase B1)
-  profilePts: [number, number][]; // 0..2 picked endpoints [lat, lng]
-  profileData: ProfileData | null;
-  profileLoading: boolean;
-  profileError: string | null;
-  profileTxH: number;   // TX antenna height above ground (m)
-  profileRxH: number;   // RX antenna height above ground (m)
-  profileFreq: number;  // link frequency (GHz) for the Fresnel hint
 
   // selectors
   deviceList: () => MapDevice[];
@@ -265,11 +234,6 @@ interface MapState {
   /** Arm ('site-move' tool) with a site id, or pass null to disarm back to 'select'. */
   setMovingSiteId: (id: string | null) => void;
 
-  // Elevation-profile tool
-  addProfilePoint: (lat: number, lng: number) => void;
-  clearProfile: () => void;
-  setProfileParams: (patch: { txH?: number; rxH?: number; freq?: number }) => void;
-  runProfile: () => Promise<void>;
 
   /** Rebuild all links (fast, synchronous FSPL only). */
   rebuildLinks: () => void;
@@ -298,13 +262,6 @@ export const useMapStore = create<MapState>((set, get) => ({
   mapNotice: null,
   movingSiteId: null,
 
-  profilePts: [],
-  profileData: null,
-  profileLoading: false,
-  profileError: null,
-  profileTxH: 15,
-  profileRxH: 10,
-  profileFreq: 5.8,
 
   deviceList: () => Array.from(get().devices.values()),
   linkList: () => Array.from(get().links.values()),
@@ -392,68 +349,6 @@ export const useMapStore = create<MapState>((set, get) => ({
     noticeTimer = setTimeout(() => set({ mapNotice: null }), 2600);
   },
 
-  addProfilePoint: (lat, lng) => {
-    // Two-click pattern (mirrors the measure tool): a 3rd click starts a fresh
-    // line. Auto-fetches once both endpoints are set.
-    const pts = get().profilePts;
-    const next: [number, number][] =
-      pts.length >= 2 ? [[lat, lng]] : [...pts, [lat, lng]];
-    set({ profilePts: next, profileError: null, ...(next.length < 2 ? { profileData: null } : {}) });
-    if (next.length === 2) void get().runProfile();
-  },
-
-  clearProfile: () =>
-    set({ profilePts: [], profileData: null, profileLoading: false, profileError: null }),
-
-  setProfileParams: (patch) => {
-    set({
-      profileTxH: patch.txH ?? get().profileTxH,
-      profileRxH: patch.rxH ?? get().profileRxH,
-      profileFreq: patch.freq ?? get().profileFreq,
-    });
-    if (get().profilePts.length === 2) void get().runProfile();
-  },
-
-  runProfile: async () => {
-    const { profilePts, profileTxH, profileRxH, profileFreq } = get();
-    if (profilePts.length !== 2) return;
-    const [aLat, aLng] = profilePts[0]!;
-    const [bLat, bLng] = profilePts[1]!;
-    set({ profileLoading: true, profileError: null });
-    try {
-      // ponytail: reuse the backend DEM + LoS/Fresnel endpoint (the pluggable,
-      // SSRF-safe provider abstraction) instead of a frontend elevation provider
-      // layer. Swap the provider server-side in app/services/elevation.py.
-      const res = await wirelessApi.losCheck({
-        a_lat: aLat, a_lon: aLng, b_lat: bLat, b_lon: bLng,
-        frequency_ghz: profileFreq, tx_height_m: profileTxH, rx_height_m: profileRxH,
-        samples: 48,
-      });
-      const points = (res.profile?.points ?? []).map((p) => ({
-        distance_m: p.distance_m,
-        elevation_m: p.elevation_m,
-      }));
-      set({
-        profileData: {
-          points,
-          totalDistanceM: res.profile?.total_distance_m ?? res.distance_m,
-          losClear: res.los_clear,
-          fresnelClear: res.fresnel_clear,
-          worstObstructionM: res.worst_obstruction_m,
-          minClearanceRatio: res.min_clearance_ratio,
-          terrainSource: res.profile?.terrain_source ?? 'dem',
-        },
-        profileLoading: false,
-      });
-    } catch (err) {
-      const msg =
-        (err as { status?: number })?.status === 503
-          ? 'Elevation provider unavailable — try again shortly.'
-          : (err as { message?: string })?.message ?? 'Failed to fetch elevation profile.';
-      set({ profileLoading: false, profileError: msg, profileData: null });
-    }
-  },
-
   updateLinkLos: (linkId, los, obstructionDb) =>
     set((s) => {
       const link = s.links.get(linkId);
@@ -534,38 +429,34 @@ export const useMapStore = create<MapState>((set, get) => ({
     if (checkingLos) return; // debounce
 
     const linkList = Array.from(links.values());
-    if (linkList.length === 0) return;
+    if (linkList.length === 0) return get().flashNotice('No radio links to check yet. Use Measure to plan one between two points.');
 
     set({ checkingLos: true });
 
     try {
-      // Dynamic import to avoid loading the heavy elevation module until needed.
-      const { computeSignal } = await import('@/services/signalSim');
-      const { rainRate } = get();
-
+      let flat = false;
       await Promise.all(
         linkList.map(async (link) => {
           const from = devices.get(link.fromId);
           const to = devices.get(link.toId);
           if (!from || !to) return;
-
           try {
-            const result = await computeSignal({
-              txPower: from.txPower,
-              distanceM: link.distance,
-              freqGhz: from.frequency,
-              rainRateMmHr: rainRate,
-              lat1: from.lat, lng1: from.lng, altAgl1: from.antennaHeight,
-              lat2: to.lat, lng2: to.lng, altAgl2: to.antennaHeight,
+            const r = await wirelessApi.losCheck({
+              a_lat: from.lat, a_lon: from.lng, b_lat: to.lat, b_lon: to.lng,
+              frequency_ghz: from.frequency, samples: 128,
+              tx_height_m: Math.max(from.antennaHeight, 0.1), rx_height_m: Math.max(to.antennaHeight, 0.1),
             });
-
-            get().updateLinkLos(link.id, result.los, result.obstructionDb);
+            flat ||= r.profile?.terrain_source === 'flat_fallback';
+            // Rough ITU-R P.526 diffraction penalty: about 6 dB with the Fresnel zone cut, 20 dB behind an obstacle.
+            if (!r.los_clear) get().updateLinkLos(link.id, 'blocked', 20);
+            else if (!r.fresnel_clear) get().updateLinkLos(link.id, 'partial', 6);
+            else get().updateLinkLos(link.id, 'clear', 0);
           } catch {
-            // Per-link error: mark as unknown, don't crash.
             get().updateLinkLos(link.id, 'unknown', 0);
           }
         }),
       );
+      if (flat) get().flashNotice('Terrain data is unreachable: the check assumed flat ground.');
     } finally {
       set({ checkingLos: false });
     }

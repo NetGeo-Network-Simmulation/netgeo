@@ -378,7 +378,7 @@ export function ConfigWorkspace() {
         <aside
           data-occupant
           data-docked="right"
-          className="flex w-56 shrink-0 flex-col overflow-hidden rounded-xl border border-fg/15 bg-panel shadow-glass lg:w-[296px]"
+          className="flex w-56 shrink-0 flex-col overflow-hidden glass-strong rounded-xl border border-fg/15 shadow-glass lg:w-[296px]"
         >
           {devicesBody}
         </aside>

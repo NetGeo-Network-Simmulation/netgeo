@@ -299,7 +299,7 @@ async def test_delete_node_frees_neighbour_port_and_drops_configs(tmp_path):
 
 # --- Audit must-fix #1: failed saves are visible, server composes persist state ---
 async def test_failed_save_is_reported_and_logged(caplog):
-    repo = MemoryRepository(state_path="/proc/nope/state.json")
+    repo = MemoryRepository(state_path=f"{__file__}/nope/state.json")  # under a regular file: unwritable on every OS
     with caplog.at_level("ERROR"):
         await repo.create_project("lost")  # still no crash
     st = repo.save_status()

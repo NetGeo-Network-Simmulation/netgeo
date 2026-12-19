@@ -110,6 +110,9 @@ class _DeadProviderClient:
     async def __aexit__(self, *a):
         return False
 
+    async def get(self, *a, **kw):
+        raise httpx.ConnectError("simulated provider outage")
+
     async def post(self, *a, **kw):
         raise httpx.ConnectError("simulated provider outage")
 

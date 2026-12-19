@@ -92,13 +92,15 @@ import { MapOnboardingModal } from './MapOnboardingModal';
 import { MapLayerSwitcher } from './MapLayerSwitcher';
 import { MapCounterChips } from './MapCounterChips';
 import { GisLayerPanel } from './GisLayerPanel';
-import { ElevationProfilePanel } from './ElevationProfilePanel';
+import { LinkPlannerPanel, capacities } from './LinkPlannerPanel';
+import { verdictOf } from './ProfileChart';
+import { endFromNode, endFromSite, freeEnd, savedLink, useLinkStore, type LinkEnd } from '@/store/linkStore';
 import { MapDeployMenu } from './MapDeployMenu';
 import { MapContextMenu } from './MapContextMenu';
 import { SiteCreateMenu } from './SiteCreateMenu';
 import { SitePopup } from './SitePopup';
 import { DeviceLibraryModal } from './DeviceLibraryModal';
-import { Layers as LayersIcon, AlertTriangle } from 'lucide-react';
+import { Layers as LayersIcon, AlertTriangle, ChevronDown } from 'lucide-react';
 import { useUiStore } from '@/store/uiStore';
 import { placeMapDevice } from '@/lib/mapDeploy';
 import { cn } from '@/lib/cn';
@@ -446,6 +448,7 @@ interface LayerDef {
   type: 'fill' | 'line' | 'circle';
   source: string;
   paint: Record<string, unknown>;
+  layout?: Record<string, unknown>;
   filter?: unknown[];
 }
 
@@ -465,6 +468,7 @@ function ensureLayer(map: MapLibreMap, layer: LayerDef, beforeId?: string) {
         type: layer.type,
         source: layer.source,
         paint: layer.paint,
+        ...(layer.layout ? { layout: layer.layout } : {}),
         ...(layer.filter ? { filter: layer.filter } : {}),
       } as Parameters<MapLibreMap['addLayer']>[0],
       beforeId,
@@ -691,6 +695,7 @@ function DeviceLayer() {
     });
 
     const onClick = (e: MapLayerMouseEvent) => {
+      if (useMapStore.getState().tool === 'measure') return; // the click picks a link end
       const f = e.features?.[0];
       if (!f?.properties) return;
       selectDevice(String(f.properties.id));
@@ -829,6 +834,7 @@ function LinkLayer() {
     });
 
     const onClick = (e: MapLayerMouseEvent) => {
+      if (useMapStore.getState().tool === 'measure') return; // the click picks a link end
       const f = e.features?.[0];
       if (!f?.properties) return;
       openPopup(map, e.lngLat, linkInfoHtml(f.properties));
@@ -973,6 +979,7 @@ function TopologyNodeLayer() {
     });
 
     const onClick = (e: MapLayerMouseEvent) => {
+      if (useMapStore.getState().tool === 'measure') return; // the click picks a link end
       const f = e.features?.[0];
       if (!f?.properties) return;
       select({ nodeId: String(f.properties.id) });
@@ -1051,7 +1058,7 @@ function TopologyLinkLayer() {
     () =>
       fc.features.map((f) => {
         const p = f.properties as { id: string; midLat: number; midLng: number; label: string };
-        return { id: `tlink-${p.id}`, lat: p.midLat, lng: p.midLng, text: p.label, color: '#C9D1E0' };
+        return { id: `tlink-${p.id}`, lat: p.midLat, lng: p.midLng, text: p.label, color: 'var(--ng-fg)' };
       }),
     [fc],
   );
@@ -1114,6 +1121,10 @@ function TopologySiteLayer({ onSiteClick }: { onSiteClick: (site: Site, px: { x:
   // keeps it reading the latest site list without re-binding the listener.
   const geoSitesRef = useRef(geoSites);
   geoSitesRef.current = geoSites;
+  // Same for the callback: it is a new function on every MapView render, and as a dependency it rebuilt the layer
+  // empty each time, so the site dots vanished and could not be clicked.
+  const onSiteClickRef = useRef(onSiteClick);
+  onSiteClickRef.current = onSiteClick;
 
   useEffect(() => {
     if (!map) return;
@@ -1132,10 +1143,11 @@ function TopologySiteLayer({ onSiteClick }: { onSiteClick: (site: Site, px: { x:
     });
 
     const onClick = (e: MapLayerMouseEvent) => {
+      if (useMapStore.getState().tool === 'measure') return; // the click picks a link end
       const f = e.features?.[0];
       if (!f?.properties) return;
       const site = geoSitesRef.current.find((s) => s.id === f.properties!.id);
-      if (site) onSiteClick(site, { x: e.point.x, y: e.point.y });
+      if (site) onSiteClickRef.current(site, { x: e.point.x, y: e.point.y });
     };
     const enter = () => setCursor(map, 'pointer');
     const leave = () => setCursor(map, '');
@@ -1149,14 +1161,14 @@ function TopologySiteLayer({ onSiteClick }: { onSiteClick: (site: Site, px: { x:
       map.off('mouseleave', SITE_LAYER, leave);
       teardown(map, SITE_SRC, [SITE_LAYER]);
     };
-  }, [map, onSiteClick]);
+  }, [map]);
 
   useEffect(() => {
     if (map) setSourceData(map, SITE_SRC, sitesFC(geoSites));
   }, [map, geoSites]);
 
   const labels = useMemo<LabelItem[]>(
-    () => geoSites.map((s) => ({ id: `site-${s.id}`, lat: s.lat as number, lng: s.lon as number, text: s.name, color: SITE_COLOR })),
+    () => geoSites.map((s) => ({ id: `site-${s.id}`, lat: s.lat as number, lng: s.lon as number, text: s.name, color: 'var(--ng-success)' })),
     [geoSites],
   );
   useLabelMarkers(map, labels);
@@ -1247,6 +1259,7 @@ function OsmTowerLayer() {
       firstVectorLayerId(map),
     );
     const onClick = (e: MapLayerMouseEvent) => {
+      if (useMapStore.getState().tool === 'measure') return; // the click picks a link end
       const f = e.features?.[0];
       if (!f?.properties) return;
       openPopup(map, e.lngLat, osmTowerInfoHtml(f.properties));
@@ -1849,58 +1862,179 @@ function RfBeamLayer() {
   return null;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Elevation-profile line — endpoints + connecting line while the tool is used */
-/* Pure render, driven by mapStore's profilePts (unchanged store contract);    */
-/* only the render target moved off Leaflet onto a GeoJSON source.           */
-/* -------------------------------------------------------------------------- */
-const PROFILE_SRC = 'ng-profile-line';
-const PROFILE_LAYER = 'ng-profile-line-layer';
+/** Where each project's map was left this session; a project opened for the first time frames what is placed in it. */
+const lastViews = new Map<string, { center: [number, number]; zoom: number }>();
 
-function ProfileLine() {
+function ProjectView() {
   const map = useGlobeMap();
-  const pts = useMapStore((s) => s.profilePts);
+  const projectId = useUiStore((s) => s.projectId);
+  const loaded = useTopologyQuery();
+  const ready = loaded.isSuccess;
+  useEffect(() => {
+    if (!map || !projectId || !ready) return;
+    const last = lastViews.get(projectId);
+    const { sites, nodes } = loaded.data;
+    const spots = [...(sites ?? []), ...(nodes ?? [])].filter((x) => x.lat != null && x.lon != null);
+    if (last) map.jumpTo(last);
+    else if (spots.length > 0) {
+      const lats = spots.map((x) => x.lat!), lons = spots.map((x) => x.lon!);
+      map.fitBounds([Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)], { padding: 120, maxZoom: 14, duration: 0 });
+    }
+    const keep = () => {
+      const c = map.getCenter();
+      lastViews.set(projectId, { center: [c.lng, c.lat], zoom: map.getZoom() });
+    };
+    map.on('moveend', keep);
+    return () => void map.off('moveend', keep);
+    // Once per project: later topology changes must not move the map under the user.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, projectId, ready]);
+  return null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Link planner (store/linkStore): the link being planned plus the saved ones. */
+/* Its ends are draggable pins unless they sit on a site or device; a click on */
+/* a saved line, or on a topology link between two placed nodes, opens it.     */
+/* -------------------------------------------------------------------------- */
+const PLAN_SRC = 'ng-link-plan';
+const PLAN_HALO = 'ng-link-plan-halo';
+const PLAN_LAYER = 'ng-link-plan-line';
+
+const verdictColor = (r: { los_clear?: boolean; fresnel_clear?: boolean; fade_margin_db?: number } | null) =>
+  verdictOf({ losClear: r?.los_clear ?? true, fresnelClear: r?.fresnel_clear ?? true, marginDb: r?.fade_margin_db }).color;
+
+function LinkPlannerLayer() {
+  const map = useGlobeMap();
+  const ends = useLinkStore((s) => s.ends);
+  const result = useLinkStore((s) => s.result);
+  const savedId = useLinkStore((s) => s.savedId);
+  const studies = useRfStore((s) => s.studies);
+  const projectId = useUiStore((s) => s.projectId);
+
+  useEffect(() => {
+    if (projectId) void useRfStore.getState().loadStudies();
+    useLinkStore.getState().clear();
+  }, [projectId]);
 
   useEffect(() => {
     if (!map) return;
-    ensureSource(map, PROFILE_SRC);
-    ensureLayer(map, {
-      id: PROFILE_LAYER,
-      type: 'line',
-      source: PROFILE_SRC,
-      paint: { 'line-color': '#A0785A', 'line-width': 2.5, 'line-opacity': 0.9, 'line-dasharray': [2, 6] },
-    });
-    return () => teardown(map, PROFILE_SRC, [PROFILE_LAYER]);
+    ensureSource(map, PLAN_SRC);
+    ensureLayer(map, { id: PLAN_HALO, type: 'line', source: PLAN_SRC, layout: { 'line-cap': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': ['get', 'halo'], 'line-opacity': 0.9 } });
+    ensureLayer(map, { id: PLAN_LAYER, type: 'line', source: PLAN_SRC, layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'] } });
+    const openSaved = (e: MapLayerMouseEvent) => {
+      if (useMapStore.getState().tool !== 'select') return;
+      const study = useRfStore.getState().studies.find((x) => x.id === e.features?.[0]?.properties?.id);
+      if (study) useLinkStore.getState().openSaved(study);
+    };
+    const openTopo = (e: MapLayerMouseEvent) => {
+      if (useMapStore.getState().tool !== 'select') return;
+      const { nodes, links } = useTopologyStore.getState();
+      const link = links.get(String(e.features?.[0]?.properties?.id));
+      const [a, b] = [link && nodeForEndpoint(link.a_iface, nodes), link && nodeForEndpoint(link.b_iface, nodes)];
+      if (a?.lat != null && a.lon != null && b?.lat != null && b.lon != null) useLinkStore.getState().open(endFromNode(a), endFromNode(b), a.radio?.frequency_ghz);
+    };
+    const enter = () => setCursor(map, 'pointer');
+    const leave = () => setCursor(map, '');
+    const bound = [[PLAN_HALO, openSaved], [TLINK_WIRELESS, openTopo]] as const;
+    for (const [id, fn] of bound) {
+      map.on('click', id, fn);
+      map.on('mouseenter', id, enter);
+      map.on('mouseleave', id, leave);
+    }
+    return () => {
+      for (const [id, fn] of bound) {
+        map.off('click', id, fn);
+        map.off('mouseenter', id, enter);
+        map.off('mouseleave', id, leave);
+      }
+      teardown(map, PLAN_SRC, [PLAN_LAYER, PLAN_HALO]);
+    };
   }, [map]);
 
+  const saved = useMemo(() => studies.flatMap((st) => {
+    const link = savedLink(st);
+    return link && st.id !== savedId ? [{ id: st.id, ends: link.ends, color: verdictColor(st.result) }] : [];
+  }), [studies, savedId]);
+
   useEffect(() => {
     if (!map) return;
-    const fc: GeoJSON.FeatureCollection =
-      pts.length === 2
-        ? {
-            type: 'FeatureCollection',
-            features: [
-              {
-                type: 'Feature',
-                geometry: {
-                  type: 'LineString',
-                  coordinates: pts.map(([lat, lng]) => [lng, lat]),
-                },
-                properties: {},
-              },
-            ],
-          }
-        : EMPTY_FC;
-    setSourceData(map, PROFILE_SRC, fc);
-  }, [map, pts]);
+    const line = (id: string, two: readonly LinkEnd[], color: string, width: number): GeoJSON.Feature => ({
+      type: 'Feature',
+      geometry: { type: 'LineString', coordinates: two.map((e) => [e.lng, e.lat]) },
+      properties: { id, color, width, halo: width + 3 },
+    });
+    setSourceData(map, PLAN_SRC, {
+      type: 'FeatureCollection',
+      features: [...saved.map((l) => line(l.id, l.ends, l.color, 2)), ...(ends.length === 2 ? [line('', ends, verdictColor(result), 3.5)] : [])],
+    });
+  }, [map, ends, result, saved]);
 
-  const labels = useMemo<LabelItem[]>(
-    () => pts.map(([lat, lng], i) => ({ id: `profile-${i}`, lat, lng, text: i === 0 ? 'TX' : 'RX', color: '#C79A73' })),
-    [pts],
-  );
+  // Pins for both ends. Free points drag; an end on a site or device follows that object instead.
+  const pins = useRef<MglMarker[]>([]);
+  const kind = ends.map((e) => (e.ref ? 'x' : 'o')).join('');
+  useEffect(() => {
+    if (!map) return;
+    pins.current = [...kind].map((k, i) => {
+      const el = document.createElement('div');
+      el.className = 'grid h-6 w-6 place-items-center rounded-full border-2 border-white bg-accent text-[11px] font-bold text-accent-fg shadow-lg';
+      el.textContent = i === 0 ? 'A' : 'B';
+      if (k === 'o') el.style.cursor = 'grab';
+      const end = useLinkStore.getState().ends[i]!;
+      const pin = new MglMarker({ element: el, draggable: k === 'o' }).setLngLat([end.lng, end.lat]).addTo(map);
+      pin.on('drag', () => {
+        const at = pin.getLngLat();
+        useLinkStore.getState().patchEnd(i, { lat: at.lat, lng: at.lng });
+      });
+      return pin;
+    });
+    return () => pins.current.forEach((m) => m.remove());
+  }, [map, kind]);
+  useEffect(() => ends.forEach((e, i) => pins.current[i]?.setLngLat([e.lng, e.lat])), [ends]);
+
+  // The panel covers the lower half: bring a newly opened link into the part of the map that stays visible.
+  const opened = ends.length === 2 ? ends.map((e) => e.ref ?? '').join() + (savedId ?? '') : null;
+  useEffect(() => {
+    if (!map || opened === null) return;
+    const raf = requestAnimationFrame(() => {
+      const [a, b] = useLinkStore.getState().ends;
+      const area = map.getContainer().getBoundingClientRect();
+      const panel = document.querySelector('[data-link-planner]')?.getBoundingClientRect();
+      if (!a || !b || !panel) return;
+      const bottom = Math.min(area.bottom - panel.top + 40, area.height - 200);
+      map.fitBounds([Math.min(a.lng, b.lng), Math.min(a.lat, b.lat), Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)], { padding: { top: 100, bottom, left: 230, right: 120 }, maxZoom: 16, duration: 500 });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [map, opened]);
+
+  const labels = useMemo<LabelItem[]>(() => {
+    const mid = (id: string, two: readonly LinkEnd[], text: string): LabelItem => ({ id, lat: (two[0]!.lat + two[1]!.lat) / 2, lng: (two[0]!.lng + two[1]!.lng) / 2, text, color: 'var(--ng-fg)' });
+    const out = saved.map((l) => mid(`plan-${l.id}`, l.ends, fmtKm(haversineM(l.ends[0].lat, l.ends[0].lng, l.ends[1].lat, l.ends[1].lng))));
+    if (ends.length === 2) {
+      const [down, up] = capacities(result, ends);
+      const km = fmtKm(haversineM(ends[0]!.lat, ends[0]!.lng, ends[1]!.lat, ends[1]!.lng));
+      out.push(mid('plan', ends, down == null || up == null ? km : `${km}, ${Math.min(down, up)} Mbps`));
+    }
+    return out;
+  }, [ends, result, saved]);
   useLabelMarkers(map, labels);
 
   return null;
+}
+
+/** The site or placed node under (or within 16 px of) a click, as a link end. */
+function linkEndAt(map: MapLibreMap, e: MapMouseEvent, sites: Site[]): LinkEnd {
+  const nodes = useTopologyStore.getState().nodeList();
+  const gap = (lat: number, lon: number) => {
+    const p = map.project([lon, lat]);
+    return Math.hypot(p.x - e.point.x, p.y - e.point.y);
+  };
+  const near = [
+    ...sites.filter((x) => x.lat != null && x.lon != null).map((x) => ({ d: gap(x.lat!, x.lon!), end: () => endFromSite(x, nodes) })),
+    ...nodes.filter((x) => x.lat != null && x.lon != null).map((x) => ({ d: gap(x.lat!, x.lon!), end: () => endFromNode(x) })),
+  ].sort((a, b) => a.d - b.d)[0];
+  if (near && near.d <= 16) return near.end();
+  return freeEnd(e.lngLat.lat, e.lngLat.lng, useLinkStore.getState().ends.length === 1 ? 'Point B' : 'Point A');
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1921,9 +2055,6 @@ function ProfileLine() {
 /* queryRenderedFeatures guard instead of relying on MapLibre listener        */
 /* registration order (which, unlike DOM bubbling, has no stopPropagation).   */
 /* -------------------------------------------------------------------------- */
-
-const MEASURE_SRC = 'ng-measure-line';
-const MEASURE_LAYER = 'ng-measure-line-layer';
 
 function stoppedPropagationLayerIds(map: MapLibreMap): string[] {
   return [DEV_POINT_LAYER, TNODE_LAYER, SEARCH_LAYER, SITE_LAYER].filter((id) => map.getLayer(id));
@@ -1954,11 +2085,13 @@ function MapClickHandler({
   const tool = useMapStore((s) => s.tool);
   const projectId = useUiStore((s) => s.projectId);
   const queryClient = useQueryClient();
-  const [measure, setMeasure] = useState<{ start: [number, number]; end: [number, number] | null } | null>(null);
+  const sites = useSites();
+  const sitesRef = useRef(sites);
+  sitesRef.current = sites;
 
-  // Leaving the measure tool clears its line.
+  // Leaving the measure tool after one click drops that lone end; a finished link keeps its panel.
   useEffect(() => {
-    if (tool !== 'measure') setMeasure(null);
+    if (tool !== 'measure' && useLinkStore.getState().ends.length === 1) useLinkStore.getState().clear();
   }, [tool]);
 
   // "Move" (SitePopup) arms this tool with the site id already in the store —
@@ -1992,6 +2125,13 @@ function MapClickHandler({
     if (!map) return;
 
     const onClick = (e: MapMouseEvent) => {
+      if (useMapStore.getState().tool === 'measure') {
+        const link = useLinkStore.getState();
+        const done = link.ends.length === 1;
+        link.pick(linkEndAt(map, e, sitesRef.current));
+        if (done) useMapStore.getState().setTool('select');
+        return;
+      }
       const hitIds = stoppedPropagationLayerIds(map);
       if (hitIds.length > 0 && map.queryRenderedFeatures(e.point, { layers: hitIds }).length > 0) return;
 
@@ -2006,17 +2146,6 @@ function MapClickHandler({
         return;
       }
 
-      if (s.tool === 'profile') {
-        s.addProfilePoint(lat, lng);
-        return;
-      }
-
-      if (s.tool === 'measure') {
-        setMeasure((m) => (!m || m.end ? { start: [lat, lng], end: null } : { start: m.start, end: [lat, lng] }));
-        return;
-      }
-
-      // Deploy tool: show the popover at the click pixel position.
       if (s.tool === 'deploy') {
         onDeployClick({ px: { x: e.point.x, y: e.point.y }, lat, lon: lng });
         return;
@@ -2087,63 +2216,6 @@ function MapClickHandler({
     };
   }, [map, onContextMenu]);
 
-  // In-map measure result: line + glass distance label (replaces the old
-  // alert()). Only while the measure tool is active with both endpoints.
-  useEffect(() => {
-    if (!map) return;
-    ensureSource(map, MEASURE_SRC);
-    ensureLayer(map, {
-      id: MEASURE_LAYER,
-      type: 'line',
-      source: MEASURE_SRC,
-      paint: { 'line-color': '#2DD4BF', 'line-width': 2.5, 'line-opacity': 0.9, 'line-dasharray': [4, 6] },
-    });
-    return () => teardown(map, MEASURE_SRC, [MEASURE_LAYER]);
-  }, [map]);
-
-  const showMeasure = tool === 'measure' && !!measure?.end;
-  useEffect(() => {
-    if (!map) return;
-    const fc: GeoJSON.FeatureCollection =
-      showMeasure && measure?.end
-        ? {
-            type: 'FeatureCollection',
-            features: [
-              {
-                type: 'Feature',
-                geometry: {
-                  type: 'LineString',
-                  coordinates: [
-                    [measure.start[1], measure.start[0]],
-                    [measure.end[1], measure.end[0]],
-                  ],
-                },
-                properties: {},
-              },
-            ],
-          }
-        : EMPTY_FC;
-    setSourceData(map, MEASURE_SRC, fc);
-  }, [map, showMeasure, measure]);
-
-  const measureDist =
-    showMeasure && measure?.end ? haversineM(measure.start[0], measure.start[1], measure.end[0], measure.end[1]) : 0;
-  const measureLabels = useMemo<LabelItem[]>(() => {
-    if (!showMeasure || !measure?.end) return [];
-    const midLat = (measure.start[0] + measure.end[0]) / 2;
-    const midLng = (measure.start[1] + measure.end[1]) / 2;
-    return [
-      {
-        id: 'measure-dist',
-        lat: midLat,
-        lng: midLng,
-        text: `${Math.round(measureDist).toLocaleString()} m, ${(measureDist / 1000).toFixed(2)} km`,
-        color: '#2DD4BF',
-      },
-    ];
-  }, [showMeasure, measure, measureDist]);
-  useLabelMarkers(map, measureLabels);
-
   return null;
 }
 
@@ -2151,27 +2223,17 @@ function MapClickHandler({
 /* Signal legend                                                               */
 /* -------------------------------------------------------------------------- */
 function SignalLegend() {
+  const gisOpen = useMapStore((s) => s.gisPanelOpen);
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const expanded = chosen ?? !gisOpen; // makes room for the layer list unless the user opened it
+
   const rainRate = useMapStore((s) => s.rainRate);
   const checkingLos = useMapStore((s) => s.checkingLos);
   const triggerLosCheck = useMapStore((s) => s.triggerLosCheck);
 
-  // QA-visual #3 (2026-09-12) moved this into the top-right flex column to
-  // dodge the attribution control at the time. QA-visual #7 (2026-09-12)
-  // reverses that: Surya wants it locked at bottom-right for good — it had
-  // already relocated twice and kept drifting with column height. Back to
-  // its own absolutely-positioned box, `bottom-20 right-4` (80px up from the
-  // corner) clears MapLibre's NavigationControl (two 29px buttons + 10px
-  // margin = 58px tall, anchored bottom-10/right-10 — see maplibre-gl.css),
-  // leaving ~12px of breathing room above it. Horizontally it never meets
-  // the bottom-left attribution control, and this box sits inside MapView's
-  // own `relative h-full` root, which already ends above AppShell's
-  // StatusBar (a flex sibling, not an overlay), so no bottom-offset here
-  // can ever slide under the status bar.
+  // Last item of MapView's right column, so the layer list above can shrink but never slide under it.
   return (
-    <div
-      data-signal-legend
-      className={cn('pointer-events-auto absolute right-4 bottom-20 w-64 space-y-2', zc.workspace)}
-    >
+    <div data-signal-legend className="pointer-events-auto mt-auto w-64 shrink-0 space-y-2">
       {/* LOS check button */}
       <button
         onClick={() => void triggerLosCheck()}
@@ -2190,7 +2252,17 @@ function SignalLegend() {
 
       {/* Signal legend */}
       <div className="glass-strong rounded-xl border border-fg/15 px-3 py-2 shadow-glass">
-        <p className="mb-1.5 text-[9px] font-medium text-fg/60">
+        <button
+          type="button"
+          onClick={() => setChosen(!expanded)}
+          aria-expanded={expanded}
+          className="flex w-full items-center justify-between text-[11px] font-medium text-fg/80 hover:text-fg"
+        >
+          Signal and line-of-sight legend
+          <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', expanded && 'rotate-180')} />
+        </button>
+        {expanded && (<>
+        <p className="mb-1 mt-1.5 text-[10px] font-medium text-fg/60">
           Signal Quality
         </p>
         <div className="flex flex-col gap-0.5">
@@ -2203,14 +2275,14 @@ function SignalLegend() {
             <div key={label} className="flex items-center gap-2">
               <span className="h-2 w-5 rounded-sm" style={{ background: color }} />
               <span className="text-[10px] text-fg/80">{label}</span>
-              <span className="ml-auto text-[9px] text-fg/55">{range}</span>
+              <span className="ml-auto text-[10px] text-fg/60">{range}</span>
             </div>
           ))}
         </div>
 
         <div className="my-1.5 border-t border-fg/10" />
 
-        <p className="mb-1 text-[9px] font-medium text-fg/60">
+        <p className="mb-1 text-[10px] font-medium text-fg/60">
           LOS Status
         </p>
         <div className="flex flex-col gap-0.5">
@@ -2233,6 +2305,8 @@ function SignalLegend() {
             </div>
           ))}
         </div>
+
+        </>)}
 
         {/* Weather indicator */}
         {rainRate > 0 && (
@@ -2262,15 +2336,14 @@ const TOOL_HINTS: Record<string, string> = {
   ap: 'Click the map to place an Access Point',
   cpe: 'Click the map to place a CPE client',
   tower: 'Click the map to place a Tower',
-  measure: 'Click two points to measure distance',
-  profile: 'Click two points to draw a terrain elevation profile',
+  measure: 'Click two sites, devices or points: distance, terrain and the radio link between them',
 };
 
 function ToolHint() {
   const tool = useMapStore((s) => s.tool);
   return (
-    <div className={cn('pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2', zc.workspace)}>
-      <div className="rounded-full border border-fg/15 bg-recess/55 px-4 py-1.5 text-xs text-fg/55 shadow-glass backdrop-blur">
+    <div className={cn('pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2', zc.workspace)}>
+      <div className="glass-strong rounded-full border border-fg/15 px-4 py-1.5 text-xs text-fg/80 shadow-glass">
         {TOOL_HINTS[tool] ?? ''}
       </div>
     </div>
@@ -2285,7 +2358,7 @@ function MapNotice() {
   if (!notice) return null;
   return (
     <div className={cn('pointer-events-none absolute left-1/2 top-16 -translate-x-1/2', zc.toast)}>
-      <div className="flex items-center gap-2 rounded-full border border-warning/40 bg-recess/80 px-4 py-1.5 text-xs text-fg/85 shadow-glass backdrop-blur animate-fade-in">
+      <div className="flex items-center gap-2 glass-strong rounded-full border border-warning/40 px-4 py-1.5 text-xs text-fg shadow-glass animate-fade-in">
         <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" />
         {notice}
       </div>
@@ -2301,7 +2374,7 @@ function WeatherBar() {
   if (rainRate === 0) return null;
   return (
     <div className={cn('pointer-events-none absolute left-1/2 top-4 -translate-x-1/2', zc.workspace)}>
-      <div className="flex items-center gap-2 rounded-full border border-info/30 bg-info/20 px-4 py-1.5 text-xs text-info backdrop-blur">
+      <div className="flex items-center gap-2 glass-strong rounded-full border border-info/30 px-4 py-1.5 text-xs text-info">
         <span>🌧</span>
         <span>
           {rainRateLabel(rainRate)} — {rainRate} mm/hr, Rain fade active
@@ -2324,8 +2397,8 @@ function GisLayerToggle() {
       aria-pressed={open}
       title="GIS layers"
       className={cn(
-        'pointer-events-auto grid h-9 w-9 place-items-center rounded-lg border border-fg/15 shadow-glass backdrop-blur transition-colors',
-        open ? 'bg-fg/15 text-fg' : 'bg-recess/55 text-fg/70 hover:text-fg',
+        'glass-strong pointer-events-auto grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-fg/15 shadow-glass transition-colors',
+        open ? 'text-fg ring-1 ring-inset ring-fg/30' : 'text-fg/70 hover:text-fg',
       )}
     >
       <LayersIcon className="h-4 w-4" />
@@ -2422,6 +2495,7 @@ export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
   // Right-click device-placement menu (v1.2.59) — a fourth, mutually-exclusive
   // popover anchor alongside deploy/site-popup/site-create.
   const [contextMenuAnchor, setContextMenuAnchor] = useState<DeployAnchor | null>(null);
+  const plannerOpen = useLinkStore((s) => s.ends.length === 2 && !s.collapsed) && !rfMode;
   const showOnboarding = useMapStore((s) => s.showOnboarding);
   const activeModal = useUiStore((s) => s.activeModal);
   const openModal = useUiStore((s) => s.openModal);
@@ -2455,7 +2529,8 @@ export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
         {(buildingsVisible || densityVisible) && <OsmBuildingsLayer densityMode={densityVisible} />}
         {coverageVisible && <RfCoverageLayer />}
         <SearchResultLayer />
-        <ProfileLine />
+        <ProjectView />
+        <LinkPlannerLayer />
         <TopologyLinkLayer />
         <TopologyNodeLayer />
         <TopologySiteLayer
@@ -2504,28 +2579,16 @@ export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
             show it only when that layer is on, so it doesn't float over the
             top bar/popovers. */}
         {coverageVisible && <GradientLegend />}
-        {/* GIS toggle, GIS panel, and device panel stack by real rendered
-            height instead of guessed pixel offsets (QA: "masih banyak ui
-            yang tumpang tindih"). MapCounterChips (top-3) and
-            MapLayerSwitcher (top-11) sit above this column's top-24 start
-            and are unaffected.
-            QA-visual #7 (2026-09-12): raised from top-40 to top-24 (Surya:
-            "masih terlalu kebawah") to sit closer under its trigger row, and
-            the signal legend no longer lives in this column at all — it's
-            now its own fixed bottom-right box (see SignalLegend's doc
-            comment) so it stops moving every time this column's height
-            changes. GisLayerPanel measures its own rendered top and the
-            signal legend's rendered top (via `[data-signal-legend]`) and
-            clamps its max-height to the real gap between them (see
-            GisLayerPanel.tsx) — so it never overlaps the legend/LOS button
-            at any viewport height, and needs no manual re-tuning if either
-            box's height changes. */}
-        <div className={cn('pointer-events-none absolute right-4 top-24 flex flex-col items-end gap-2', zc.workspace)}>
+        {/* One right column from under the chips/basemap rows to above the zoom buttons: toggle, layer list, device
+            panel, legend. Flexbox shares the height, so nothing here can cover its neighbour (Surya QA 19 Dec 2026;
+            the old version measured the legend once and went stale when it grew). */}
+        <div className={cn('pointer-events-none absolute right-4 top-24 flex flex-col items-end gap-2', plannerOpen ? 'bottom-[21rem]' : 'bottom-20', zc.workspace)}>
           <GisLayerToggle />
           <GisLayerPanel />
           {!rfMode && <MapDevicePanel />}
+          {!rfMode && !plannerOpen && <SignalLegend />}
         </div>
-        {!rfMode && <ToolHint />}
+        {!rfMode && !plannerOpen && <ToolHint />}
         <MapNotice />
         <WeatherBar />
         {/* Top-right stack (QA D8/P3) — each item reserves a fixed slot whether
@@ -2539,8 +2602,7 @@ export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
           tileStatus={tileStatus}
           offline={offlineStatus?.available ? { region: offlineStatus.region } : null}
         />
-        {!rfMode && <SignalLegend />}
-        {!rfMode && <ElevationProfilePanel />}
+        {!rfMode && <LinkPlannerPanel />}
 
         {/* Deploy popover — positioned in absolute px coords over the map. */}
         {deployAnchor && (

@@ -2,8 +2,8 @@ import { useEffect, useState, type RefObject } from 'react';
 import { pickSpot, type Rect, type Spot } from '@/lib/dockLayout';
 
 /**
- * Where inside `area` a `box` covers no `[data-occupant]` element (floating windows, docked panels, rail, toolbar,
- * zoom controls). Re-measured on any DOM/style change or resize, coalesced to one frame; the choice is a pure function of the layout,
+ * Where inside `area` a `box` covers no docked `[data-occupant]` element (panels, rail, toolbar, zoom controls). A floating
+ * window is not one: it goes over the minimap like over anything else, and the minimap stays put (Surya, 19 Dec 2026). Re-measured on any DOM/style change or resize, coalesced to one frame; the choice is a pure function of the layout,
  * so the minimap never jitters.
  */
 export function useFreeSpot(area: RefObject<HTMLElement | null>, box: { w: number; h: number }): Spot & { dockRight: number; dockBottom: number; lift: number; narrow: boolean } {
@@ -18,17 +18,13 @@ export function useFreeSpot(area: RefObject<HTMLElement | null>, box: { w: numbe
       raf = 0;
       const a = area.current?.getBoundingClientRect();
       if (!a) return;
-      const occupied: Rect[] = [...document.querySelectorAll<HTMLElement>('[data-occupant]:not(.react-flow__controls)')]
+      const occupied: Rect[] = [...document.querySelectorAll<HTMLElement>('[data-occupant]:not(.react-flow__controls):not([data-floating-window])')]
         .map((el) => el.getBoundingClientRect())
         .filter((r) => r.width > 0 && r.height > 0)
         .map((r) => ({ x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height }));
       // A docked right panel overlays the canvas: its width, so right-pinned controls can sit beside it.
       const dock = document.querySelector('[data-docked="right"]')?.getBoundingClientRect();
-      let dw = dock && dock.width > 0 ? Math.max(0, Math.round(a.right - dock.left)) : 0;
-      // A floating window hugging the right edge over the controls' band (narrow Inspector) pushes them left too (RC7 M06).
-      // Vertical overlap is judged on the controls' real rect (their height never depends on the horizontal shift, so this cannot oscillate).
-      const cr = document.querySelector('.react-flow__controls')?.getBoundingClientRect();
-      if (cr) for (const o of occupied) if (o.x + o.w > a.width - 80 && o.w < a.width * 0.6 && o.y < cr.bottom - a.top && o.y + o.h > cr.top - a.top) dw = Math.max(dw, Math.round(a.width - o.x));
+      const dw = dock && dock.width > 0 ? Math.max(0, Math.round(a.right - dock.left)) : 0;
       setDockRight((cur) => (cur === dw ? cur : dw));
       // Too little canvas left beside a docked panel for a minimap on top of the zoom controls and toolbar (RC8 N13).
       // A narrow-screen Inspector is a floating window, not data-docked: count any tall panel hugging the right edge too (RC9 N13).

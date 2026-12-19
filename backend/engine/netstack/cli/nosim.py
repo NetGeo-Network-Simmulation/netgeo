@@ -8,7 +8,7 @@ import re
 
 _OSPF3 = "OSPFv3 (IPv6 OSPF) is not simulated; IPv6 runs on static routes only"
 _BGP6 = "the BGP/VRF IPv6 address family is not simulated; BGP carries IPv4 unicast (and VPNv4) only"
-_GRE = "GRE/IP tunnels are not simulated; the tunnel carries no traffic"
+_GRE = "GRE/IP tunnels are simulated from the IOS and EOS consoles only; here the tunnel carries no traffic"
 _JPOL = ("Junos BGP import policies and attribute actions (local-preference, metric, as-path-prepend) are not "
          "simulated; a BGP export policy's accept/reject is")
 _SRL = ("SR Linux OSPF/BGP is not simulated (no adjacency or session forms); use static routes, or IOS, Junos, EOS, "
@@ -23,10 +23,11 @@ _CISCO = [
     (r"(ipv6 router ospf|router ospfv3|ipv6 ospf \S+ area|ospfv3 \S+ ipv6 area)\b", _OSPF3),
     (r"address-family ipv6\b", _BGP6),
     (r"(class-map|policy-map)\b", _QOS),
-    (r"(tunnel mode gre|interface tunnel\S*)\b", _GRE),
 ]
+_CISCO_GRE = (r"(tunnel mode gre|interface tunnel\S*)\b", _GRE)  # IOS and EOS run GRE (cfgsim._sync_gre)
 _RULES: dict[str, list[tuple[str, str]]] = {
-    "ios": _CISCO, **{n: [*_CISCO, (r"(router isis|ip router isis)\b", _ISIS)] for n in ("eos", "nxos", "iosxr")},
+    "ios": _CISCO, "eos": [*_CISCO, (r"(router isis|ip router isis)\b", _ISIS)],
+    **{n: [*_CISCO, _CISCO_GRE, (r"(router isis|ip router isis)\b", _ISIS)] for n in ("nxos", "iosxr")},
     "frr": [(r"(router ospf6|ipv6 ospf6)\b", _OSPF3), (r"address-family ipv6\b", _BGP6), (r"(router isis|ip router isis)\b", _ISIS)],
     "junos": [(r"set routing-options (rib \S+ )?static route \S+ (discard|reject)\b", _DISCARD), (r"set protocols ospf3\b", _OSPF3), (r"set protocols bgp .*family inet6\b", _BGP6),
               (r"set interfaces (gr|ip)-\S+", _GRE), (r"set protocols bgp .*\bimport\b", _JPOL),
