@@ -241,10 +241,19 @@ def analyse_los(
     )
 
 
+def terrain_loss_db(
+    distance_m: float, frequency_ghz: float, tx_height_m: float, rx_height_m: float, profile: list[dict]
+) -> float:
+    """Diffraction loss (dB) over the same profile :func:`analyse_los` judges."""
+    samples = sorted((p["distance_m"], p["elevation_m"]) for p in profile)
+    return rf.diffraction_loss_db(distance_m, frequency_ghz * 1e9, tx_height_m, rx_height_m, samples)
+
+
 __all__ = [
     "_PROVIDER_URL",
     "ElevationUnavailable",
     "TerrainSource",
     "analyse_los",
     "fetch_profile",
+    "terrain_loss_db",
 ]

@@ -1275,6 +1275,7 @@ class PtpResult(_Base):
     distance_m: float
     eirp_dbm: float
     path_loss_db: float
+    terrain_loss_db: float = 0.0  # ITU-R P.526 diffraction over the profile (free-space model only), in rssi below
     rain_fade_db: float = 0.0    # RF-1: ITU-R P.838 rain attenuation already
                                  # folded into rssi_dbm/fade_margin_db below
     rssi_dbm: float

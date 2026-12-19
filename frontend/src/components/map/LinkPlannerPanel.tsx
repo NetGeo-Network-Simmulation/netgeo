@@ -203,6 +203,7 @@ export function LinkPlannerPanel() {
                 </p>
               </div>
               <Fact label="Fade margin" value={result ? `${result.fade_margin_db.toFixed(0)} dB` : '-'} />
+              <Fact label="Terrain loss" value={result ? `${(result.terrain_loss_db ?? 0).toFixed(0)} dB` : '-'} />
               <Fact label="Rain" value={rainRate > 0 ? `${rainRateLabel(rainRate)}, -${(result?.rain_fade_db ?? 0).toFixed(1)} dB` : 'Clear sky'} />
               <div className="ml-auto flex items-end gap-2">
                 <div className="w-20"><NumberField label="Frequency" unit="GHz" value={freqGhz} min={0.1} onCommit={(v) => setParams({ freqGhz: v })} /></div>

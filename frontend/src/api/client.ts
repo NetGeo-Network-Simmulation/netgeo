@@ -888,6 +888,7 @@ export interface PtpResult {
   link_ok: boolean;
   profile: ElevationProfile | null;
   rain_fade_db?: number;
+  terrain_loss_db?: number;
   a_to_b?: PtpDirection | null;
   b_to_a?: PtpDirection | null;
   bearing_a_to_b?: number | null;

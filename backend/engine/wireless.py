@@ -310,6 +310,43 @@ class LosResult:
         }
 
 
+def diffraction_loss_db(
+    distance_m: float,
+    freq_hz: float,
+    tx_height_m: float,
+    rx_height_m: float,
+    profile: list[tuple[float, float]],
+    k_factor: float = 4.0 / 3.0,
+) -> float:
+    """Loss over terrain by the Bullington construction (ITU-R P.526-15 §4.5.1): the whole profile becomes one
+    equivalent knife edge where the two radio horizons meet. 0 dB on a path with ample Fresnel clearance.
+
+    Same ``profile`` and earth bulge as :func:`line_of_sight`. shortcut: without the spherical-earth term of the
+    "delta-Bullington" model (§4.5.3), so a long path over smooth sea reads a few dB too good."""
+    if distance_m <= 0 or freq_hz <= 0 or len(profile) < 3:
+        return 0.0
+    lam = _C / freq_hz
+    a_e = k_factor * _EARTH_RADIUS_M
+    hts, hrs = profile[0][1] + tx_height_m, profile[-1][1] + rx_height_m
+    pts = [(d, h + d * (distance_m - d) / (2.0 * a_e)) for d, h in profile[1:-1] if 0 < d < distance_m]
+    if not pts:
+        return 0.0
+
+    def knife(d: float, top: float) -> float:
+        line = (hts * (distance_m - d) + hrs * d) / distance_m
+        v = (top - line) * math.sqrt(2.0 * distance_m / (lam * d * (distance_m - d)))
+        return 6.9 + 20.0 * math.log10(math.sqrt((v - 0.1) ** 2 + 1.0) + v - 0.1) if v > -0.78 else 0.0
+
+    slope_tx = max((h - hts) / d for d, h in pts)
+    if slope_tx - (hrs - hts) / distance_m < 1e-9:  # line of sight, grazing included: the point that cuts deepest into the Fresnel zone
+        loss = max(knife(d, h) for d, h in pts)
+    else:  # beyond the horizon: the edge where the sight lines of both ends cross
+        slope_rx = max((h - hrs) / (distance_m - d) for d, h in pts)
+        d_b = (hrs - hts + slope_rx * distance_m) / (slope_tx + slope_rx)
+        loss = knife(d_b, hts + slope_tx * d_b)
+    return loss + (1.0 - math.exp(-loss / 6.0)) * (10.0 + 0.02 * distance_m / 1000.0)
+
+
 def line_of_sight(
     distance_m: float,
     freq_hz: float,
