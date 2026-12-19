@@ -979,6 +979,7 @@ class PodmanAdaptor(EmulationAdaptor):
             driver="bridge",
             labels={**self._labels, "netgeo.link": link.id},
             ipam={"Config": [{"Subnet": cidr, "Gateway": gateway}]},
+            options={"no_default_route": "true"},  # the bridge's gateway is not a lab router: a default via it shadows the lab's 0/0
         )
         for (container, _, ip), name in zip(ends, names):
             await self._connect(network, container, name, ip)

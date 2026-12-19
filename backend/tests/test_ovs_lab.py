@@ -57,7 +57,7 @@ class LabClient(FakeClient):
         self.networks = type("N", (), {"create": self._net_create, "get": self.nets.__getitem__,
                                        "list": staticmethod(list)})()
 
-    def _net_create(self, name, driver, labels, ipam):
+    def _net_create(self, name, driver, labels, ipam, **_):
         self.nets[name] = LabNetwork(name, labels)
         return self.nets[name]
 
