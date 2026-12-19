@@ -46,7 +46,7 @@ and then work on it from four angles in one app:
    in rootless Podman containers, and compare it with the simulator.
 3. **Plan the physical network** - racks, power, fiber budgets and 3D device models built from a library of
    equipment records.
-4. **Plan on a map** - sites, RF links and coverage, elevation profiles and offline basemaps (GIS).
+4. **Plan on a map** - sites, RF links and coverage, a link planner with terrain profiles and offline basemaps (GIS).
 
 It also generates multi-vendor configs from one intent, imports configs into a "digital twin", and
 includes lab and grading features for teaching. Release channel: **beta**.
@@ -118,7 +118,7 @@ Developer documentation: [dev-docs/](dev-docs/) ([architecture](dev-docs/ARCHITE
 
 ## Install
 
-NetGeo ships in five forms. The downloads are large on purpose: a real native window bundles a real Qt runtime.
+NetGeo ships in five forms. On Linux the download is large on purpose: its native window bundles its own Qt runtime. On Windows the window is a small Rust program on the system's WebView2.
 
 | # | Form | Frontend | Backend | Map | Status |
 |---|---|---|---|---|---|
@@ -239,7 +239,7 @@ Direction, not a promise or a schedule:
 - **Product:** UI localization and a browsable device-pack library.
 
 **Stack:** Python 3.12+, FastAPI, Pydantic, PostgreSQL, Pytest / React 18, TypeScript, Vite, Zustand, React Flow, MapLibre GL, three.js, Tailwind CSS /
-Docker Compose behind nginx, PyInstaller + Qt (pywebview), rootless Podman.
+Docker Compose behind nginx, PyInstaller + a native window (Rust/WebView2 on Windows, Qt on Linux, WKWebView on macOS), rootless Podman.
 
 ---
 

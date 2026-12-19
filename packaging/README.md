@@ -59,6 +59,9 @@ ini). Ini **kerangka** — hal paling sederhana yang jalan, bukan produk jadi.
 
 ## Backend jendela native: Qt/PySide6 (bundled), GTK (sistem, fallback)
 
+**Windows:** jendelanya `tools/netgeo-shell` (Rust, WebView2), bukan Qt; bangun dulu dengan `cargo build --locked
+--release` di folder itu, `netgeo.spec` menolak jalan tanpanya. Sisa bagian ini berlaku untuk Linux.
+
 `launcher.py` membuka NetGeo di jendela native lewat `pywebview`. Sejak
 slice native-window, build yang dipaketkan (PyInstaller/AppImage/installer)
 memaksa `PYWEBVIEW_GUI=qt` dan membawa runtime Qt-nya sendiri.

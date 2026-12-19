@@ -117,7 +117,7 @@ Dokumentasi pengembang: [dev-docs/](dev-docs/) ([arsitektur](dev-docs/ARCHITECTU
 
 ## Cara pasang
 
-NetGeo hadir dalam lima bentuk. Unduhannya besar dengan sengaja: jendela native yang asli membawa runtime Qt yang asli.
+NetGeo hadir dalam lima bentuk. Di Linux unduhannya besar dengan sengaja: jendela native-nya membawa runtime Qt sendiri. Di Windows jendelanya program Rust kecil di atas WebView2 bawaan sistem.
 
 | # | Bentuk | Frontend | Backend | Peta | Status |
 |---|---|---|---|---|---|
@@ -238,7 +238,7 @@ Arah, bukan janji atau jadwal:
 - **Produk:** lokalisasi UI dan portal pustaka device-pack yang bisa dijelajahi.
 
 **Stack:** Python 3.12+, FastAPI, Pydantic, PostgreSQL, Pytest / React 18, TypeScript, Vite, Zustand, React Flow, MapLibre GL, three.js, Tailwind CSS /
-Docker Compose di belakang nginx, PyInstaller + Qt (pywebview), Podman rootless.
+Docker Compose di belakang nginx, PyInstaller + jendela native (Rust/WebView2 di Windows, Qt di Linux, WKWebView di macOS), Podman rootless.
 
 ---
 

@@ -46,6 +46,9 @@ This is a **kerangka** — the simplest thing that runs, not a finished product.
 
 ## Native window backend: Qt/PySide6 (bundled), GTK (system, fallback)
 
+**Windows:** the window is `tools/netgeo-shell` (Rust, WebView2), not Qt; build it first with `cargo build --locked
+--release` in that folder, `netgeo.spec` refuses to run without it. The rest of this section is about Linux.
+
 `launcher.py` opens NetGeo in a native window via `pywebview`. As of the
 native-window slice, the packaged (PyInstaller/AppImage/installer) build
 forces `PYWEBVIEW_GUI=qt` and ships its own Qt runtime: `packaging/
