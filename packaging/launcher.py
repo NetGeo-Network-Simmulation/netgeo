@@ -269,7 +269,6 @@ def _bundled_backend():
     """Import the bundled engine only for local modes, never remote clients."""
     _ensure_secret_key()
     import uvicorn
-
     from app.main import app
 
     return uvicorn, app
