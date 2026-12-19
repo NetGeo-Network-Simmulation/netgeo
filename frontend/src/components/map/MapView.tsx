@@ -468,6 +468,7 @@ function ensureLayer(map: MapLibreMap, layer: LayerDef, beforeId?: string) {
         type: layer.type,
         source: layer.source,
         paint: layer.paint,
+        ...(layer.layout ? { layout: layer.layout } : {}),
         ...(layer.filter ? { filter: layer.filter } : {}),
       } as Parameters<MapLibreMap['addLayer']>[0],
       beforeId,
@@ -1120,6 +1121,10 @@ function TopologySiteLayer({ onSiteClick }: { onSiteClick: (site: Site, px: { x:
   // keeps it reading the latest site list without re-binding the listener.
   const geoSitesRef = useRef(geoSites);
   geoSitesRef.current = geoSites;
+  // Same for the callback: it is a new function on every MapView render, and as a dependency it rebuilt the layer
+  // empty each time, so the site dots vanished and could not be clicked.
+  const onSiteClickRef = useRef(onSiteClick);
+  onSiteClickRef.current = onSiteClick;
 
   useEffect(() => {
     if (!map) return;
@@ -1142,7 +1147,7 @@ function TopologySiteLayer({ onSiteClick }: { onSiteClick: (site: Site, px: { x:
       const f = e.features?.[0];
       if (!f?.properties) return;
       const site = geoSitesRef.current.find((s) => s.id === f.properties!.id);
-      if (site) onSiteClick(site, { x: e.point.x, y: e.point.y });
+      if (site) onSiteClickRef.current(site, { x: e.point.x, y: e.point.y });
     };
     const enter = () => setCursor(map, 'pointer');
     const leave = () => setCursor(map, '');
@@ -1156,7 +1161,7 @@ function TopologySiteLayer({ onSiteClick }: { onSiteClick: (site: Site, px: { x:
       map.off('mouseleave', SITE_LAYER, leave);
       teardown(map, SITE_SRC, [SITE_LAYER]);
     };
-  }, [map, onSiteClick]);
+  }, [map]);
 
   useEffect(() => {
     if (map) setSourceData(map, SITE_SRC, sitesFC(geoSites));
