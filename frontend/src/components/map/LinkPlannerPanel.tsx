@@ -159,7 +159,7 @@ export function LinkPlannerPanel() {
   const ground = [points[0]?.elevation_m ?? 0, points[points.length - 1]?.elevation_m ?? 0] as const;
   const top = [ground[0] + a.heightM, ground[1] + b.heightM] as const;
   const [down, up] = capacities(result, ends);
-  const verdict = result && verdictOf({ losClear: result.los_clear, fresnelClear: result.fresnel_clear });
+  const verdict = result && verdictOf({ losClear: result.los_clear, fresnelClear: result.fresnel_clear, marginDb: result.fade_margin_db });
   const iconButton = 'grid h-7 w-7 place-items-center rounded-md text-fg/60 hover:bg-fg/10 hover:text-fg disabled:opacity-40';
 
   return (
@@ -174,7 +174,7 @@ export function LinkPlannerPanel() {
         <h2 className="truncate text-xs font-semibold text-fg">{a.name} to {b.name}</h2>
         <span className="shrink-0 font-mono text-xs text-fg/80">{result ? fmtKm(result.distance_m) : ''}</span>
         {verdict && (
-          <span className={cn('flex shrink-0 items-center gap-1 text-[11px] font-medium', !result.los_clear ? 'text-danger' : !result.fresnel_clear ? 'text-warning' : 'text-success')}>
+          <span className={cn('flex shrink-0 items-center gap-1 text-[11px] font-medium', !result.los_clear || result.fade_margin_db < 0 ? 'text-danger' : !result.fresnel_clear ? 'text-warning' : 'text-success')}>
             <verdict.icon className="h-3.5 w-3.5" /> {verdict.label}
           </span>
         )}

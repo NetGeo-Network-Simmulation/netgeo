@@ -7,13 +7,10 @@
  * All LoS/Fresnel *verdicts* come from the server; the Fresnel zone, earth bulge and
  * obstruction marks drawn here only picture that same geometry.
  */
+import { useEffect, useRef, useState } from 'react';
 import { Check, Ban, AlertTriangle } from 'lucide-react';
 
-const VB_W = 760;
-const VB_H = 200;
 const M = { top: 14, right: 14, bottom: 24, left: 46 };
-const PLOT_W = VB_W - M.left - M.right;
-const PLOT_H = VB_H - M.top - M.bottom;
 const EFFECTIVE_EARTH_M = (4 / 3) * 6_371_000; // k = 4/3, as engine/wireless.py line_of_sight
 
 export interface ChartPoint {
@@ -28,8 +25,11 @@ interface Verdict {
   icon: typeof Check;
 }
 
-export function verdictOf(d: { losClear: boolean; fresnelClear: boolean }): Verdict {
-  if (!d.losClear) return { color: '#FF4D4F', dashed: true, label: 'Line of sight blocked', icon: Ban };
+/** `marginDb` (a budget's fade margin): a clear path whose signal is under the receiver's sensitivity is still no link. */
+export function verdictOf(d: { losClear: boolean; fresnelClear: boolean; marginDb?: number }): Verdict {
+  const bad = '#FF4D4F';
+  if (d.losClear && (d.marginDb ?? 0) < 0) return { color: bad, dashed: false, label: 'Signal too weak', icon: Ban };
+  if (!d.losClear) return { color: bad, dashed: true, label: 'Line of sight blocked', icon: Ban };
   if (!d.fresnelClear)
     return { color: '#F5A623', dashed: true, label: 'Fresnel zone obstructed', icon: AlertTriangle };
   return { color: '#27C28B', dashed: false, label: 'Line of sight clear', icon: Check };
@@ -83,6 +83,20 @@ export function ProfileChart({
   /** Names at the two masts. */
   ends?: [string, string];
 }) {
+  // Drawn at its real pixel width, so the labels keep their size in a narrow panel instead of shrinking with the picture.
+  const box = useRef<SVGSVGElement>(null);
+  const [VB_W, setWidth] = useState(600);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => el.clientWidth > 0 && setWidth(Math.max(260, el.clientWidth)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const VB_H = VB_W < 460 ? 170 : 220;
+  const PLOT_W = VB_W - M.left - M.right;
+  const PLOT_H = VB_H - M.top - M.bottom;
+
   const total = totalDistanceM || points[points.length - 1]?.distance_m || 1;
   // Terrain as the radio path sees it: raised by the earth bulge, like the server's check. Without it a long flat link
   // showed an untouched Fresnel zone beside an "obstructed" verdict.
@@ -140,8 +154,9 @@ export function ProfileChart({
   return (
     <svg
       viewBox={`0 0 ${VB_W} ${VB_H}`}
-      className="h-auto w-full"
-      preserveAspectRatio="xMidYMid meet"
+      ref={box}
+      className="block w-full"
+      style={{ height: VB_H }}
       role="img"
       aria-label={`Elevation profile over ${fmtKm(total)}. ${v.label}.`}
     >
@@ -149,7 +164,7 @@ export function ProfileChart({
       {yTicks.map((t) => (
         <g key={`y${t}`}>
           <line x1={M.left} x2={VB_W - M.right} y1={yOf(t)} y2={yOf(t)} className="stroke-fg/10" strokeWidth={1} />
-          <text x={M.left - 6} y={yOf(t) + 3} textAnchor="end" className="fill-fg/45" style={{ fontSize: 10 }}>
+          <text x={M.left - 6} y={yOf(t) + 3} textAnchor="end" className="fill-fg/45" style={{ fontSize: 11 }}>
             {Math.round(t)}
           </text>
         </g>
@@ -163,7 +178,7 @@ export function ProfileChart({
           y={VB_H - 8}
           textAnchor={i === 0 ? 'start' : i === xTicks.length - 1 ? 'end' : 'middle'}
           className="fill-fg/45"
-          style={{ fontSize: 10 }}
+          style={{ fontSize: 11 }}
         >
           {fmtKm(t)}
         </text>
@@ -202,8 +217,8 @@ export function ProfileChart({
       {/* Antenna markers */}
       <circle cx={xOf(0)} cy={yOf(h1)} r={4} fill={v.color} />
       <circle cx={xOf(total)} cy={yOf(h2)} r={4} fill={v.color} />
-      <text x={xOf(0) + 6} y={yOf(h1) - 6} className="fill-fg/70" style={{ fontSize: 10, fontWeight: 600 }}>{ends[0]}</text>
-      <text x={xOf(total) - 6} y={yOf(h2) - 6} textAnchor="end" className="fill-fg/70" style={{ fontSize: 10, fontWeight: 600 }}>{ends[1]}</text>
+      <text x={xOf(0) + 6} y={yOf(h1) - 6} className="fill-fg/70" style={{ fontSize: 11, fontWeight: 600 }}>{ends[0]}</text>
+      <text x={xOf(total) - 6} y={yOf(h2) - 6} textAnchor="end" className="fill-fg/70" style={{ fontSize: 11, fontWeight: 600 }}>{ends[1]}</text>
     </svg>
   );
 }

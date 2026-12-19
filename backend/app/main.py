@@ -292,7 +292,7 @@ class _NativeCORS(CORSMiddleware):
 _SECURITY_HEADERS: list[tuple[bytes, bytes]] = [
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
-    (b"referrer-policy", b"no-referrer"),
+    (b"referrer-policy", b"strict-origin-when-cross-origin"),  # origin only: OSM answers 403 tiles without a Referer
     (b"cross-origin-opener-policy", b"same-origin"),
 ]
 

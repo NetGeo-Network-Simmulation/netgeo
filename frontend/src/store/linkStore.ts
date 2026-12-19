@@ -71,7 +71,7 @@ interface LinkState {
   collapsed: boolean;
   setCollapsed: (v: boolean) => void;
   pick: (end: LinkEnd) => void;
-  open: (a: LinkEnd, b: LinkEnd) => void;
+  open: (a: LinkEnd, b: LinkEnd, freqGhz?: number) => void;
   openSaved: (study: RfStudy) => void;
   patchEnd: (i: number, patch: Partial<LinkEnd>) => void;
   setRadio: (i: number, radio: RadioCatalogEntry | null) => void;
@@ -107,10 +107,10 @@ export const useLinkStore = create<LinkState>((set, get) => {
     pick: (end) => {
       const { ends } = get();
       if (ends.length === 1) return get().open(ends[0]!, end);
-      set({ ends: [end], result: null, error: null, savedId: null });
+      set({ ends: [end], freqGhz: 5.8, bwMhz: 40, result: null, error: null, savedId: null });
     },
-    open: (a, b) => {
-      set({ ends: [a, b], result: null, error: null, savedId: null, collapsed: false });
+    open: (a, b, freqGhz) => {
+      set({ ends: [a, b], ...(freqGhz && { freqGhz }), result: null, error: null, savedId: null, collapsed: false });
       void get().run();
     },
     openSaved: (study) => {

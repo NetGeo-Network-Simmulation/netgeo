@@ -145,6 +145,15 @@ jobs:
           cargo test --locked --target "$t"
           cargo build --locked --release --target "$t"
 
+      # The native window (WebView2); netgeo.spec puts it in the bundle.
+      - name: Build netgeo-shell (Windows)
+        if: runner.os == 'Windows'
+        working-directory: tools/netgeo-shell
+        shell: bash
+        run: |
+          cargo test --locked
+          cargo build --locked --release
+
       # macOS runs PyInstaller inside build-dmg.sh (needs the .icns first).
       - name: PyInstaller build
         if: runner.os != 'macOS'

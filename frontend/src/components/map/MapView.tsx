@@ -1057,7 +1057,7 @@ function TopologyLinkLayer() {
     () =>
       fc.features.map((f) => {
         const p = f.properties as { id: string; midLat: number; midLng: number; label: string };
-        return { id: `tlink-${p.id}`, lat: p.midLat, lng: p.midLng, text: p.label, color: '#C9D1E0' };
+        return { id: `tlink-${p.id}`, lat: p.midLat, lng: p.midLng, text: p.label, color: 'var(--ng-fg)' };
       }),
     [fc],
   );
@@ -1163,7 +1163,7 @@ function TopologySiteLayer({ onSiteClick }: { onSiteClick: (site: Site, px: { x:
   }, [map, geoSites]);
 
   const labels = useMemo<LabelItem[]>(
-    () => geoSites.map((s) => ({ id: `site-${s.id}`, lat: s.lat as number, lng: s.lon as number, text: s.name, color: SITE_COLOR })),
+    () => geoSites.map((s) => ({ id: `site-${s.id}`, lat: s.lat as number, lng: s.lon as number, text: s.name, color: 'var(--ng-success)' })),
     [geoSites],
   );
   useLabelMarkers(map, labels);
@@ -1857,6 +1857,36 @@ function RfBeamLayer() {
   return null;
 }
 
+/** Where each project's map was left this session; a project opened for the first time frames what is placed in it. */
+const lastViews = new Map<string, { center: [number, number]; zoom: number }>();
+
+function ProjectView() {
+  const map = useGlobeMap();
+  const projectId = useUiStore((s) => s.projectId);
+  const loaded = useTopologyQuery();
+  const ready = loaded.isSuccess;
+  useEffect(() => {
+    if (!map || !projectId || !ready) return;
+    const last = lastViews.get(projectId);
+    const { sites, nodes } = loaded.data;
+    const spots = [...(sites ?? []), ...(nodes ?? [])].filter((x) => x.lat != null && x.lon != null);
+    if (last) map.jumpTo(last);
+    else if (spots.length > 0) {
+      const lats = spots.map((x) => x.lat!), lons = spots.map((x) => x.lon!);
+      map.fitBounds([Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)], { padding: 120, maxZoom: 14, duration: 0 });
+    }
+    const keep = () => {
+      const c = map.getCenter();
+      lastViews.set(projectId, { center: [c.lng, c.lat], zoom: map.getZoom() });
+    };
+    map.on('moveend', keep);
+    return () => void map.off('moveend', keep);
+    // Once per project: later topology changes must not move the map under the user.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, projectId, ready]);
+  return null;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Link planner (store/linkStore): the link being planned plus the saved ones. */
 /* Its ends are draggable pins unless they sit on a site or device; a click on */
@@ -1866,8 +1896,8 @@ const PLAN_SRC = 'ng-link-plan';
 const PLAN_HALO = 'ng-link-plan-halo';
 const PLAN_LAYER = 'ng-link-plan-line';
 
-const verdictColor = (r: { los_clear?: boolean; fresnel_clear?: boolean } | null) =>
-  verdictOf({ losClear: r?.los_clear ?? true, fresnelClear: r?.fresnel_clear ?? true }).color;
+const verdictColor = (r: { los_clear?: boolean; fresnel_clear?: boolean; fade_margin_db?: number } | null) =>
+  verdictOf({ losClear: r?.los_clear ?? true, fresnelClear: r?.fresnel_clear ?? true, marginDb: r?.fade_margin_db }).color;
 
 function LinkPlannerLayer() {
   const map = useGlobeMap();
@@ -1897,7 +1927,7 @@ function LinkPlannerLayer() {
       const { nodes, links } = useTopologyStore.getState();
       const link = links.get(String(e.features?.[0]?.properties?.id));
       const [a, b] = [link && nodeForEndpoint(link.a_iface, nodes), link && nodeForEndpoint(link.b_iface, nodes)];
-      if (a?.lat != null && a.lon != null && b?.lat != null && b.lon != null) useLinkStore.getState().open(endFromNode(a), endFromNode(b));
+      if (a?.lat != null && a.lon != null && b?.lat != null && b.lon != null) useLinkStore.getState().open(endFromNode(a), endFromNode(b), a.radio?.frequency_ghz);
     };
     const enter = () => setCursor(map, 'pointer');
     const leave = () => setCursor(map, '');
@@ -1957,8 +1987,23 @@ function LinkPlannerLayer() {
   }, [map, kind]);
   useEffect(() => ends.forEach((e, i) => pins.current[i]?.setLngLat([e.lng, e.lat])), [ends]);
 
+  // The panel covers the lower half: bring a newly opened link into the part of the map that stays visible.
+  const opened = ends.length === 2 ? ends.map((e) => e.ref ?? '').join() + (savedId ?? '') : null;
+  useEffect(() => {
+    if (!map || opened === null) return;
+    const raf = requestAnimationFrame(() => {
+      const [a, b] = useLinkStore.getState().ends;
+      const area = map.getContainer().getBoundingClientRect();
+      const panel = document.querySelector('[data-link-planner]')?.getBoundingClientRect();
+      if (!a || !b || !panel) return;
+      const bottom = Math.min(area.bottom - panel.top + 40, area.height - 200);
+      map.fitBounds([Math.min(a.lng, b.lng), Math.min(a.lat, b.lat), Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)], { padding: { top: 100, bottom, left: 230, right: 120 }, maxZoom: 16, duration: 500 });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [map, opened]);
+
   const labels = useMemo<LabelItem[]>(() => {
-    const mid = (id: string, two: readonly LinkEnd[], text: string): LabelItem => ({ id, lat: (two[0]!.lat + two[1]!.lat) / 2, lng: (two[0]!.lng + two[1]!.lng) / 2, text, color: '#FFFFFF' });
+    const mid = (id: string, two: readonly LinkEnd[], text: string): LabelItem => ({ id, lat: (two[0]!.lat + two[1]!.lat) / 2, lng: (two[0]!.lng + two[1]!.lng) / 2, text, color: 'var(--ng-fg)' });
     const out = saved.map((l) => mid(`plan-${l.id}`, l.ends, fmtKm(haversineM(l.ends[0].lat, l.ends[0].lng, l.ends[1].lat, l.ends[1].lng))));
     if (ends.length === 2) {
       const [down, up] = capacities(result, ends);
@@ -2292,7 +2337,7 @@ const TOOL_HINTS: Record<string, string> = {
 function ToolHint() {
   const tool = useMapStore((s) => s.tool);
   return (
-    <div className={cn('pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2', zc.workspace)}>
+    <div className={cn('pointer-events-none absolute bottom-10 left-1/2 -translate-x-1/2', zc.workspace)}>
       <div className="glass-strong rounded-full border border-fg/15 px-4 py-1.5 text-xs text-fg/80 shadow-glass">
         {TOOL_HINTS[tool] ?? ''}
       </div>
@@ -2479,6 +2524,7 @@ export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
         {(buildingsVisible || densityVisible) && <OsmBuildingsLayer densityMode={densityVisible} />}
         {coverageVisible && <RfCoverageLayer />}
         <SearchResultLayer />
+        <ProjectView />
         <LinkPlannerLayer />
         <TopologyLinkLayer />
         <TopologyNodeLayer />

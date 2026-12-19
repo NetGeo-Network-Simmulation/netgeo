@@ -1871,3 +1871,37 @@ def test_module_scripts_have_a_script_type_on_every_os():
     assert launcher is not None
     for name in ("maplibre-gl-worker.mjs", "index.js"):
         assert mimetypes.guess_type(name)[0] == "text/javascript"
+
+
+def test_windows_uses_the_webview2_shell_unless_qt_is_forced(monkeypatch, tmp_path):
+    exe = tmp_path / "tools" / "netgeo-shell" / "target" / "release" / "netgeo-shell.exe"
+    exe.parent.mkdir(parents=True)
+    exe.write_bytes(b"")
+    monkeypatch.setattr(launcher, "REPO_ROOT", tmp_path)
+    monkeypatch.delenv("PYWEBVIEW_GUI", raising=False)
+    monkeypatch.setattr(launcher.sys, "platform", "win32")
+    assert launcher._webview2_shell() == exe
+    monkeypatch.setenv("PYWEBVIEW_GUI", "qt")
+    assert launcher._webview2_shell() is None
+    monkeypatch.delenv("PYWEBVIEW_GUI")
+    monkeypatch.setattr(launcher.sys, "platform", "linux")
+    assert launcher._webview2_shell() is None
+
+
+def test_check_switch_validates_before_writing_the_control_file(monkeypatch, tmp_path, capsys):
+    import json
+
+    control = tmp_path / "switch.json"
+
+    def ask(**request):
+        launcher._check_switch(["--check-switch", json.dumps(request), "--control-file", str(control)])
+
+    with pytest.raises(SystemExit):
+        ask(mode="native-remote", engineOrigin="http://example.com")  # plain http to a public host
+    with pytest.raises(SystemExit):
+        ask(mode="other")
+    assert not control.exists()
+    monkeypatch.setattr(launcher, "_check_remote_health", lambda origin: "1.3.0")
+    ask(mode="native-remote", engineOrigin="https://netgeo.example")
+    assert json.loads(control.read_text())["engineOrigin"] == "https://netgeo.example"
+    assert capsys.readouterr().out.strip() == "1.3.0"

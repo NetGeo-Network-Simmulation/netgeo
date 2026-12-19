@@ -269,6 +269,7 @@ def _bundled_backend():
     """Import the bundled engine only for local modes, never remote clients."""
     _ensure_secret_key()
     import uvicorn
+
     from app.main import app
 
     return uvicorn, app
@@ -403,7 +404,7 @@ class _FrontendOnlyHandler(SimpleHTTPRequestHandler):
     def end_headers(self) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         if self.csp:
             self.send_header("Content-Security-Policy", self.csp)

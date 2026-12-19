@@ -130,12 +130,18 @@ export function MapToolbar() {
           const activeChild = group.tools.find((t) => t.tool === tool);
           const Icon = activeChild?.icon ?? group.icon;
           const color = activeChild?.color;
+          const only = group.tools.length === 1 ? group.tools[0]! : null; // nothing to choose: the button is the tool
           return (
             <div key={group.id} className="group relative">
               <button
-                title={activeChild?.label ?? group.label}
-                aria-label={activeChild ? `${group.label}: ${activeChild.label}` : group.label}
-                aria-haspopup="true"
+                title={only?.label ?? activeChild?.label ?? group.label}
+                aria-label={only?.label ?? (activeChild ? `${group.label}: ${activeChild.label}` : group.label)}
+                aria-haspopup={only ? undefined : 'true'}
+                aria-pressed={only ? tool === only.tool : undefined}
+                onClick={only ? () => {
+                  if (viewMode === 'rf') setViewMode('map'); // the link planner panel lives there
+                  setTool(tool === only.tool ? 'select' : only.tool);
+                } : undefined}
                 className={cn(
                   'relative grid h-10 w-10 place-items-center rounded-lg transition-all duration-fast',
                   activeChild ? 'shadow-lg' : 'text-fg/50 hover:bg-fg/10 hover:text-fg',
@@ -152,7 +158,7 @@ export function MapToolbar() {
               {/* Flyout — hover or keyboard-focus reveals it (same idiom as
                   the rain popover below), so every sub-tool stays reachable
                   by Tab even though it's visually hidden until then. */}
-              <div className="pointer-events-auto absolute left-[calc(100%+10px)] top-1/2 hidden -translate-y-1/2 group-hover:block group-focus-within:block">
+              {!only && <div className="pointer-events-auto absolute left-[calc(100%+10px)] top-1/2 hidden -translate-y-1/2 group-hover:block group-focus-within:block">
                 <div className="glass-strong flex flex-col gap-0.5 rounded-lg border border-fg/15 p-1.5 shadow-glass-lg">
                   <p className="px-1.5 pb-0.5 text-[9px] font-medium text-fg/45">
                     {group.label}
@@ -175,7 +181,7 @@ export function MapToolbar() {
                     </button>
                   ))}
                 </div>
-              </div>
+              </div>}
             </div>
           );
         })}

@@ -72,6 +72,12 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 ; `pyinstaller netgeo.spec` (see packaging/README.md).
 Source: "{#MyBundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; Qt files of older versions: the window no longer uses them (~500 MB).
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal\PySide6"
+Type: filesandordirs; Name: "{app}\_internal\shiboken6"
+Type: filesandordirs; Name: "{app}\_internal\webview"
+
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
@@ -158,11 +164,25 @@ begin
     Result := '';
 end;
 
+{ The window is WebView2. Windows 11 and updated Windows 10 have it; without it NetGeo opens in the browser instead. }
+function HasWebView2: Boolean;
+var
+  V: String;
+begin
+  Result :=
+    RegQueryStringValue(HKLM32, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V) or
+    RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V);
+  Result := Result and (V <> '') and (V <> '0.0.0.0');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   DestDir, DestFile, Url: String;
   ResultCode: Integer;
 begin
+  if (CurStep = ssPostInstall) and not HasWebView2 then
+    SuppressibleMsgBox('Microsoft Edge WebView2 Runtime belum terpasang. NetGeo tetap jalan, tetapi terbuka di browser. ' +
+      'Untuk jendela aplikasi, pasang dari https://developer.microsoft.com/microsoft-edge/webview2/', mbInformation, MB_OK, IDOK);
   if (CurStep = ssPostInstall) and (MapChoicePage.SelectedValueIndex = MapChoiceUrl) then
   begin
     Url := Trim(MapUrlPage.Values[0]);
