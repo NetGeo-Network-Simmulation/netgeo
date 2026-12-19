@@ -14,6 +14,7 @@ import { useTopologyStore } from '@/store/topologyStore';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { cn } from '@/lib/cn';
 import { CollapseToggle, clearOfOverlays, DockToggle, FloatingWindow, overlayElementsFor, useDock } from '@/components/ui/FloatingWindow';
+import { SIDE_PANEL } from '@/theme/shell';
 import { zc } from '@/theme/z';
 
 /** Below this width a docked inspector would swallow the topology (RC5 R04): it floats, narrow, instead. */
@@ -146,13 +147,9 @@ export function ContextInspector() {
       data-occupant
       data-docked="right"
       className={cn(
-        // B2-glitch-2 fix: removed animate-fade-in — its opacity:0→1 + translateY
-        // left the panel semi-transparent over the map workspace during the
-        // topology-mount frame (the animation starts before React commits the
-        // old workspace unmount). The panel surface (.panel) is already opaque;
-        // no transition is needed to avoid layout pop because the panel
-        // is absolutely positioned outside normal flow.
-        'panel absolute right-0 top-0 flex h-full w-[360px] max-w-[85vw] flex-col border-l border-fg/10 shadow-glass-lg',
+        // No entry animation: it left the panel see-through over the map for the first frames (B2-glitch-2).
+        SIDE_PANEL,
+        'w-[360px]',
         zc.workspace,
       )}
     >

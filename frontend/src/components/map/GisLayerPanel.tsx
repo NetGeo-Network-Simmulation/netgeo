@@ -10,7 +10,7 @@
  * State lives in mapStore (`gisLayers`); MapView reads it to mount tile/feature
  * overlays. Toggled open via the Layers button in MapView.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Layers, ChevronRight, X, Lock, WifiOff } from 'lucide-react';
 import { useMapStore } from '@/store/mapStore';
 import { GIS_GROUPS, GIS_LAYERS, type GisLayerGroup } from '@/config/gisLayers';
@@ -32,47 +32,12 @@ export function GisLayerPanel() {
     Object.fromEntries(GIS_GROUPS.map((g) => [g.group, g.collapsed])),
   );
 
-  // Height is derived, not guessed: measure where this panel actually sits
-  // (its own rendered top) and where the bottom-right signal legend/LOS
-  // button actually starts (`[data-signal-legend]`, see MapView.tsx), then
-  // cap max-height to the real gap between them. This stays correct at any
-  // viewport height and needs no update if the legend's content ever grows
-  // or shrinks — a ResizeObserver on it recomputes automatically. Content
-  // still scrolls internally (`ng-scroll overflow-y-auto` below) once it
-  // no longer fits.
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [maxHeight, setMaxHeight] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const el = panelRef.current;
-    if (!el) return;
-    const GAP_PX = 16;
-    const recompute = () => {
-      const top = el.getBoundingClientRect().top;
-      const legend = document.querySelector<HTMLElement>('[data-signal-legend]');
-      const floor = legend ? legend.getBoundingClientRect().top : window.innerHeight;
-      setMaxHeight(Math.max(160, floor - GAP_PX - top));
-    };
-    recompute();
-    const ro = new ResizeObserver(recompute);
-    const legend = document.querySelector<HTMLElement>('[data-signal-legend]');
-    if (legend) ro.observe(legend);
-    window.addEventListener('resize', recompute);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', recompute);
-    };
-  }, [open]);
-
   if (!open) return null;
 
   const layersFor = (group: GisLayerGroup) => GIS_LAYERS.filter((l) => l.group === group);
 
   const body = (
     <div
-      ref={panelRef}
-      style={dock.mode === 'docked' ? { maxHeight: maxHeight ?? undefined } : undefined}
       className="glass-strong flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
     >
         {/* Header */}
@@ -133,7 +98,7 @@ export function GisLayerPanel() {
                             className={cn(
                               'flex items-center gap-2 rounded px-1 py-0.5 text-[11px]',
                               planned
-                                ? 'cursor-not-allowed text-fg/30'
+                                ? 'cursor-not-allowed text-fg/50'
                                 : 'cursor-pointer text-fg/75 hover:bg-fg/5',
                             )}
                             title={layer.description ?? layer.label}
@@ -157,7 +122,7 @@ export function GisLayerPanel() {
                             )}
                             {planned && (
                               <span
-                                className="flex items-center gap-0.5 text-[8px] text-fg/25"
+                                className="flex items-center gap-0.5 text-[10px] text-fg/50"
                                 title="Spec'd — provider not yet wired"
                               >
                                 <Lock className="h-2.5 w-2.5" /> soon
@@ -221,7 +186,7 @@ export function GisLayerPanel() {
       aria-label="GIS layers"
       data-occupant
       data-docked="right"
-      className="pointer-events-auto w-72 animate-fade-in"
+      className="pointer-events-auto flex min-h-0 w-72 flex-col animate-fade-in"
     >
       {body}
     </aside>

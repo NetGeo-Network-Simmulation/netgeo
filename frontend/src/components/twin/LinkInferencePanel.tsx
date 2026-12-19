@@ -9,6 +9,7 @@ import { Check, X, Zap, Loader2, Link2 } from 'lucide-react';
 import { linksApi, twinApi, type ApiError } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
+import { SIDE_PANEL } from '@/theme/shell';
 import { zc } from '@/theme/z';
 import { cn } from '@/lib/cn';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
@@ -166,7 +167,7 @@ export function LinkInferencePanel({
       aria-label="Link inference"
       data-occupant
       data-docked="right"
-      className={cn('panel absolute right-0 top-0', zc.workspace, 'flex h-full w-[360px] max-w-[85vw] flex-col border-l border-fg/10 shadow-glass-lg')}
+      className={cn(SIDE_PANEL, 'w-[360px]', zc.workspace)}
     >
       {body}
     </aside>

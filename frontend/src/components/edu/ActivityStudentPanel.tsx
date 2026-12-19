@@ -101,7 +101,7 @@ export function ActivityStudentPanel() {
   if (!activity) {
     // Selected id points at nothing (e.g. it was just deleted) — recover, don't blank.
     return (
-      <aside className={cn('glass-strong pointer-events-auto absolute left-28 top-36 w-[340px] max-w-[calc(100vw-8rem)] rounded-2xl border border-fg/12 p-5 text-center shadow-glass-lg', zc.workspace)}>
+      <aside className={cn('glass-strong pointer-events-auto absolute left-28 top-36 w-[340px] max-w-[calc(100vw-8rem)] rounded-xl border border-fg/15 p-5 text-center shadow-glass-lg', zc.workspace)}>
         <p className="text-sm text-fg/70">This activity is no longer available.</p>
         <button onClick={toBrowse} className="mt-3 text-xs font-semibold text-fg hover:underline">
           Back to activities
@@ -214,7 +214,7 @@ export function ActivityStudentPanel() {
           aria-label="Objectives"
           data-occupant
           data-docked="left"
-          className={cn('glass-strong pointer-events-auto absolute left-28 top-36 bottom-16 flex w-[340px] max-w-[calc(100vw-8rem)] flex-col rounded-2xl border border-fg/12 shadow-glass-lg', zc.workspace)}
+          className={cn('glass-strong pointer-events-auto absolute left-28 top-36 bottom-16 flex w-[340px] max-w-[calc(100vw-8rem)] flex-col rounded-xl border border-fg/15 shadow-glass-lg', zc.workspace)}
         >
           {objectives}
         </aside>

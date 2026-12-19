@@ -44,8 +44,8 @@ export function MapDevicePanel() {
   const patch = (p: Parameters<typeof updateDevice>[1]) => updateDevice(device.id, p);
 
   return (
-    <div className="pointer-events-auto w-72 animate-fade-in">
-      <div className="glass-strong overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg">
+    <div className="pointer-events-auto flex min-h-0 w-72 flex-col animate-fade-in">
+      <div className="glass-strong flex min-h-0 flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg">
         {/* Header */}
         <div
           className="flex items-center gap-2.5 border-b border-fg/10 px-4 py-3"
@@ -70,7 +70,7 @@ export function MapDevicePanel() {
           </button>
         </div>
 
-        <div className="ng-scroll max-h-[calc(100vh-200px)] space-y-3 overflow-auto p-4">
+        <div className="ng-scroll min-h-0 space-y-3 overflow-auto p-4">
           {/* Name */}
           <Field label="Name">
             <input

@@ -10,7 +10,7 @@
  *  - RF Planning: the AP/CPE/Tower planning tools (see each
  *    tool's own label below — they were already
  *    documented as one family, just not grouped in the UI).
- *  - Measure: Distance + Elevation Profile — both read the map, neither
+ *  - Measure: the link planner (distance, terrain, radio link) — reads the map, never
  *    places anything.
  * A group's parent button swaps to the active child's icon/color so the
  * engaged tool stays visible without opening the flyout (QA requirement).
@@ -19,7 +19,7 @@
  * Tab focuses the parent button, which opens the flyout via
  * `group-focus-within`, then Tab continues into its buttons.
  */
-import { MousePointer2, Radio, Smartphone, RadioTower, Ruler, Mountain, Trash2, Droplets, MapPin, Building2, Activity, type LucideIcon } from 'lucide-react';
+import { MousePointer2, Radio, Smartphone, RadioTower, Ruler, Trash2, Droplets, MapPin, Building2, Activity, type LucideIcon } from 'lucide-react';
 import { useMapStore, rainRateLabel, type MapTool } from '@/store/mapStore';
 import { useUiStore } from '@/store/uiStore';
 import { cn } from '@/lib/cn';
@@ -73,8 +73,7 @@ const TOOL_GROUPS: ToolGroup[] = [
     label: 'Measure',
     icon: Ruler,
     tools: [
-      { tool: 'measure', icon: Ruler, label: 'Measure Distance', color: 'rgb(var(--ng-fg-rgb))' },
-      { tool: 'profile', icon: Mountain, label: 'Elevation Profile', color: 'rgb(var(--ng-fg-rgb))' },
+      { tool: 'measure', icon: Ruler, label: 'Distance, terrain and radio link', color: 'rgb(var(--ng-fg-rgb))' },
     ],
   },
 ];
@@ -233,10 +232,10 @@ export function MapToolbar() {
           <div className="pointer-events-auto absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 hidden w-56 group-hover:block group-focus-within:block">
             <div className="glass-strong rounded-lg border border-fg/15 p-3 shadow-glass-lg">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[10px] font-medium text-fg/50">
-                  Rain Rate
+                <span className="text-[11px] font-medium text-fg/80">
+                  Rain rate
                 </span>
-                <span className="font-mono text-xs text-info">
+                <span className="font-mono text-xs font-semibold text-fg">
                   {rainRate === 0 ? 'Clear' : `${rainRate} mm/hr`}
                 </span>
               </div>
@@ -245,14 +244,15 @@ export function MapToolbar() {
                 min={0} max={100} step={2.5}
                 value={rainRate}
                 onChange={(e) => setRainRate(Number(e.target.value))}
-                className="w-full"
+                aria-label="Rain rate in millimetres per hour"
+                className="w-full accent-accent"
               />
-              <div className="mt-1 flex justify-between text-[9px] text-fg/30">
+              <div className="mt-1 flex justify-between text-[10px] text-fg/70">
                 <span>Clear</span>
                 <span>Drizzle</span>
                 <span>Heavy</span>
               </div>
-              <p className="mt-1.5 text-center text-[10px] text-fg/45">
+              <p className="mt-1.5 text-center text-[11px] text-fg/80">
                 {rainRateLabel(rainRate)}
               </p>
             </div>
