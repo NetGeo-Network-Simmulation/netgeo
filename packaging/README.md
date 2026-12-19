@@ -48,7 +48,7 @@ ini). Ini **kerangka** — hal paling sederhana yang jalan, bukan produk jadi.
 - `../.github/workflows/desktop.yml` — matriks 6 leg: linux amd64
   (`ubuntu-22.04`, glibc 2.35) + arm64 (`ubuntu-24.04-arm`, glibc 2.39 karena
   wheel PySide6 aarch64 bertag manylinux_2_39), windows x64 + arm64
-  (`windows-11-arm`, best-effort/continue-on-error), macOS arm64 (`macos-14`)
+  (`windows-11-arm`, best-effort/continue-on-error), macOS arm64 (`macos-15`)
   + Intel (`macos-15-intel`; `macos-13` sudah dipensiunkan GitHub). Tiap leg
   membangun bundle onedir secara native, membungkusnya jadi installer, dan
   meng-upload `netgeo-release-<leg>`; job `release` (tag `v*`) menggabungkan
