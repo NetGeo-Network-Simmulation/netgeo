@@ -19,6 +19,7 @@ import ctypes
 import ctypes.util
 import functools
 import json
+import mimetypes
 import os
 import re
 import secrets
@@ -148,6 +149,19 @@ def _setup_diagnostics(role: str):
     import logging
     from logging.handlers import RotatingFileHandler
 
+    class LogFile(RotatingFileHandler):
+        """Windows cannot rename a file another NetGeo has open: keep appending then. A failed write stays silent, since
+        the default report goes to stderr, which is mirrored here: endless recursion."""
+
+        def doRollover(self) -> None:
+            try:
+                super().doRollover()
+            except OSError:
+                self.maxBytes += _LOG_MAX_BYTES  # try again later: each try shifts the older backups
+
+        def handleError(self, record) -> None:
+            pass
+
     global _fault_file
     log = logging.getLogger("netgeo.launcher")
     if log.handlers:
@@ -156,7 +170,7 @@ def _setup_diagnostics(role: str):
         directory = _state_dir()
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         directory.chmod(0o700)  # an older install left 0775: tighten on upgrade (RC19 R19-17)
-        handler = RotatingFileHandler(
+        handler = LogFile(
             directory / "netgeo.log", maxBytes=_LOG_MAX_BYTES, backupCount=_LOG_BACKUPS, encoding="utf-8"
         )
         _fault_file = open(directory / "netgeo-fault.log", "a", buffering=1, encoding="utf-8")  # noqa: SIM115
@@ -316,6 +330,12 @@ class _ReservedWebSocketGuard:
                 return
         await self.app(scope, receive, send)
 
+
+# Windows takes types from the registry: .mjs came out as text/plain there, the browser refused MapLibre's worker, and
+# no vector layer (sites, links, labels' lines) ever drew on the map.
+for _ext, _type in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".svg", "image/svg+xml"),
+                    (".webp", "image/webp"), (".wasm", "application/wasm"), (".glb", "model/gltf-binary")):
+    mimetypes.add_type(_type, _ext)
 
 _FRONTEND_MOUNTED = False
 
