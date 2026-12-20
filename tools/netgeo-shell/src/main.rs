@@ -178,9 +178,11 @@ impl Shell {
             .with_hotkeys_zoom(false)
             .with_clipboard(true)
             .with_permission_handler(|kind| match kind {
-                PermissionKind::ClipboardRead | PermissionKind::Microphone | PermissionKind::Camera => {
-                    PermissionResponse::Allow
-                }
+                PermissionKind::ClipboardRead
+                | PermissionKind::Microphone
+                | PermissionKind::Camera
+                // Asked from the second export of a session on: denied, the file silently never arrived.
+                | PermissionKind::AutomaticDownloads => PermissionResponse::Allow,
                 _ => PermissionResponse::Deny,
             })
             .with_navigation_handler(move |url| {
