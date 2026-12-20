@@ -184,5 +184,5 @@ def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], c
         "racks": [{"rack_id": r.id, "name": r.name, "ru_height": r.ru_height, "ru_used": len(used[r.id]),
                    "power_w": round(power[r.id], 3), "power_capacity_w": r.power_capacity_w,
                    "heat_w": round(power[r.id], 3), "heat_capacity_w": r.heat_capacity_w} for r in targets],
-        "unknown_power": sorted({u["node_id"] for u in unknown if u["node_id"] in {p["node_id"] for p in placements}}),
+        "unknown_power": sorted({u["node_id"] for u in unknown if u["field"] != "typical_w" and u["node_id"] in {p["node_id"] for p in placements}}),
     }

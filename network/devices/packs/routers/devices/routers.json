@@ -731,11 +731,11 @@
       ],
       "power": { "max_w": 25, "feed": "DC/PoE" },
       "power_supply": {
-        "kind": "dc-input",
+        "kind": "external-adapter",
         "count": 1,
         "input": "dc",
         "redundant": false,
-        "note": "DC jack or 2-pin terminal 24-57 V, or PoE-in 802.3af/at; one active supply, no redundant PSU."
+        "note": "External 24 V adapter on the DC jack; also a 2-pin terminal 24-57 V or PoE-in 802.3af/at; one active supply, no redundant PSU."
       },
       "physical": {
         "ru": 1,

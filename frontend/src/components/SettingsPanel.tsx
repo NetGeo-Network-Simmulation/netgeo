@@ -1019,8 +1019,8 @@ function DevicePacksSection() {
         relevant to the project you're working on — this keeps the catalog fast.
       </p>
       <div className="flex items-center gap-2">
-        <input ref={packFileRef} aria-label="Device pack archive" type="file" accept=".zip" onClick={() => { holdSettingsOpen(30_000); window.addEventListener('focus', () => holdSettingsOpen(1_500), { once: true }); }} onChange={(e) => { holdSettingsOpen(2_000); setInstallFile(e.target.files?.[0] ?? null); }} className="hidden" />
-        <button type="button" onClick={() => packFileRef.current?.click()} className="min-h-7 rounded-md border border-fg/20 bg-fg/5 px-3 py-1.5 text-xs text-fg/80 hover:bg-fg/10">Choose pack (.zip)…</button>
+        <input ref={packFileRef} aria-label="Device pack archive" type="file" accept=".ngpack,.zip" onClick={() => { holdSettingsOpen(30_000); window.addEventListener('focus', () => holdSettingsOpen(1_500), { once: true }); }} onChange={(e) => { holdSettingsOpen(2_000); setInstallFile(e.target.files?.[0] ?? null); }} className="hidden" />
+        <button type="button" onClick={() => packFileRef.current?.click()} className="min-h-7 rounded-md border border-fg/20 bg-fg/5 px-3 py-1.5 text-xs text-fg/80 hover:bg-fg/10">Choose pack (.ngpack)…</button>
         {installFile && <span className="max-w-[16rem] truncate text-xs text-fg/60">{installFile.name}</span>}
         <button type="button" disabled={!installFile || install.isPending} onClick={() => installFile && install.mutate(installFile)} className="rounded-md border border-fg/20 px-3 py-1.5 text-xs text-fg/80 disabled:opacity-50">Install pack</button>
       </div>

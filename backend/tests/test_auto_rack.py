@@ -9,6 +9,7 @@ from app.models import Node, Rack
 from app.services.auto_rack import plan, revision
 from app.store import get_repo
 
+REAL_DEVICES = dt._load_enabled_pack_devices  # before the fixture below swaps the catalog
 PROV = {"typical_w": "V", "max_w": "V"}
 
 
@@ -202,3 +203,14 @@ async def test_confirm_is_all_or_nothing(client):
 @pytest.mark.asyncio
 async def test_unknown_project_is_404(client):
     assert (await client.post("/api/projects/nope/auto-rack/preview")).status_code == 404
+
+
+def test_a_device_counted_by_its_maximum_is_not_called_uncounted():
+    """MikroTik publishes only a maximum: 25 W was in the total while the dialog said it was not."""
+    from app.services.power_graph import psu_inlets
+
+    dev = next(d for d in REAL_DEVICES() if d.id == "routers:mikrotik-rb5009ug-s-in")
+    node = n("rb", "router", dev.id)
+    out = plan([node], [rk("r1")], {dev.id: dev}, {})
+    assert out["racks"][0]["power_w"] == 25.0 and out["unknown_power"] == []
+    assert [i["domain"] for i in psu_inlets(node, dev, {})] == ["ac"]  # its 24 V adapter plugs into the rack's AC PDU
