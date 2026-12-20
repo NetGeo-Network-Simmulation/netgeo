@@ -1,14 +1,21 @@
 /**
  * CloudUplink — properties section for a **cloud** node: binds the simulation to
- * a real host ethernet adapter / the internet. Lists the NICs the backend
+ * a simulated internet, a real host ethernet adapter or the internet. Lists the NICs the backend
  * detected (`GET /api/system/interfaces`), shows live internet reachability, and
  * persists the choice on the node at `intent.uplink` ({ adapter, mode }).
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Globe, RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import { systemApi } from '@/api/client';
 import type { HostInterface, InternetStatus, NodeModel, Uplink, UplinkMode } from '@/api/types';
 import { Select } from '@/components/ui/Select';
+import { InternetSimFields } from '@/components/InternetSimFields';
+
+const MODES: { id: UplinkMode; label: string }[] = [
+  { id: 'internet', label: 'Simulated' },
+  { id: 'nat', label: 'NAT' },
+  { id: 'bridge', label: 'Bridge' },
+];
 
 export function CloudUplink({
   node,
@@ -22,6 +29,9 @@ export function CloudUplink({
   const [loading, setLoading] = useState(false);
 
   const uplink = node.intent?.uplink as Uplink | undefined;
+  const uplinkRef = useRef(uplink); // the scan below may answer after the user already picked a mode
+  uplinkRef.current = uplink;
+  const simulated = uplink?.mode === 'internet';
 
   const setUplink = useCallback(
     (u: Uplink) => patch({ intent: { ...(node.intent ?? {}), uplink: u } }),
@@ -36,7 +46,7 @@ export function CloudUplink({
       setNet(status);
       // Auto-pick a sensible uplink the first time (primary → real/up → first); not on the temporary
       // node a placement shows until the server's copy replaces it (that one reloads and picks).
-      if (!uplink && list.length && !node.id.startsWith('tmp-node-')) {
+      if (!uplinkRef.current && list.length && !node.id.startsWith('tmp-node-')) {
         const pick =
           list.find((i) => i.is_primary) ??
           list.find((i) => !i.is_virtual && i.is_up) ??
@@ -48,7 +58,7 @@ export function CloudUplink({
     } finally {
       setLoading(false);
     }
-  }, [uplink, setUplink, node.id]);
+  }, [setUplink, node.id]);
 
   useEffect(() => {
     void load();
@@ -62,16 +72,38 @@ export function CloudUplink({
     <section className="space-y-2 rounded-md border border-fg/25 bg-fg/5 p-2.5">
       <div className="flex items-center justify-between">
         <h4 className="flex items-center gap-1.5 text-[11px] font-medium text-fg/60">
-          <Globe className="h-3.5 w-3.5" /> Real-world uplink
+          <Globe className="h-3.5 w-3.5" /> {simulated ? 'Simulated internet' : 'Real-world uplink'}
         </h4>
-        <button
+        {!simulated && <button
           onClick={() => void load()}
           title="Re-scan adapters"
           className="grid h-6 w-6 place-items-center rounded hover:bg-fg/10"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+        </button>}
       </div>
+
+      {/* Simulated internet, NAT or bridge */}
+      <div className="space-y-1">
+        <span className="text-[10px] font-medium text-fg/45">Mode</span>
+        <div role="group" aria-label="Uplink mode" className="flex rounded-md border border-fg/10 bg-recess/20 p-0.5">
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              aria-pressed={uplink?.mode === m.id}
+              onClick={() => setUplink({ adapter: selected ?? '', mode: m.id })}
+              disabled={m.id !== 'internet' && !ifaces?.length}
+              className={`flex-1 rounded px-2 py-1 text-xs ${
+                uplink?.mode === m.id ? 'bg-fg/15 text-fg' : 'text-fg/60'
+              } disabled:opacity-40`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {simulated ? <InternetSimFields key={node.id} node={node} patch={patch} /> : <>
 
       {/* Internet status */}
       <div
@@ -116,30 +148,12 @@ export function CloudUplink({
         )}
       </label>
 
-      {/* NAT vs bridge */}
-      <label className="block space-y-1">
-        <span className="text-[10px] font-medium text-fg/45">Mode</span>
-        <div className="flex rounded-md border border-fg/10 bg-recess/20 p-0.5">
-          {(['nat', 'bridge'] as UplinkMode[]).map((m) => (
-            <button
-              key={m}
-              onClick={() => selected && setUplink({ adapter: selected, mode: m })}
-              disabled={!selected}
-              className={`flex-1 rounded px-2 py-1 text-xs uppercase ${
-                uplink?.mode === m ? 'bg-fg/15 text-fg' : 'text-fg/60'
-              } disabled:opacity-40`}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-      </label>
-
       <p className="text-[10px] leading-snug text-fg/40">
-        <b>NAT</b>: sim reaches the internet via the host (outbound). <b>Bridge</b>: place sim
-        nodes directly on the adapter&apos;s L2 segment. Applied by the emulation backend when the
-        node runs in <code>emul</code> mode.
+        {uplink?.mode === 'bridge'
+          ? 'Bridge is not available yet. Choose NAT for a VM, or Simulated for lab devices.'
+          : 'NAT takes a VM on this cable to the real internet through this computer (Linux only). Simulated devices do not use it: choose Simulated for them.'}
       </p>
+      </>}
     </section>
   );
 }

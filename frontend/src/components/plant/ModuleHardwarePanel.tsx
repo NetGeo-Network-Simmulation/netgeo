@@ -239,7 +239,7 @@ export function ModuleHardwarePanel({ node, deviceType, racks, projectId, onClos
                   <div className="mt-2 space-y-1.5">
                     {(hidden > 0 || showAll) && (
                       <label className="flex items-center gap-2 text-[10px] text-fg/55">
-                        <input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} />
+                        <input type="checkbox" className="h-4 w-4 accent-accent" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} />
                         Show all vendors{hidden > 0 ? ` (+${hidden} hidden)` : ''}
                       </label>
                     )}

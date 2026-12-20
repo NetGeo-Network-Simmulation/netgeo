@@ -190,6 +190,72 @@ def _fingerprint(topo: Topology) -> str:
 # Builder
 # ---------------------------------------------------------------------------
 
+# The simulated internet of a Cloud in ``internet`` mode: RFC 5737 documentation blocks plus the two public resolvers
+# everybody pings first. It lives inside the simulator only, so none of it can clash with (or reach) the real ones.
+INTERNET_SITES = {"example.com": "203.0.113.10", "web.example.net": "203.0.113.20", "dns.example.org": "192.0.2.53",
+                  "dns.google": "8.8.8.8", "one.one.one.one": "1.1.1.1"}
+_INTERNET_WAN = IPv4Network("198.51.100.0/24")  # one /30 per cable
+_INTERNET_MAX_SITES = 64
+
+
+def is_internet(n) -> bool:
+    uplink = (n.intent or {}).get("uplink")
+    return str(n.kind) == "cloud" and isinstance(uplink, dict) and uplink.get("mode") == "internet"
+
+
+def _internet_cfg(n) -> dict:
+    cfg = (n.intent or {}).get("internet")
+    return cfg if isinstance(cfg, dict) else {}
+
+
+def _wan_port(k: int) -> IPv4Address | None:
+    """Network address of cable ``k``'s /30; None once the /24 is used up (64 cables)."""
+    return _INTERNET_WAN[4 * k] if 0 <= k < 64 else None
+
+
+def _sites(cfg: dict) -> dict[str, IPv4Address]:
+    """The built-in sites plus the user's own. A stored entry may be a typo or junk: it is skipped, the lab still builds."""
+    own = cfg.get("sites")
+    out: dict[str, IPv4Address] = {}
+    for name, ip in [*INTERNET_SITES.items(), *(own.items() if isinstance(own, dict) else ())][:_INTERNET_MAX_SITES]:
+        try:
+            addr = IPv4Address(str(ip).strip())
+        except ValueError:
+            continue
+        if addr in _INTERNET_WAN or addr.is_multicast or addr.is_loopback or addr.is_unspecified or not str(name).strip():
+            continue
+        out[str(name).strip().lower()] = addr
+    return out
+
+
+def _build_internet(net: Network, isp: Router, cfg: dict) -> None:
+    """Port k is the /30 198.51.100.(4k+0..3): the ISP takes .(4k+1), the lab router or PC on that cable .(4k+2), by hand
+    or by DHCP. No NAT and no route back to private space: a lab behind private addresses has to bring its own NAT."""
+    for k, iface in enumerate(i for i in isp.interfaces.values() if not i.virtual):
+        base = _wan_port(k)
+        if not iface.ips and base is not None:
+            iface.ips = [parse_ip_interface(f"{base + 1}/30")]
+        if iface.ips:
+            isp.add_dhcp_pool(DhcpPool(network=iface.ips[0].network, gateway=iface.ips[0].ip,
+                                       dns=IPv4Address(INTERNET_SITES["dns.example.org"]), range_start=2, range_end=2))
+    seen: set[IPv4Address] = set()
+    for name, ip in _sites(cfg).items():
+        if ip not in seen:
+            net.add_iface(isp, f"site{len(seen)}", [f"{ip}/32"]).virtual = True
+            seen.add(ip)
+        isp.dns_zone[name] = ip
+    isp.tcp_listen(80)
+    isp.tcp_listen(443)
+
+
+def _num(v, lo: float, hi: float) -> float:
+    """A stored uplink setting may be missing or junk (old state file, import): clamp it, never fail the build."""
+    try:
+        return min(hi, max(lo, float(v)))
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def _routes_ip(n) -> bool:
     """A multilayer switch (catalog l3_capable) with an address on a port forwards IP: the sim models it as a router."""
     from app.api.device_types import device_index
@@ -229,6 +295,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
         ros_bridge = None
         if kind == "switch" and _routes_ip(n):
             dev: Device = L3Switch(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
+        elif is_internet(n):  # a Cloud in "internet" mode is the simulated ISP: one router with public sites behind it
+            dev = Router(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         elif kind in _L2_KINDS:
             dev = Switch(n.name, node_id=n.id, nos=str(n.nos), mode=mode)
         elif kind == "firewall":
@@ -287,6 +355,8 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
                 vif.enabled = not v.get("shutdown")
 
         _apply_intent(net, dev, intent)
+        if is_internet(n):
+            _build_internet(net, dev, _internet_cfg(n))
         if ros_bridge is not None:
             from engine.netstack.cli import routeros
 
@@ -298,6 +368,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             if name not in stored and name in dev.interfaces:
                 _apply_vlan(dev.interfaces[name], vcfg)
 
+    isp = {n.id: _internet_cfg(n) for n in topo.nodes if is_internet(n)}  # per-cloud uplink quality
     unpowered = {n.id for n in topo.nodes if n.power_state == "off"}  # a dead chassis carries nothing
     for l in topo.links:
         a = _resolve_iface(net, iface_owner, l.a_iface)
@@ -305,15 +376,17 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
         if a is None or b is None:
             logger.warning("link %s references unresolvable endpoint(s); skipped", l.id)
             continue
+        ends = {iface_owner[l.a_iface][0], iface_owner[l.b_iface][0]}
+        q = next((isp[e] for e in ends if e in isp), {})
         net.connect(
             l.id,
             a,
             b,
             bandwidth_bps=float(l.bandwidth) * _MBPS,
-            delay=l.delay / 1000.0,
-            loss=l.loss,
+            delay=(l.delay + _num(q.get("latency_ms"), 0, 10_000)) / 1000.0,
+            loss=min(100.0, l.loss + _num(q.get("loss_pct"), 0, 100)),
             mtu=l.mtu,
-            up=str(l.status) == "up" and not {iface_owner[l.a_iface][0], iface_owner[l.b_iface][0]} & unpowered,
+            up=str(l.status) == "up" and not ends & unpowered and not q.get("down"),
             kind=str(l.type),
         )
     return net
@@ -1435,10 +1508,18 @@ def plan_auto_addressing(topo: Topology) -> dict:
         return f"n:{nid}" if is_l2(nid) else f"i:{ref}"
 
     p2p: list[tuple[str, str, str, str]] = []  # (link id, a_iface, b_iface, kind)
+    wan: list[tuple[str, str, str]] = []       # (node, its iface, iface of the internet Cloud)
+    wired = []                                 # links this plan addresses itself
     for l in topo.links:
         na, nb = node_of(l.a_iface), node_of(l.b_iface)
         if na is None or nb is None:
             continue
+        ends = [(na, l.a_iface, nb, l.b_iface), (nb, l.b_iface, na, l.a_iface)]
+        if any(is_internet(node_by_id[x]) for x in (na, nb)):
+            wan += [(far, fref, cref) for cloud, cref, far, fref in ends
+                    if is_internet(node_by_id[cloud]) and is_l3(far) and cref in iface_node]
+            continue
+        wired.append(l)
         if is_l3(na) and is_l3(nb):
             p2p.append((l.id, l.a_iface, l.b_iface, "p2p"))
         else:
@@ -1446,6 +1527,13 @@ def plan_auto_addressing(topo: Topology) -> dict:
 
     assignments: dict[str, dict[str, str]] = {}
     gateways: dict[str, str] = {}
+    for nid, ref, cloud_ref in wan:  # the far end of a simulated-internet cable: the /30 its ISP port serves
+        ports = node_by_id[iface_node[cloud_ref]].interfaces
+        k = next(i for i, p in enumerate(ports) if p.id == cloud_ref)
+        if (base := _wan_port(k)) is not None and not ports[k].ip:
+            assignments.setdefault(nid, {})[ref] = f"{base + 2}/30"
+            if str(node_by_id[nid].kind) in ("host", "server"):
+                gateways[nid] = str(base + 1)
     assignments6: dict[str, dict[str, str]] = {}
     gateways6: dict[str, str] = {}
 
@@ -1471,7 +1559,7 @@ def plan_auto_addressing(topo: Topology) -> dict:
 
     # 2) LAN domains: /24 (v4) + ULA /64 (v6) per switch broadcast domain.
     domains: dict[str, list[tuple[str, str]]] = {}  # root -> [(node id, iface ref)]
-    for l in topo.links:
+    for l in wired:
         na, nb = node_of(l.a_iface), node_of(l.b_iface)
         if na is None or nb is None or (is_l3(na) and is_l3(nb)):
             continue

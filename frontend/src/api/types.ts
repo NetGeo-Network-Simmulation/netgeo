@@ -65,10 +65,17 @@ export interface Interface {
 }
 
 /** Where a cloud node attaches to the real world. Persisted in `intent.uplink`. */
-export type UplinkMode = 'nat' | 'bridge';
+export type UplinkMode = 'internet' | 'nat' | 'bridge';
 export interface Uplink {
   adapter: string; // host NIC name, e.g. "eth0" / "Ethernet"
   mode: UplinkMode;
+}
+/** `intent.internet`: the simulated internet behind a Cloud whose uplink mode is `internet`. */
+export interface InternetSim {
+  sites?: Record<string, string>; // name -> IPv4, on top of the built-in ones
+  latency_ms?: number;
+  loss_pct?: number;
+  down?: boolean;
 }
 
 /** How an outdoor node without a rack is physically installed (outdoor

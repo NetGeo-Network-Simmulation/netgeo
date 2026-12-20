@@ -9,6 +9,7 @@ from __future__ import annotations
 from ipaddress import ip_interface
 
 from app.models import Node
+from app.services.netlab import is_internet
 from engine.netstack.device import Device, Host
 from engine.netstack.l3switch import SviInterface
 from engine.netstack.lag import LagInterface
@@ -64,6 +65,8 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
 
     ``session``: its running-config text (committed text on Junos) is stored too (``intent["console_config"]``), so
     statements the sim does not model (policies, filters, ...) survive a restart in ``show running-config``."""
+    if is_internet(node):  # its addresses and sites are built from ``intent.internet``, never typed into the node
+        return None
     patch: dict = {}
     ifaces, changed = [], False
     alias = getattr(dev, "iface_alias", {})  # pack `X-sfp` ports run as `X` in the lab (N-01)
