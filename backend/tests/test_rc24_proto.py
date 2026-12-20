@@ -604,3 +604,27 @@ async def test_n07_ospf_address_change_mid_run_syncs_lsdb(client):
     await synced()
     await lab.restart()
     await synced()
+
+
+async def test_junos_loopback_costs_nothing_in_ospf(client):
+    """QA 20 Dec: IOS showed [110/2] for a directly connected MX's lo0; Junos advertises it with metric 0, IOS with 1."""
+    lab = await _lab(client)
+    await lab.node("r1", C8235)
+    await lab.node("r2", C8235)
+    await lab.node("j", MX204)
+    await lab.link("r1", "GigabitEthernet0/0/1-sfp", "j", "xe-0/1/0")
+    await lab.link("r1", "GigabitEthernet0/0/2-sfp", "r2", "GigabitEthernet0/0/1-sfp")
+    await lab.cli("r1", "enable", "configure terminal",
+                  "interface GigabitEthernet0/0/1", "ip address 10.0.1.1 255.255.255.252", "no shutdown", "exit",
+                  "interface GigabitEthernet0/0/2", "ip address 10.0.2.1 255.255.255.252", "no shutdown", "exit",
+                  "router ospf 1", "network 0.0.0.0 255.255.255.255 area 0", "end")
+    await lab.cli("r2", "enable", "configure terminal",
+                  "interface GigabitEthernet0/0/1", "ip address 10.0.2.2 255.255.255.252", "no shutdown", "exit",
+                  "interface Loopback0", "ip address 2.2.2.2 255.255.255.255", "exit",
+                  "router ospf 1", "network 0.0.0.0 255.255.255.255 area 0", "end")
+    await lab.cli("j", "configure", "set interfaces xe-0/1/0 unit 0 family inet address 10.0.1.2/30",
+                  "set interfaces lo0 unit 0 family inet address 3.3.3.3/32",
+                  "set protocols ospf area 0 interface xe-0/1/0.0", "set protocols ospf area 0 interface lo0.0 passive", "commit")
+    await _run(lab, 40)
+    routes = await lab.cli("r1", "show ip route ospf", ok=False)
+    assert re.search(r"3\.3\.3\.3(/32)? \[110/1\]", routes) and re.search(r"2\.2\.2\.2(/32)? \[110/2\]", routes), routes
