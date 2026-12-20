@@ -5,6 +5,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #![cfg(windows)]
 
+use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -12,7 +13,7 @@ use serde_json::{json, Value};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoop, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget};
-use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows};
+use tao::platform::windows::{EventLoopBuilderExtWindows, IconExtWindows, WindowBuilderExtWindows};
 use tao::window::{Icon, ResizeDirection, Window, WindowBuilder, WindowId};
 use wry::{
     NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse, WebContext, WebView, WebViewBuilder,
@@ -220,12 +221,45 @@ impl Shell {
     }
 }
 
+/// The head of a Win32 `MSG`: all this hook reads.
+#[repr(C)]
+struct MsgHead {
+    hwnd: *mut c_void,
+    message: u32,
+}
+
+#[link(name = "user32")]
+extern "system" {
+    fn GetClassNameW(hwnd: *mut c_void, name: *mut u16, len: i32) -> i32;
+}
+
+/// tao keeps a hidden event window that counts as visible. `taskkill`, or a tool that asks the "main window" to close
+/// while ours is minimized, posts WM_CLOSE to it; Windows then destroys it, no event arrives any more and the program
+/// cannot be closed (20 Dec 2026). A close request there means: close the program.
+fn quit_on_hidden_close(msg: *const c_void) -> bool {
+    const WM_CLOSE: u32 = 0x10;
+    // SAFETY: tao passes the MSG it just took from the queue, alive for this call; the buffer length is given.
+    let name = unsafe {
+        let msg = &*msg.cast::<MsgHead>();
+        if msg.message != WM_CLOSE {
+            return false;
+        }
+        let mut buf = [0u16; 64];
+        let len = GetClassNameW(msg.hwnd, buf.as_mut_ptr(), buf.len() as i32).max(0) as usize;
+        String::from_utf16_lossy(&buf[..len])
+    };
+    if name == "Tao Thread Event Target" {
+        std::process::exit(0); // what tao itself does at the end of its loop
+    }
+    false
+}
+
 fn run(args: Args) -> Result<(), String> {
     let home = origin(&args.url).to_owned();
     if home.is_empty() {
         return Err("no URL on stdin".into());
     }
-    let event_loop: EventLoop<Msg> = EventLoopBuilder::with_user_event().build();
+    let event_loop: EventLoop<Msg> = EventLoopBuilder::with_user_event().with_msg_hook(quit_on_hidden_close).build();
     let data = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("netgeo").join("webview2"));
     let mut shell = Shell {
         native: query_value(&args.url, "native"),
