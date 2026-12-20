@@ -570,6 +570,8 @@ def _apply(s: CliSession, path: tuple[str, ...], p: dict[str, str], on: bool) ->
             if isinstance(dev, Router):
                 dev.sync_connected_routes()
     elif path == ("ip", "address"):
+        if on and p.get("interface") == "lo" and "lo" not in dev.interfaces:
+            s.net.add_iface(dev, "lo").virtual = True
         ifc, ip = _iface(s, p.get("interface")), _ip4(p.get("address"))
         if ifc is None or ip is None:
             return
@@ -880,7 +882,7 @@ def _check(s: CliSession, path: tuple[str, ...], p: dict[str, str]) -> None:
     # a bare device (no ports) takes a pasted render as-is; one with ports rejects a name it does not have
     if path == ("ip", "address") and "interface" in p:
         virt = _virtual_names(s)
-        if {*s.device.interfaces} - virt and p["interface"] not in {*s.device.interfaces, *virt}:
+        if {*s.device.interfaces} - virt and p["interface"] not in {*s.device.interfaces, *virt, "lo"}:  # v7 ships `lo`
             raise Ros("input does not match any value of interface")
     if path == ("ip", "route") and "dst-address" in p and _norm_net(p["dst-address"]) is None:
         raise Ros("invalid value for argument dst-address")

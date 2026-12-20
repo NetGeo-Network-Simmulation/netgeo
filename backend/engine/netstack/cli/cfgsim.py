@@ -218,7 +218,7 @@ def _sync_loopbacks(s: CliSession) -> None:
                 name = w[1] if w[:1] == ["interface"] and len(w) == 2 and _LOOP.fullmatch(w[1]) else None
                 if name:
                     want.setdefault(name, [])
-            elif name and w[:2] == ["ip", "address"] and len(w) >= 3:
+            elif name and w[:2] in (["ip", "address"], ["ipv4", "address"]) and len(w) >= 3:  # XR says ipv4
                 try:
                     want[name].append(IPv4Interface(w[2] if "/" in w[2] else f"{w[2]}/{w[3]}"))
                 except (ValueError, IndexError):
@@ -870,7 +870,7 @@ def sync(s: CliSession) -> None:
     s.sim_text = rc.text()
     if dev.nos == "ios":
         _sync_lags(s)
-    if dev.nos in ("ios", "frr", "junos", "eos"):
+    if dev.nos in ("ios", "frr", "junos", "eos", "nxos", "iosxr", "vrp"):
         _sync_loopbacks(s)
     if dev.nos in ("ios", "eos"):
         _sync_gre(s)

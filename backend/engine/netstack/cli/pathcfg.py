@@ -41,6 +41,16 @@ def quote(v: str) -> str:
     return '"' + v.replace('"', '\\"') + '"'
 
 
+def pipe(out: str, stages: list[str]) -> str:
+    """``show ... | grep TEXT`` (SR Linux) and ``| match TEXT`` (SR OS): the lines that contain TEXT."""
+    for stage in stages:
+        verb, _, want = stage.strip().partition(" ")
+        if verb not in ("grep", "match") or not want:
+            return f"Unknown output modifier '{stage.strip()}'\n"
+        out = "".join(ln + "\n" for ln in out.splitlines() if want.strip().strip("\"'") in ln)
+    return out
+
+
 # =============================== schema ==========================================
 @dataclass(frozen=True)
 class Leaf:

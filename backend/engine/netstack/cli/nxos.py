@@ -821,7 +821,7 @@ def h_interface_(s, c):
 
 def h_route(s, c):
     dev = s.device
-    flt = {"ospf": ("ospf",), "static": ("static",), "direct": ("connected",), "bgp": ("ebgp", "ibgp")}.get(c.w[3]) if len(c.w) > 3 and c.w[3] != "vrf" else None
+    flt = {"ospf": ("ospf",), "static": ("static",), "direct": ("connected",), "bgp": ("ebgp", "ibgp")}.get(re.sub(r"-\w+$", "", c.w[3])) if len(c.w) > 3 and c.w[3] != "vrf" else None
     if len(c.w) > 3 and c.w[3] != "vrf" and flt is None:
         return "% Invalid command at '^' marker.\n"
     vrf = c.w[4] if len(c.w) > 4 and c.w[3] == "vrf" else None

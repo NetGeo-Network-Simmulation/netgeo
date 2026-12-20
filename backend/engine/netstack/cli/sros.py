@@ -181,6 +181,8 @@ def facts(lines: list[str]) -> tuple[dict, set]:
             d = ifs.setdefault(key[2].strip('"'), {"port": None, "addr": None, "plen": None, "adm": None})
             if kw[3:] == ["port"]:
                 d["port"] = v
+            elif kw[3:] == ["loopback"]:
+                d["virtual"] = v == "true"
             elif kw[3:] == ["admin-state"]:
                 d["adm"] = v == "disable"
             elif kw[3:] == ["ipv4", "primary", "address"]:
@@ -192,6 +194,8 @@ def facts(lines: list[str]) -> tuple[dict, set]:
     out: dict[str, dict] = {p: {"ips": [], "shut": sh} for p, sh in ports.items()}
     for nm, d in ifs.items():
         e = out.setdefault(d["port"] or nm, {"ips": [], "shut": None})
+        if not d["port"] and (nm == "system" or d.get("virtual")):
+            e["virtual"] = True
         if d["addr"] and d["plen"]:
             e["ips"].append(IPv4Interface(f"{d['addr']}/{d['plen']}"))
         if d["adm"] is not None:
@@ -292,6 +296,9 @@ def _oper(s, st, line: str, tk: list[str]) -> str:
             return s._do_ping(tk[1], count=n)
         return s._do_traceroute(tk[1])
     if head == "show":
+        cmd, *pipes = line.split(" | ")
+        if pipes:
+            return pc.pipe(_oper(s, st, cmd, pc.tokens(cmd)), pipes)
         key = ["show", *[w for i, w in enumerate(tk[1:]) if not (i == 1 and tk[1] == "router" and w == "Base")]]
         for n in range(len(key), 1, -1):
             h = _SHOW.get(tuple(key[:n]))

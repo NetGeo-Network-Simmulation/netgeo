@@ -31,6 +31,12 @@ def _host(s: CliSession) -> str:
     return getattr(s, "fw_host", None) or s.device.name
 
 
+def _loopback(s: CliSession, name: str) -> None:
+    """A loopback/dummy exists by being configured."""
+    if name not in s.device.interfaces:
+        s.net.add_iface(s.device, name).virtual = True
+
+
 def _set_ip(s: CliSession, ifname: str, cidr: str | None) -> str | None:
     i = s.device.interfaces.get(ifname)
     if i is None:
@@ -466,6 +472,9 @@ def _pa_apply(s: CliSession, cfg: list[list[str]]) -> None:
             s.fw_host = c[3]
         if c[:3] == ["network", "interface", "ethernet"] and len(c) >= 7 and c[4:6] == ["layer3", "ip"]:
             _set_ip(s, c[3], c[6])
+        if c[:4] == ["network", "interface", "loopback", "units"] and len(c) == 7 and c[5] == "ip":
+            _loopback(s, c[4])
+            _set_ip(s, c[4], c[6])
         if c[:2] == ["network", "virtual-router"] and "static-route" in c:
             i = c.index("static-route")
             name, rest = c[i + 1], c[i + 2:]
@@ -649,6 +658,8 @@ def _vy_apply(s: CliSession, old: list[list[str]], new: list[list[str]]) -> None
             _set_ip(s, c[2], None)
     for c in new:
         if c[:1] == ["interfaces"] and len(c) == 5 and c[3] == "address":
+            if c[1] in ("loopback", "dummy"):
+                _loopback(s, c[2])
             i = s.device.interfaces.get(c[2])
             if i is not None and c[4] != "dhcp":
                 try:

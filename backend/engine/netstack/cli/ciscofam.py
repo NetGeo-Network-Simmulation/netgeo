@@ -311,8 +311,14 @@ def apply_facts(s: CliSession, old: tuple[dict, set], new: tuple[dict, set]) -> 
     by_low = {n.lower(): i for n, i in dev.interfaces.items()}
     for name in oi.keys() | ni.keys():
         a, b = oi.get(name), ni.get(name) or {"ips": [], "shut": None}
-        if a == b or (i := by_low.get(name.lower())) is None:
+        if a == b:
             continue
+        i = by_low.get(name.lower())
+        if i is None:
+            if not b.get("virtual"):
+                continue
+            i = s.net.add_iface(dev, name)      # a loopback exists by being configured
+            i.virtual = True
         if (a or {"ips": []})["ips"] != b["ips"]:
             i.ips = list(b["ips"])
         if b["shut"] is not None and b["shut"] != (a or {}).get("shut"):

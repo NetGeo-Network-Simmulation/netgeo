@@ -813,8 +813,8 @@ class OspfProcess:
         if iface.name in self.costs:
             return self.costs[iface.name]
         att = iface.attachment
-        if att is None and iface.virtual and self.router.nos == "junos":
-            return 0  # Junos advertises lo0 as a stub with metric 0 (IOS: 1)
+        if att is None and iface.virtual and self.router.nos in ("junos", "vrp"):
+            return 0  # Junos and VRP advertise a loopback as a stub with metric 0 (IOS, NX-OS, XR: 1)
         bw = att.bandwidth_bps if att else 1e9
         return max(1, int(REF_BANDWIDTH / max(bw, 1.0)))
 

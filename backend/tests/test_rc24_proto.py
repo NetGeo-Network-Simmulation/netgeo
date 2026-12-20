@@ -4,6 +4,11 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
+from engine.netstack.cli import CliSession
+from engine.netstack.network import Network
+from engine.netstack.routing import Router
 from tests.test_rc24_l2l3 import (  # noqa: F401  (autouse fixture)
     C8235,
     C9300,
@@ -628,3 +633,91 @@ async def test_junos_loopback_costs_nothing_in_ospf(client):
     await _run(lab, 40)
     routes = await lab.cli("r1", "show ip route ospf", ok=False)
     assert re.search(r"3\.3\.3\.3(/32)? \[110/1\]", routes) and re.search(r"2\.2\.2\.2(/32)? \[110/2\]", routes), routes
+
+
+async def test_loopbacks_of_xr_vrp_eos_and_nxos_are_reachable_over_ospf(client):
+    """QA 20 Dec: XR, VRP and NX-OS took the loopback into the configuration but never into the lab: OSPF did not
+    advertise it, BGP picked another router id and a ping to it died."""
+    lab = await _lab(client)
+    x, v1, v2 = "TenGigE0/0/0/0", "GigabitEthernet1/0/49", "GigabitEthernet1/0/50"
+    for name, kind in (("xr", "routers:cisco-asr9006-core"), ("vrp", "switches:huawei-s5735-l48t4s-a-v2"),
+                       ("eos", "switches:arista-7050sx3-48yc8c-leaf"), ("nx", "switches:cisco-n9k-c93180yc-fx3-leaf")):
+        await lab.node(name, kind)
+    await lab.link("xr", x, "vrp", v1)
+    await lab.link("vrp", v2, "eos", "Ethernet1")
+    await lab.link("eos", "Ethernet2", "nx", "Ethernet1/1")
+    await lab.cli("xr", "configure", f"interface {x}", "ipv4 address 10.0.1.1 255.255.255.252", "no shutdown", "exit",
+                  "interface Loopback0", "ipv4 address 1.1.1.1 255.255.255.255", "exit",
+                  "router ospf 1", "area 0", f"interface {x}", "exit", "interface Loopback0", "commit", "end")
+    await lab.cli("vrp", "system-view", f"interface {v1}", "undo portswitch", "ip address 10.0.1.2 30", "quit",
+                  f"interface {v2}", "undo portswitch", "ip address 10.0.2.1 30", "quit",
+                  "interface LoopBack0", "ip address 2.2.2.2 32", "quit",
+                  "ospf 1", "area 0", "network 10.0.0.0 0.0.255.255", "network 2.2.2.2 0.0.0.0", "return")
+    await lab.cli("eos", "enable", "configure", "ip routing", "interface Ethernet1", "no switchport", "ip address 10.0.2.2/30",
+                  "interface Ethernet2", "no switchport", "ip address 10.0.3.1/30", "interface Loopback0", "ip address 3.3.3.3/32",
+                  "router ospf 1", "network 0.0.0.0/0 area 0", "end")
+    await lab.cli("nx", "configure terminal", "feature ospf", "router ospf 1", "exit", "interface Ethernet1/1", "no switchport", "ip address 10.0.3.2/30",
+                  "ip router ospf 1 area 0", "no shutdown", "interface loopback0", "ip address 4.4.4.4/32",
+                  "ip router ospf 1 area 0", "end")
+
+    async def check():
+        await _run(lab, 40)
+        for far in ("1.1.1.1", "2.2.2.2", "3.3.3.3"):
+            assert " 0.00% packet loss" in await lab.cli("nx", f"ping {far}"), far
+        routes = await lab.cli("xr", "show route ospf", ok=False)
+        assert re.search(r"2\.2\.2\.2/32 \[110/1\]", routes) and re.search(r"4\.4\.4\.4/32 \[110/4\]", routes), routes
+        assert "1.1.1.1" in await lab.cli("vrp", "display ospf peer brief", ok=False)  # router id from the loopback
+
+    await check()
+    await lab.restart()
+    await check()
+
+
+async def test_nokia_loopbacks_exist_in_the_lab(client):
+    """QA 20 Dec: ``lo0`` (SR Linux) and ``system`` (SR OS) were configuration text only: a ping to them was unreachable."""
+    lab = await _lab(client)
+    for n in ("a", "b"):
+        await lab.node(n, "switches:nokia-7220-ixr-d3l-leaf")
+    for n in ("r", "q"):
+        await lab.node(n, "routers:nokia-7750-sr-1se-edge")
+    await lab.link("a", "ethernet-1/1", "b", "ethernet-1/1")
+    await lab.link("r", "1/1/c1/1", "q", "1/1/c1/1")
+    for n, me, lo, peer, far in (("a", "10.0.0.1", "1.1.1.1", "10.0.0.2", "2.2.2.2"), ("b", "10.0.0.2", "2.2.2.2", "10.0.0.1", "1.1.1.1")):
+        await lab.cli(n, "enter candidate", "set / interface ethernet-1/1 admin-state enable",
+                      f"set / interface ethernet-1/1 subinterface 0 ipv4 address {me}/30",
+                      f"set / interface lo0 subinterface 0 ipv4 address {lo}/32",
+                      f"set / network-instance default next-hop-groups group g nexthop 1 ip-address {peer}",
+                      f"set / network-instance default static-routes route {far}/32 next-hop-group g", "commit now")
+    for n, me, lo, peer, far in (("r", "10.1.0.1", "3.3.3.3", "10.1.0.2", "4.4.4.4"), ("q", "10.1.0.2", "4.4.4.4", "10.1.0.1", "3.3.3.3")):
+        await lab.cli(n, "edit-config private", "/configure port 1/1/c1/1 admin-state enable",
+                      f"/configure router Base interface toP port 1/1/c1/1 ipv4 primary address {me} prefix-length 30",
+                      f"/configure router Base interface system ipv4 primary address {lo} prefix-length 32",
+                      f"/configure router Base static-routes route {far}/32 route-type unicast next-hop {peer} admin-state enable",
+                      "commit", "quit-config")
+
+    async def check():
+        assert "(5/5)" in await lab.cli("a", "ping 2.2.2.2")
+        assert "(5/5)" in await lab.cli("r", "ping 4.4.4.4")
+
+    await check()
+    brief = await lab.cli("a", "show interface brief | grep ethernet-1/1 ")
+    assert "ethernet-1/1 " in brief and "ethernet-1/2 " not in brief, brief
+    await lab.restart()
+    await check()
+
+
+@pytest.mark.parametrize(("nos", "lines", "port"), [
+    ("routeros", ["/ip address add address=9.9.9.9/32 interface=lo"], "lo"),
+    ("vyos", ["configure", "set interfaces loopback lo address 9.9.9.9/32", "commit"], "lo"),
+    ("vyos", ["configure", "set interfaces dummy dum0 address 9.9.9.9/32", "commit"], "dum0"),
+    ("panos", ["configure", "set network interface loopback units loopback.1 ip 9.9.9.9/32", "commit"], "loopback.1"),
+])
+def test_loopback_of_the_other_consoles_owns_its_address(nos, lines, port):
+    net = Network(seed=1)
+    dev = net.add_device(Router("R1", nos=nos))
+    net.add_iface(dev, "eth0", [])
+    net.start()
+    s = CliSession(net, dev)
+    for line in lines:
+        assert "does not match" not in s.execute(line)
+    assert [str(ip) for ip in dev.interfaces[port].ips] == ["9.9.9.9/32"] and dev.interfaces[port].is_up

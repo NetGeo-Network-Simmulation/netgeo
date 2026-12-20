@@ -198,7 +198,7 @@ CMDS = _pats([
     *[(f"{k} <rest...>", "cfg", "g") for k in _GLOBAL_GEN],
     # ---- interface view
     ("ip address <rest...>", "ipaddr", "if"), ("ipv6 address <rest...>", "ipv6addr", "if"),
-    ("ipv6 enable", "cfg", "if"), ("shutdown", "shut", "if"), ("mtu <n>", "mtu", "if"),
+    ("ipv6 enable", "cfg", "if"), ("shutdown", "shut", "if"), ("portswitch", "portsw", "if"), ("mtu <n>", "mtu", "if"),
     ("description <rest...>", "desc", "if vpn vlan area acl rpol ospf bgp isis"),
     ("port link-type", "linktype", "if"), ("port link-type access", "linktype", "if"), ("port link-type trunk", "linktype", "if"),
     ("port link-type hybrid", "linktype", "if"), ("port link-type dot1q-tunnel", "linktype", "if"),
@@ -339,7 +339,7 @@ def _area_num(a: str) -> int | None:
 _SINGLE = (
     "sysname", "description", "router-id", "ip address", "undo shutdown", "shutdown", "port link-type",
     "port default vlan", "port trunk pvid vlan", "port trunk allow-pass vlan", "route-distinguisher",
-    "ip binding vpn-instance", "name", "network-entity", "is-level", "mtu", "ospf cost", "isis enable",
+    "ip binding vpn-instance", "name", "network-entity", "is-level", "mtu", "ospf cost", "isis enable", "portswitch",
 )
 _PEER_KEYED = ("as-number", "connect-interface", "description", "ebgp-max-hop", "password")
 
@@ -783,6 +783,12 @@ def h_shut(s, c):
     if iface:
         iface.enabled = c.neg
     _put(s, "undo shutdown" if c.neg else "shutdown")
+    return ""
+
+
+def h_portsw(s, c):
+    """``undo portswitch`` makes a switch port a routed one; here a port routes as soon as it has an address."""
+    _put(s, "undo portswitch" if c.neg else "portswitch")
     return ""
 
 

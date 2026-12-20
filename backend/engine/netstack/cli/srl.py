@@ -180,7 +180,7 @@ def facts(lines: list[str]) -> tuple[dict, set]:
         key = [x.split(" ", 1)[1] if " " in x else "" for x in path]
         v = (val or "").strip('"')
         if kw[0] == "interface":
-            d = ifs.setdefault(key[0], {"ips": [], "shut": None})
+            d = ifs.setdefault(key[0], {"ips": [], "shut": None, "virtual": re.fullmatch(r"lo\d+|system0", key[0]) is not None})
             if kw[1:] == ["admin-state"] or (kw[1:] == ["subinterface", "admin-state"] and key[1] == "0"):
                 if v == "disable" or d["shut"] is None:
                     d["shut"] = v == "disable"
@@ -242,7 +242,7 @@ def _run(s, st, line: str) -> str:
     if head == "info":
         return _info(s, tk[1:])
     if head == "show":
-        return _show(s, tk)
+        return pc.pipe(_show(s, pc.tokens(line.split(" | ")[0])), line.split(" | ")[1:])
     if head in ("ping", "traceroute") and len(tk) >= 2:
         if head == "ping":
             n = int(tk[tk.index("-c") + 1]) if "-c" in tk[:-1] and tk[tk.index("-c") + 1].isdigit() else 5
