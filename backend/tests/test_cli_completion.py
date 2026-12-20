@@ -1,6 +1,7 @@
 """Console completion is tree-driven, cursor-aware and non-mutating."""
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -197,3 +198,33 @@ def test_websocket_completion_is_a_non_executing_console_frame():
         executed = ws.receive_json()
         assert executed["type"] == "output"
         assert "Cisco IOS" in executed["data"]
+
+
+@pytest.mark.parametrize(("nos", "setup", "line", "inserts", "offers"), [
+    ("eos", ["enable"], "show ip ro", "route ", "route"),
+    ("eos", ["enable", "configure"], "router o", "ospf ", "ospf"),
+    ("nxos", [], "sh", "show ", "show"),
+    ("iosxr", [], "conf", "configure ", "configure"),
+    ("vrp", [], "display ip ro", "routing-table ", "routing-table"),
+    ("vrp", ["system-view"], "inter", "interface ", "interface"),
+    ("fortios", [], "config sys", "system ", "system"),
+    ("panos", [], "show sys", "system ", "system"),
+    ("vyos", [], "show ip r", "route ", "route"),
+    ("sros", [], "show router rou", "route-table ", "route-table"),
+    ("sros", ["configure global"], "router Base in", "interface ", "interface"),
+    ("srl", [], "enter c", "candidate ", "candidate"),
+    ("srl", ["enter candidate"], "set / net", "network-instance ", "network-instance"),
+    ("forgeos", [], "show ip int", "interface ", "interface"),
+])
+def test_tab_and_help_keys_answer_on_every_nos(nos, setup, line, inserts, offers):
+    """QA 20 Dec: the banner says "Type ? for help", yet both keys were dead outside IOS, Junos, RouterOS and FRR."""
+    s = _session(nos)
+    for cmd in setup:
+        s.execute(cmd)
+    before = (s.mode, s.prompt, s.runcfg.text() if s.runcfg else None)
+    assert s.complete(line, len(line))["insert_text"] == inserts
+    asked = s.complete(line, len(line), "question")
+    assert offers in asked["items"] and offers in asked["help_text"] and "Possible completions" not in asked["help_text"]
+    assert s.complete("zzz", 3, "question")["help_text"].strip()      # never silence
+    assert s.complete("", 0, "question")["items"]
+    assert before == (s.mode, s.prompt, s.runcfg.text() if s.runcfg else None)

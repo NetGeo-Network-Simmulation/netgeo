@@ -7,7 +7,7 @@ projects the next token and never executes a line.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from engine.netstack.cli import iosxe, junos, refdata, routeros
@@ -423,7 +423,72 @@ def _describe(s: CliSession, line: str, cursor: int, answer: Completion) -> Comp
 def complete(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
     """Complete ``line`` at ``cursor`` without changing console state."""
     answer = _complete(s, line, cursor, trigger)
-    return _describe(s, line, cursor, answer) if trigger == "question" else answer
+    if trigger != "question":
+        return answer
+    answer = _describe(s, line, cursor, answer)
+    name = s.dialect.name
+    if name in ("junos", "linux-host", "windows-host"):
+        return answer
+    text = answer.help_text.removeprefix("Possible completions:\n")     # a Junos heading; the others print bare rows
+    if not text.strip():
+        text = "Error: Unrecognized command\n" if name == "vrp" else "% Unrecognized command\n"
+    return replace(answer, help_text=text)
+
+
+# Dialects that answer ``<command> ?`` themselves; the console keys just have to ask them.
+_SELF_HELP = frozenset({"eos", "nxos", "iosxr", "vrp", "fortios", "panos", "vyos"})
+
+
+def _ask(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
+    """Tab and ``?`` from the dialect's own help, which lists the next words and never executes."""
+    start, _end, context, _prefix = _word_span(line, cursor)
+    words = [row.split()[0] for row in s.dialect.run(s, line[:start] + "?").splitlines() if row.startswith("  ") and row.strip()]
+    items = [w for w in words if w[0] != "<" and not w.isupper() and not w.startswith("A.B.")]  # not WORD, <1-4094>, A.B.C.D
+    if context and context[-1].lower() in ("interface", "interfaces") and len(items) < len(words):
+        items += s.device.interfaces
+    help_text = s.dialect.run(s, line[:cursor] + "?") if trigger == "question" else ""
+    return _result(line, cursor, items, trigger=trigger, help_text=help_text)
+
+
+def _table(rows, context: list[str]) -> list[str]:
+    n = len(context)
+    return [r[n] for r in rows if len(r) > n and list(r[:n]) == context]
+
+
+_SROS_OPER = [("edit-config", m) for m in ("exclusive", "global", "private", "read-only")] + [
+    ("configure", m) for m in ("exclusive", "global", "private", "read-only")] + [
+    ("admin", "save"), ("admin", "show", "configuration"), ("info", "flat"), ("ping",), ("traceroute",), ("logout",)]
+_SROS_CAND = [("commit",), ("validate",), ("compare",), ("discard",), ("rollback",), ("info", "flat"), ("delete",), ("top",),
+              ("back",), ("exit", "all"), ("quit-config",), ("pwc",)]
+_SRL_RUN = [("enter", "candidate", k) for k in ("exclusive", "private", "shared")] + [
+    ("enter", "running"), ("info", "from", "running"), ("info", "from", "state"), ("info", "flat"), ("ping",), ("traceroute",), ("save", "startup"),
+    ("quit",)]
+_SRL_CAND = [("commit", "now"), ("commit", "stay"), ("commit", "validate"), ("discard", "now"), ("discard", "stay"), ("diff", "flat"),
+             ("set",), ("delete",)]
+
+
+def _nokia(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
+    """SR OS MD-CLI / SR Linux: their verbs, the show tables, and in a candidate the schema below the working context."""
+    from engine.netstack.cli import pathcfg, srl, sros
+
+    cli, sr_os = (sros, True) if s.dialect.name == "sros" else (srl, False)
+    _start, _end, context, _prefix = _word_span(line, cursor)
+    cand = s.mode == "candidate"
+    if sr_os:
+        rows = _SROS_CAND if cand else _SROS_OPER
+    else:
+        rows = _SRL_RUN + (_SRL_CAND if cand else [])
+    if not (sr_os and cand and s.impl):     # implicit `configure` mode refuses the operational region
+        rows = [*rows, *cli._SHOW]
+    items = _table(rows, context)
+    verbs = ("delete", "discard", "info") if sr_os else ("set", "delete", "info")
+    path = context[1:] if context[:1] and context[0] in verbs else context
+    if cand and (sr_os or not context or path is not context or not items):
+        absolute = path[:1] == ["/"]
+        toks = pathcfg.tokens(" ".join(path[1:] if absolute else path))
+        node = cli.CFG.root if absolute else cli._node(s, s.sctx) if sr_os else cli._node(s.sctx)
+        items += cli.CFG.next_words(toks, node)
+    return _result(line, cursor, items, trigger=trigger)
 
 
 def _complete(s: CliSession, line: str, cursor: int, trigger: str) -> Completion:
@@ -442,6 +507,8 @@ def _complete(s: CliSession, line: str, cursor: int, trigger: str) -> Completion
         return _junos(s, line, cursor, trigger)
     if name == "mikrotik":
         return _routeros(s, line, cursor, trigger)
-    if s.device.nos == "frr":
-        return _frr(s, line, cursor, trigger)
-    return Completion(cursor, cursor, "", (), "")
+    if name in _SELF_HELP:
+        return _ask(s, line, cursor, trigger)
+    if name in ("sros", "srl"):
+        return _nokia(s, line, cursor, trigger)
+    return _frr(s, line, cursor, trigger)     # FRR and the generic command set (NetGeo OS, ZXR)

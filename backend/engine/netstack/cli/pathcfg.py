@@ -211,6 +211,16 @@ class Cfg:
             p.sets.append((tuple(path), None))
         return self._end(p, cur, path)
 
+    def next_words(self, toks: list[str], node: dict | None = None) -> list[str]:
+        """What may follow ``toks``: the children of the path they walk to, or the values of a leaf left open."""
+        p = self.parse(toks, node, delete=False)
+        if p.err is None:
+            return sorted(p.node)
+        if p.err[0] != "incomplete":
+            return []
+        spec = p.node[p.err[2]]
+        return sorted((spec.keys[0] if isinstance(spec, Keyed) else spec).vals or ())
+
     @staticmethod
     def _end(p: Parsed, cur: dict, path: list[str]) -> Parsed:
         p.node, p.segs = cur, tuple(path)
