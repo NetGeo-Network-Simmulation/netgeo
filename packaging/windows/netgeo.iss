@@ -77,6 +77,8 @@ Source: "{#MyBundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdir
 Type: filesandordirs; Name: "{app}\_internal\PySide6"
 Type: filesandordirs; Name: "{app}\_internal\shiboken6"
 Type: filesandordirs; Name: "{app}\_internal\webview"
+; Hashed file names: every update left the previous build's UI files behind.
+Type: filesandordirs; Name: "{app}\_internal\frontend_dist"
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
