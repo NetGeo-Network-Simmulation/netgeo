@@ -531,17 +531,18 @@ async def list_device_packs() -> list[DevicePack]:
 
 @router.post("/device-packs/install", response_model=DevicePack, status_code=status.HTTP_201_CREATED)
 async def install_device_pack(file: Annotated[UploadFile, File()]) -> DevicePack:
-    with tempfile.NamedTemporaryFile(suffix=".zip") as temporary:
+    with tempfile.TemporaryDirectory() as folder:  # Windows cannot reopen a NamedTemporaryFile that is still open
+        archive = Path(folder) / "pack.zip"
         size = 0
-        while chunk := await file.read(1024 * 1024):
-            size += len(chunk)
-            if size > MAX_ARCHIVE:
-                raise HTTPException(413, "Pack archive exceeds size limit")
-            temporary.write(chunk)
-        temporary.flush()
+        with archive.open("wb") as out:
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_ARCHIVE:
+                    raise HTTPException(413, "Pack archive exceeds size limit")
+                out.write(chunk)
         try:
             with _PACKS_LOCK:
-                manifest = install_archive(Path(temporary.name), _USER_PACKS_DIR,
+                manifest = install_archive(archive, _USER_PACKS_DIR,
                                            {p["id"] for _, p in _iter_pack_manifests()})
         except (ValueError, TypeError, OSError, zipfile.BadZipFile, UnicodeError, RecursionError) as exc:
             raise HTTPException(400, str(exc)) from exc

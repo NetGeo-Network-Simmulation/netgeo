@@ -321,3 +321,16 @@ def test_uninstall_guard_sees_reloaded_persisted_project(tmp_path, monkeypatch):
         asyncio.run(dt.uninstall_device_pack("sample"))
     assert error.value.status_code == 409
     assert (root / "sample").is_dir()
+
+
+async def test_a_pack_uploads_installs_and_uninstalls_over_the_api(tmp_path, monkeypatch, client):
+    """The upload itself: on Windows every install ended in "Permission denied" (a temp file opened twice)."""
+    root = tmp_path / "packs"
+    monkeypatch.setattr(dt, "_USER_PACKS_DIR", root)
+    monkeypatch.setattr(dt, "_USER_PACKS_STATE_FILE", root / "enabled.json")
+    up = await client.post("/api/device-packs/install", files={"file": ("sample.ngpack", archive_bytes())})
+    assert up.status_code == 201, up.text
+    assert (await client.post("/api/device-packs/sample/enable")).status_code == 200
+    assert (await client.delete("/api/device-packs/sample")).status_code == 200
+    assert not (root / "sample").exists()
+    assert (await client.post("/api/device-packs/install", files={"file": ("x.ngpack", b"not a zip")})).status_code == 400
