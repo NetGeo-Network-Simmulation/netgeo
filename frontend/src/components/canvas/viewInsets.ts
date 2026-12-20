@@ -77,3 +77,19 @@ export function fitViewport(b: { x: number; y: number; width: number; height: nu
   const zoom = Math.min(maxZoom, Math.max(minZoom, Math.min(w / b.width, h / b.height)));
   return { zoom, x: i.left - b.x * zoom + Math.max(0, (w - b.width * zoom) / 2), y: i.top - b.y * zoom + Math.max(0, (h - b.height * zoom) / 2) };
 }
+
+/** Width the docked Inspector takes on the right (theme/shell SIDE_PANEL: 360 px + its 12 px margin), plus a gap. */
+const INSPECTOR_W = 384;
+
+/**
+ * Nudge a fitted view left, only as far as needed, so the Inspector opens beside the graph instead of over it: selecting
+ * a device then never moves the canvas under the pointer. A graph too wide to fit both stays centred.
+ */
+export function clearInspector<V extends { x: number; zoom: number }>(
+  view: V, graph: { x: number; width: number }, canvasW: number, insets: { left: number; right: number },
+): V {
+  if (insets.right >= INSPECTOR_W) return view;
+  const over = view.x + (graph.x + graph.width) * view.zoom - (canvasW - INSPECTOR_W);
+  const room = view.x + graph.x * view.zoom - insets.left;
+  return over > 0 && over <= room ? { ...view, x: view.x - over } : view;
+}

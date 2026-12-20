@@ -46,7 +46,8 @@ import { ConnectionLine } from './ConnectionLine';
 import { LinkLabels } from './LinkLabels';
 import { avoidNodes, parallelBends } from './edgeRouting';
 import { keyboardSelectedNode } from './selectionSync';
-import { FIT_MIN_ZOOM, fitViewport, overlayRects, viewInsets } from './viewInsets';
+import { clearInspector, FIT_MIN_ZOOM, fitViewport, overlayRects, viewInsets } from './viewInsets';
+import { NARROW_PANEL_PX } from '@/lib/dockLayout';
 import { OverlayChips } from './OverlayChips';
 import { hierarchyLayout } from './hierarchyLayout';
 import { PortPopover } from '@/components/topology/PortPopover';
@@ -145,8 +146,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     const nodes = inst?.getNodes() ?? [];
     if (!inst || !el || !nodes.length) return;
     autoFit.current = true;
-    const v = fitViewport(getNodesBounds(nodes), el.getBoundingClientRect(), viewInsets(el), FIT_MIN_ZOOM);
-    void inst.setViewport(v, { duration });
+    const bounds = getNodesBounds(nodes), insets = viewInsets(el);
+    const v = fitViewport(bounds, el.getBoundingClientRect(), insets, FIT_MIN_ZOOM);
+    void inst.setViewport(window.innerWidth < NARROW_PANEL_PX ? v : clearInspector(v, bounds, el.clientWidth, insets), { duration });
   }, []);
   const [initialFit, setInitialFit] = useState<FitViewOptions>({ padding: 0.1, maxZoom: 1 });
   useLayoutEffect(() => setInitialFit(fitOptions()), [fitOptions]);
@@ -1012,6 +1014,18 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
+    // Any device under the toolbar, chips or a panel. Cut by the canvas edge (the docked panel took the room below it)
+    // counts; a node the user panned fully out of view does not.
+    const anyCovered = (inst: ReactFlowInstance<Node<FlowNodeData>, Edge>) => {
+      const { x, y, zoom } = inst.getViewport();
+      const c = el.getBoundingClientRect(), over = overlayRects(el);
+      return inst.getNodes().some((nd) => {
+        const l = c.left + nd.position.x * zoom + x, t = c.top + nd.position.y * zoom + y;
+        const cw = NODE_W * zoom, ch = NODE_H * zoom, inside = l >= c.left && t >= c.top && l + cw <= c.right && t + ch <= c.bottom;
+        if (!inside && l < c.right && t < c.bottom && l + cw > c.left && t + ch > c.top) return true;
+        return over.some((o) => l < o.right && l + cw > o.left && t < o.bottom && t + ch > o.top);
+      });
+    };
     // Wait for the zoom controls / minimap to settle beside the new panel before measuring what is covered (RC9 N13).
     let timer = 0;
     const ro = new ResizeObserver(() => {
@@ -1023,15 +1037,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         if (autoFit.current) { fitAll(300); return; }
         const { x, y, zoom } = inst.getViewport(), w = el.clientWidth, h = el.clientHeight, i = viewInsets(el);
         // A resize (dock opened/grown, window narrowed) that leaves any node under the toolbar, chips or a panel refits the whole graph (RC12 UI-04/UI-10).
-        const c = el.getBoundingClientRect(), over = overlayRects(el);
-        const covered = inst.getNodes().some((nd) => {
-          const l = c.left + nd.position.x * zoom + x, t = c.top + nd.position.y * zoom + y;
-          // Cut by the canvas edge (the docked panel took the room below it) counts; a node the user panned fully out of view does not.
-          const cw = NODE_W * zoom, ch = NODE_H * zoom, inside = l >= c.left && t >= c.top && l + cw <= c.right && t + ch <= c.bottom;
-          if (!inside && l < c.right && t < c.bottom && l + cw > c.left && t + ch > c.top) return true;
-          return over.some((o) => l < o.right && l + NODE_W * zoom > o.left && t < o.bottom && t + NODE_H * zoom > o.top);
-        });
-        if (covered) { fitAll(300); return; }
+        if (anyCovered(inst)) { fitAll(300); return; }
         if (!n) return;
         const l = n.x * zoom + x, t = n.y * zoom + y;
         if (l < i.left || t < i.top || l + NODE_W * zoom > w - i.right || t + NODE_H * zoom > h - i.bottom) centerIn(n.x + NODE_W / 2, n.y + NODE_H / 2, zoom, 300);
@@ -1041,7 +1047,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
     // A docked Inspector or drawer lies OVER the canvas without resizing it, so the observer above never saw it: the
     // fitted graph stayed half under the panel, and stayed shrunk once it closed (RC23 F-28). Watch the covers too.
     const key = () => { const i = viewInsets(el); return [i.top, i.right, i.bottom, i.left].map(Math.round).join(); };
-    let covers = key(), coverTimer = 0;
+    let covers = key(), coverTimer = 0, squeezed = false;
     const onCovers = () => {
       window.clearTimeout(coverTimer);
       coverTimer = window.setTimeout(() => {
@@ -1049,7 +1055,14 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         if (next === covers || !inst) return;
         covers = next;
         syncViewCenter();
-        if (autoFit.current) { fitAll(300); return; }
+        if (autoFit.current) {
+          // Refit only when the panel hides a device, and once more when it lets go. Doing it on every open/close moved
+          // the whole graph from under the pointer: the click after the first one missed its device (QA 20 Dec 2026).
+          const hidden = anyCovered(inst);
+          if (hidden || squeezed) fitAll(300);
+          squeezed = hidden;
+          return;
+        }
         // A view the user zoomed keeps its zoom: only the selected device is brought out from under the panel.
         const { x, y, zoom } = inst.getViewport(), w = el.clientWidth, h = el.clientHeight, i = viewInsets(el);
         if (!n) return;

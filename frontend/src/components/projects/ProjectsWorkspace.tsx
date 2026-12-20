@@ -308,7 +308,7 @@ function ProjectCard({ project, onOpen, onExport, onDelete }: { project: Project
           <Network className="h-4 w-4 text-fg" aria-hidden />
         </span>
         <button onClick={onOpen} className="min-w-0 flex-1 truncate text-left font-medium text-fg hover:text-fg" aria-label={`Open ${project.name}`}>{project.name}</button>
-        <details className="relative">
+        <details className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}>
           <summary className="grid h-8 w-8 cursor-pointer list-none place-items-center rounded-lg text-fg/60 hover:bg-fg/10" aria-label={`Actions for ${project.name}`}><MoreHorizontal className="h-4 w-4" /></summary>
           <div className="glass-strong absolute right-0 top-9 z-20 w-36 rounded-lg border border-fg/15 p-1 shadow-glass-lg">
             <button onClick={onExport} className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs text-fg hover:bg-fg/10"><Download className="h-3.5 w-3.5" /> Export</button>

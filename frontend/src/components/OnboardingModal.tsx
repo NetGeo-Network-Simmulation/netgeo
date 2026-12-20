@@ -86,6 +86,9 @@ export function OnboardingModal({ onClose }: OnboardingModalProps) {
         'fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in',
         zc.modal,
       )}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Welcome to NetGeo"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       {/* Card */}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverInsets, FIT_MIN_ZOOM, fitViewport } from './viewInsets';
+import { clearInspector, coverInsets, FIT_MIN_ZOOM, fitViewport } from './viewInsets';
 
 const canvas = { left: 0, top: 56, right: 1440, bottom: 880 };
 const box = (left: number, top: number, w: number, h: number) => ({ left, top, right: left + w, bottom: top + h });
@@ -46,5 +46,15 @@ describe('fitViewport', () => {
     expect(v.y).toBeGreaterThanOrEqual(i.top - 0.01);
     expect(v.x + 800 * v.zoom).toBeLessThanOrEqual(980 - i.right + 0.01);
     expect(v.y + 800 * v.zoom).toBeLessThanOrEqual(340 - i.bottom + 0.01);
+  });
+});
+
+describe('clearInspector', () => {
+  const none = { left: 100, right: 0 };
+  it('moves the graph just clear of the Inspector, and only when there is room', () => {
+    expect(clearInspector({ x: 500, zoom: 1 }, { x: 0, width: 600 }, 1400, none).x).toBe(416); // right edge 1100 -> 1016
+    expect(clearInspector({ x: 300, zoom: 1 }, { x: 0, width: 600 }, 1400, none).x).toBe(300); // already clear
+    expect(clearInspector({ x: 150, zoom: 1 }, { x: 0, width: 1100 }, 1400, none).x).toBe(150); // too wide: stays centred
+    expect(clearInspector({ x: 500, zoom: 1 }, { x: 0, width: 600 }, 1400, { left: 100, right: 390 }).x).toBe(500); // panel already open
   });
 });
