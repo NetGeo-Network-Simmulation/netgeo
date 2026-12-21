@@ -347,6 +347,24 @@ def test_a_commit_takes_deletes_and_shutdowns_into_the_sim(nid, port, lo, base, 
     assert "does not exist" in commit(ghost) and "99" in s.execute("show")  # refused, still in the candidate
 
 
+def test_fortios_unset_and_abort_and_vyos_ipv6():
+    lab = _fw_topo()
+    fg, vy = lab.session_for("fg"), lab.session_for("vy")
+    for ln in ("config system interface", "edit port1", "set ip 10.1.0.1/24", "next", "edit port1", "unset ip", "end"):
+        assert fg.execute(ln) == "", ln
+    assert fg.device.interfaces["port1"].ips == [] and "set ip" not in fg.execute("show system interface port1")
+    for ln in ("config router static", "edit 5", "set gateway 10.1.0.2", "abort"):
+        assert fg.execute(ln) == "", ln
+    assert "edit 5" not in fg.execute("show router static")
+    for ln in ("configure", "set interfaces ethernet eth0 address 10.1.0.2/24", "set interfaces ethernet eth0 address 2001:db8::1/64", "commit"):
+        vy.execute(ln)
+    eth0 = vy.device.interfaces["eth0"]
+    assert [str(i) for i in eth0.ips6] == ["2001:db8::1/64"] and "2001:db8::1/64" in vy.execute("run show interfaces")
+    vy.execute("delete interfaces ethernet eth0 address 2001:db8::1/64")
+    vy.execute("commit")
+    assert eth0.ips6 == [] and [str(i) for i in eth0.ips] == ["10.1.0.2/24"]
+
+
 def test_deleting_a_route_of_the_stored_topology_removes_it():
     routed = [n.model_copy(update={"intent": {"static_routes": [{"prefix": "10.50.0.0/16", "next_hop": "10.2.0.2"}]}}) for n in _fw_nodes()]
     lab = _fw_topo(*routed)

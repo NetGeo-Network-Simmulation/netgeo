@@ -19,6 +19,7 @@ import re
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from typing import TYPE_CHECKING
 
+from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli import cfgsim, vshow
 from engine.netstack.routing import Route, Router
 
@@ -349,10 +350,16 @@ def _fg_cfg(s: CliSession, line: str, w: list[str]) -> str:
         s.fg_path, s.fg_edit = [], None
         return out
     if w[0] == "abort":
+        if s.fg_edit is not None:  # the unsaved entry goes back to what it was
+            s.fg_cfg.pop((path, s.fg_edit), None)
+            if s.fg_was is not None:
+                s.fg_cfg[(path, s.fg_edit)] = s.fg_was
         s.fg_path, s.fg_edit = [], None
         return ""
     if w[0] == "edit" and len(w) == 2 and path not in _FG_SINGLE:
         s.fg_edit = w[1].strip('"')
+        was = s.fg_cfg.get((path, s.fg_edit))
+        s.fg_was = None if was is None else dict(was)
         s.fg_cfg.setdefault((path, s.fg_edit), {})
         return ""
     if w[0] == "next" and s.fg_edit is not None:
@@ -364,6 +371,8 @@ def _fg_cfg(s: CliSession, line: str, w: list[str]) -> str:
         ent = s.fg_cfg.setdefault(key, {})
         if w[0] == "unset":
             ent.pop(w[1], None)
+            if path == ("system", "interface") and w[1] in ("ip", "status"):
+                ent[w[1]] = "0.0.0.0 0.0.0.0" if w[1] == "ip" else "up"  # its default, applied by next/end
         elif len(w) < 3:
             return "Command fail. Return code -61\n"
         else:
@@ -400,8 +409,10 @@ def _fg_apply(s: CliSession, path: tuple, key: str) -> str:
     if path == ("system", "interface") and "ip" in ent:
         parts = ent["ip"].split()
         cidr = parts[0] if "/" in parts[0] else f"{parts[0]}/{parts[1]}" if len(parts) > 1 else None
-        if cidr is None or _set_ip(s, key, cidr):
+        if cidr is None or _set_ip(s, key, None if cidr.startswith("0.0.0.0/") else cidr):
             return "value parse error before 'ip'\nCommand fail. Return code -651\n"
+        if cidr.startswith("0.0.0.0/"):
+            del ent["ip"]
     if path == ("system", "interface") and "status" in ent:
         s.device.interfaces[key].enabled = ent.pop("status") != "down"  # the port holds the state, not this text
     if path == ("router", "static"):
@@ -661,7 +672,7 @@ def vy_start(s: CliSession) -> None:
         s.vy_run += [c for c in _vy_down(s) if c not in s.vy_run]
         return
     for i in s.device.interfaces.values():
-        for ip in i.ips:
+        for ip in (*i.ips, *i.ips6):
             s.vy_run.append(["interfaces", "ethernet" if i.name.startswith("eth") else "loopback", i.name, "address", str(ip)])
     s.vy_run += [["protocols", "static", "route", dst, "next-hop", gw] for dst, gw, _dev in _static_rows(s)]
     s.vy_run += [["system", "host-name", s.device.name], *_vy_down(s)]
@@ -730,6 +741,8 @@ def _vy_apply(s: CliSession, old: list[list[str]], new: list[list[str]]) -> None
             continue
         if c[:1] == ["interfaces"] and "address" in c:
             _set_ip(s, c[2], None)
+            if c[2] in s.device.interfaces:
+                s.device.interfaces[c[2]].ips6 = [ip for ip in s.device.interfaces[c[2]].ips6 if str(ip) != str(c[-1]).lower()]
         if c[:1] == ["interfaces"] and c[3:] == ["disable"] and c[2] in s.device.interfaces:
             s.device.interfaces[c[2]].enabled = True
         if c[:1] == ["interfaces"] and c[1:2] in (["loopback"], ["dummy"]) and len(c) > 2 and not any(n[:3] == c[:3] for n in new):
@@ -746,11 +759,12 @@ def _vy_apply(s: CliSession, old: list[list[str]], new: list[list[str]]) -> None
             i = s.device.interfaces.get(c[2])
             if i is not None and c[4] != "dhcp":
                 try:
-                    ip = IPv4Interface(c[4])
+                    ip = parse_ip_interface6(c[4]) if ":" in c[4] else IPv4Interface(c[4])
                 except ValueError:
                     continue
-                if ip not in i.ips:
-                    i.ips = [*i.ips, ip]
+                have = "ips6" if ":" in c[4] else "ips"
+                if ip not in getattr(i, have):
+                    setattr(i, have, [*getattr(i, have), ip])
                     if isinstance(s.device, Router):
                         s.device.sync_connected_routes()
         if c[:3] == ["system", "host-name"] or (c[:2] == ["system", "host-name"] and len(c) == 3):
@@ -801,7 +815,7 @@ def _vy_op(s: CliSession, w: list[str]) -> str:
         for i in s.device.interfaces.values():
             sl = ("u" if i.enabled else "A") + "/" + ("u" if i.is_up else "D")
             out.append(f"{i.name:<12} {str(i.ips[0]) if i.ips else '-':<20} {sl:<4} {vshow.iface_desc(s, i.name)}")
-            out += [f"{'':<12} {ip!s:<20}" for ip in i.ips[1:]]
+            out += [f"{'':<12} {ip!s:<20}" for ip in (*i.ips[1:], *i.ips6)]
         return "\n".join(out) + "\n"
     if len(w) == 4 and w[:2] == ["show", "interfaces"]:
         i = s.device.interfaces.get(w[3])
