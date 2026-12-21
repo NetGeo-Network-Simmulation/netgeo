@@ -221,8 +221,8 @@ def test_dhcp_pool_views_and_routeros_menus():
 
 
 # ----------------------------- N-05: FortiOS / PAN-OS / VyOS first lab --------------------------------------
-def _fw_topo():
-    nodes = [
+def _fw_nodes():
+    return [
         Node(id="fg", project_id="p", name="FG1", kind="firewall", nos="forgeos", device_type_id="firewalls:fortinet-fortigate-120g-utm",
              interfaces=[Interface(id="fg0", node_id="fg", name="port1"), Interface(id="fg1", node_id="fg", name="port2")]),
         Node(id="pa", project_id="p", name="PA1", kind="firewall", nos="forgeos", device_type_id="firewalls:paloalto-pa560-ngfw",
@@ -230,7 +230,12 @@ def _fw_topo():
         Node(id="vy", project_id="p", name="VY1", kind="router", nos="vyos",
              interfaces=[Interface(id="vy0", node_id="vy", name="eth0"), Interface(id="vy1", node_id="vy", name="eth1")]),
     ]
+
+
+def _fw_topo(*changed):
     from app.models.schemas import Link
+    new = {n.id: n for n in changed}
+    nodes = [new.get(n.id, n) for n in _fw_nodes()]
     links = [Link(id="a", project_id="p", a_iface="fg0", b_iface="vy0"), Link(id="b", project_id="p", a_iface="pa0", b_iface="vy1")]
     return netlab.LabManager().get(Topology(project=Project(id="p", name="fw"), nodes=nodes, links=links))
 
@@ -263,6 +268,96 @@ def test_fortios_panos_vyos_first_lab_pings_end_to_end():
     assert "0% packet loss" in fg.execute("execute ping 10.1.0.2")
     assert "0% packet loss" in pa.execute("ping host 10.2.0.2")
     assert "0% packet loss" in vy.execute("ping 10.1.0.1 count 2")
+
+
+def test_fortios_end_saves_the_entry_and_loopbacks_come_and_go():
+    from app.services.cliwriteback import node_patch
+
+    lab = _fw_topo()
+    fg, vy = lab.session_for("fg"), lab.session_for("vy")
+
+    def run(*lines):
+        return "".join(fg.execute(ln) for ln in lines)
+
+    assert run("config system interface", "edit port1", "set ip 10.1.0.1 255.255.255.0", "end") == ""  # no `next`
+    assert run("config system interface", 'edit "lo1"', "set type loopback", "set ip 10.9.9.9 255.255.255.255", "next", "end") == ""
+    for line in ("configure", "set interfaces ethernet eth0 address 10.1.0.2/24",
+                 "set protocols static route 10.9.9.9/32 next-hop 10.1.0.1", "commit", "exit"):
+        vy.execute(line)
+    assert "0% packet loss" in vy.execute("ping 10.9.9.9 count 2")
+    shown = fg.execute("show system interface lo1")
+    assert "set type loopback" in shown and "set ip 10.9.9.9 255.255.255.255" in shown
+
+    assert run("config system interface", "edit port2", "set status down", "end") == ""  # a port without an address too
+    assert not fg.device.interfaces["port2"].enabled and "set status down" in fg.execute("show system interface port2")
+    node = next(n for n in _fw_nodes() if n.id == "fg")
+    patch = node_patch(node, fg.device, fg)
+    again = _fw_topo(node.model_copy(update=patch)).session_for("fg")
+    assert str(again.device.interfaces["lo1"].ips[0]) == "10.9.9.9/32" and not again.device.interfaces["port2"].enabled
+    # the port switched on in the UI stays on although the stored console text says down
+    ports = [i.model_copy(update={"admin_enabled": True}) for i in patch["interfaces"]]
+    assert _fw_topo(node.model_copy(update={**patch, "interfaces": ports})).session_for("fg").device.interfaces["port2"].enabled
+
+    assert run("config system interface", "edit port2", "set status up", "end") == "" and fg.device.interfaces["port2"].enabled
+    assert "does not exist" in run("config system interface", "edit prot1", "set ip 1.1.1.1/32", "end")
+    assert "only a loopback" in run("config system interface", "delete port1") and "port1" in fg.device.interfaces
+    assert run("delete lo1", "end") == "" and "lo1" not in fg.device.interfaces
+    assert "10.9.9.9" not in fg.execute("get router info routing-table all")
+
+
+PA_BASE = ("set network interface ethernet ethernet1/1 layer3 ip 10.2.0.1/24", "set network interface loopback units loopback.1 ip 10.8.8.8/32",
+           "set network virtual-router default routing-table ip static-route r1 destination 0.0.0.0/0",
+           "set network virtual-router default routing-table ip static-route r1 nexthop ip-address 10.2.0.2")
+VY_BASE = ("set interfaces ethernet eth0 address 10.2.0.1/24", "set interfaces dummy dum0 address 10.8.8.8/32",
+           "set protocols static route 0.0.0.0/0 next-hop 10.2.0.2")
+
+
+@pytest.mark.parametrize("nid,port,lo,base,down,undo", [
+    ("pa", "ethernet1/1", "loopback.1", PA_BASE, "network interface ethernet ethernet1/1 link-state down",
+     ("network interface ethernet ethernet1/1 layer3 ip", "network interface loopback units loopback.1",
+      "network virtual-router default routing-table ip static-route r1")),
+    ("vy", "eth0", "dum0", VY_BASE, "interfaces ethernet eth0 disable",
+     ("interfaces ethernet eth0 address", "interfaces dummy dum0", "protocols static route 0.0.0.0/0")),
+])
+def test_a_commit_takes_deletes_and_shutdowns_into_the_sim(nid, port, lo, base, down, undo):
+    from app.services.cliwriteback import node_patch
+
+    s = _fw_topo().session_for(nid)
+    dev = s.device
+
+    def commit(*lines):
+        return [s.execute(ln) for ln in (*lines, "commit")][-1]
+
+    def statics(d):
+        return [(str(r.prefix), str(r.next_hop)) for r in d.routes if r.source == "static"]
+
+    s.execute("configure")
+    assert "fail" not in commit(*base, f"set {down}")
+    assert not dev.interfaces[port].enabled and lo in dev.interfaces and statics(dev) == [("0.0.0.0/0", "10.2.0.2")]
+    node = next(n for n in _fw_nodes() if n.id == nid)
+    patch = node_patch(node, dev, s)
+    assert not _fw_topo(node.model_copy(update=patch)).session_for(nid).device.interfaces[port].enabled
+    on = [i.model_copy(update={"admin_enabled": True}) for i in patch["interfaces"]]  # switched on in the UI afterwards
+    ui = _fw_topo(node.model_copy(update={**patch, "interfaces": on})).session_for(nid)
+    assert ui.device.interfaces[port].enabled and statics(ui.device) == [("0.0.0.0/0", "10.2.0.2")]
+
+    commit(f"delete {down}", *(f"delete {u}" for u in undo))
+    assert dev.interfaces[port].enabled and dev.interfaces[port].ips == [] and lo not in dev.interfaces and dev.routes == []
+    ghost = base[0].replace(port, port[:-1] + "99")
+    assert "does not exist" in commit(ghost) and "99" in s.execute("show")  # refused, still in the candidate
+
+
+def test_deleting_a_route_of_the_stored_topology_removes_it():
+    routed = [n.model_copy(update={"intent": {"static_routes": [{"prefix": "10.50.0.0/16", "next_hop": "10.2.0.2"}]}}) for n in _fw_nodes()]
+    lab = _fw_topo(*routed)
+    for nid, lines in (("fg", ("config router static", "delete 1", "end")),
+                       ("pa", ("configure", "delete network virtual-router default routing-table ip static-route route1", "commit")),
+                       ("vy", ("configure", "delete protocols static route 10.50.0.0/16", "commit"))):
+        s = lab.session_for(nid)
+        assert any(str(r.prefix) == "10.50.0.0/16" for r in s.device.routes), nid
+        for ln in lines:
+            s.execute(ln)
+        assert not any(str(r.prefix) == "10.50.0.0/16" for r in s.device.routes), nid
 
 
 @pytest.mark.parametrize("nos,banner", [("fortios", "Fortinet FortiOS dialect"), ("panos", "Palo Alto PAN-OS dialect"), ("vyos", "VyOS dialect")])

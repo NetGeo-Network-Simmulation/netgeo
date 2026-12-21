@@ -71,6 +71,26 @@ def _set_static(s: CliSession, key: str, dst: str | None, gw: str | None, dev: s
     return None
 
 
+def _adopt_statics(s: CliSession, name: str) -> None:
+    """The stored topology's static routes belong to the CLI entries :func:`_static_rows` lists, so deleting one removes it."""
+    rows = [r for r in getattr(s.device, "routes", ()) if r.source == "static" and r.next_hop]
+    s.fw_routes = {f"{name}{n}": r for n, r in enumerate(rows, 1)}
+
+
+def _drop_loopback(s: CliSession, name: str) -> None:
+    if (i := s.device.interfaces.get(name)) is not None and i.virtual:
+        del s.device.interfaces[name]
+        if isinstance(s.device, Router):
+            s.device.sync_connected_routes()
+
+
+def _no_port(s: CliSession, old: list[list[str]], new: list[list[str]], at: int) -> str:
+    """Refusal for a commit that configures an ethernet port (path word ``at``) this device does not have."""
+    bad = next((c[at] for c in new if c not in old and c[0] in ("network", "interfaces") and c[at - 1 : at] == ["ethernet"]
+                and len(c) > at and c[at] not in s.device.interfaces), None)
+    return f"NetGeo: interface {bad} does not exist on this device\nCommit failed\n" if bad else ""
+
+
 def _ping(s: CliSession, dst: str, count: int = 5) -> dict | None:
     try:
         return s.net.ping(s.device.name, IPv4Address(dst), count=count).as_dict()
@@ -195,8 +215,12 @@ def fg_start(s: CliSession) -> None:
         for n, (dst, gw, dev) in enumerate(_static_rows(s), 1):
             s.fg_cfg[(("router", "static"), str(n))] = {"dst": f"{IPv4Network(dst).network_address} {IPv4Network(dst).netmask}",
                                                          "gateway": gw, **({"device": f'"{dev}"'} if dev else {})}
+        _adopt_statics(s, "")
+    up = {n: i.enabled for n, i in s.device.interfaces.items()}  # the node's own admin state wins over the stored text
     for ln in stored:
         fg_run(s, ln)
+    for n, on in up.items():
+        s.device.interfaces[n].enabled = on
     s.fg_path, s.fg_edit = [], None
 
 
@@ -252,7 +276,7 @@ def fg_run(s: CliSession, line: str) -> str:
         for i in s.device.interfaces.values():
             ip = f"{i.ips[0].ip} {i.ips[0].netmask}" if i.ips else "0.0.0.0 0.0.0.0"
             out.append(f"== [ {i.name} ]\nname: {i.name}   mode: static    ip: {ip}   status: {'up' if i.enabled else 'down'}    "
-                       f"netbios-forward: disable    type: physical   link-status: {'up' if i.is_up else 'down'}")
+                       f"netbios-forward: disable    type: {'loopback' if i.virtual else 'physical'}   link-status: {'up' if i.is_up else 'down'}")
         return "\n".join(out) + "\n"
     if w[:2] == ["show", "full-configuration"]:
         w, low = ["show", *w[2:]], " ".join(["show", *w[2:]]).lower()
@@ -321,14 +345,13 @@ def fg_run(s: CliSession, line: str) -> str:
 def _fg_cfg(s: CliSession, line: str, w: list[str]) -> str:
     path = tuple(s.fg_path)
     if w[0] == "end":
+        out = _fg_cfg(s, "next", ["next"]) if s.fg_edit is not None else ""  # `end` inside an entry saves it too
         s.fg_path, s.fg_edit = [], None
-        return ""
+        return out
     if w[0] == "abort":
         s.fg_path, s.fg_edit = [], None
         return ""
     if w[0] == "edit" and len(w) == 2 and path not in _FG_SINGLE:
-        if path == ("system", "interface") and w[1].strip('"') not in s.device.interfaces:
-            return f"entry not found in datasource\n\nvalue parse error before '{w[1]}'\nCommand fail. Return code -3\n"
         s.fg_edit = w[1].strip('"')
         s.fg_cfg.setdefault((path, s.fg_edit), {})
         return ""
@@ -354,7 +377,13 @@ def _fg_cfg(s: CliSession, line: str, w: list[str]) -> str:
         ent = s.fg_cfg.get((path, s.fg_edit), {})
         return "".join(f"{k:<20}: {v}\n" for k, v in ent.items())
     if w[0] == "delete" and len(w) == 2:
-        s.fg_cfg.pop((path, w[1]), None)
+        key = w[1].strip('"')
+        if path == ("system", "interface"):
+            i = s.device.interfaces.get(key)
+            if i is None or not i.virtual:
+                return "NetGeo: only a loopback interface can be deleted\nCommand fail. Return code -61\n"
+            _drop_loopback(s, key)
+        s.fg_cfg.pop((path, key), None)
         if path == ("router", "static"):
             _set_static(s, w[1], None, None, None)
         return ""
@@ -363,13 +392,18 @@ def _fg_cfg(s: CliSession, line: str, w: list[str]) -> str:
 
 def _fg_apply(s: CliSession, path: tuple, key: str) -> str:
     ent = s.fg_cfg.get((path, key), {})
+    if path == ("system", "interface") and key not in s.device.interfaces:
+        if ent.get("type") != "loopback":
+            s.fg_cfg.pop((path, key), None)
+            return f"NetGeo: interface '{key}' does not exist; only 'set type loopback' creates one here\nCommand fail. Return code -61\n"
+        _loopback(s, key)
     if path == ("system", "interface") and "ip" in ent:
         parts = ent["ip"].split()
         cidr = parts[0] if "/" in parts[0] else f"{parts[0]}/{parts[1]}" if len(parts) > 1 else None
         if cidr is None or _set_ip(s, key, cidr):
             return "value parse error before 'ip'\nCommand fail. Return code -651\n"
-        if ent.get("status") == "down":
-            s.device.interfaces[key].enabled = False
+    if path == ("system", "interface") and "status" in ent:
+        s.device.interfaces[key].enabled = ent.pop("status") != "down"  # the port holds the state, not this text
     if path == ("router", "static"):
         dst = ent.get("dst", "0.0.0.0 0.0.0.0").split()
         net = dst[0] if "/" in dst[0] else f"{dst[0]}/{dst[1] if len(dst) > 1 else '0.0.0.0'}"
@@ -394,8 +428,10 @@ def _fg_show(s: CliSession, path: tuple, only: str | None = None) -> str:
                 i = s.device.interfaces[k]
                 if i.ips:
                     ent["ip"] = f"{i.ips[0].ip} {i.ips[0].netmask}"
+                if not i.enabled:
+                    ent["status"] = "down"
                 ent.setdefault("vdom", '"root"')
-                ent.setdefault("type", "physical")
+                ent.setdefault("type", "loopback" if i.virtual else "physical")
             out.append(f"    edit {k if k.isdigit() else repr(k).replace(chr(39), chr(34))}")
             out += [f"        set {a} {v}" for a, v in ent.items()]
             out.append("    next")
@@ -408,8 +444,12 @@ def pa_start(s: CliSession) -> None:
     s.pa_run, s.pa_cand, s.pa_jobs = [], None, 1
     stored = _stored(s)
     if stored:
+        up = {n: i.enabled for n, i in s.device.interfaces.items()}  # the node's own admin state wins over the stored text
         s.pa_run = [ln.split()[1:] for ln in stored if ln.startswith("set ")]
-        _pa_apply(s, s.pa_run)
+        _pa_apply(s, [], s.pa_run)
+        for n, on in up.items():
+            s.device.interfaces[n].enabled = on
+        s.pa_run = [c for c in s.pa_run if c[4:5] != ["link-state"]] + _pa_down(s)
         return
     s.pa_run.append(["deviceconfig", "system", "hostname", s.device.name])
     for i in s.device.interfaces.values():
@@ -417,6 +457,12 @@ def pa_start(s: CliSession) -> None:
     for n, (dst, gw, _dev) in enumerate(_static_rows(s), 1):
         s.pa_run.append(["network", "virtual-router", "default", "routing-table", "ip", "static-route", f"route{n}",
                          "destination", dst, "nexthop", "ip-address", gw])
+    s.pa_run += _pa_down(s)
+    _adopt_statics(s, "route")
+
+
+def _pa_down(s: CliSession) -> list[list[str]]:
+    return [["network", "interface", "ethernet", i.name, "link-state", "down"] for i in s.device.interfaces.values() if not i.enabled and not i.virtual]
 
 
 def pa_text(s: CliSession) -> str:
@@ -443,8 +489,10 @@ def pa_run(s: CliSession, line: str) -> str:
             s.pa_cand = [c for c in s.pa_cand if c[: len(w) - 1] != w[1:]]
             return ""
         if w[0] == "commit":
+            if err := _no_port(s, s.pa_run, s.pa_cand, 3):
+                return err
             s.pa_jobs += 1
-            _pa_apply(s, s.pa_cand)
+            _pa_apply(s, s.pa_run, s.pa_cand)
             s.pa_run = [list(c) for c in s.pa_cand]
             return (f"Commit job {s.pa_jobs} is in progress. Use Ctrl+C to return to command prompt\n"
                     "..........55%.....100%\nConfiguration committed successfully\n")
@@ -466,8 +514,20 @@ def _pa_same(a: list[str], b: list[str]) -> bool:
     return len(a) == len(b) and a[:-1] == b[:-1]
 
 
-def _pa_apply(s: CliSession, cfg: list[list[str]]) -> None:
+def _pa_apply(s: CliSession, old: list[list[str]], cfg: list[list[str]]) -> None:
+    for c in old:   # what the commit deleted leaves the sim first
+        if c in cfg:
+            continue
+        if c[:3] == ["network", "interface", "ethernet"] and c[4:6] == ["layer3", "ip"]:
+            _set_ip(s, c[3], None)
+        if c[:3] == ["network", "interface", "ethernet"] and c[4:5] == ["link-state"] and c[3] in s.device.interfaces:
+            s.device.interfaces[c[3]].enabled = True
+        if c[:4] == ["network", "interface", "loopback", "units"] and len(c) > 4 and not any(n[:5] == c[:5] for n in cfg):
+            _drop_loopback(s, c[4])
+    routes: dict[str, dict] = {}
     for c in cfg:
+        if c[:3] == ["network", "interface", "ethernet"] and len(c) == 6 and c[4] == "link-state" and c[3] in s.device.interfaces:
+            s.device.interfaces[c[3]].enabled = c[5] != "down"
         if c[:3] == ["deviceconfig", "system", "hostname"] and len(c) == 4:
             s.fw_host = c[3]
         if c[:3] == ["network", "interface", "ethernet"] and len(c) >= 7 and c[4:6] == ["layer3", "ip"]:
@@ -481,13 +541,13 @@ def _pa_apply(s: CliSession, cfg: list[list[str]]) -> None:
             kv = dict(itertools.pairwise(rest))
             dst = kv.get("destination")
             gw = kv.get("ip-address")
-            if dst:
-                ent = getattr(s, "pa_routes", {})
-                ent.setdefault(name, {}).update({k: v for k, v in (("dst", dst), ("gw", gw), ("dev", kv.get("interface"))) if v})
-                s.pa_routes = ent
-    for name, r in getattr(s, "pa_routes", {}).items():
-        if r.get("dst"):
-            _set_static(s, name, r["dst"], r.get("gw"), r.get("dev"))
+            if dst or gw:   # destination and next hop may come from separate `set` lines
+                routes.setdefault(name, {}).update({k: v for k, v in (("dst", dst), ("gw", gw), ("dev", kv.get("interface"))) if v})
+    routes = {n: r for n, r in routes.items() if r.get("dst")}
+    for name in [n for n in s.__dict__.get("fw_routes", {}) if n not in routes]:
+        _set_static(s, name, None, None, None)
+    for name, r in routes.items():
+        _set_static(s, name, r["dst"], r.get("gw"), r.get("dev"))
 
 
 def _pa_tree(cfg: list[list[str]]) -> str:
@@ -586,19 +646,29 @@ def _pa_op(s: CliSession, w: list[str], low: str) -> str:
 def vy_start(s: CliSession) -> None:
     s.vy_run, s.vy_cand = [], None
     if stored := _stored(s):
+        up = {n: i.enabled for n, i in s.device.interfaces.items()}  # the node's own admin state wins over the stored text
         s.vy_run = [[w.strip("'") for w in ln.split()[1:]] for ln in stored if ln.startswith("set ")]
         _vy_apply(s, [], s.vy_run)
+        for n, on in up.items():
+            s.device.interfaces[n].enabled = on
+        s.vy_run = [c for c in s.vy_run if c[:1] != ["interfaces"] or c[3:] != ["disable"]] + _vy_down(s)
         return
     if s.runcfg is not None:   # config-gen's set-command render is the running config
         s.vy_run = [[w.strip("'") for w in ln.split()[1:]] for ln in s.runcfg.lines if ln.startswith("set ")]
         host = next((c[2] for c in s.vy_run if c[:2] == ["system", "host-name"] and len(c) == 3), None)
         if host:
             s.fw_host = host
+        s.vy_run += [c for c in _vy_down(s) if c not in s.vy_run]
         return
     for i in s.device.interfaces.values():
         for ip in i.ips:
             s.vy_run.append(["interfaces", "ethernet" if i.name.startswith("eth") else "loopback", i.name, "address", str(ip)])
-    s.vy_run.append(["system", "host-name", s.device.name])
+    s.vy_run += [["protocols", "static", "route", dst, "next-hop", gw] for dst, gw, _dev in _static_rows(s)]
+    s.vy_run += [["system", "host-name", s.device.name], *_vy_down(s)]
+
+
+def _vy_down(s: CliSession) -> list[list[str]]:
+    return [["interfaces", "ethernet", i.name, "disable"] for i in s.device.interfaces.values() if not i.enabled and not i.virtual]
 
 
 def vy_text(s: CliSession) -> str:
@@ -626,6 +696,8 @@ def vy_run(s: CliSession, line: str) -> str:
         if w[0] == "commit":
             if s.vy_cand == s.vy_run:
                 return "No configuration changes to commit\n"
+            if err := _no_port(s, s.vy_run, s.vy_cand, 2):
+                return err
             _vy_apply(s, s.vy_run, s.vy_cand)
             s.vy_run = [list(c) for c in s.vy_cand]
             return ""
@@ -654,9 +726,20 @@ def vy_run(s: CliSession, line: str) -> str:
 
 def _vy_apply(s: CliSession, old: list[list[str]], new: list[list[str]]) -> None:
     for c in old:
-        if c not in new and c[:1] == ["interfaces"] and "address" in c:
+        if c in new:
+            continue
+        if c[:1] == ["interfaces"] and "address" in c:
             _set_ip(s, c[2], None)
+        if c[:1] == ["interfaces"] and c[3:] == ["disable"] and c[2] in s.device.interfaces:
+            s.device.interfaces[c[2]].enabled = True
+        if c[:1] == ["interfaces"] and c[1:2] in (["loopback"], ["dummy"]) and len(c) > 2 and not any(n[:3] == c[:3] for n in new):
+            _drop_loopback(s, c[2])
+        if c[:3] == ["protocols", "static", "route"] and len(c) > 3 and isinstance(s.device, Router):
+            s.__dict__.get("fw_routes", {}).pop(c[3], None)
+            s.device.routes = [r for r in s.device.routes if r.source != "static" or str(r.prefix) != c[3]]
     for c in new:
+        if c[:1] == ["interfaces"] and c[3:] == ["disable"] and c[2] in s.device.interfaces:
+            s.device.interfaces[c[2]].enabled = False
         if c[:1] == ["interfaces"] and len(c) == 5 and c[3] == "address":
             if c[1] in ("loopback", "dummy"):
                 _loopback(s, c[2])
