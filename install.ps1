@@ -1,4 +1,4 @@
-# ─────────────────────────────────────────────────────────────────────────────
+﻿# ─────────────────────────────────────────────────────────────────────────────
 # NetGeo — one-shot installer for Windows (Docker, LAN-ready, single origin)
 # The compose files live in infra/, so this wrapper invokes compose with the
 # right -f paths from the repo root.
@@ -37,10 +37,12 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     }
     Fail "Docker Desktop installed/needed — start Docker Desktop, then re-run .\install.ps1"
 }
-try { docker info *> $null } catch { Fail "Docker daemon is not running. Start Docker Desktop and retry." }
+cmd /c "docker info >nul 2>&1"
+if ($LASTEXITCODE) { Fail "Docker daemon is not running. Start Docker Desktop and retry." }
 
 $Compose = "docker compose"
-try { docker compose version *> $null } catch {
+cmd /c "docker compose version >nul 2>&1"
+if ($LASTEXITCODE) {
     if (Get-Command docker-compose -ErrorAction SilentlyContinue) { $Compose = "docker-compose" } else { Fail "Docker Compose not found." }
 }
 
