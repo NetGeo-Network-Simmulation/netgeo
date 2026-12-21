@@ -92,7 +92,10 @@ export function SimulationDock() {
 
   return (
     <>
-      <div className={cn('pointer-events-auto fixed bottom-24 left-1/2 -translate-x-1/2', zc.dock)}>
+      <div
+        className={cn('pointer-events-auto fixed left-1/2 -translate-x-1/2', zc.dock)}
+        style={{ bottom: 'calc(var(--ng-dock-bottom, 0px) + 6rem)' }} // rides above a docked drawer, never over its rows
+      >
       <div className="glass-strong flex items-center gap-1 rounded-full border border-fg/15 px-2 py-1.5 shadow-dock">
         <DockBtn
           label="Restart"
