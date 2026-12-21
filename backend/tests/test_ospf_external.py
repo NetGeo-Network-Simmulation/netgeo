@@ -27,7 +27,8 @@ def _chain(redistribute: dict | None = None) -> Network:
     r3 = net.add_device(Router("r3"))
     r4 = net.add_device(Router("r4"))
 
-    net.add_iface(r1, "lan", ["10.1.0.1/24"])
+    net.connect("lan", net.add_iface(r1, "lan", ["10.1.0.1/24"]),  # an uncabled LAN has no route to redistribute
+                net.add_iface(net.add_device(Router("ext")), "eth0", [f"{EXT_NEXT_HOP}/24"]))
     net.add_iface(r4, "lan", ["10.2.0.1/24"])
     net.connect("l12", net.add_iface(r1, "eth0", ["10.0.12.1/30"]),
                 net.add_iface(r2, "eth0", ["10.0.12.2/30"]))

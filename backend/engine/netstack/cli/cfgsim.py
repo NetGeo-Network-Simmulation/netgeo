@@ -9,7 +9,7 @@ Interface ``ip ospf hello-interval|dead-interval|cost|authentication|message-dig
 from __future__ import annotations
 
 import re
-from ipaddress import IPv4Address, IPv4Interface, IPv4Network
+from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_network
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
@@ -332,6 +332,13 @@ def _svi_want(lines: list[str]) -> tuple[dict[str, tuple[list[IPv4Interface], bo
     return want, routed
 
 
+def _irb_vlan(lines: list[str], irb: str) -> int:
+    """The VLAN id of the Junos VLAN whose ``l3-interface`` is this irb unit; 0 (the unit stays down) when none names it."""
+    vlans = [w for w in map(str.split, lines) if w[:2] == ["set", "vlans"] and len(w) == 5]
+    names = {w[2] for w in vlans if w[3:] == ["l3-interface", irb]}
+    return next((int(w[4]) for w in vlans if w[3] == "vlan-id" and w[2] in names and w[4].isdigit()), 0)
+
+
 def _sync_svis(s: CliSession, was: str) -> None:
     """The SVIs of the running config on a multilayer switch; one that left the config leaves the switch."""
     from engine.netstack.l3switch import L3Switch, SviInterface, svi_vlan
@@ -346,6 +353,8 @@ def _sync_svis(s: CliSession, was: str) -> None:
     for name, (ips, enabled) in want.items():
         svi = dev.ensure_svi(s.net, svi_vlan(name), name)
         svi.ips, svi.enabled = ips, enabled
+        if dev.nos == "junos":
+            svi.vlan_id = _irb_vlan(s.runcfg.lines, name)
     if dev.nos != "junos":
         dev.routed_ports = {n for n in routed if n in dev.interfaces}  # a routed port stops bridging (N-02)
     if dev.nos in ("ios", "eos"):
@@ -891,11 +900,70 @@ def sync_mtu(s: CliSession) -> None:
                             proc._originate_lsa(s.net, area)
 
 
+def _static_distances(nos: str, lines: list[str]) -> tuple[dict[tuple[str, str], int | None], dict[str, int]]:
+    """``{(prefix, next hop or interface): distance}`` of the global static routes a config text declares, and
+    ``{prefix: preference}`` where a route has one for all its next hops (Junos, SR Linux)."""
+    out: dict[tuple[str, str], int | None] = {}
+    base: dict[str, int] = {}
+    static = False
+    for raw in lines:
+        w = raw.split()
+        if nos == "junos":
+            if w[:4] == ["set", "routing-options", "static", "route"] and len(w) > 6:
+                if w[5] == "preference" and w[6].isdigit():
+                    base[w[4]] = int(w[6])
+                elif w[5] in ("next-hop", "qualified-next-hop"):
+                    out[(w[4], w[6])] = int(w[8]) if w[7:8] == ["preference"] and len(w) > 8 and w[8].isdigit() else out.get((w[4], w[6]))
+            continue
+        if nos in ("sros", "srl"):
+            if "static-routes" in w and "preference" in w[:-1]:
+                p, n = w[w.index("route") + 1], int(w[w.index("preference") + 1])
+                if "next-hop" in w:
+                    out[(p, w[w.index("next-hop") + 1].strip('"'))] = n
+                else:
+                    base[p] = n
+            continue
+        if not raw.startswith(" "):
+            static = w == ["router", "static"]
+        elif w[:1] == ["vrf"]:
+            static = False
+        if w[:2] in (["ip", "route"], ["ip", "route-static"], ["ipv6", "route"]) and w[2:3] not in (["vrf"], ["vpn-instance"]):
+            w = w[2:]
+        elif not (static and w and "/" in w[0]):  # IOS-XR: `P NEXT-HOP [distance]` under `router static`
+            continue
+        try:
+            net = str(ip_network(w[0] if "/" in w[0] else f"{w[0]}/{w[1]}", strict=False))
+        except (ValueError, IndexError):
+            continue
+        hops, dist, rest = [], None, iter(w[1 if "/" in w[0] else 2:])
+        for t in rest:
+            if t in ("name", "tag", "track", "description"):
+                next(rest, None)
+            elif t == "preference" or t.isdigit():
+                n = next(rest, "") if t == "preference" else t
+                dist = int(n) if n.isdigit() else dist
+            else:
+                hops.append(t)
+        out.update({(net, h): dist for h in hops})
+    return out, base
+
+
+def _sync_distances(s: CliSession) -> None:
+    want, base = _static_distances(s.device.nos, s.runcfg.lines)
+    for r in [*s.device.routes, *s.device.routes6]:
+        k = (str(r.prefix), str(r.next_hop or r.iface_name))
+        if r.source == "static" and (k in want or k[0] in base):
+            own = want.get(k)
+            r.distance = base.get(k[0]) if own is None else own
+
+
 def sync(s: CliSession) -> None:
     dev, rc = s.device, s.runcfg
     if rc is None or rc.text() == s.sim_text:
         return
     was, s.sim_text = s.sim_text or "", rc.text()
+    if isinstance(dev, Router):
+        _sync_distances(s)
     if dev.nos == "ios":
         _sync_lags(s)
     if dev.nos in ("ios", "frr", "junos", "eos", "nxos", "iosxr", "vrp", "zxr-os"):

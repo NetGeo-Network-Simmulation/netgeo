@@ -387,7 +387,7 @@ def test_ospf_and_bgp_tables_read_the_sim(lab):
                        "Neighbor Status Codes: m - Under maintenance"]
     row = bgp[4].split()
     assert row[:3] == ["10.0.0.2", "4", "65001"] and "Estab" in row and row[-2:] == ["1", "1"]
-    assert " B E      198.51.100.0/24 [20/1] via 10.0.0.2" in CliSession(net, a).execute("show ip route")
+    assert " B E      198.51.100.0/24 [200/1] via 10.0.0.2" in CliSession(net, a).execute("show ip route")
     lone = Network(seed=1)
     lr = lone.add_device(Router("lone", nos="eos"))
     assert CliSession(lone, lr).execute("show ip bgp summary") == "BGP inactive\n"

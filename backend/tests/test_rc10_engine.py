@@ -343,7 +343,7 @@ async def test_e07_ios_route_queries_show_the_longest_match(client):
     await _ok(
         client, pid, "IOS",
         "enable", "configure terminal", "ip routing",
-        "interface eth0", "ip address 10.7.0.1 255.255.255.252", "exit",
+        "interface Loopback0", "ip address 10.7.0.1 255.255.255.252", "exit",
         "ip route 10.7.0.0 255.255.255.252 10.7.0.2", "end",
     )
     local = await _ok(client, pid, "IOS", "show ip route 10.7.0.1")

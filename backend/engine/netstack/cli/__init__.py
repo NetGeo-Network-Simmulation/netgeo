@@ -287,11 +287,11 @@ class CliSession:
             if not isinstance(dev, Router):
                 return "% This device does not route\n"
             try:
-                if len(words) == 5:  # ip route NET MASK NEXTHOP
+                if len(words) >= 5 and "/" not in words[2]:  # ip route NET MASK NEXTHOP [distance]
                     prefix = IPv4Network(f"{words[2]}/{words[3]}")
-                    dev.add_static_route(prefix, words[4])
-                else:                # ip route NET/nn NEXTHOP
-                    dev.add_static_route(words[2], words[3])
+                    dev.add_static_route(prefix, words[4]).distance = next((int(x) for x in words[5:6] if x.isdigit()), None)
+                else:                # ip route NET/nn NEXTHOP [distance]
+                    dev.add_static_route(words[2], words[3]).distance = next((int(x) for x in words[4:5] if x.isdigit()), None)
             except ValueError as exc:
                 return f"% {exc}\n"
             return ""

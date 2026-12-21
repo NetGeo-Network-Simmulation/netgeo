@@ -1414,10 +1414,10 @@ def h_route(s, c):
             return "Error: The VPN instance does not exist.\n"
         rows = [dict(r) for r in dev.vrf_route_rows(vrf)]
     else:
-        rows = [dict(r) for r in dev.route_table_rows()]
+        rows = [dict(r) for r in dev.route_table_rows() if r["active"]]
         for i in dev.interfaces.values():
             rows += [{"prefix": f"{ip.ip}/32", "next_hop": None, "iface": i.name, "source": "local", "metric": 0}
-                     for ip in i.ips if ip.network.prefixlen != 32]
+                     for ip in i.ips if i.l3_up and ip.network.prefixlen != 32]
         rows += [{"prefix": "127.0.0.0/8", "next_hop": None, "iface": "InLoopBack0", "source": "local", "metric": 0},
                  {"prefix": "127.0.0.1/32", "next_hop": None, "iface": "InLoopBack0", "source": "local", "metric": 0}]
     if want:
@@ -1435,6 +1435,7 @@ def h_route(s, c):
             continue
         ifn = r["iface"] or next((n for cn, n in sorted(conn, key=lambda x: -x[0].prefixlen)
                                   if r["next_hop"] and IPv4Address(r["next_hop"]) in cn), "-")
+        pre = r.get("ad", pre) if proto in ("Static", "OSPF") and not vrf else pre
         flag = "RD" if r["source"] in ("static", "ebgp", "ibgp", "vpnv4") and r["next_hop"] else "D"
         ents.append((net, proto, pre, r["metric"], flag, r["next_hop"] or "0.0.0.0", ifn))
     ents.sort(key=lambda e: (int(e[0].network_address), e[0].prefixlen))

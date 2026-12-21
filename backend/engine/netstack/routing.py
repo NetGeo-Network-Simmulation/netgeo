@@ -68,6 +68,19 @@ if TYPE_CHECKING:  # pragma: no cover
 # Administrative distances (Cisco-style).
 AD = {"connected": 0, "static": 1, "ebgp": 20, "ospf": 110, "isis": 115,
       "rip": 120, "ibgp": 200, "vpnv4": 200}
+# What a vendor ranks differently; "ospf_ext" is an OSPF E1/E2 route.
+_JUNOS_AD = {"static": 5, "ospf": 10, "ospf_ext": 150, "isis": 18, "rip": 100, "ebgp": 170, "ibgp": 170, "vpnv4": 170}
+VENDOR_AD = {
+    "vrp": {"static": 60, "ospf": 10, "ospf_ext": 150, "isis": 15, "rip": 100, "ebgp": 255, "ibgp": 255, "vpnv4": 255},
+    "junos": _JUNOS_AD, "sros": _JUNOS_AD, "srl": _JUNOS_AD, "eos": {"ebgp": 200},
+}
+
+
+def distance_of(r: Route | Route6, ad: dict[str, int] = AD) -> int:
+    """The route's own distance (``ip route ... 200``), else its protocol's in the ``ad`` table."""
+    if r.distance is not None:
+        return r.distance
+    return ad.get("ospf_ext" if r.external and "ospf_ext" in ad else r.source, 255)
 
 
 @dataclass(slots=True)
@@ -80,10 +93,11 @@ class Route:
     vpn_label: int | None = None      # MPLS VPN label for a VPNv4 route (else None)
     blackhole: bool = False           # RouterOS `blackhole`: matching packets are dropped without an ICMP answer
     external: bool = False            # OSPF E1/E2 route (Junos shows it at preference 150)
+    distance: int | None = None       # a static route's own administrative distance (floating static)
 
     @property
     def ad(self) -> int:
-        return AD.get(self.source, 255)
+        return distance_of(self)
 
     def as_dict(self) -> dict:
         d = {
@@ -131,6 +145,7 @@ def _lpm(
     routes: list[Route] | list[Route6],
     dst: IPv4Address | IPv6Address,
     flow_key: bytes | None = None,
+    ad: dict[str, int] = AD,
 ) -> Route | Route6 | None:
     """Longest-prefix match over a route list; ties broken by (ad, metric),
     and — among routes still tied on (prefixlen, ad, metric), i.e. genuinely
@@ -152,7 +167,7 @@ def _lpm(
     for r in routes:
         if dst not in r.prefix:
             continue
-        key = (-r.prefix.prefixlen, r.ad, r.metric)
+        key = (-r.prefix.prefixlen, distance_of(r, ad), r.metric)
         if best_key is None or key < best_key:
             best_key = key
             candidates = [r]
@@ -191,7 +206,7 @@ class RouteTable(list):
             self._idx = (by_len, [(_MASKS[n], by_len[n]) for n in sorted(by_len, reverse=True)])
         return self._idx
 
-    def lookup(self, dst: IPv4Address, flow_key: bytes | None = None) -> Route | None:
+    def lookup(self, dst: IPv4Address, flow_key: bytes | None = None, ad: dict[str, int] = AD) -> Route | None:
         """Same answer as ``_lpm(self, dst, flow_key)``: the longest matching
         prefix bucket holds exactly the routes that tie on prefix length, in
         list order, and ``_lpm`` applies the (ad, metric) + ECMP tie-break."""
@@ -199,7 +214,7 @@ class RouteTable(list):
         for mask, nets in self.index()[1]:
             cands = nets.get(d & mask)
             if cands:
-                return _lpm(cands, dst, flow_key)
+                return _lpm(cands, dst, flow_key, ad)
         return None
 
     def same_prefix(self, prefix: IPv4Network) -> list[Route]:
@@ -296,10 +311,12 @@ class Route6:
     iface_name: str | None
     source: str = "static"
     metric: int = 0
+    external: bool = False
+    distance: int | None = None
 
     @property
     def ad(self) -> int:
-        return AD.get(self.source, 255)
+        return distance_of(self)
 
     def as_dict(self) -> dict:
         return {
@@ -713,6 +730,7 @@ class Router(L3Device):
         self, name: str, node_id: str | None = None, nos: str = "forgeos", mode: str = "sim"
     ) -> None:
         super().__init__(name, node_id, nos, mode)
+        self.ad = {**AD, **VENDOR_AD.get(nos, {})}
         self.routes = []
         self.routes6: list[Route6] = []
         self.ra_enabled = False           # advertise prefixes for SLAAC
@@ -839,7 +857,24 @@ class Router(L3Device):
     def lookup(self, dst: IPv4Address, flow_key: bytes | None = None) -> Route | None:
         """Longest-prefix match; ties broken by admin distance/metric, then
         (for a genuine equal-cost group) a deterministic per-flow hash."""
-        return self.routes.lookup(dst, flow_key)
+        route = self.routes.lookup(dst, flow_key, self.ad)
+        if route is None or self.usable(route):
+            return route
+        return _lpm([r for r in self.routes if self.usable(r)], dst, flow_key, self.ad)
+
+    def usable(self, route: Route | Route6) -> bool:
+        """False for a connected or static route whose own interface is down: it leaves the table, so a floating static
+        or a learned route takes over. Protocol routes are the protocol's to withdraw."""
+        if route.source not in ("connected", "static"):
+            return True
+        if route.iface_name:
+            iface = self.interfaces.get(route.iface_name)
+            return iface is None or iface.l3_up
+        if route.next_hop is None:
+            return True
+        v4 = route.next_hop.version == 4
+        via = [i for i in self.interfaces.values() if any(route.next_hop in ip.network for ip in (i.ips if v4 else i.ips6))]
+        return not via or any(i.l3_up for i in via)
 
     def egress_for(
         self, dst: IPv4Address, flow_key: bytes | None = None
@@ -886,7 +921,10 @@ class Router(L3Device):
     def lookup6(self, dst: IPv6Address, flow_key: bytes | None = None) -> Route6 | None:
         """Longest-prefix match; same tie-break + per-flow ECMP hash as
         :meth:`lookup` (shared ``_lpm``)."""
-        return _lpm(self.routes6, dst, flow_key)
+        route = _lpm(self.routes6, dst, flow_key, self.ad)
+        if route is None or self.usable(route):
+            return route
+        return _lpm([r for r in self.routes6 if self.usable(r)], dst, flow_key, self.ad)
 
     def egress_for6(
         self, dst: IPv6Address, flow_key: bytes | None = None
@@ -2209,15 +2247,16 @@ class Router(L3Device):
     def route_table_rows(self) -> list[dict]:
         """RIB rows; ``active``: the lowest distance for its prefix, the one :meth:`lookup` forwards on (R06)."""
         best: dict = {}
-        for r in self.routes:
-            best[r.prefix] = min(best.get(r.prefix, r.ad), r.ad)
-        return [{**r.as_dict(), "active": r.ad == best[r.prefix]} for r in sorted(
-            self.routes, key=lambda r: (r.prefix.network_address, r.prefix.prefixlen, r.ad)
+        routes = [r for r in self.routes if self.usable(r)]
+        for r in routes:
+            best[r.prefix] = min(best.get(r.prefix, 256), distance_of(r, self.ad))
+        return [{**r.as_dict(), "ad": (d := distance_of(r, self.ad)), "active": d == best[r.prefix]} for r in sorted(
+            routes, key=lambda r: (r.prefix.network_address, r.prefix.prefixlen, distance_of(r, self.ad))
         )]
 
     def route_table_rows6(self) -> list[dict]:
         return [r.as_dict() for r in sorted(
-            self.routes6, key=lambda r: (r.prefix.network_address, r.prefix.prefixlen, r.ad)
+            (r for r in self.routes6 if self.usable(r)), key=lambda r: (r.prefix.network_address, r.prefix.prefixlen, r.ad)
         )]
 
     def nat_rows(self) -> list[dict]:

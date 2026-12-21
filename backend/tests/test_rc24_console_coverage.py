@@ -248,7 +248,7 @@ def test_fortios_panos_vyos_first_lab_pings_end_to_end():
                  "config router static", "edit 1", "set gateway 10.1.0.2", "set device port1", "next", "end"):
         assert fg.execute(line) == "", line
     assert "set ip 10.1.0.1 255.255.255.0" in fg.execute("show system interface port1")
-    assert re.search(r"^S\* +0\.0\.0\.0/0 \[1/0\] via 10\.1\.0\.2, port1$", fg.execute("get router info routing-table all"), re.MULTILINE)
+    assert re.search(r"^S\* +0\.0\.0\.0/0 \[10/0\] via 10\.1\.0\.2, port1$", fg.execute("get router info routing-table all"), re.MULTILINE)
     assert fg.execute("get system status").startswith("Version: FortiGate-")
     assert fg.execute("get frobnicate") == "command parse error before 'frobnicate'\nCommand fail. Return code -61\n"
     assert pa.execute("configure") == "Entering configuration mode\n[edit]\n" and pa.prompt == "admin@PA1# "

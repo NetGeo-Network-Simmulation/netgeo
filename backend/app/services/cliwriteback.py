@@ -110,11 +110,11 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             if not val:
                 intent.pop(key, None)
     if isinstance(dev, Router):
-        routes = [{"prefix": str(r.prefix), "next_hop": str(r.next_hop)} for r in dev.routes
+        routes = [{"prefix": str(r.prefix), "next_hop": str(r.next_hop), **({"distance": r.distance} if r.distance is not None else {})} for r in dev.routes
                   if r.source == "static" and r.next_hop is not None]
         if routes != (intent.get("static_routes") or []):
             intent["static_routes"] = routes
-        ifr = [{"prefix": str(r.prefix), "iface": r.iface_name} for r in dev.routes
+        ifr = [{"prefix": str(r.prefix), "iface": r.iface_name, **({"distance": r.distance} if r.distance is not None else {})} for r in dev.routes
                if r.source == "static" and r.next_hop is None and r.iface_name and not r.blackhole]
         if ifr != (intent.get("iface_routes") or []):
             intent["iface_routes"] = ifr  # `ip route P Tunnel0` (no next hop) survives a rebuild

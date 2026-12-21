@@ -1905,3 +1905,11 @@ def test_check_switch_validates_before_writing_the_control_file(monkeypatch, tmp
     ask(mode="native-remote", engineOrigin="https://netgeo.example")
     assert json.loads(control.read_text())["engineOrigin"] == "https://netgeo.example"
     assert capsys.readouterr().out.strip() == "1.3.0"
+
+
+def test_powershell_scripts_parse_on_stock_windows():
+    """Windows PowerShell 5.1 reads a script without a BOM as ANSI: a UTF-8 dash then closes the string (37 syntax errors, 21 Dec 2026)."""
+    root = Path(__file__).resolve().parents[2]
+    for script in (root / "install.ps1", *(root / "packaging").rglob("*.ps1"), *(root / "scripts").rglob("*.ps1")):
+        raw = script.read_bytes()
+        assert raw.isascii() or raw.startswith(b"\xef\xbb\xbf"), script.name

@@ -1641,11 +1641,11 @@ def h_route(s, c):
         rows = [dict(r) for r in dev.vrf_route_rows(vrf)]
         head = f"Routing Table: VRF {vrf}\n"
     else:
-        rows = [dict(r) for r in dev.route_table_rows()]
+        rows = [dict(r) for r in dev.route_table_rows() if r["active"]]
         head = ""
         for i in dev.interfaces.values():
             rows += [{"prefix": f"{ip.ip}/32", "next_hop": None, "iface": i.name, "source": "local", "ad": 0,
-                      "metric": 0} for ip in i.ips]
+                      "metric": 0} for ip in i.ips if i.l3_up]
     if c.pat.h == "route_q":
         try:
             query = c.w[3:]
@@ -1745,7 +1745,7 @@ def h_route_q(s, c):
     dev = s.device
     if not isinstance(dev, Router) or _l3_off(s):
         return _no_l3(s) if isinstance(dev, Switch) else "% This device does not route\n"
-    rows = [dict(r) for r in dev.route_table_rows()]
+    rows = [dict(r) for r in dev.route_table_rows() if r["active"]]
     for iface in dev.interfaces.values():
         rows += [
             {
@@ -1756,7 +1756,7 @@ def h_route_q(s, c):
                 "ad": 0,
                 "metric": 0,
             }
-            for address in iface.ips
+            for address in iface.ips if iface.l3_up
         ]
     query = c.w[3:]
     try:

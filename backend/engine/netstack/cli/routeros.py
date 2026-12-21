@@ -584,6 +584,7 @@ def _apply(s: CliSession, path: tuple[str, ...], p: dict[str, str], on: bool) ->
     elif path == ("ip", "route") and isinstance(dev, Router) and (a := _route_args(p)):
         net, gw = a
         have = [r for r in dev.routes if _static_match(r, net, gw)]
+        dist = p.get("distance", "")
         if on and not have and not gw:
             dev.routes.append(Route(prefix=net, next_hop=None, iface_name=None, source="static", blackhole=True))
         elif on and not have:
@@ -594,6 +595,9 @@ def _apply(s: CliSession, path: tuple[str, ...], p: dict[str, str], on: bool) ->
                     dev.routes.append(Route(prefix=net, next_hop=None, iface_name=gw, source="static"))
         elif not on:
             dev.routes = [r for r in dev.routes if r not in have]
+        for r in dev.routes:
+            if on and _static_match(r, net, gw):
+                r.distance = int(dist) if dist.isdigit() else None
 
 
 def _area_num(text: str) -> int:

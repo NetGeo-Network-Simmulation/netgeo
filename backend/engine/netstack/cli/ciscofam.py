@@ -372,7 +372,7 @@ def route_rows(s: CliSession, vrf: str | None = None) -> list[dict]:
     dev = s.device
     if not isinstance(dev, Router):
         return []
-    return [dict(r) for r in (dev.vrf_route_rows(vrf) if vrf else dev.route_table_rows())]
+    return [dict(r) for r in (dev.vrf_route_rows(vrf) if vrf else dev.route_table_rows()) if r.get("active", True)]
 
 
 def uptime(s: CliSession) -> str:

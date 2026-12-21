@@ -251,7 +251,7 @@ def test_commit_pushes_interface_and_route_changes_into_the_sim_only_at_commit(l
     assert any(str(r.prefix) == "10.77.0.0/24" and str(r.next_hop) == "10.0.12.2" for r in pe.routes)
     _ed(s, '/configure router "Base" static-routes route 10.77.0.0/24 route-type unicast next-hop "10.0.12.2" admin-state disable', "commit")
     assert not any(str(r.prefix) == "10.77.0.0/24" for r in pe.routes)
-    assert "10.9.9.0/30" in s.execute("/show router route-table")
+    assert "10.9.9.0/30" not in s.execute("/show router route-table")  # the port has no cable
 
 
 def test_port_admin_state_disable_downs_the_sim_interface(lab):

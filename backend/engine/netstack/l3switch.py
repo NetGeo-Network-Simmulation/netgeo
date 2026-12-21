@@ -17,7 +17,7 @@ from engine.netstack.switching import Switch
 if TYPE_CHECKING:
     from engine.netstack.network import Network
 
-_SVI = re.compile(r"(?i)(?:vlan(?:if)?|irb\.)(\d+)")  # IOS/EOS/NX-OS, Huawei Vlanif, Junos irb.N (shortcut: N = the VLAN id)
+_SVI = re.compile(r"(?i)(?:vlan(?:if)?|irb\.)(\d+)")  # IOS/EOS/NX-OS, Huawei Vlanif, Junos irb.N (its VLAN: `l3-interface`)
 
 
 def _mcast(mac: str) -> bool:
@@ -34,14 +34,15 @@ class SviInterface(Interface):
     """Switched virtual interface: up while a switchport of its VLAN is up."""
 
     broadcast = True
+    vlan_id: int | None = None  # Junos: the VLAN whose `l3-interface` names this unit, 0 = none; elsewhere the name says it
 
     @property
     def vlan(self) -> int:
-        return svi_vlan(self.name) or 1
+        return self.vlan_id if self.vlan_id is not None else svi_vlan(self.name) or 1
 
     @property
     def is_up(self) -> bool:
-        return self.enabled and self.vlan not in self.device.suspended_vlans and any(
+        return self.enabled and self.vlan != 0 and self.vlan not in self.device.suspended_vlans and any(
             not isinstance(p, SviInterface) and p.is_up and p.vlan_allows(self.vlan) and not self.device.is_routed(p)
             for p in self.device.interfaces.values()
         )

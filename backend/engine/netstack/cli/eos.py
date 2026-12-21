@@ -1290,7 +1290,7 @@ def h_route(s, c):
             return f"% VRF {vrf} does not exist\n"
         rows = [dict(r) for r in dev.vrf_route_rows(vrf)]
     else:
-        rows = [dict(r) for r in dev.route_table_rows()]
+        rows = [dict(r) for r in dev.route_table_rows() if r["active"]]
     ents = sorted(((_CODE.get(r["source"], "?"), IPv4Network(r["prefix"]), r) for r in rows),
                   key=lambda e: (int(e[1].network_address), e[1].prefixlen))
 

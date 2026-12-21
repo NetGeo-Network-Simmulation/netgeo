@@ -214,7 +214,7 @@ def test_ip_address_add_set_disable_remove_reach_the_sim(lab):
     ether2 = pe.interfaces["ether2"]
     s.execute("/ip address add address=10.5.5.1/24 interface=ether2")
     assert [str(i) for i in ether2.ips] == ["10.5.5.1/24"]
-    assert any(r["prefix"] == "10.5.5.0/24" and r["source"] == "connected" for r in pe.route_table_rows())
+    assert any(str(r.prefix) == "10.5.5.0/24" and r.source == "connected" for r in pe.routes)
     s.execute("/ip address set [ find interface=ether2 ] address=10.5.6.1/24")
     assert [str(i) for i in ether2.ips] == ["10.5.6.1/24"]
     s.execute("/ip address disable [ find interface=ether2 ]")

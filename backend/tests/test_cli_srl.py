@@ -250,7 +250,7 @@ def test_commit_pushes_into_the_sim_only_at_commit(lab):
     s.execute("commit stay")
     assert not any(str(r.prefix) == "10.77.0.0/24" for r in pe.routes) and pe.interfaces["ethernet-1/1"].enabled is False
     assert "| ethernet-1/1 | disable" in s.execute("show interface brief")
-    assert "10.9.9.0/30" in s.execute("show network-instance default route-table")
+    assert "10.9.9.0/30" not in s.execute("show network-instance default route-table")  # the port has no cable
 
 
 @pytest.mark.parametrize(("lines", "err"), [

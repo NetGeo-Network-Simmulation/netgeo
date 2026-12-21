@@ -929,11 +929,11 @@ class OspfProcess:
         wanted: dict[str, tuple[int, int]] = {}
         for route in self.router.routes:
             cfg = self.redistribute.get(route.source)
-            if cfg is not None:
+            if cfg is not None and self.router.usable(route):
                 wanted[str(route.prefix)] = cfg
         if self.default_info is not None:  # a Type-5 default, from a non-OSPF default route unless `always`
             always, metric, mtype = self.default_info
-            if always or any(r.prefix.prefixlen == 0 and r.source not in ("ospf", "connected") for r in self.router.routes):
+            if always or any(r.prefix.prefixlen == 0 and r.source not in ("ospf", "connected") and self.router.usable(r) for r in self.router.routes):
                 wanted.setdefault("0.0.0.0/0", (metric, mtype))
 
         for prefix, (metric, mtype) in wanted.items():

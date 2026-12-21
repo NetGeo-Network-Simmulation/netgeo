@@ -20,6 +20,7 @@ async def test_n54_fortios_panos_vyos_config_survives_stop_play(client):
     await lab.node("vy", kind="router", nos="vyos")
     f_if = lab.nodes["f"]["interfaces"][1]["name"]
     pa_if = lab.nodes["pa"]["interfaces"][0]["name"]
+    await lab.link("f", f_if, "pa", pa_if)  # a port without a cable has no route
     await lab.cli("f", "config system interface", f"edit {f_if}", "set ip 10.51.0.1 255.255.255.0", "set allowaccess ping",
                   "set alias WAN", "next", "end", "config router static", "edit 3", "set dst 10.99.0.0 255.255.0.0",
                   "set gateway 10.51.0.2", f"set device {f_if}", "next", "end", "config system global", "set hostname FGX", "end")

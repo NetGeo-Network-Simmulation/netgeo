@@ -1119,7 +1119,7 @@ def _route_table(s: CliSession, table: str | None, v6: bool, protocol: str | Non
             have = {r["prefix"] for r in rows}
             for i in dev.interfaces.values():
                 rows += [{"prefix": f"{ip.ip}/32", "next_hop": None, "iface": i.name, "source": "local",
-                          "ad": 0, "metric": 0} for ip in i.ips if f"{ip.ip}/32" not in have]
+                          "ad": 0, "metric": 0} for ip in i.ips if i.l3_up and f"{ip.ip}/32" not in have]
         else:
             rows = [dict(r) for r in dev.vrf_route_rows(table)]
     groups: dict = {}
@@ -1128,6 +1128,8 @@ def _route_table(s: CliSession, table: str | None, v6: bool, protocol: str | Non
         name, pref = _PROTO_PREF.get(r["source"], (r["source"], 255))
         if name == "OSPF" and r.get("external"):
             pref = 150  # OSPF external routes (Junos default preference)
+        elif name == "Static":
+            pref = r["ad"] if table is None else pref
         if protocol and name.lower().replace("-", "") != protocol.replace("-", "") and not (
                 protocol == "direct" and name == "Direct"):
             continue
@@ -1778,7 +1780,7 @@ def _facts(root: N) -> dict[str, set]:
             # `static route` and `rib inet6.0|inet.0 static route` (the only Junos spelling of an IPv6 static route)
             for _k, st in [*_kids(ro, "static"), *(x for _r, rib in _kids(ro, "rib") for x in _kids(rib, "static"))]:
                 for rk, rc in _kids(st, "route"):
-                    for nk, _c in _kids(rc, "next-hop"):
+                    for nk, _c in [*_kids(rc, "next-hop"), *_kids(rc, "qualified-next-hop")]:
                         try:
                             nh = ip_address(nk[1])
                         except ValueError:

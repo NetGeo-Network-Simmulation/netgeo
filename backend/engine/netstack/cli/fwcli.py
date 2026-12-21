@@ -51,7 +51,7 @@ def _set_ip(s: CliSession, ifname: str, cidr: str | None) -> str | None:
     return None
 
 
-def _set_static(s: CliSession, key: str, dst: str | None, gw: str | None, dev: str | None) -> str | None:
+def _set_static(s: CliSession, key: str, dst: str | None, gw: str | None, dev: str | None, dist: str | None = None) -> str | None:
     """Replace the static route this CLI entry (``key``) installed; ``dst=None`` only removes it."""
     d = s.device
     if not isinstance(d, Router):
@@ -63,7 +63,7 @@ def _set_static(s: CliSession, key: str, dst: str | None, gw: str | None, dev: s
     if dst is None:
         return None
     try:
-        r = Route(IPv4Network(dst, strict=False), IPv4Address(gw) if gw else None, dev, "static")
+        r = Route(IPv4Network(dst, strict=False), IPv4Address(gw) if gw else None, dev, "static", distance=int(dist) if dist else None)
     except ValueError as e:
         return str(e)
     mine[key] = r
@@ -124,7 +124,7 @@ def _trace(s: CliSession, dst: str) -> str:
 
 def _routes(s: CliSession) -> list[dict]:
     d = s.device
-    return d.route_table_rows() if isinstance(d, Router) else []
+    return [r for r in d.route_table_rows() if r["active"]] if isinstance(d, Router) else []
 
 
 # =============================== shared: pipes and `?` ============================
@@ -418,7 +418,7 @@ def _fg_apply(s: CliSession, path: tuple, key: str) -> str:
     if path == ("router", "static"):
         dst = ent.get("dst", "0.0.0.0 0.0.0.0").split()
         net = dst[0] if "/" in dst[0] else f"{dst[0]}/{dst[1] if len(dst) > 1 else '0.0.0.0'}"
-        if _set_static(s, key, net, ent.get("gateway"), ent.get("device", "").strip('"') or None):
+        if _set_static(s, key, net, ent.get("gateway"), ent.get("device", "").strip('"') or None, ent.get("distance", "10")):
             return "Command fail. Return code -651\n"
     if path == ("system", "global") and "hostname" in ent:
         s.fw_host = ent["hostname"].strip('"')
@@ -552,13 +552,13 @@ def _pa_apply(s: CliSession, old: list[list[str]], cfg: list[list[str]]) -> None
             kv = dict(itertools.pairwise(rest))
             dst = kv.get("destination")
             gw = kv.get("ip-address")
-            if dst or gw:   # destination and next hop may come from separate `set` lines
-                routes.setdefault(name, {}).update({k: v for k, v in (("dst", dst), ("gw", gw), ("dev", kv.get("interface"))) if v})
+            if dst or gw or "admin-dist" in kv:   # destination and next hop may come from separate `set` lines
+                routes.setdefault(name, {}).update({k: v for k, v in (("dst", dst), ("gw", gw), ("dev", kv.get("interface")), ("dist", kv.get("admin-dist"))) if v})
     routes = {n: r for n, r in routes.items() if r.get("dst")}
     for name in [n for n in s.__dict__.get("fw_routes", {}) if n not in routes]:
         _set_static(s, name, None, None, None)
     for name, r in routes.items():
-        _set_static(s, name, r["dst"], r.get("gw"), r.get("dev"))
+        _set_static(s, name, r["dst"], r.get("gw"), r.get("dev"), r.get("dist", "10"))
 
 
 def _pa_tree(cfg: list[list[str]]) -> str:
@@ -748,7 +748,8 @@ def _vy_apply(s: CliSession, old: list[list[str]], new: list[list[str]]) -> None
         if c[:1] == ["interfaces"] and c[1:2] in (["loopback"], ["dummy"]) and len(c) > 2 and not any(n[:3] == c[:3] for n in new):
             _drop_loopback(s, c[2])
         if c[:3] == ["protocols", "static", "route"] and len(c) > 3 and isinstance(s.device, Router):
-            s.__dict__.get("fw_routes", {}).pop(c[3], None)
+            for k in [k for k in s.__dict__.get("fw_routes", {}) if k.split()[0] == c[3]]:
+                del s.fw_routes[k]
             s.device.routes = [r for r in s.device.routes if r.source != "static" or str(r.prefix) != c[3]]
     for c in new:
         if c[:1] == ["interfaces"] and c[3:] == ["disable"] and c[2] in s.device.interfaces:
@@ -770,7 +771,7 @@ def _vy_apply(s: CliSession, old: list[list[str]], new: list[list[str]]) -> None
         if c[:3] == ["system", "host-name"] or (c[:2] == ["system", "host-name"] and len(c) == 3):
             s.fw_host = c[2]
         if c[:3] == ["protocols", "static", "route"] and len(c) >= 6 and c[4] == "next-hop":
-            _set_static(s, c[3], c[3], c[5], None)
+            _set_static(s, f"{c[3]} {c[5]}", c[3], c[5], None, next((x[7] for x in new if x[:7] == [*c[:6], "distance"] and len(x) > 7), None))
     if isinstance(s.device, Router):
         cfgsim.apply_routing(s, _vy_frr(new))
 

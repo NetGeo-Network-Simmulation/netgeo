@@ -469,12 +469,12 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
 
     for sr in intent.get("static_routes") or []:
         try:
-            dev.add_static_route(sr["prefix"], sr["next_hop"])
+            dev.add_static_route(sr["prefix"], sr["next_hop"]).distance = sr.get("distance")
         except (KeyError, ValueError) as exc:
             logger.warning("%s: bad static route %r: %s", dev.name, sr, exc)
 
     for sr in intent.get("iface_routes") or []:
-        dev.routes.append(Route(prefix=IPv4Network(sr["prefix"]), next_hop=None, iface_name=sr["iface"], source="static"))
+        dev.routes.append(Route(prefix=IPv4Network(sr["prefix"]), next_hop=None, iface_name=sr["iface"], source="static", distance=sr.get("distance")))
     for prefix in intent.get("blackhole_routes") or []:
         dev.routes.append(Route(prefix=IPv4Network(prefix), next_hop=None, iface_name=None, source="static", blackhole=True))
     for sr in intent.get("static_routes6") or []:

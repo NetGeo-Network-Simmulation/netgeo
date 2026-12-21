@@ -47,6 +47,7 @@ from engine.netstack.qos import (
 # shortcut: logical ports are told apart from physical ones by name; upgrade when interfaces carry a kind.
 _LOGICAL = re.compile(r"(?i)(?:lo|loopback|vlan|vlanif|bvi|irb|system|tunnel|tun|gre|bridge|br|dummy|null|po"
                       r"|port-channel|bond|ae|nve|vxlan)[\d/.:]*")
+_LOOPBACK = re.compile(r"(?i)(?:lo|loopback|system|dummy)[\d/.:]*")
 
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.device import Device
@@ -250,6 +251,11 @@ class Interface:
         att = self.attachment
         # an admin-down peer drops the carrier on this end too (N-08)
         return self.enabled and att is not None and att.up and att.peer(self).enabled
+
+    @property
+    def l3_up(self) -> bool:
+        """Its connected routes are in the table: the interface is up, or it is a loopback nobody shut (no cable to wait for)."""
+        return self.is_up or (self.enabled and self.attachment is None and _LOOPBACK.fullmatch(self.name) is not None)
 
     def peer(self) -> Interface | None:
         return self.attachment.peer(self) if self.attachment else None
