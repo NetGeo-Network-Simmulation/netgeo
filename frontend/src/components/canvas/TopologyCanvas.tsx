@@ -1202,7 +1202,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
               it stacks above the canvas's own chips/toolbar row with a
               coordinated gap — never a second absolutely-positioned layer that
               happens to land in the same corner. */}
-          <div className="flex flex-col items-start gap-2">
+          <div className={cn('flex flex-col items-start gap-2', topLeftExtra && 'max-xl:pl-24')}>
             {topLeftExtra}
             <OverlayChips />
             {tool === 'link' && (
