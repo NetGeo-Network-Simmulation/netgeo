@@ -14,7 +14,7 @@ Draw a network, break it, fix it, and see it in 3D and on a map, all in one self
 ![Python](https://img.shields.io/badge/python-3.12+-blue)
 ![React](https://img.shields.io/badge/react-18-61dafb)
 
-<sub><!-- stats:begin -->v1.3.0 | 103 vendors | 170 device records | 266 modules | 166/170 devices with a model | 13 config targets | 2458 test functions<!-- stats:end --></sub>
+<sub><!-- stats:begin -->v1.3.0 | 103 vendors | 170 device records | 266 modules | 166/170 devices with a model | 13 config targets | 2462 test functions<!-- stats:end --></sub>
 
 </div>
 
@@ -57,10 +57,12 @@ includes lab and grading features for teaching. Release channel: **beta**.
 
 ## New in v1.3
 
-- **xterm console** per device, with a pop-out window. Console config now persists, and **Generate config** includes IP, OSPF (passive interfaces too) and the host gateway.
+- **Vendor consoles:** Cisco IOS, NX-OS, IOS-XR, Arista, Juniper, Huawei, ZTE, Nokia, MikroTik, FRR, FortiOS, PAN-OS and VyOS, each with its own syntax. A console change takes effect in the simulation at once, floating static failover included. The console pops out into its own window. Console config now persists, and **Generate config** includes IP, OSPF (passive interfaces too) and the host gateway.
 - **Hand-drawn device icons** and **orthogonal or curved cables** told apart by line pattern, so they read without relying on colour.
 - **Calm monochrome UI:** accent colour only on primary actions and the selected item. Plus a **pencil startup loader** and a new **light app icon**.
-- **Native window** no longer crashes on close.
+- **Canvas:** rectangle and ellipse zones, text labels, undo/redo, and link properties you can edit from the Inspector.
+- **Internet cloud:** a Cloud node can use a simulated internet with the sites you define. On Linux you can also run VMs (QEMU) with your own images.
+- **The Windows window** is now a small Rust program on top of WebView2, which makes the installer much smaller. The **native window** no longer crashes on close.
 - **Honest 3D:** verified flagship devices carry a **Verified** badge; other models show a neutral **Preview model** label.
 - The engine is prepared for a faster kernel and a desktop shell in the future.
 
@@ -88,7 +90,7 @@ Only what has code and tests in this repository.
 - **Physical planning:** 2.5D physical plant, 3D racks with modules/PSUs/hot-swap, auto-rack, straight/crossover cables with auto-MDIX, power and heat budgets, a power graph (utility-ATS-UPS-PDU-PSU) with failure simulation (N/N+1/2N), 3D panel state (LEDs and buttons), APC and Rittal racks.
 - **RF planning and maps:** FSPL, Okumura-Hata, COST-231, P.1546-lite, P.838 rain fade, PtP/PtMP, coverage raster, elevation/LOS/Fresnel profiles, offline vector MBTiles maps.
 - **Education:** activities with automatic grading, author and student modes, PDF/HTML reports, failure-injection scenarios.
-- **Device library:** 103 vendors, 170 device records, 265 modules, removable `.ngpack` bundles (current numbers in the charts above).
+- **Device library:** 103 vendors, 170 device records, 266 modules, removable `.ngpack` bundles (current numbers in the charts above).
 - **Distribution:** native window (AppImage, .deb, .rpm, .tar.gz, .exe, .dmg), headless mode, updater with tag pinning, security hardening (auth, SSRF, body-size limits).
 
 Known limits are listed [below](#known-limits).
@@ -221,7 +223,7 @@ Stated plainly, because a missing feature you know about beats a claimed one tha
 - No RSVP-TE and no EVPN Type-5 or anycast gateway.
 - QoS and TCP are behavioural models; TCP is not a byte-accurate transport stack.
 - Config import understands IOS-like and RouterOS configs only, and ignores stanzas it does not know.
-- The Windows installer has been built and checked but never run end to end on a real Windows machine.
+- The Windows x64 installer has been installed and used on a real Windows 11 machine; the arm64 and macOS builds have not been tried on real hardware.
 - The shared server form (5) has no multi-tenant isolation.
 - Form 2 (Google Maps) does not exist, and form 1 needs a MBTiles file to be fully offline.
 - Emulation needs rootless Podman, so it is Linux-only.
@@ -233,7 +235,7 @@ Stated plainly, because a missing feature you know about beats a claimed one tha
 Direction, not a promise or a schedule:
 
 - **Engine:** oracle cross-checks for the remaining BGP tie-breakers, real MP-BGP sessions for VPNv4/EVPN, IS-IS level 1.
-- **Distribution:** end-to-end verification of the Windows (and later macOS) builds, an offline basemap bundle, the Google Maps form.
+- **Distribution:** end-to-end verification of the macOS and Windows arm64 builds, an offline basemap bundle, the Google Maps form.
 - **Device library:** raise evidence quality (the V / UNVERIFIED chart is the scoreboard), more 3D coverage, vendor packs as removable `.ngpack` bundles, outdoor site and tower placement.
 - **Emulation:** more NOS through bring-your-own-image, and simulated administrator desktops.
 - **Product:** UI localization and a browsable device-pack library.

@@ -14,7 +14,7 @@ Gambar jaringan, rusak-kan, perbaiki, lalu lihat dalam 3D dan di peta, semuanya 
 ![Python](https://img.shields.io/badge/python-3.12+-blue)
 ![React](https://img.shields.io/badge/react-18-61dafb)
 
-<sub><!-- stats:begin -->v1.3.0 | 103 vendor | 170 data perangkat | 266 modul | 166/170 perangkat bermodel | 13 target konfigurasi | 2458 fungsi uji<!-- stats:end --></sub>
+<sub><!-- stats:begin -->v1.3.0 | 103 vendor | 170 data perangkat | 266 modul | 166/170 perangkat bermodel | 13 target konfigurasi | 2462 fungsi uji<!-- stats:end --></sub>
 
 </div>
 
@@ -56,10 +56,12 @@ fitur lab/penilaian untuk pengajaran. Kanal rilis: **beta**.
 
 ## Baru di v1.3
 
-- **Konsol xterm** per perangkat, bisa dilepas ke jendela sendiri (pop-out). Konfigurasi konsol kini tersimpan, dan **Generate config** sudah memuat IP, OSPF (termasuk antarmuka passive), dan gateway host.
+- **Konsol per vendor:** Cisco IOS, NX-OS, IOS-XR, Arista, Juniper, Huawei, ZTE, Nokia, MikroTik, FRR, FortiOS, PAN-OS, dan VyOS, masing-masing dengan sintaksnya sendiri. Perubahan di konsol langsung mengubah simulasi, termasuk failover rute statis cadangan. Konsol bisa dilepas ke jendela sendiri (pop-out). Konfigurasi konsol kini tersimpan, dan **Generate config** sudah memuat IP, OSPF (termasuk antarmuka passive), dan gateway host.
 - **Ikon perangkat gambar-tangan** dan **kabel ortogonal atau melengkung** yang dibedakan lewat pola garis, jadi tetap terbaca tanpa bergantung warna.
 - **UI monokrom** yang tenang: aksen warna hanya untuk tombol utama dan item terpilih. Ada **loader pensil** saat startup dan **ikon aplikasi terang** yang baru.
-- **Jendela native** tidak lagi crash saat ditutup.
+- **Kanvas:** zona persegi atau elips, label teks, undo/redo, dan properti link yang bisa diubah dari Inspector.
+- **Awan internet:** node Cloud bisa memakai internet simulasi dengan situs yang kamu tentukan. Di Linux tersedia juga VM (QEMU) dengan image milikmu sendiri.
+- **Jendela Windows** kini program Rust kecil di atas WebView2, jadi installernya jauh lebih ringan. **Jendela native** tidak lagi crash saat ditutup.
 - **3D lebih jujur:** perangkat unggulan yang sudah diverifikasi ditandai **Verified**; model lain diberi label netral **Preview model**.
 - Mesin disiapkan untuk kernel yang lebih cepat dan cangkang desktop di masa depan.
 
@@ -87,7 +89,7 @@ Hanya yang sudah ada kode dan tesnya di repo ini.
 - **Rencana fisik:** physical plant 2.5D, rak 3D dengan modul/PSU/hot-swap, auto-rack, jenis kabel straight/crossover dengan auto-MDIX, anggaran daya dan panas, graf daya PLN-ATS-UPS-PDU-PSU dengan simulasi gagal (N/N+1/2N), panel-state 3D (LED dan tombol), rak APC dan Rittal.
 - **Rencana RF dan peta:** FSPL, Okumura-Hata, COST-231, P.1546-lite, rain fade P.838, PtP/PtMP, raster coverage, profil elevasi/LOS/Fresnel, peta offline MBTiles vektor.
 - **Pendidikan:** aktivitas dengan penilaian otomatis, penulis dan mode siswa, laporan PDF/HTML, skenario injeksi kegagalan.
-- **Pustaka perangkat:** 103 vendor, 170 data perangkat, 265 modul, bundle `.ngpack` yang bisa dipasang dan dilepas (angka terkini di grafik di atas).
+- **Pustaka perangkat:** 103 vendor, 170 data perangkat, 266 modul, bundle `.ngpack` yang bisa dipasang dan dilepas (angka terkini di grafik di atas).
 - **Distribusi:** jendela native (AppImage, .deb, .rpm, .tar.gz, .exe, .dmg), mode headless, updater dengan pin tag, hardening keamanan (auth, SSRF, batas ukuran body).
 
 Batasan yang diketahui ada [di bawah](#batasan-yang-diketahui).
@@ -220,7 +222,7 @@ Ditulis apa adanya, karena fitur yang diketahui belum ada lebih baik daripada kl
 - Tanpa RSVP-TE dan tanpa EVPN Type-5 atau anycast gateway.
 - QoS dan TCP adalah model perilaku; TCP bukan stack transport byte-akurat.
 - Impor config hanya memahami config mirip IOS dan RouterOS, dan mengabaikan stanza yang tidak dikenal.
-- Installer Windows sudah dibangun dan diperiksa, tetapi belum pernah dijalankan ujung ke ujung di Windows asli.
+- Installer Windows x64 sudah dipasang dan dipakai di Windows 11 asli; build arm64 dan macOS belum dicoba di perangkat asli.
 - Bentuk server bersama (5) belum punya isolasi multi-tenant.
 - Bentuk 2 (Google Maps) belum ada, dan bentuk 1 butuh file MBTiles agar benar-benar offline.
 - Emulasi butuh Podman rootless, jadi hanya Linux.
@@ -232,7 +234,7 @@ Ditulis apa adanya, karena fitur yang diketahui belum ada lebih baik daripada kl
 Arah, bukan janji atau jadwal:
 
 - **Engine:** cross-check oracle untuk tie-breaker BGP sisanya, sesi MP-BGP nyata untuk VPNv4/EVPN, IS-IS level 1.
-- **Distribusi:** verifikasi ujung ke ujung build Windows (lalu macOS), bundle basemap offline, bentuk Google Maps.
+- **Distribusi:** verifikasi ujung ke ujung build macOS dan Windows arm64, bundle basemap offline, bentuk Google Maps.
 - **Pustaka perangkat:** naikkan kualitas bukti (grafik V / UNVERIFIED adalah papan skornya), lebih banyak cakupan 3D, vendor pack sebagai bundle `.ngpack`, penempatan site outdoor dan tower.
 - **Emulasi:** lebih banyak NOS lewat bring-your-own-image, dan desktop administrator tersimulasi.
 - **Produk:** lokalisasi UI dan portal pustaka device-pack yang bisa dijelajahi.
