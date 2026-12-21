@@ -1864,6 +1864,9 @@ def _sim(s: CliSession, old: N, new: N) -> None:
     for name in b["down"] - a["down"]:
         if name in ifs:
             ifs[name].enabled = False
+    for name in {r[0] for r in a["switch"]} - {r[0] for r in b["switch"]}:
+        if name in ifs:   # the switching family is gone: back to the default VLAN
+            ifs[name].vlan_mode, ifs[name].access_vlan, ifs[name].trunk_vlans = "access", 1, None
     for name, mode, mem, nat in b["switch"] - a["switch"]:
         i = ifs.get(name)
         if i is None:

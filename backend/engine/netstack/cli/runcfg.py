@@ -157,11 +157,22 @@ class RunningConfig:
         context. False when it is not there."""
         shape = self.match(stmt, stack)
         ctx = tuple(t for i, t in stack if shape is None or i < shape.indent)
-        for i, c, s in self._parse():
-            if c == ctx and s == stmt:
-                del self.lines[i]
-                return True
-        return False
+        rows = self._parse()
+        at = next((i for i, c, s in rows if c == ctx and s == stmt), None)
+        if at is None:
+            return False
+        for i in reversed([i for i, c, _ in rows if i > at and c[: len(ctx) + 1] == (*ctx, stmt)]):  # a block goes with its body
+            del self.lines[i]
+        del self.lines[at]
+        return True
+
+    def drop(self, stack: list[tuple[int, str]], head: str) -> bool:
+        """Drop every statement of the current context that starts with ``head`` (a single-valued one being replaced)."""
+        ctx = tuple(t for _, t in stack)
+        gone = [i for i, c, s in self._parse() if c == ctx and s.startswith(head + " ")]
+        for i in reversed(gone):
+            del self.lines[i]
+        return bool(gone)
 
     def delete_path(self, path: str) -> int:
         """Flat dialects: ``delete <path>`` drops every statement under ``path``

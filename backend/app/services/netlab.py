@@ -127,7 +127,7 @@ _HOST_KINDS = {"host", "server"}
 
 
 # NOS whose console shows config-gen's render as its running-config (Slice 3.2).
-_CONSOLE_CONFIG_NOS = {"ios", "iosxr", "nxos", "frr", "eos", "junos", "vrp", "sros", "routeros", "zxr-os"}
+_CONSOLE_CONFIG_NOS = {"ios", "iosxr", "nxos", "frr", "eos", "junos", "vrp", "sros", "srl", "routeros", "zxr-os"}
 
 
 def _console_config(node):

@@ -17,7 +17,7 @@ from engine.netstack.switching import Switch
 if TYPE_CHECKING:
     from engine.netstack.network import Network
 
-_SVI = re.compile(r"(?i)vlan(\d+)")
+_SVI = re.compile(r"(?i)(?:vlan(?:if)?|irb\.)(\d+)")  # IOS/EOS/NX-OS, Huawei Vlanif, Junos irb.N (shortcut: N = the VLAN id)
 
 
 def _mcast(mac: str) -> bool:

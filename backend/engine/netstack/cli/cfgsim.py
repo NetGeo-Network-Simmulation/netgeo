@@ -189,7 +189,7 @@ def _sync_lags(s: CliSession) -> None:
 _LOOP = re.compile(r"(?i)lo(?:opback)?\d*")
 
 
-def _sync_loopbacks(s: CliSession) -> None:
+def _sync_loopbacks(s: CliSession, was: str) -> None:
     """Loopback config becomes a sim port (N04/E02), in both block and Junos set syntax."""
     want: dict[str, list[IPv4Interface]] = {}
     want6: dict[str, list] = {}
@@ -224,6 +224,14 @@ def _sync_loopbacks(s: CliSession) -> None:
                 except (ValueError, IndexError):
                     continue
     dev = s.device
+    for name in re.findall(r"(?mi)^interface (lo\S*)[ \r]*$", was):  # `no interface LoopbackN` takes the port away
+        if name not in want and (ifc := dev.interfaces.get(name)) is not None and ifc.virtual:
+            if name.lower() == "lo":  # the kernel's own loopback stays, without the address
+                ifc.ips = []
+            else:
+                del dev.interfaces[name]
+            if isinstance(dev, Router):
+                dev.sync_connected_routes()
     for name, ips in want.items():
         ifc = dev.interfaces.get(name) or s.net.add_iface(dev, name)
         ifc.virtual = True
@@ -290,24 +298,29 @@ def _sync_gre(s: CliSession) -> None:
         dev.sync_connected_routes()
 
 
-def _sync_svis(s: CliSession) -> None:
-    """``interface VlanN`` blocks on a multilayer switch become SVIs (block-style Cisco-like configs)."""
-    from engine.netstack.l3switch import L3Switch, svi_vlan
+def _svi_want(lines: list[str]) -> tuple[dict[str, tuple[list[IPv4Interface], bool]], set[str]]:
+    """The SVIs a config declares (``VlanN`` / ``VlanifN`` blocks, Junos ``set interfaces irb unit N``) and its routed ports."""
+    from engine.netstack.l3switch import svi_vlan
 
-    dev = s.device
-    if not isinstance(dev, L3Switch):
-        return
     want: dict[str, tuple[list[IPv4Interface], bool]] = {}
     routed: set[str] = set()
     name = port = None
-    for raw in s.runcfg.lines:
+    for raw in lines:
         w = raw.split()
-        if not raw.startswith(" "):
+        if w[:4] == ["set", "interfaces", "irb", "unit"] and len(w) > 4 and w[4].isdigit():
+            ips, up = want.get(f"irb.{w[4]}", ([], True))
+            if w[5:8] == ["family", "inet", "address"] and len(w) > 8:
+                try:
+                    ips = [*ips, IPv4Interface(w[8])]
+                except ValueError:
+                    continue
+            want[f"irb.{w[4]}"] = (ips, up and w[5:] != ["disable"])
+        elif not raw.startswith(" "):
             name = w[1] if w[:1] == ["interface"] and len(w) == 2 and svi_vlan(w[1]) else None
             port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
             if name:
                 want[name] = ([], True)
-        elif port and w == ["no", "switchport"]:
+        elif port and w in (["no", "switchport"], ["undo", "portswitch"]):
             routed.add(port)
         elif name and w[:2] == ["ip", "address"] and len(w) >= 3:
             try:
@@ -316,10 +329,25 @@ def _sync_svis(s: CliSession) -> None:
                 continue
         elif name and w == ["shutdown"]:
             want[name] = (want[name][0], False)
+    return want, routed
+
+
+def _sync_svis(s: CliSession, was: str) -> None:
+    """The SVIs of the running config on a multilayer switch; one that left the config leaves the switch."""
+    from engine.netstack.l3switch import L3Switch, SviInterface, svi_vlan
+
+    dev = s.device
+    if not isinstance(dev, L3Switch):
+        return
+    want, routed = _svi_want(s.runcfg.lines)
+    for name in _svi_want(was.splitlines())[0].keys() - want.keys():
+        if isinstance(dev.interfaces.get(name), SviInterface):
+            del dev.interfaces[name]
     for name, (ips, enabled) in want.items():
         svi = dev.ensure_svi(s.net, svi_vlan(name), name)
         svi.ips, svi.enabled = ips, enabled
-    dev.routed_ports = {n for n in routed if n in dev.interfaces}  # a routed port stops bridging (N-02)
+    if dev.nos != "junos":
+        dev.routed_ports = {n for n in routed if n in dev.interfaces}  # a routed port stops bridging (N-02)
     if dev.nos in ("ios", "eos"):
         dev.ip_forwarding = any(ln.strip() == "ip routing" for ln in s.runcfg.lines)  # `no ip routing` stops inter-VLAN routing (N-67)
     dev.sync_connected_routes()
@@ -867,15 +895,15 @@ def sync(s: CliSession) -> None:
     dev, rc = s.device, s.runcfg
     if rc is None or rc.text() == s.sim_text:
         return
-    s.sim_text = rc.text()
+    was, s.sim_text = s.sim_text or "", rc.text()
     if dev.nos == "ios":
         _sync_lags(s)
-    if dev.nos in ("ios", "frr", "junos", "eos", "nxos", "iosxr", "vrp"):
-        _sync_loopbacks(s)
+    if dev.nos in ("ios", "frr", "junos", "eos", "nxos", "iosxr", "vrp", "zxr-os"):
+        _sync_loopbacks(s, was)
     if dev.nos in ("ios", "eos"):
         _sync_gre(s)
-    if dev.nos in ("ios", "eos", "nxos"):
-        _sync_svis(s)
+    if dev.nos in ("ios", "eos", "nxos", "vrp", "junos"):
+        _sync_svis(s, was)
     if dev.nos in ("ios", "eos"):
         _sync_vlan_state(s)
     if dev.nos == "ios":

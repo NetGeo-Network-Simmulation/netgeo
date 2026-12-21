@@ -15,7 +15,7 @@ running-config command prints that text and config-mode lines are merged into it
 from __future__ import annotations
 
 import re
-from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address
+from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_address, ip_network
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
@@ -193,12 +193,25 @@ class CliSession:
             return ""
         if self.mode == "config-if" and self.current_iface:
             iface = dev.interfaces[self.current_iface]
+            if words[0] == "no" and words[2:3] == ["address"] and words[1] in ("ip", "ipv6") and len(words) <= 5:
+                at = "ips6" if words[1] == "ipv6" else "ips"
+                try:
+                    one = None if len(words) == 3 else parse_ip_interface6(words[3]) if at == "ips6" else IPv4Interface("/".join(words[3:]))
+                except ValueError as exc:
+                    return f"% {exc}\n"
+                if (one is None and dev.nos == "frr") or (one is not None and one not in getattr(iface, at)):
+                    return "% No such address on this interface\n"
+                setattr(iface, at, [i for i in getattr(iface, at) if one is not None and i != one])
+                if isinstance(dev, Router):
+                    dev.sync_connected_routes()
+                return ""
             if words[0] == "ip" and len(words) >= 3 and words[1] == "address":
                 try:
                     if len(words) == 4:  # ip address A.B.C.D M.M.M.M
                         iface.ips = [IPv4Interface(f"{words[2]}/{words[3]}")]
                     else:                # ip address A.B.C.D/nn
-                        iface.ips = [IPv4Interface(words[2])]
+                        new = IPv4Interface(words[2])   # FRR adds an address, the others replace the primary one
+                        iface.ips = [*(i for i in iface.ips if i != new), new] if dev.nos == "frr" else [new]
                 except ValueError as exc:
                     return f"% {exc}\n"
                 if isinstance(dev, Router):
@@ -256,6 +269,19 @@ class CliSession:
                 dev.default_gateway = IPv4Address(gw)
             except ValueError as exc:
                 return f"% {exc}\n"
+            return ""
+        if words[0] == "no" and words[2:3] == ["route"] and words[1] in ("ip", "ipv6") and len(words) >= 5 and isinstance(dev, Router):
+            table = "routes6" if words[1] == "ipv6" else "routes"
+            pfx, rest = (f"{words[3]}/{words[4]}", words[5:]) if words[1] == "ip" and "/" not in words[3] else (words[3], words[4:])
+            try:
+                net = ip_network(pfx, strict=False)
+            except ValueError as exc:
+                return f"% {exc}\n"
+            keep = [r for r in getattr(dev, table) if r.source != "static" or r.prefix != net
+                    or (rest and rest[0] not in (str(r.next_hop), r.iface_name))]
+            if len(keep) == len(getattr(dev, table)):
+                return "% Refusing to remove a non-existent route\n"
+            setattr(dev, table, keep)
             return ""
         if words[0] == "ip" and len(words) >= 4 and words[1] == "route":
             if not isinstance(dev, Router):

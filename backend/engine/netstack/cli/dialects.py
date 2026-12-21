@@ -125,7 +125,7 @@ class CiscoDialect(Dialect):
     running_cmds = ("show running-config", "show run", "show running")
 
     def prompt(self, s: CliSession) -> str:
-        name = s.device.name
+        name = iosxe.hostname(s)
         return {
             "exec": f"{name}>",
             "priv": f"{name}#",
@@ -177,17 +177,26 @@ class CiscoDialect(Dialect):
             rc.feed(s.stack, stmt)           # already running: accept, only the mode moves
             self.sync(s)
             return ""
+        neg = rc.negations
+        if shape is None and neg and words[0] in neg:
+            rest = stmt.split(None, 1)[1] if len(words) > 1 else ""
+            gone = rc.negate(s.stack, rest)
+            if rest == "ip address" and s.device.nos != "frr":  # FRR wants the address
+                gone = rc.drop(s.stack, rest)
+            out = s._cisco_config(line, words)   # the sim follows the text
+            return "" if gone or not out.startswith("%") else self.invalid(s, line)
         out = s._cisco_config(line, words)   # sim-state commands act first
         if not out.startswith("%"):
+            if words[:2] == ["ip", "address"] and s.device.nos != "frr":
+                rc.drop(s.stack, "ip address")
             rc.feed(s.stack, stmt)           # mirrored into the running-config text
             self.sync(s)
             return out
         if shape is not None:
+            if words[0] == "hostname":
+                rc.drop([], "hostname")
             rc.feed(s.stack, stmt)
             self.sync(s)
-            return ""
-        neg = rc.negations
-        if neg and words[0] in neg and rc.negate(s.stack, stmt.split(None, 1)[1] if len(words) > 1 else ""):
             return ""
         return self.invalid(s, line)
 
@@ -200,6 +209,8 @@ class CiscoDialect(Dialect):
             s.mode, s.current_iface = "config", None
         elif len(s.stack) == 1 and s.stack[0][1].split()[0] == "interface":
             s.mode = "config-if"
+            name = s.stack[0][1].split()[1]   # an interface the config already had is entered too
+            s.current_iface = name if name in s.device.interfaces else None
         else:
             s.mode, s.current_iface = "config-sub", None
 
