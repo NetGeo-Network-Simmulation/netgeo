@@ -81,7 +81,7 @@ from engine.netstack.cli.runcfg import RunningConfig
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
 
-FEATURES = ("bfd", "bgp", "eigrp", "hsrp", "interface-vlan", "isis", "lacp", "ospf", "pim", "udld", "vpc", "vrrp")
+FEATURES = ("bfd", "bgp", "eigrp", "hsrp", "interface-vlan", "isis", "lacp", "nat", "ospf", "pim", "udld", "vpc", "vrrp")
 # feature -> (regex of top-level statements that go with their block, regex of nested statements that go)
 _PURGE = {
     "ospf": (r"router ospf .*", r"ip router ospf .*|ip ospf .*"),
@@ -165,6 +165,7 @@ CFG = _pats([
     ("exit", "exit", "*"), ("end", "end", "*"), ("do <rest...>", "do", "*"),
     # ---- interface (listed before the globals: a word both levels know stays in the open block)
     ("ip address <rest...>", "ipaddr", "if"), ("ipv6 address <rest...>", "cfg", "if"),
+    ("ip nat inside", "cfg", "if"), ("ip nat outside", "cfg", "if"), ("ip nat <rest...>", "cfg", "g"),
     ("shutdown", "shut", "if nbr"), ("description <rest...>", "desc", "if vrf nbr"),
     ("mtu <n?>", "mtu", "if"), ("switchport", "switchport", "if"),
     ("switchport mode", "swmode", "if"), ("switchport mode access", "swmode", "if"), ("switchport mode trunk", "swmode", "if"),

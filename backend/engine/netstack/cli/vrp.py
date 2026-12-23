@@ -198,7 +198,7 @@ CMDS = _pats([
     *[(f"{k} <rest...>", "cfg", "g") for k in _GLOBAL_GEN],
     # ---- interface view
     ("ip address <rest...>", "ipaddr", "if"), ("ipv6 address <rest...>", "ipv6addr", "if"),
-    ("ipv6 enable", "cfg", "if"), ("shutdown", "shut", "if"), ("portswitch", "portsw", "if"), ("mtu <n>", "mtu", "if"),
+    ("ipv6 enable", "cfg", "if"), ("nat outbound <rest...>", "cfg", "if"), ("shutdown", "shut", "if"), ("portswitch", "portsw", "if"), ("mtu <n>", "mtu", "if"),
     ("description <rest...>", "desc", "if vpn vlan area acl rpol ospf bgp isis"),
     ("port link-type", "linktype", "if"), ("port link-type access", "linktype", "if"), ("port link-type trunk", "linktype", "if"),
     ("port link-type hybrid", "linktype", "if"), ("port link-type dot1q-tunnel", "linktype", "if"),

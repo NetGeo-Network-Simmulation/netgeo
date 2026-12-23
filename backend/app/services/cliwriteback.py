@@ -130,8 +130,12 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         elif (intent.get("ospf") or {}).get("enabled"):
             del intent["ospf"]
         nat = {"inside": sorted(dev.nat_inside), "outside": dev.nat_outside} if dev.nat_outside else None
+        if nat and dev.nat_sources is not None:
+            nat["sources"] = [str(n) for n in dev.nat_sources]  # only what the ACL/rule names is translated
         if nat and {k: v for k, v in (intent.get("nat") or {}).items() if k in nat} != nat:
             intent["nat"] = {**(intent.get("nat") or {}), **nat}  # console PAT survives a rebuild (F-05); port_forwards kept
+        if nat and "sources" not in nat and (intent.get("nat") or {}).get("sources"):
+            del intent["nat"]["sources"]
         elif not nat and intent.get("nat"):
             del intent["nat"]
         pools = [{"network": str(p.network), "gateway": str(p.gateway), **({"dns": str(p.dns)} if p.dns else {}),

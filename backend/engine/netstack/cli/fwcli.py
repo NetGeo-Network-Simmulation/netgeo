@@ -245,7 +245,7 @@ _FG_TABLES = {("system", "interface"), ("router", "static"), ("firewall", "polic
 _FG_SINGLE = {("system", "global"), ("system", "dns"), ("router", "ospf"), ("router", "bgp")}
 
 
-_NOT_ENFORCED = ("NetGeo: firewall policies, NAT rules and zones are stored and shown but not enforced in the simulation; "
+_NOT_ENFORCED = ("NetGeo: firewall policies and zones are stored and shown but not enforced in the simulation (source NAT is); "
                  "this firewall forwards like a router\n")
 _FG_UNENFORCED = {("firewall", "policy"), ("firewall", "vip"), ("system", "zone")}
 
@@ -395,11 +395,48 @@ def _fg_cfg(s: CliSession, line: str, w: list[str]) -> str:
         s.fg_cfg.pop((path, key), None)
         if path == ("router", "static"):
             _set_static(s, w[1], None, None, None)
+        if path == ("firewall", "policy"):
+            _fg_nat(s)
         return ""
     return _fg_err(w[0])
 
 
+def _src_nets(words: list[str]) -> list[IPv4Network] | None:
+    """Prefixes named by a rule's source; None when it is any/all or names objects the sim does not resolve."""
+    try:
+        nets = [IPv4Network(x.strip('"'), strict=False) for x in words]
+    except ValueError:
+        return None
+    return nets or None
+
+
+def _nat_on(s: CliSession, out: str | None, inside: list[str] | None, src: list[IPv4Network] | None) -> None:
+    """Source NAT (PAT) on ``out``; ``inside`` None means every other addressed port."""
+    d = s.device
+    if not isinstance(d, Router):
+        return
+    if out not in d.interfaces:
+        d.nat_inside, d.nat_outside, d.nat_sources = set(), None, None
+        return
+    d.enable_nat([n for n in (inside if inside is not None else [n for n, i in d.interfaces.items() if i.ips]) if n != out], out)
+    d.nat_sources = src
+
+
+def _fg_nat(s: CliSession) -> None:
+    """FortiOS: the first accept policy with ``set nat enable`` translates srcintf -> dstintf. shortcut: one outside port per
+    device and address objects other than literal prefixes count as all, upgrade with per-policy NAT."""
+    pol = next((e for (p, _k), e in sorted(s.fg_cfg.items(), key=lambda kv: kv[0][1]) if p == ("firewall", "policy")
+                and e.get("nat") == "enable" and e.get("action", "accept") == "accept"), None)
+    if pol is None:
+        _nat_on(s, None, None, None)
+        return
+    _nat_on(s, pol.get("dstintf", "").strip('"'), [x.strip('"') for x in pol.get("srcintf", "").split()],
+            _src_nets(pol.get("srcaddr", "").split()))
+
+
 def _fg_apply(s: CliSession, path: tuple, key: str) -> str:
+    if path == ("firewall", "policy"):
+        _fg_nat(s)
     ent = s.fg_cfg.get((path, key), {})
     if path == ("system", "interface") and key not in s.device.interfaces:
         if ent.get("type") != "loopback":
@@ -555,6 +592,16 @@ def _pa_apply(s: CliSession, old: list[list[str]], cfg: list[list[str]]) -> None
             if dst or gw or "admin-dist" in kv:   # destination and next hop may come from separate `set` lines
                 routes.setdefault(name, {}).update({k: v for k, v in (("dst", dst), ("gw", gw), ("dev", kv.get("interface")), ("dist", kv.get("admin-dist"))) if v})
     routes = {n: r for n, r in routes.items() if r.get("dst")}
+    zones = {c[1]: c[4:] for c in cfg if c[:1] == ["zone"] and c[2:4] == ["network", "layer3"]}
+    rule = next((c for c in cfg if c[:3] == ["rulebase", "nat", "rules"] and "source-translation" in c and "interface" in c[:-1]), None)
+    if rule is None:
+        _nat_on(s, None, None, None)
+    else:
+        name = rule[3]
+        body = [t for c in cfg if c[:4] == ["rulebase", "nat", "rules", name] for t in c[4:]]
+        kv = dict(itertools.pairwise(body))
+        src = [t for c in cfg if c[:5] == ["rulebase", "nat", "rules", name, "source"] for t in c[5:6]]
+        _nat_on(s, rule[rule.index("interface") + 1], zones.get(kv.get("from", ""), []), _src_nets([x for x in src if x != "any"]))
     for name in [n for n in s.__dict__.get("fw_routes", {}) if n not in routes]:
         _set_static(s, name, None, None, None)
     for name, r in routes.items():
@@ -774,6 +821,19 @@ def _vy_apply(s: CliSession, old: list[list[str]], new: list[list[str]]) -> None
             _set_static(s, f"{c[3]} {c[5]}", c[3], c[5], None, next((x[7] for x in new if x[:7] == [*c[:6], "distance"] and len(x) > 7), None))
     if isinstance(s.device, Router):
         cfgsim.apply_routing(s, _vy_frr(new))
+    rules: dict[str, dict[str, str]] = {}
+    for c in new:  # `nat source rule N outbound-interface name X` / `source address P` / `translation address masquerade`
+        if c[:3] == ["nat", "source", "rule"] and len(c) > 5:
+            r = rules.setdefault(c[3], {})
+            if c[4] == "outbound-interface":
+                r["out"] = c[-1]
+            elif c[4:6] == ["source", "address"] and len(c) > 6:
+                r["src"] = c[6]
+            elif c[4:6] == ["translation", "address"]:
+                r["nat"] = c[-1]
+    hit = next((r for _n, r in sorted(rules.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 0)
+                if r.get("nat") == "masquerade" and r.get("out")), None)
+    _nat_on(s, hit and hit["out"], None, hit and _src_nets([hit["src"]] if "src" in hit else []))
 
 
 def _vy_frr(cmds: list[list[str]]) -> list[str]:

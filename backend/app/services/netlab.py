@@ -716,6 +716,8 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
         dev.enable_nat(
             list(nat_cfg.get("inside") or []), str(nat_cfg["outside"]), port_forwards
         )
+        if nat_cfg.get("sources") is not None:
+            dev.nat_sources = [IPv4Network(n) for n in nat_cfg["sources"]]
 
     nptv6_cfg = intent.get("nptv6") or {}
     if nptv6_cfg.get("internal") and nptv6_cfg.get("external") and nptv6_cfg.get("outside"):

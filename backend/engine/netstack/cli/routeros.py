@@ -678,19 +678,22 @@ def _sync_bgp(s: CliSession) -> None:
 def _sync_nat_dhcp(s: CliSession) -> None:
     """`/ip firewall nat` masquerade/srcnat rows -> the router's PAT (every other addressed port is inside);
     `/ip dhcp-server` + `network` + `/ip pool` rows -> DHCP pools served on the bound port.
-    shortcut: one outside port and no src-address matching (the engine's NAT44 is per outside port), upgrade with ACL-aware NAT."""
+    shortcut: one outside port (the engine's NAT44 is per outside port), upgrade with per-rule NAT."""
     from engine.netstack.routing import DhcpPool
 
     dev = s.device
     if not isinstance(dev, Router):
         return
     rows = lambda *path: [r.stored for r in _cfg_rows(s.runcfg, path, MENUS[path]) if not r.off]
-    out = next((n["out-interface"] for n in rows("ip", "firewall", "nat")
-                if n.get("chain") == "srcnat" and n.get("action") in ("masquerade", "src-nat") and n.get("out-interface") in dev.interfaces), None)
-    if out:
+    rule = next((n for n in rows("ip", "firewall", "nat")
+                 if n.get("chain") == "srcnat" and n.get("action") in ("masquerade", "src-nat") and n.get("out-interface") in dev.interfaces), None)
+    if rule:
+        out = rule["out-interface"]
         dev.enable_nat([n for n, i in dev.interfaces.items() if n != out and i.ips], out)
+        src = _ip4_net(rule.get("src-address"))
+        dev.nat_sources = [src] if src else None
     else:
-        dev.nat_inside, dev.nat_outside = set(), None
+        dev.nat_inside, dev.nat_outside, dev.nat_sources = set(), None, None
     pools = {p.get("name"): p.get("ranges", "") for p in rows("ip", "pool")}
     nets = rows("ip", "dhcp-server", "network")
     dev.dhcp_pools = [p for p in dev.dhcp_pools if not getattr(p, "from_cli", False)]

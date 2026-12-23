@@ -744,6 +744,7 @@ class Router(L3Device):
         # NAT
         self.nat_inside: set[str] = set()             # iface names
         self.nat_outside: str | None = None
+        self.nat_sources: list[IPv4Network] | None = None  # the ACL/rule's source prefixes; None = every inside address
         self._nat_bindings: list[NatBinding] = []
         self._nat_next_key = 20000
         self.nptv6: Nptv6Mapping | None = None
@@ -1084,7 +1085,8 @@ class Router(L3Device):
 
         # NAT: source-translate inside -> outside, restore outside -> inside.
         if self.nat_outside:
-            if in_iface.name in self.nat_inside and out.name == self.nat_outside:
+            if in_iface.name in self.nat_inside and out.name == self.nat_outside and (
+                    self.nat_sources is None or any(pkt.src in n for n in self.nat_sources)):
                 if not self._nat_outbound(net, out, pkt):
                     return
             elif in_iface.name == self.nat_outside:

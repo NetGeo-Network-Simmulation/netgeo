@@ -380,7 +380,7 @@ def _sync_vlan_state(s: CliSession) -> None:
 
 def _sync_nat_dhcp_ios(s: CliSession) -> None:
     """IOS `ip nat inside/outside` + `ip nat inside source ... interface X overload` -> PAT on X; `ip dhcp pool` -> DHCP pools.
-    shortcut: PAT ignores the ACL (every inside port is translated), upgrade with ACL-aware NAT."""
+    Only sources the ACL permits are translated."""
     from engine.netstack.routing import DhcpPool
 
     dev = s.device
@@ -402,10 +402,7 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
             inside.append(port)
         elif pool is not None and w:
             pool[w[0]] = w[1:]
-    if out in dev.interfaces:
-        dev.enable_nat([n for n in inside if n != out and n in dev.interfaces], out)
-    else:
-        dev.nat_inside, dev.nat_outside = set(), None
+    _apply_nat(dev, inside, out, acl_sources(s.runcfg.lines, _nat_acl(s.runcfg.lines)))
     dev.dhcp_pools = [p for p in dev.dhcp_pools if not p.from_cli]
     for cfg in pools.values():
         try:
@@ -419,6 +416,117 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
         p.excluded = tuple((int(IPv4Address(lo)) - base, int(IPv4Address(hi)) - base) for lo, hi in excluded
                            if IPv4Address(lo) in net and IPv4Address(hi) in net)
         dev.add_dhcp_pool(p)
+
+
+def _apply_nat(dev: Router, inside: list[str], out: str | None, sources: list[IPv4Network] | None) -> None:
+    """PAT on ``out`` for traffic from the ``inside`` ports whose source is in ``sources`` (None: every source)."""
+    if out in dev.interfaces:
+        dev.enable_nat([n for n in inside if n != out and n in dev.interfaces], out)
+        dev.nat_sources = sources
+    else:
+        dev.nat_inside, dev.nat_outside, dev.nat_sources = set(), None, None
+
+
+def _nat_acl(lines: list[str]) -> str | None:
+    """The ACL of ``ip nat inside source list ACL interface X overload`` (IOS, NX-OS)."""
+    w = next((ln.split() for ln in lines if ln.startswith("ip nat inside source list ")), [])
+    return w[5] if len(w) > 5 else None
+
+
+def acl_sources(lines: list[str], name: str | None) -> list[IPv4Network] | None:
+    """Source prefixes an IPv4 ACL permits: IOS/NX-OS/EOS numbered or named ACLs, Huawei ``acl number N`` rules.
+    None for a missing name or a rule that permits any source. shortcut: deny lines are skipped, not ordered."""
+    if name is None:
+        return None
+    out: list[IPv4Network] = []
+    block = False
+    for raw in lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            block = w[-1:] == [name] and w[:2] in (["ip", "access-list"], ["acl", "number"]) or w[:3] == ["acl", "number", name]
+            body = w[2:] if w[:2] == ["access-list", name] else None
+        else:
+            body = w if block else None
+        if body and body[0].isdigit():
+            body = body[1:]
+        if body and body[:1] == ["rule"]:
+            body = body[2:] if len(body) > 1 and body[1].isdigit() else body[1:]
+        if not body or body[0] != "permit":
+            continue
+        rest = [t for t in body[1:] if t not in ("ip", "source")]
+        if not rest or rest[0] == "any":
+            return None
+        try:
+            if rest[0] == "host":
+                out.append(IPv4Network(f"{rest[1]}/32"))
+            elif "/" in rest[0]:
+                out.append(IPv4Network(rest[0], strict=False))
+            elif len(rest) > 1 and rest[1].count(".") == 3:  # wildcard mask
+                out.append(IPv4Network(f"{rest[0]}/{IPv4Address(int(IPv4Address(rest[1])) ^ 0xFFFFFFFF)}", strict=False))
+            else:
+                out.append(IPv4Network(f"{rest[0]}/32"))
+        except (ValueError, IndexError):
+            continue
+    return out
+
+
+def _sync_nat(s: CliSession) -> None:
+    """Source NAT of NX-OS (IOS shape), EOS (``ip nat source dynamic access-list ACL overload`` on the outside port), Huawei
+    (``nat outbound ACL`` on the outside port) and Junos SRX (``security nat source rule-set`` from/to zones,
+    ``then source-nat interface``). Every other routed port is inside, except on NX-OS where ``ip nat inside`` says it."""
+    dev, lines = s.device, s.runcfg.lines
+    if not isinstance(dev, Router):
+        return
+    out = acl = None
+    inside: list[str] = []
+    if dev.nos == "junos":
+        zones: dict[str, list[str]] = {}
+        frm, to, src, on = {}, {}, {}, set()
+        for w in map(str.split, lines):
+            if w[:5] == ["set", "security", "zones", "security-zone", w[4] if len(w) > 4 else ""] and w[5:6] == ["interfaces"] and len(w) > 6:
+                zones.setdefault(w[4], []).append(w[6].removesuffix(".0"))
+            elif w[:4] == ["set", "security", "nat", "source"] and w[4:5] == ["rule-set"] and len(w) > 8:
+                rs = w[5]
+                if w[6:8] == ["from", "zone"]:
+                    frm[rs] = w[8]
+                elif w[6:8] == ["to", "zone"]:
+                    to[rs] = w[8]
+                elif w[6] == "rule" and w[8:10] == ["match", "source-address"] and len(w) > 10:
+                    src.setdefault(rs, []).append(w[10])
+                elif w[6] == "rule" and w[8:] == ["then", "source-nat", "interface"]:
+                    on.add(rs)
+        rs = next((r for r in sorted(on) if r in to), None)
+        if rs is not None:
+            out = next((p for p in zones.get(to[rs], []) if p in dev.interfaces), None)
+            inside = zones.get(frm.get(rs, ""), [])
+            nets = []
+            for p in src.get(rs, []):
+                try:
+                    nets.append(IPv4Network(p, strict=False))
+                except ValueError:
+                    continue
+            _apply_nat(dev, inside, out, nets or None)
+        else:
+            _apply_nat(dev, [], None, None)
+        return
+    port = None
+    for raw in lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            port = w[1] if w[:1] == ["interface"] and len(w) == 2 else None
+        elif port and w == ["ip", "nat", "inside"]:
+            inside.append(port)
+        elif port and w[:5] == ["ip", "nat", "source", "dynamic", "access-list"] and len(w) > 5 and w[-1] == "overload":
+            out, acl = port, w[5]
+        elif port and w[:2] == ["nat", "outbound"] and len(w) > 2:
+            out, acl = port, w[2]
+    if dev.nos == "nxos":
+        w = next((ln.split() for ln in lines if ln.startswith("ip nat inside source list ") and " interface " in ln), [])
+        out = w[w.index("interface") + 1] if "interface" in w[:-1] else None
+        acl = _nat_acl(lines)
+    else:
+        inside = [n for n, i in dev.interfaces.items() if i.ips and n != out]
+    _apply_nat(dev, inside, out, acl_sources(lines, acl) if acl else None)
 
 
 def _classful(addr: str) -> IPv4Network:
@@ -976,6 +1084,8 @@ def sync(s: CliSession) -> None:
         _sync_vlan_state(s)
     if dev.nos == "ios":
         _sync_nat_dhcp_ios(s)
+    elif dev.nos in ("nxos", "eos", "vrp", "junos"):
+        _sync_nat(s)
     if dev.nos in ("ios", "eos", "junos"):
         _sync_fhrp(s)
     if dev.nos in ("ios", "eos"):
