@@ -1603,10 +1603,12 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       g.add(mergeParts('exit-brush-bristles-merged', mats.velcro, bristleGeos));
     }
 
-    // vertical manager: backing trough + D-ring anchors every 2U
-    const trough = box(0.03, railTop - 0.1, 0.012, frameMat, 'manager-trough');
-    trough.position.set(mgX + 0.017, 0.075 + (railTop - 0.1) / 2, mgZ - 0.012);
-    g.add(trough);
+    // vertical managers on both sides (runs use whichever side is nearer): backing trough + D-ring anchors every 2U
+    for (const sx of [-1, 1]) {
+      const trough = box(0.03, railTop - 0.1, 0.012, frameMat, 'manager-trough');
+      trough.position.set(sx * (mgX + 0.017), 0.075 + (railTop - 0.1) / 2, mgZ - 0.012);
+      g.add(trough);
+    }
     // NG-PH3D P4: up to ~20 ring+post pairs on a 42U rack (40 draws) for
     // parts nothing ever picks — merged per material (ring/post use
     // different geometry AND material, so two merges, not one).
@@ -1614,8 +1616,10 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const postGeos: THREE.BufferGeometry[] = [];
     for (let uu = 2; uu < s.u - 1; uu += 2) {
       const y = 0.055 + uu * U;
-      ringGeos.push(place(new THREE.TorusGeometry(0.019, 0.0022, 5, 14, Math.PI * 1.35), mgX, y, mgZ, 0, Math.PI / 2, -Math.PI * 0.32));
-      postGeos.push(boxGeo(0.006, 0.006, 0.026, mgX + 0.012, y, mgZ - 0.006));
+      for (const sx of [-1, 1]) {
+        ringGeos.push(place(new THREE.TorusGeometry(0.019, 0.0022, 5, 14, Math.PI * 1.35), sx * mgX, y, mgZ, 0, Math.PI / 2, -Math.PI * 0.32));
+        postGeos.push(boxGeo(0.006, 0.006, 0.026, sx * (mgX + 0.012), y, mgZ - 0.006));
+      }
     }
     if (ringGeos.length) {
       g.add(mergeParts('manager-d-rings-merged', mats.handle, ringGeos));
