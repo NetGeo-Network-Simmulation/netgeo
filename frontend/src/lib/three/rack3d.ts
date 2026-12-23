@@ -2252,7 +2252,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   // two devices — runs sideways ONLY in that channel and turns into the side vertical manager.
   let routeLead = 0.04;
   let routeRadius = 0.003;
-  const spanCache = new Map<RackEntry, { lo: number; hi: number }[]>();
+  const spanCache = new Map<RackEntry, { lo: number; hi: number; duct: boolean }[]>();
   function deviceSpanAt(rack: RackEntry, y: number) {
     let spans = spanCache.get(rack);
     if (!spans) {
@@ -2261,7 +2261,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       for (const d of Object.values(registry.devices)) {
         if (d.group.parent !== rack.group) continue;
         const cy = d.group.getWorldPosition(tmp).y, hh = d.def.h * U / 2;
-        spans.push({ lo: cy - hh, hi: cy + hh });
+        spans.push({ lo: cy - hh, hi: cy + hh, duct: d.def.kind === 'duct' });
       }
       spanCache.set(rack, spans);
     }
@@ -2272,11 +2272,24 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     return !sp || p.y >= (sp.lo + sp.hi) / 2 - 0.002; // top row / single row climbs, bottom row drops
   };
 
-  /** Port -> connector lead -> y-z rise/drop to the channel -> channel run to the lane at `lx`. */
-  function seamLeg(p: THREE.Vector3, rack: RackEntry, lx: number, n: number, minBend: number, up: boolean, zMin = -Infinity) {
+  /** The middle of the horizontal cable manager between two ports' devices (only managers or free U between them), or null:
+   *  a patch lead between a switch and the patch panel next to it drops through that manager's fingers, as racks are dressed. */
+  function managerBetween(rack: RackEntry, a: THREE.Vector3, b: THREE.Vector3): number | null {
+    const sa = deviceSpanAt(rack, a.y), sb = deviceSpanAt(rack, b.y);
+    if (!sa || !sb || sa === sb) return null;
+    const [top, bottom] = sa.lo > sb.lo ? [sa, sb] : [sb, sa];
+    if (top.lo - bottom.hi > U * 3.5) return null;
+    const between = (spanCache.get(rack) ?? []).filter((s) => s.lo >= bottom.hi - 1e-4 && s.hi <= top.lo + 1e-4 && s !== top && s !== bottom);
+    if (!between.length || between.some((s) => !s.duct)) return null;
+    const duct = between.reduce((m, s) => (Math.abs((s.lo + s.hi) / 2 - (top.lo + bottom.hi) / 2) < Math.abs((m.lo + m.hi) / 2 - (top.lo + bottom.hi) / 2) ? s : m));
+    return (duct.lo + duct.hi) / 2;
+  }
+
+  /** Port -> connector lead -> y-z rise/drop to the channel -> channel run to the lane at `lx`. `yAt` forces the channel height. */
+  function seamLeg(p: THREE.Vector3, rack: RackEntry, lx: number, n: number, minBend: number, up: boolean, zMin = -Infinity, yAt?: number) {
     const R = bendR(minBend);
-    const span = deviceSpanAt(rack, p.y);
-    let y = p.y, tight = false;
+    const span = yAt === undefined ? deviceSpanAt(rack, p.y) : undefined;
+    let y = yAt ?? p.y, tight = false;
     if (span) {
       const s = up ? 1 : -1, edge = up ? span.hi : span.lo;
       if (deviceSpanAt(rack, edge + s * U * 0.5)) { y = edge; tight = true; } // device seam: stack in depth, not height
@@ -2375,6 +2388,21 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const pa = portUp(rack, a), pb = portUp(rack, b);
     const combos = [[pa, pb], [pa, !pb], [!pa, pb], [!pa, !pb]] as const;
     const candidates: THREE.Vector3[][] = [];
+    const duct = managerBetween(rack, a, b);
+    if (duct !== null) {
+      // switch <-> patch panel across a horizontal manager: out of the port, down/up into the manager, along it, out again
+      const zc = Math.max(a.z, b.z) + routeLead + R * 1.05 + (laneA % 3) * routeRadius * 2.3;
+      const square = [a.clone(), new THREE.Vector3(a.x, a.y, a.z + routeLead), new THREE.Vector3(a.x, a.y, zc), new THREE.Vector3(a.x, duct, zc),
+        new THREE.Vector3(b.x, duct, zc), new THREE.Vector3(b.x, b.y, zc), new THREE.Vector3(b.x, b.y, b.z + routeLead), b.clone()];
+      // a port right next to the manager has no room for two square corners: the lead sweeps into it as one S-bend
+      const sweep = [a.clone(), new THREE.Vector3(a.x, a.y, a.z + routeLead), new THREE.Vector3(a.x, duct, zc),
+        new THREE.Vector3(b.x, duct, zc), new THREE.Vector3(b.x, b.y, b.z + routeLead), b.clone()];
+      // ports almost above each other: one bend point in the manager
+      const straight = [a.clone(), new THREE.Vector3(a.x, a.y, a.z + routeLead), new THREE.Vector3((a.x + b.x) / 2, duct, zc),
+        new THREE.Vector3(b.x, b.y, b.z + routeLead), b.clone()];
+      const pts = [square, sweep, straight].find((p) => fits(p, minBend));
+      if (pts) return routedCurve(pts, minBend);
+    }
     for (const side of managerSides(rack, chanA, (a.x + b.x) / 2, minBend)) {
       for (const [ua, ub] of combos) {
         let legA = channelLeg(a, rack, side, laneA, minBend, ua);
