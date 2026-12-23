@@ -344,10 +344,11 @@ def test_fully_populated_default_psus_carry_the_published_max_draw():
 
 # --- servers and storage (CRPS and vendor PSUs) ---------------------------------------------------------------------
 def test_server_and_storage_psu_bays_and_defaults():
-    expect = {"dell-r760-server": (2, None), "inspur-nf5280g7": (2, None), "qct-quantagrid-d55q-2u": (2, None),
+    expect = {"dell-r760-server": (2, "DELL-R760-PSU-800W-PT"), "inspur-nf5280g7": (2, "INSPUR-NF5280G7-CRPS-800W"),
+              "qct-quantagrid-d55q-2u": (2, "QCT-D55Q-2U-CRPS-800W"),
               "wiwynn-sv328r": (2, "WIWYNN-SV328R-CRPS"), "supermicro-sys-112c-tn": (2, "SUPERMICRO-SYS-112C-TN-PSU-1000W"),
-              "gigabyte-r264-s30-aav1": (2, "GIGABYTE-R264-S30-PSU-1600W"), "lenovo-sr650-v4": (2, None),
-              "ibm-flashsystem-5600": (2, "03GH925"), "netapp-aff-a90": (4, None)}
+              "gigabyte-r264-s30-aav1": (2, "GIGABYTE-R264-S30-PSU-1600W"), "lenovo-sr650-v4": (2, "LENOVO-SR650V4-CRPS-800W-PT"),
+              "ibm-flashsystem-5600": (2, "03GH925"), "netapp-aff-a90": (4, "NETAPP-AFF-A90-PSU-AC")}
     for name, (count, default) in expect.items():
         d = DEVICES[next(i for i in DEVICES if i.endswith(":" + name))]
         bays = psu_slots(d)
@@ -382,7 +383,7 @@ def test_server_psus_with_unpublished_rating_are_reported_not_counted():
 def test_dell_r760_takes_a_chosen_psu_pair_and_enforces_two_bays():
     did = next(i for i in DEVICES if i.endswith(":dell-r760-server"))
     d = DEVICES[did]
-    n = install_module(node(did), d, CAT, "DELL-R760-PSU-1400W-TI", "psu1")
+    n = install_module(prepared(did, ("psu1", "psu2")), d, CAT, "DELL-R760-PSU-1400W-TI", "psu1")
     n = install_module(n, d, CAT, "DELL-R760-PSU-1400W-TI", "psu2")
     p = budget(n, did)
     assert (p["psu_count"], p["capacity_w"]) == (2, 2800.0)

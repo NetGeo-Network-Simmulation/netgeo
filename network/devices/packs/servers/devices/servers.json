@@ -71,13 +71,13 @@
         "form_factor": "2U-rackmount"
       },
       "slots": [
-        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power", "accepts": ["psu"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power", "default_module": "DELL-R760-PSU-800W-PT", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power", "default_module": "DELL-R760-PSU-800W-PT", "accepts": ["psu"]}
       ],
       "field_provenance": {
         "hot_swappable": {"status": "V", "source": "https://i.dell.com/sites/csdocuments/Product_Docs/en/poweredge-r760-spec-sheet.pdf", "note": "hot-swappable per vendor documentation (slots psu1, psu2); evidence 2026-10-17"},
         "psu_slots": {"status": "V", "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us", "note": "'supports up to two AC or DC power supply units (PSUs)'. Rear position and hot-swap are not stated on that page, so none is set."},
-        "psu_default": {"status": "UNVERIFIED", "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us", "note": "The R760 is configured per order from 700 W to 3200 W (AC, HVDC, -48 V DC); the manual names no standard supply and no PSU blank, so no default_module or blank_part is set. Select one of the DELL-R760-PSU-* modules."},
+        "psu_default": {"status": "UNVERIFIED", "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us", "note": "The R760 is configured per order from 700 W to 3200 W (AC, HVDC, -48 V DC); the manual names no standard supply and no PSU blank, so NetGeo defaults both bays to the 800 W Platinum supply (the smallest full-range AC option) so a racked server powers on; select another DELL-R760-PSU-* module to change it."},
         "ru": {
           "status": "V",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/chassis-dimensions?guid=guid-04578793-7445-43f5-acc4-a0b11f85eb5f&lang=en-us",
@@ -284,8 +284,8 @@
         {"id": "r4s2", "slot_type": "pcie", "position": "rear", "group": "r4", "form_factor": "pcie", "lanes": 16, "height": "lp", "accepts": ["nic-pcie"]},
         {"id": "ocp1", "slot_type": "ocp3", "position": "rear", "form_factor": "ocp3", "lanes": 8, "accepts": ["nic-ocp"]},
         {"id": "ocp2", "slot_type": "ocp3", "position": "rear", "form_factor": "ocp3", "lanes": 8, "accepts": ["nic-ocp"]},
-        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "accepts": ["psu"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "LENOVO-SR650V4-CRPS-800W-PT", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "LENOVO-SR650V4-CRPS-800W-PT", "accepts": ["psu"]}
       ],
       "field_provenance": {
         "dimensions": {
@@ -295,7 +295,7 @@
         },
         "hot_swappable": {"status": "V", "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server", "note": "hot-swappable per vendor documentation (slots psu1, psu2); evidence 2026-10-17"},
         "psu_slots": {"status": "V", "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server", "note": "'Up to two hot-swap redundant AC power supplies'; the bays are at the rear (existing slot record)."},
-        "psu_default": {"status": "UNVERIFIED", "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical", "note": "Ten CRPS / CRPS Premium models (800-3200 W; AC, HVAC/HVDC, -48 V dc) are orderable and the preconfigured models vary (for example 2x 800W PT); no single standard supply or PSU blank is named, so no default is set. Lenovo requires same wattage, vendor and part number across the installed CRPS supplies (mixing is not enforced in the pack)."},
+        "psu_default": {"status": "UNVERIFIED", "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical", "note": "Ten CRPS / CRPS Premium models (800-3200 W; AC, HVAC/HVDC, -48 V dc) are orderable and the preconfigured models vary (for example 2x 800W PT); no single standard supply or PSU blank is named, so NetGeo defaults to 2x 800W PT (a preconfigured option) so a racked server powers on. Lenovo requires same wattage, vendor and part number across the installed CRPS supplies (mixing is not enforced in the pack)."},
         "slots": {
           "status": "V",
           "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
@@ -376,12 +376,12 @@
         "form_factor": "2U-rackmount"
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"], "hot_swappable": true},
-        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"], "hot_swappable": true}
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "INSPUR-NF5280G7-CRPS-800W", "accepts": ["psu"], "hot_swappable": true},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "INSPUR-NF5280G7-CRPS-800W", "accepts": ["psu"], "hot_swappable": true}
       ],
       "field_provenance": {
         "psu_slots": {"status": "V", "source": "https://en.ieisystem.com/product/server/11232.html", "note": "'CRPS standard PSUs with 1+1 redundancy' = two supplies; the page prints neither a bay count nor a position."},
-        "psu_default": {"status": "UNVERIFIED", "source": "https://en.ieisystem.com/product/server/11232.html", "note": "Five CRPS options (800-2700 W); the page names no standard configuration and no PSU blank, so no default is set."},
+        "psu_default": {"status": "UNVERIFIED", "source": "https://en.ieisystem.com/product/server/11232.html", "note": "Five CRPS options (800-2700 W); the page names no standard configuration and no PSU blank, so NetGeo defaults to the smallest AC option (800 W) so a racked server powers on."},
         "fan_slots": {"status": "V", "source": "https://en.ieisystem.com/product/server/11232.html", "note": "'6 hot-swappable N+1 redundant dual-rotor fans'. No fan FRU is modelled: airflow direction and fan part numbers are not published on the page."},
         "ru": {
           "status": "V",
@@ -473,12 +473,12 @@
         "form_factor": "2U-rackmount"
       },
       "slots": [
-        {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
-        {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
+        {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "QCT-D55Q-2U-CRPS-800W", "accepts": ["psu"]},
+        {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "QCT-D55Q-2U-CRPS-800W", "accepts": ["psu"]}
       ],
         "field_provenance": {
           "psu_slots": {"status": "V", "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U", "note": "'1+1 ... redundant hot-plug' power supplies = two bays; position is not stated."},
-          "psu_default": {"status": "UNVERIFIED", "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U", "note": "The 800/1600/2000/2700/3200 W options are not reconciled on the page and no standard supply or PSU blank is named, so no default is set."},
+          "psu_default": {"status": "UNVERIFIED", "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U", "note": "The 800/1600/2000/2700/3200 W options are not reconciled on the page and no standard supply or PSU blank is named, so NetGeo defaults to the smallest option (800 W) so a racked server powers on."},
           "fan_slots": {"status": "V", "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U", "note": "'(6) hot-swap dual rotor fans'. No fan FRU is modelled: airflow direction and part numbers are not published on the page."},
         "ru": {
           "status": "V",
@@ -896,15 +896,15 @@
       "power": {"typical_w": 2434, "max_w": 3209, "psu": "redundant hot-swappable", "feed": "AC or DC; do not mix input types"},
       "physical": {"ru": 4, "form_factor": "4U-rackmount HA pair", "width_mm": 447, "depth_mm": 876.3, "height_mm": 177.8, "weight_g": 53500, "drive_slots": 48, "controllers": 2},
       "slots": [
-        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl1", "accepts": ["psu"]},
-        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl1", "accepts": ["psu"]},
-        {"id": "psu3", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl2", "accepts": ["psu"]},
-        {"id": "psu4", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl2", "accepts": ["psu"]}
+        {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl1", "default_module": "NETAPP-AFF-A90-PSU-AC", "accepts": ["psu"]},
+        {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl1", "default_module": "NETAPP-AFF-A90-PSU-AC", "accepts": ["psu"]},
+        {"id": "psu3", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl2", "default_module": "NETAPP-AFF-A90-PSU-AC", "accepts": ["psu"]},
+        {"id": "psu4", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl2", "default_module": "NETAPP-AFF-A90-PSU-AC", "accepts": ["psu"]}
       ],
       "field_provenance": {
         "hot_swappable": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html", "note": "hot-swappable per vendor documentation (slots psu1, psu2, psu3, psu4); evidence 2026-10-17"},
         "psu_slots": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/chassis-replace-move-hardware.html", "note": "'all four power supply units (PSUs), two per controller'; the supplies sit in the controller modules (hot-swappable per the PSU replacement guide). Chassis position is not stated."},
-        "psu_default": {"status": "UNVERIFIED", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html", "note": "AC and DC PSU variants exist (do not mix input types) and NetApp prints no PSU part number or wattage; the SKU's input type is unknown, so no default is set."},
+        "psu_default": {"status": "UNVERIFIED", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html", "note": "AC and DC PSU variants exist (do not mix input types) and NetApp prints no PSU part number or wattage; the SKU's input type is unknown, so NetGeo defaults to the AC variant so a racked system powers on."},
         "dimensions": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html", "note": "4U, 17.6-inch (447 mm) body width, 34.5-inch (876.3 mm) depth and 53.5 kg weight."},
         "drive_slots": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html", "note": "Single chassis HA pair with 48 drive slots and two hot-swappable controllers."},
         "port_inventory": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/install-cable.html", "note": "Two controller management ports and four fixed 100GbE cluster/HA ports. Host adapter population is configurable and omitted."},
