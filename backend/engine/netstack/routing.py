@@ -430,6 +430,10 @@ class NatBinding:
     static: bool = False
     last_used: float = 0.0       # sim time of the last packet (idle-timeout clock)
     tcp_established: bool = False
+    from_cli: bool = False       # static mapping typed on the console: the next config sync owns (and may remove) it
+    # Remote (address, port) this mapping has talked to. Only those may answer through a dynamic binding, as an IOS or
+    # firewall overload entry does; a static mapping is open to everyone.
+    peers: set = field(default_factory=set)
 
 
 def _v6_words(addr: IPv6Address) -> list[int]:
@@ -1085,8 +1089,7 @@ class Router(L3Device):
 
         # NAT: source-translate inside -> outside, restore outside -> inside.
         if self.nat_outside:
-            if in_iface.name in self.nat_inside and out.name == self.nat_outside and (
-                    self.nat_sources is None or any(pkt.src in n for n in self.nat_sources)):
+            if in_iface.name in self.nat_inside and out.name == self.nat_outside and self._nat_applies(pkt):
                 if not self._nat_outbound(net, out, pkt):
                     return
             elif in_iface.name == self.nat_outside:
@@ -1127,6 +1130,8 @@ class Router(L3Device):
     def _vrf_deliver(self, net: Network, pkt: Ipv4Packet, vrf_name: str) -> None:
         vrf = self.vrfs.get(vrf_name)
         route = vrf.lookup(pkt.dst, flow_key_v4(pkt)) if vrf else None
+        if route is not None and not self.usable(route):  # its own port is down: a floating static takes over, as globally
+            route = _lpm([r for r in vrf.routes if self.usable(r)], pkt.dst, flow_key_v4(pkt))
         if route is None:
             net.record_drop("no_route")
             self._send_icmp_error(net, pkt, icmp_type=3, code=0)
@@ -1686,6 +1691,8 @@ class Router(L3Device):
         inside: list[str],
         outside: str,
         port_forwards: list[tuple[str, int, str, int]] | None = None,
+        *,
+        from_cli: bool = False,
     ) -> None:
         """``port_forwards``: static inbound mappings (RFC 3022 §4, §2.2), each
         ``(proto, outside_port, inside_ip, inside_port)`` — active immediately,
@@ -1693,11 +1700,15 @@ class Router(L3Device):
         intent), not created by traffic, so a rebuild-from-intent replay (e.g.
         ``/seek``) has the binding from the start, same as ``nat_inside``/
         ``nat_outside`` themselves."""
+        self._nat_bindings = [b for b in self._nat_bindings  # a console sync restates its own mappings
+                              if (b.static or outside == self.nat_outside) and not (from_cli and b.from_cli)]
         self.nat_inside = set(inside)
         self.nat_outside = outside
         out_iface = self.interfaces.get(outside)
         outside_ip = out_iface.ip.ip if out_iface and out_iface.ip else None
         for proto, out_port, inside_ip, in_port in port_forwards or []:
+            if from_cli and any(b.static and b.proto == proto and b.outside_key == out_port for b in self._nat_bindings):
+                continue
             self._nat_bindings.append(
                 NatBinding(
                     inside_ip=IPv4Address(inside_ip),
@@ -1706,6 +1717,7 @@ class Router(L3Device):
                     outside_key=out_port,
                     proto=proto,
                     static=True,
+                    from_cli=from_cli,
                 )
             )
 
@@ -1716,6 +1728,19 @@ class Router(L3Device):
         if isinstance(l4, (UdpSegment, TcpSegment)):
             return l4.src_port
         return None
+
+    def disable_nat(self) -> None:
+        """The console removed NAT: no translation is left to come back to life when it is configured again."""
+        self.nat_inside, self.nat_outside, self.nat_sources = set(), None, None
+        self._nat_bindings = [b for b in self._nat_bindings if b.static and not b.from_cli]
+
+    def _nat_applies(self, pkt: Ipv4Packet) -> bool:
+        """The ACL/rule names this source, or a static mapping owns it (a published server need not be in the ACL)."""
+        if self.nat_sources is None or any(pkt.src in n for n in self.nat_sources):
+            return True
+        key = self._nat_key(pkt)
+        return any(b.static and b.inside_ip == pkt.src and b.inside_key == key and b.proto == pkt.proto_name
+                   for b in self._nat_bindings)
 
     def _nat_expire(self, now: float) -> None:
         """Drop idle dynamic bindings (lazy, driven by sim time so it stays
@@ -1774,6 +1799,8 @@ class Router(L3Device):
             self._nat_bindings.append(binding)
         binding.last_used = net.now
         binding.tcp_established = _tcp_established(pkt.payload, False, binding.tcp_established)
+        if not binding.static:
+            binding.peers.add((pkt.dst, getattr(pkt.payload, "dst_port", 0)))
         pkt.src = binding.outside_ip
         l4 = pkt.payload
         if isinstance(l4, IcmpMessage):
@@ -1800,6 +1827,7 @@ class Router(L3Device):
                 b
                 for b in self._nat_bindings
                 if b.outside_key == key and b.proto == pkt.proto_name
+                and (b.static or (pkt.src, getattr(l4, "src_port", 0)) in b.peers)
             ),
             None,
         )

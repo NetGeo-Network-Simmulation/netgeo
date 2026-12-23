@@ -416,7 +416,7 @@ def _nat_on(s: CliSession, out: str | None, inside: list[str] | None, src: list[
     if not isinstance(d, Router):
         return
     if out not in d.interfaces:
-        d.nat_inside, d.nat_outside, d.nat_sources = set(), None, None
+        d.disable_nat()
         return
     d.enable_nat([n for n in (inside if inside is not None else [n for n, i in d.interfaces.items() if i.ips]) if n != out], out)
     d.nat_sources = src
@@ -425,7 +425,7 @@ def _nat_on(s: CliSession, out: str | None, inside: list[str] | None, src: list[
 def _fg_nat(s: CliSession) -> None:
     """FortiOS: the first accept policy with ``set nat enable`` translates srcintf -> dstintf. shortcut: one outside port per
     device and address objects other than literal prefixes count as all, upgrade with per-policy NAT."""
-    pol = next((e for (p, _k), e in sorted(s.fg_cfg.items(), key=lambda kv: kv[0][1]) if p == ("firewall", "policy")
+    pol = next((e for (p, _k), e in s.fg_cfg.items() if p == ("firewall", "policy") and e.get("status") != "disable"  # table order
                 and e.get("nat") == "enable" and e.get("action", "accept") == "accept"), None)
     if pol is None:
         _nat_on(s, None, None, None)

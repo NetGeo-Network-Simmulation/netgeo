@@ -45,3 +45,63 @@ def test_source_nat_translates_what_the_rule_names(nos):
     assert _pings(lab) == [2, 0]
     lab2, *_ = _lab(nos, node.model_copy(update=node_patch(node, s.device, s)))
     assert _pings(lab2) == [2, 0]
+
+
+def _ios(*cmds):
+    lab, _, node = _lab("ios")
+    s = lab.session_for("x")
+    base = ["enable", "configure terminal", "interface GigabitEthernet0/0", "ip nat inside", "exit", "interface GigabitEthernet0/9",
+            "ip nat inside", "exit", "interface GigabitEthernet0/1", "ip nat outside", "exit"]
+    for c in (*base, *cmds, "end"):
+        assert "Invalid" not in s.execute(c), c
+    return lab, s, node
+
+
+OVERLOAD = "ip nat inside source list 1 interface GigabitEthernet0/1 overload"
+
+
+def test_a_denied_source_is_not_translated():
+    lab, *_ = _ios("access-list 1 deny 192.168.1.0 0.0.0.255", "access-list 1 permit 192.168.0.0 0.0.255.255", OVERLOAD)
+    assert _pings(lab) == [0, 2]
+
+
+def test_an_acl_opened_later_still_translates_after_a_rebuild():
+    lab, s, node = _ios("access-list 1 deny any", OVERLOAD)
+    assert _pings(lab) == [0, 0]
+    node = node.model_copy(update=node_patch(node, s.device, s))
+    for c in ("configure terminal", "no access-list 1", "access-list 1 permit any", "end"):
+        s.execute(c)
+    node = node.model_copy(update=node_patch(node, s.device, s))
+    assert "sources" not in node.intent["nat"]
+    lab2, *_ = _lab("ios", node)
+    assert _pings(lab2) == [2, 2]
+
+
+def test_static_pat_typed_on_ios_publishes_a_port_and_can_be_removed():
+    line = "ip nat inside source static tcp 192.168.1.2 80 interface GigabitEthernet0/1 8080"
+    lab, s, node = _ios(line)
+    rows = [("tcp", "192.168.1.2:80", "100.64.0.1:8080")]
+    seen = lambda d: [(r["proto"], r["inside"], r["outside"]) for r in d.nat_rows() if r["static"]]
+    assert seen(s.device) == rows
+    assert _pings(lab) == [0, 0]  # only the port is published, nobody is overloaded
+    node = node.model_copy(update=node_patch(node, s.device, s))
+    lab2, *_ = _lab("ios", node)
+    s2 = lab2.session_for("x")
+    assert seen(s2.device) == rows
+    for c in ("enable", "configure terminal", "no " + line, "end"):
+        s2.execute(c)
+    assert seen(s2.device) == []
+
+
+def test_only_the_contacted_host_can_answer_through_a_dynamic_binding():
+    from ipaddress import IPv4Address
+
+    from engine.netstack.frames import PROTO_UDP, Ipv4Packet, UdpSegment
+    lab, s, _ = _ios("access-list 1 permit any", OVERLOAD)
+    d, out = s.device, s.device.interfaces["GigabitEthernet0/1"]
+    a, dns, evil = map(IPv4Address, ("192.168.1.2", "8.8.8.8", "203.0.113.9"))
+    pkt = Ipv4Packet(src=a, dst=dns, proto=PROTO_UDP, payload=UdpSegment(src_port=5000, dst_port=53))
+    assert d._nat_outbound(lab.net, out, pkt)
+    back = lambda src: Ipv4Packet(src=src, dst=pkt.src, proto=PROTO_UDP, payload=UdpSegment(src_port=53, dst_port=pkt.payload.src_port))
+    assert not d._nat_inbound(lab.net, back(evil))
+    assert d._nat_inbound(lab.net, back(dns))

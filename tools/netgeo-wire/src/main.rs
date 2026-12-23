@@ -43,7 +43,9 @@ fn allowed(frame: &[u8], host: &[Ipv4Addr]) -> bool {
                 || ip == Ipv4Addr::new(10, 0, 2, 2)
                 || ip == Ipv4Addr::new(10, 0, 2, 3)
                 || !(a == 0 || a >= 224 || ip.is_private() || ip.is_loopback() || ip.is_link_local()
-                    || (a == 100 && (64..128).contains(&b)) || host.contains(&ip))
+                    || (a == 100 && (64..128).contains(&b)) || host.contains(&ip)
+                    // IETF special-use, VPN fake-IP pools and the Azure host agent: never the public internet
+                    || ip.octets()[..3] == [192, 0, 0] || (a == 198 && (b == 18 || b == 19)) || ip == Ipv4Addr::new(168, 63, 129, 16))
         }),
         _ => false,
     }
@@ -259,7 +261,8 @@ mod tests {
             assert!(to(ip), "{ip:?}");
         }
         for ip in [[127, 0, 0, 1], [10, 1, 0, 1], [10, 0, 2, 1], [10, 0, 2, 99], [172, 16, 0, 1], [192, 168, 1, 1],
-                   [100, 72, 0, 1], [169, 254, 1, 1], [224, 0, 0, 1], [203, 0, 113, 7]] {
+                   [100, 72, 0, 1], [169, 254, 1, 1], [224, 0, 0, 1], [203, 0, 113, 7],
+                   [192, 0, 0, 192], [198, 18, 0, 1], [168, 63, 129, 16]] {
             assert!(!to(ip), "{ip:?}");
         }
     }

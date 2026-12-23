@@ -387,6 +387,7 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
     if not isinstance(dev, Router):
         return
     out, inside, port, excluded = None, [], None, []
+    static: list[tuple[str, str, int, str, int]] = []  # (outside port, proto, outside port no., inside ip, inside port no.)
     pools: dict[str, dict] = {}
     pool = None
     for raw in s.runcfg.lines:
@@ -396,13 +397,19 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
             pool = pools.setdefault(w[3], {}) if w[:3] == ["ip", "dhcp", "pool"] and len(w) == 4 else None
             if w[:4] == ["ip", "nat", "inside", "source"] and "interface" in w[4:] and w[-1] == "overload":
                 out = w[w.index("interface", 4) + 1]
+            elif w[:5] == ["ip", "nat", "inside", "source", "static"] and w[5:6] in (["tcp"], ["udp"]):
+                if (pf := _static_pat(dev, w[5:])) is not None:
+                    static.append(pf)
             elif w[:3] == ["ip", "dhcp", "excluded-address"] and len(w) in (4, 5):
                 excluded.append((w[3], w[-1]))
         elif port and w[:3] == ["ip", "nat", "inside"] and len(w) == 3:
             inside.append(port)
         elif pool is not None and w:
             pool[w[0]] = w[1:]
-    _apply_nat(dev, inside, out, acl_sources(s.runcfg.lines, _nat_acl(s.runcfg.lines)))
+    sources = acl_sources(s.runcfg.lines, _nat_acl(s.runcfg.lines))
+    if out is None and static:  # only published ports, no overload: nothing else is translated
+        out, sources = static[0][0], []
+    _apply_nat(dev, inside, out, sources, [pf[1:] for pf in static if pf[0] == out])
     dev.dhcp_pools = [p for p in dev.dhcp_pools if not p.from_cli]
     for cfg in pools.values():
         try:
@@ -418,13 +425,28 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
         dev.add_dhcp_pool(p)
 
 
-def _apply_nat(dev: Router, inside: list[str], out: str | None, sources: list[IPv4Network] | None) -> None:
+def _static_pat(dev: Router, w: list[str]) -> tuple[str, str, int, str, int] | None:
+    """``tcp IN PORT interface X PORT`` or ``tcp IN PORT OUT-IP PORT``; None for a form the sim cannot map (another
+    outside address, a service name)."""
+    try:
+        if w[3] == "interface":
+            iface, oport = w[4], int(w[5])
+        else:
+            iface = next((n for n, i in dev.interfaces.items() if any(str(a.ip) == w[3] for a in i.ips)), None)
+            oport = int(w[4])
+        return (iface, w[0], oport, str(IPv4Address(w[1])), int(w[2])) if iface else None
+    except (IndexError, ValueError):
+        return None
+
+
+def _apply_nat(dev: Router, inside: list[str], out: str | None, sources: list[IPv4Network] | None,
+               forwards: list[tuple[str, int, str, int]] | None = None) -> None:
     """PAT on ``out`` for traffic from the ``inside`` ports whose source is in ``sources`` (None: every source)."""
     if out in dev.interfaces:
-        dev.enable_nat([n for n in inside if n != out and n in dev.interfaces], out)
+        dev.enable_nat([n for n in inside if n != out and n in dev.interfaces], out, forwards, from_cli=True)
         dev.nat_sources = sources
     else:
-        dev.nat_inside, dev.nat_outside, dev.nat_sources = set(), None, None
+        dev.disable_nat()
 
 
 def _nat_acl(lines: list[str]) -> str | None:
@@ -435,10 +457,12 @@ def _nat_acl(lines: list[str]) -> str | None:
 
 def acl_sources(lines: list[str], name: str | None) -> list[IPv4Network] | None:
     """Source prefixes an IPv4 ACL permits: IOS/NX-OS/EOS numbered or named ACLs, Huawei ``acl number N`` rules.
-    None for a missing name or a rule that permits any source. shortcut: deny lines are skipped, not ordered."""
+    None for a missing name or an ACL that permits every source. First match wins: a denied source is cut out of the later
+    permits. shortcut: a deny for one destination only (NAT exemption) is skipped, the sim selects on the source alone."""
     if name is None:
         return None
     out: list[IPv4Network] = []
+    denied: list[IPv4Network] = []
     block = False
     for raw in lines:
         w = raw.split()
@@ -451,23 +475,38 @@ def acl_sources(lines: list[str], name: str | None) -> list[IPv4Network] | None:
             body = body[1:]
         if body and body[:1] == ["rule"]:
             body = body[2:] if len(body) > 1 and body[1].isdigit() else body[1:]
-        if not body or body[0] != "permit":
+        if not body or body[0] not in ("permit", "deny"):
             continue
         rest = [t for t in body[1:] if t not in ("ip", "source")]
-        if not rest or rest[0] == "any":
-            return None
         try:
-            if rest[0] == "host":
-                out.append(IPv4Network(f"{rest[1]}/32"))
+            if not rest or rest[0] == "any":
+                net, used = IPv4Network("0.0.0.0/0"), 1
+            elif rest[0] == "host":
+                net, used = IPv4Network(f"{rest[1]}/32"), 2
             elif "/" in rest[0]:
-                out.append(IPv4Network(rest[0], strict=False))
+                net, used = IPv4Network(rest[0], strict=False), 1
             elif len(rest) > 1 and rest[1].count(".") == 3:  # wildcard mask
-                out.append(IPv4Network(f"{rest[0]}/{IPv4Address(int(IPv4Address(rest[1])) ^ 0xFFFFFFFF)}", strict=False))
+                net, used = IPv4Network(f"{rest[0]}/{IPv4Address(int(IPv4Address(rest[1])) ^ 0xFFFFFFFF)}", strict=False), 2
             else:
-                out.append(IPv4Network(f"{rest[0]}/32"))
+                net, used = IPv4Network(f"{rest[0]}/32"), 1
         except (ValueError, IndexError):
             continue
+        if body[0] == "deny":
+            if rest[used:used + 1] in ([], ["any"], ["log"]):
+                denied.append(net)
+            continue
+        if net.prefixlen == 0 and not denied:
+            return None
+        out += _minus(net, denied)
     return out
+
+
+def _minus(net: IPv4Network, holes: list[IPv4Network]) -> list[IPv4Network]:
+    """``net`` without the addresses in ``holes``."""
+    left = [net]
+    for h in holes:
+        left = [p for n in left if not n.subnet_of(h) for p in (n.address_exclude(h) if h.subnet_of(n) else [n])]
+    return left
 
 
 def _sync_nat(s: CliSession) -> None:

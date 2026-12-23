@@ -132,3 +132,27 @@ def test_junos_irb_belongs_to_the_vlan_that_names_it():
     for ln in ("delete vlans V10 l3-interface", "commit"):
         s.execute(ln)
     assert not s.device.interfaces["irb.110"].is_up
+
+
+def test_a_downed_port_takes_its_vrf_route_with_it():
+    """Inside a VRF as well: the learned route takes over from the static whose own port is down, and gives way again."""
+    from engine.netstack.device import Host
+    from engine.netstack.frames import Ipv4Packet
+    from engine.netstack.network import Network
+    from engine.netstack.routing import Router, Vrf
+    net = Network(seed=1)
+    r = net.add_device(Router("r"))
+    for n, k in (("a", 1), ("b", 2)):
+        peer = net.add_device(Host(f"h{n}"))
+        net.connect(n, net.add_iface(r, n, [f"10.{k}.0.1/24"]), net.add_iface(peer, "eth0", [f"10.{k}.0.2/24"]))
+    vrf = r.vrfs["C"] = Vrf("C")
+    dst = IPv4Network("10.9.0.0/24")
+    vrf.install(Route(dst, IPv4Address("10.1.0.2"), "a", "static"))
+    vrf.install(Route(dst, IPv4Address("10.2.0.2"), "b", "bgp"))
+    sent = []
+    r._resolve_and_send = lambda _net, out, _hop, _pkt: sent.append(out.name)
+    pkt = Ipv4Packet(src=IPv4Address("10.3.0.1"), dst=IPv4Address("10.9.0.9"))
+    for up in (True, False, True):
+        r.interfaces["a"].enabled = up
+        r._vrf_deliver(net, pkt, "C")
+    assert sent == ["a", "b", "a"]

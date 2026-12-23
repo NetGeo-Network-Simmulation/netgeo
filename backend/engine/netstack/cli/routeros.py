@@ -693,7 +693,7 @@ def _sync_nat_dhcp(s: CliSession) -> None:
         src = _ip4_net(rule.get("src-address"))
         dev.nat_sources = [src] if src else None
     else:
-        dev.nat_inside, dev.nat_outside, dev.nat_sources = set(), None, None
+        dev.disable_nat()
     pools = {p.get("name"): p.get("ranges", "") for p in rows("ip", "pool")}
     nets = rows("ip", "dhcp-server", "network")
     dev.dhcp_pools = [p for p in dev.dhcp_pools if not getattr(p, "from_cli", False)]

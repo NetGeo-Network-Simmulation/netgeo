@@ -702,10 +702,10 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
 
     nat_cfg = intent.get("nat") or {}
     if nat_cfg.get("outside"):
-        port_forwards = []
+        port_forwards, typed = [], []  # typed: from the console, whose config may later remove them
         for pf in nat_cfg.get("port_forwards") or []:
             try:
-                port_forwards.append((
+                (typed if pf.get("cli") else port_forwards).append((
                     str(pf["proto"]),
                     int(pf["outside_port"]),
                     str(pf["inside_ip"]),
@@ -716,6 +716,8 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
         dev.enable_nat(
             list(nat_cfg.get("inside") or []), str(nat_cfg["outside"]), port_forwards
         )
+        if typed:
+            dev.enable_nat(list(nat_cfg.get("inside") or []), str(nat_cfg["outside"]), typed, from_cli=True)
         if nat_cfg.get("sources") is not None:
             dev.nat_sources = [IPv4Network(n) for n in nat_cfg["sources"]]
 
