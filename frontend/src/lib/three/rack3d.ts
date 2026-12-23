@@ -542,6 +542,40 @@ function portGroupsOf(def: DeviceDef): { type: PortType; count: number }[] {
  *  canvas 2D doesn't understand `var()`, so this is the one spot that reads
  *  the live cascade instead of hardcoding a colour. Falls back to a neutral
  *  grey outside a browser (tests). */
+/** Opening (w, h) m of a Blender `port_NNN` socket by its extras type (same sizes as the hand anchor tables). */
+const GLB_PORT_HOLE: Record<string, [number, number]> = {
+  rj45: [0.0119, 0.0091], rj11: [0.0099, 0.0066], sfp: [0.0134, 0.0085], 'sfp+': [0.0134, 0.0085], sfp28: [0.0134, 0.0085],
+  'lc-sfp': [0.0134, 0.0085], qsfp: [0.0184, 0.0086], qsfp28: [0.0184, 0.0086], osfp: [0.0229, 0.0095], 'sc-apc': [0.0098, 0.0098],
+};
+/** Model sockets that are never catalog network ports (USB, display, empty OCP bay, radio). */
+const NON_NETWORK_SOCKET = new Set(['usb-a', 'usb-c', 'mini-dp', 'ocp3-slot', 'radio']);
+
+/** A rack server (or storage head) keeps its NICs on the rear I/O panel and drive bays on the front. */
+const hasRearIo = (def: DeviceDef) => def.kind === 'server' && def.rackMounted !== false && def.ports > 0; // a UPS is a portless 'server'
+
+/** Procedural rear I/O NIC cluster (LOM + OCP/PCIe ports): real connector pitch, one row (two past 8 ports), centred
+ *  between the two rear PSU bays (|x| >= 0.077 m) and low on the panel, clear of the exhaust vents above. */
+function rearPortLayout(def: DeviceDef, h: number) {
+  const pitchOf = (t: PortType) => (t === 'qsfp28' ? 0.0195 : t === 'rj45' ? 0.0145 : 0.016);
+  const flat = portGroupsOf(def).flatMap((g, gi) => Array.from({ length: g.count }, () => ({ t: g.type, gi })));
+  const rows = flat.length > 8 ? 2 : 1, perRow = Math.ceil(flat.length / rows);
+  const y0 = rows === 1 ? -h * 0.3 : Math.max(-h * 0.3, -h / 2 + 0.011);
+  const out: ReturnType<typeof portLayout> = [];
+  for (let r = 0; r < rows; r++) {
+    const row = flat.slice(r * perRow, (r + 1) * perRow);
+    const steps = row.map((p, k) => pitchOf(p.t) + (k && row[k - 1]!.gi !== p.gi ? 0.006 : 0)); // a gap between NIC cards
+    let x = -steps.reduce((s, w) => s + w, 0) / 2;
+    row.forEach((p, k) => {
+      x += steps[k]!;
+      out.push({
+        i: r * perRow + k, ptype: p.t, row: r, bank: p.gi, x: x - pitchOf(p.t) / 2,
+        y: rows === 1 ? y0 : y0 + (r === 0 ? 0.0045 : -0.0045), w: pitchOf(p.t) * 0.8,
+      });
+    });
+  }
+  return out;
+}
+
 function portLayout(def: DeviceDef, panelW: number) {
   const groups = portGroupsOf(def);
   const total = groups.reduce((s, gr) => s + gr.count, 0);
@@ -726,7 +760,22 @@ function faceTexture(def: DeviceDef, rear: boolean) {
         for (const lx of [W * 0.1, W * 0.893]) ctx.fillRect(lx, y0 + bayH * 0.3, 6, bayH * 0.4);
       }
     }
-    if (n && !def.chassisAsset) {
+    if (hasRearIo(def)) {
+      // front of a rack server: hot-swap 2.5-inch drive carriers; its NICs are on the rear I/O panel
+      const bays = def.h >= 2 ? 12 : 10, x0 = W * 0.16, bw = (W * 0.7) / bays;
+      for (let b = 0; b < bays; b++) {
+        const x = x0 + b * bw;
+        ctx.fillStyle = 'rgba(12,13,14,0.82)';
+        ctx.fillRect(x + 3, H * 0.14, bw - 6, H * 0.72);
+        ctx.strokeStyle = 'rgba(250,249,245,0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x + 3, H * 0.14, bw - 6, H * 0.72);
+        ctx.fillStyle = 'rgba(250,249,245,0.35)';
+        ctx.fillRect(x + bw * 0.3, H * 0.2, bw * 0.4, 3); // carrier release latch
+        ctx.fillStyle = 'rgba(80,200,120,0.75)';
+        ctx.fillRect(x + bw - 12, H * 0.78, 4, 4); // drive activity LED
+      }
+    } else if (n && !def.chassisAsset) {
       // RC22 F-09: each opening is painted exactly where portLayout() puts its 3D cage, at that cage's own size, so a
       // generic chassis reads as a real port field instead of a few wide black blocks.
       const panelW = def.rackMounted === false ? def.bodyWidthM ?? CHASSIS_BODY_W : PANEL_W, hM = def.h * U - 0.0015;
@@ -901,6 +950,37 @@ class ArcCurve3 extends THREE.Curve<THREE.Vector3> {
 }
 
 /** filletPolyline as a curve: straight legs plus exact arcs (few segments, true radius when sampled), or null. */
+/** A straight run of a real, flexible lead: it leaves and enters its corners straight (sin^2 has no slope at the ends) and
+ *  bows by `bow` in the middle. */
+class SlackRun extends THREE.Curve<THREE.Vector3> {
+  constructor(private a: THREE.Vector3, private b: THREE.Vector3, private bow: THREE.Vector3) { super(); }
+  override getPoint(t: number, target = new THREE.Vector3()) {
+    return target.lerpVectors(this.a, this.b, t).addScaledVector(this.bow, Math.sin(Math.PI * t) ** 2);
+  }
+}
+
+/** Long straight runs sag under their own weight (level) or wander a few mm (vertical), each cable its own way, so a dressed
+ *  bundle looks laid by hand, not extruded. Geometry only: same segment count, same draw calls. Runs above `restY` lie on the
+ *  tray and stay flat. */
+function relaxRuns(path: THREE.CurvePath<THREE.Vector3>, restY: number) {
+  const curves = path.curves as THREE.Curve<THREE.Vector3>[];
+  const first = (curves[0] as THREE.LineCurve3).v1 ?? curves[0]!.getPoint(0);
+  const seed = Math.abs(Math.sin(first.x * 911.7 + first.y * 353.3 + first.z * 127.1) * 43758.5453) % 1; // stable per port
+  curves.forEach((c, i) => {
+    if (!(c instanceof THREE.LineCurve3) || Math.min(c.v1.y, c.v2.y) > restY) return;
+    const len = c.v1.distanceTo(c.v2), level = Math.hypot(c.v1.x - c.v2.x, c.v1.z - c.v2.z) / len;
+    if (len < 0.1) return;
+    const wander = (((seed * 7.3 + i * 0.37) % 1) - 0.5) * 2 * Math.min(0.0025, len * 0.01);
+    // a run across the front faceplates bows toward the viewer instead: sagging would cover the ports below it (F-08)
+    const front = c.v1.z > 0 && Math.abs(c.v1.x - c.v2.x) > Math.abs(c.v1.z - c.v2.z);
+    curves[i] = new SlackRun(c.v1, c.v2, level > 0.7 && front
+      ? new THREE.Vector3(0, 0, Math.min(0.007, len * 0.025) * (0.3 + 0.7 * seed))
+      : level > 0.7 ? new THREE.Vector3(0, -Math.min(0.009, len * 0.035) * (0.6 + 0.4 * seed), 0)
+      : new THREE.Vector3(wander, 0, Math.min(0.004, len * 0.012) * seed));
+  });
+  return path;
+}
+
 export function filletPath(pts: THREE.Vector3[], r: number): THREE.CurvePath<THREE.Vector3> | null {
   if (!filletFits(pts, r)) return null;
   const path = new THREE.CurvePath<THREE.Vector3>();
@@ -967,12 +1047,13 @@ export function zipCordGeometry(curve: THREE.Curve<THREE.Vector3>, segs: number,
  *  manager and a straight final run into the PDU/DC panel.
  *  Everything lies at z <= inlet.z, i.e. behind the chassis rear face. */
 export function powerCordCurve(
-  inlet: THREE.Vector3, laneX: number, sweepZ: number, endZ: number, minBend: number,
+  inlet: THREE.Vector3, laneX: number, sweepZ: number, endZ: number, minBend: number, drop = 0,
 ): THREE.CatmullRomCurve3 {
   const r = minBend * 1.12; // margin over the spline estimate; 1.2 would not fit the 43 mm outlet leg
-  const c1 = new THREE.Vector3(inlet.x, inlet.y, sweepZ);
-  const c2 = new THREE.Vector3(laneX, inlet.y, sweepZ);
-  const e = new THREE.Vector3(laneX, inlet.y, endZ);
+  const y = inlet.y - drop; // the heavy cord falls as it leaves the supply
+  const c1 = new THREE.Vector3(inlet.x, y, sweepZ);
+  const c2 = new THREE.Vector3(laneX, y, sweepZ);
+  const e = new THREE.Vector3(laneX, y, endZ);
   const dense = filletPolyline([inlet, c1, c2, e], r) ?? [inlet, c1, c2, e];
   // spline fidelity: no span longer than 1.5 mm, so straight legs stay straight and arcs keep their radius
   const pts: THREE.Vector3[] = [];
@@ -1193,7 +1274,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   // picking (Rack3DElevationPanel's raycaster) can resolve an InstancedMesh
   // hit's `instanceId` back to a real port — see the portMap stashed on the
   // flushed mesh below.
-  const cageInstances: Record<CageFamily, { pos: THREE.Vector3; dev: string; port: number }[]> = {
+  const cageInstances: Record<CageFamily, { pos: THREE.Vector3; dev: string; port: number; rear?: boolean }[]> = {
     'cage-sfp': [], 'cage-qsfp': [], 'cage-rj11': [],
   };
   const CAGE_FAM: Record<'sfp28' | 'qsfp28' | 'fxs', CageFamily> = {
@@ -1205,6 +1286,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   // devicePortWorld), so the same fixed rotation mounts every cage flush
   // with the faceplate — no per-port orientation needed.
   const CAGE_QUAT = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1));
+  const CAGE_QUAT_REAR = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1));
 
   /* Sesi LOD tuning (2026-09-02): the procedural RJ45/LC port decoration —
    * cage box, latch notch, keystone body, port LED, LC bores, LC adapter —
@@ -1740,7 +1822,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const faceZ = rack.d / 2 - 0.088;
       const portRefs: Record<number, THREE.Vector3> = {};
       const portSizes: Record<number, THREE.Vector2> = {};
-      const anchors: { x: number; y: number; w: number; h: number }[] = [];
+      // `z`: the socket face (group frame) of a GLB-authored port; `rear`: it faces -Z (server/storage rear I/O)
+      const anchors: { x: number; y: number; w: number; h: number; z?: number; rear?: boolean }[] = [];
       if (def.chassisAsset && R1_PORT_ANCHORS[def.chassisAsset]) {
         for (const [x, y, w, h] of R1_PORT_ANCHORS[def.chassisAsset]!) anchors.push({ x, y, w, h });
       } else if (def.chassisAsset === 'chassis-mikrotik-rb5009-k79') {
@@ -1822,6 +1905,21 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           x: 0.1335 + col * 0.015, y, w: 0.0134, h: 0.0085,
         });
       }
+      // No hand table: the Blender model's own `port_NNN` sockets (extras: 1-based catalog ordinal, plane), so a
+      // server's NICs sit on its rear I/O panel where the model draws them, not spread over the front drive bays.
+      if (anchors.length === 0) {
+        const found: { o: number; a: (typeof anchors)[number] }[] = [];
+        visualChassis.updateMatrixWorld(true);
+        visualChassis.traverse((o) => {
+          const u = o.userData;
+          if (!/^port_\d+$/.test(o.name) || typeof u.ordinal !== 'number' || NON_NETWORK_SOCKET.has(u.type)) return;
+          const p = o.getWorldPosition(new THREE.Vector3()).add(body.position);
+          const [w, hh] = GLB_PORT_HOLE[u.type as string] ?? [0.012, 0.009];
+          found.push({ o: u.ordinal, a: { x: p.x, y: p.y, w, h: hh, z: p.z, rear: u.plane === 'rear' } });
+        });
+        // all-or-nothing: a model that draws fewer sockets than the catalog lists keeps the catalog layout
+        if (def.ports > 0 && found.length >= def.ports) found.sort((a, b) => a.o - b.o).forEach(({ a }) => anchors.push(a));
+      }
       // Pack-provided visual chassis without a hand-authored anchor table
       // still use the same catalog-driven layout as the procedural faceplate.
       // This keeps passive patch/ODF/PDU ports cableable without pretending
@@ -1836,8 +1934,10 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const portLocal = new Float32Array(proxyCount * 6);
       for (let i = 0; i < proxyCount; i++) {
         const anchor = anchors[i]!;
-        portLocal.set([anchor.x, anchor.y, faceZ + 0.003, anchor.w, anchor.h, 0.002], i * 6);
-        portRefs[i] = new THREE.Vector3(anchor.x, anchor.y, faceZ + 0.001);
+        // hit boxes ride the chassis node (body frame); portRefs are group frame
+        const hitZ = anchor.rear ? anchor.z! - 0.003 : faceZ + 0.003;
+        portLocal.set([anchor.x, anchor.y, hitZ - body.position.z, anchor.w, anchor.h, 0.002], i * 6);
+        portRefs[i] = new THREE.Vector3(anchor.x, anchor.y, anchor.rear ? anchor.z! - 0.001 : faceZ + 0.001);
         portSizes[i] = new THREE.Vector2(anchor.w, anchor.h);
       }
       registry.instancer.addGlb({
@@ -1907,11 +2007,16 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       registry.fineDetail.push(lcdBezel, lcdScreen);
     }
     // ports / drive bays / duct fingers
-    const ports = portLayout(def, panelW);
+    // A rack server's NICs are on its rear I/O panel; `zAt(k)` is k metres proud of the face the port sits on.
+    const rearIo = hasRearIo(def);
+    const rearZ = rack.d / 2 - 0.09 - depth;
+    const zAt = (k: number) => (rearIo ? rearZ - 0.002 - k : faceZ + k);
+    const ports = rearIo ? rearPortLayout(def, h) : portLayout(def, panelW);
     const portRefs: Record<number, THREE.Vector3> = {};
     const portSizes: Record<number, THREE.Vector2> = {};
     for (const p of ports) {
-      const { w: pw, h: ph } = portOpening(p.ptype, p.w, h);
+      const [rw, rh] = GLB_PORT_HOLE[p.ptype] ?? [0.012, 0.009];
+      const { w: pw, h: ph } = rearIo ? { w: rw, h: rh } : portOpening(p.ptype, p.w, h);
       // NG-PH3D 3b: real SFP/QSFP/RJ11 cage geometry, once loaded, replaces
       // the procedural box+lip with a queued InstancedMesh transform — no
       // per-port mesh at all, so this branch adds nothing to `g` and skips
@@ -1925,8 +2030,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         // position.y, computed above as `devY`) since there's no parent
         // transform to inherit it from.
         cageInstances[cageFam].push({
-          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, faceZ + 0.0005),
-          dev: def.id, port: p.i,
+          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, zAt(0.0005)),
+          dev: def.id, port: p.i, rear: rearIo,
         });
       } else if (p.ptype === 'pon' || p.ptype === 'lc') {
         // LC duplex: two bores side by side inside one bezel — queued for
@@ -1934,13 +2039,13 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         // comment) instead of a mesh per bore/adapter.
         for (const off of [-pw * 0.3, pw * 0.3]) {
           portDetailInstances['lc-bore'].push({
-            pos: new THREE.Vector3(rack.x + p.x + off, devY + p.y, faceZ - 0.002),
+            pos: new THREE.Vector3(rack.x + p.x + off, devY + p.y, zAt(-0.002)),
             quat: LC_BORE_QUAT, scale: new THREE.Vector3(pw * 0.24, 0.007, pw * 0.24),
             dev: def.id, port: p.i,
           });
         }
         portDetailInstances['lc-adapter'].push({
-          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, faceZ - 0.0035),
+          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, zAt(-0.0035)),
           quat: IDENTITY_QUAT, scale: new THREE.Vector3(pw, ph, 0.005),
           dev: def.id, port: p.i,
         });
@@ -1950,23 +2055,23 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         // here), so these are the ones that actually move the draw-call
         // budget; queued for InstancedMesh flush instead of one mesh each.
         portDetailInstances['rj45-cage'].push({
-          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, faceZ - 0.0025),
+          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, zAt(-0.0025)),
           quat: IDENTITY_QUAT, scale: new THREE.Vector3(pw, ph, 0.006),
           dev: def.id, port: p.i,
         });
         portDetailInstances['rj45-notch'].push({
-          pos: new THREE.Vector3(rack.x + p.x, devY + p.y + ph * 0.5, faceZ - 0.002),
+          pos: new THREE.Vector3(rack.x + p.x, devY + p.y + ph * 0.5, zAt(-0.002)),
           quat: IDENTITY_QUAT, scale: new THREE.Vector3(pw * 0.36, ph * 0.3, 0.005),
           dev: def.id, port: p.i,
         });
       } else {
         cage = box(pw, ph, 0.006, mats.port, 'port-' + p.ptype + '-' + p.i);
-        cage.position.set(p.x, p.y, faceZ - 0.0025);
+        cage.position.set(p.x, p.y, zAt(-0.0025));
         if (p.ptype === 'sfp28' || p.ptype === 'qsfp28') {
           // fallback only — real cage asset not loaded yet. SFP/QSFP: bright
           // EMI cage lip around a wide, shallow slot
           const lip = box(pw * 1.12, ph * 1.3, 0.0022, mats.handle, 'sfp-cage-lip');
-          lip.position.set(p.x, p.y, faceZ - 0.0012);
+          lip.position.set(p.x, p.y, zAt(-0.0012));
           lip.userData.dev = def.id;
           g.add(lip);
           registry.fineDetail.push(lip);
@@ -1980,19 +2085,19 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       }
       if (p.ptype === 'rj45') {
         portDetailInstances['keystone'].push({
-          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, faceZ - 0.0019), // rim only: its face sits 0.3 mm behind the dark jack opening
+          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, zAt(-0.0019)), // rim only: its face sits 0.3 mm behind the dark jack opening
           quat: IDENTITY_QUAT, scale: new THREE.Vector3(pw * 1.16, ph * 1.22, 0.004),
           dev: def.id, port: p.i,
         });
       }
       if (p.ptype === 'rj45' || p.ptype === 'sfp28' || p.ptype === 'qsfp28') {
         portDetailInstances['port-led'].push({
-          pos: new THREE.Vector3(rack.x + p.x - pw * 0.26, devY + p.y + ph * 0.32, faceZ + 0.004),
+          pos: new THREE.Vector3(rack.x + p.x - pw * 0.26, devY + p.y + ph * 0.32, zAt(0.004)),
           quat: IDENTITY_QUAT, scale: new THREE.Vector3(pw * 0.28, 0.0016, 0.002),
           dev: def.id, port: p.i,
         });
       }
-      portRefs[p.i] = new THREE.Vector3(p.x, p.y, faceZ + 0.001);
+      portRefs[p.i] = new THREE.Vector3(p.x, p.y, zAt(0.001));
       portSizes[p.i] = new THREE.Vector2(pw, ph);
     }
     if (rackMounted && (def.kind === 'switch' || def.kind === 'fw' || def.kind === 'olt')) {
@@ -2025,7 +2130,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       }
     }
     // ── rear detail: PSUs, IEC inlets, mgmt ports, exhaust grille ─────────
-    const rearZ = rack.d / 2 - 0.09 - depth;
     const rearMat = track(mat('rear-face-' + def.id, 0xffffff, { roughness: 0.55, metalness: 0.3 }));
     setMap(rearMat, true);
     const rearPlate = box(panelW - 0.006, h - 0.0018, 0.003, rearMat, 'rear-plate');
@@ -2242,7 +2346,12 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const clean = cleanRoutePoints(input);
     const radius = bendR(minBend);
     const exact = filletPath(clean, radius);
-    if (exact) return exact;
+    if (exact) return relaxRuns(exact, trayY - 0.2);
+    // too tight for the full radius: the widest bend that fits, a real cable never folds at a hard corner
+    for (const k of [0.8, 0.6, 0.45, 0.3, 0.15]) {
+      const softer = filletPath(clean, radius * k);
+      if (softer) return relaxRuns(softer, trayY - 0.2);
+    }
     const path = new THREE.CurvePath<THREE.Vector3>();
     for (let i = 1; i < clean.length; i++) path.add(new THREE.LineCurve3(clean[i - 1]!, clean[i]!));
     return path;
@@ -2271,6 +2380,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }
     return spans.find((s) => y >= s.lo - 1e-4 && y <= s.hi + 1e-4);
   }
+  /** A port on a device's rear face (world z well behind the front faceplates; racks sit at z = 0). */
+  const isRearPort = (rack: RackEntry, p: THREE.Vector3) => p.z < rack.d / 2 - 0.12;
   const portUp = (rack: RackEntry, p: THREE.Vector3) => {
     const sp = deviceSpanAt(rack, p.y);
     return !sp || p.y >= (sp.lo + sp.hi) / 2 - 0.002; // top row / single row climbs, bottom row drops
@@ -2299,6 +2410,19 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       if (deviceSpanAt(rack, edge + s * U * 0.5)) { y = edge; tight = true; } // device seam: stack in depth, not height
       else y = edge + s * (routeRadius * 1.6 + 0.0015 + (n % 3) * routeRadius * 2.3); // free U: hug the device edge, stack in height
     }
+    if (isRearPort(rack, p)) {
+      // Server NIC: straight out the back, one bend, then a gentle fall/rise to the channel height on its way to the side
+      // lane. The run passes either in front of the rear rail or in the gap between that rail and the zero-U PDU. When the
+      // other end is at the front (`zMin`) it follows the side channel between rail and side panel to the front manager.
+      const c = routeRadius + 0.002, back = -rack.d / 2, railFront = back + 0.17 + c, gapLo = back + 0.125 + c, gapHi = back + 0.15 - c;
+      let zr = p.z - routeLead - R * 1.02 - (n % 3) * 0.003;
+      if (zr < railFront) zr = Math.min(p.z - 0.02, THREE.MathUtils.clamp(zr, gapLo, gapHi));
+      const zf = Math.max(zr, zMin);
+      return {
+        y, lx, lz: zf, head: 2,
+        points: [p.clone(), new THREE.Vector3(p.x, p.y, zr), new THREE.Vector3(lx, y, zr), new THREE.Vector3(lx, y, zf)],
+      };
+    }
     // Seen from the front the cable only moves vertically over its own device: a y-z S-bend (two equal corners) lifts
     // it to the channel height, it runs straight on for one radius and only then turns 90 degrees into the channel.
     const z1 = p.z + routeLead, ady = Math.abs(y - p.y);
@@ -2311,7 +2435,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }
     const z3 = Math.max(z1 + dz + (tl + R) * 1.02 + (tight ? (n % 3) * routeRadius * 2.3 : 0), zMin);
     return {
-      y, lx, lz: z3,
+      y, lx, lz: z3, head: 4, // points before the run turns into the side lane
       points: [
         p.clone(), new THREE.Vector3(p.x, p.y, z1), new THREE.Vector3(p.x, y, z1 + dz),
         new THREE.Vector3(p.x, y, z3), new THREE.Vector3(lx, y, z3),
@@ -2392,7 +2516,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const pa = portUp(rack, a), pb = portUp(rack, b);
     const combos = [[pa, pb], [pa, !pb], [!pa, pb], [!pa, !pb]] as const;
     const candidates: THREE.Vector3[][] = [];
-    const duct = managerBetween(rack, a, b);
+    const rearA = isRearPort(rack, a), rearB = isRearPort(rack, b);
+    const duct = rearA || rearB ? null : managerBetween(rack, a, b);
     if (duct !== null) {
       // switch <-> patch panel across a horizontal manager: out of the port, down/up into the manager, along it, out again
       const zc = Math.max(a.z, b.z) + routeLead + R * 1.05 + (laneA % 3) * routeRadius * 2.3;
@@ -2414,9 +2539,10 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         const z = Math.max(legA.lz, legB.lz);
         legA = channelLeg(a, rack, side, laneA, minBend, ua, z);
         legB = channelLeg(b, rack, side, laneB, minBend, ub, z);
-        if (Math.abs(legA.y - legB.y) < 1e-4) {
+        if (rearA === rearB && Math.abs(legA.y - legB.y) < 1e-4) {
           // same channel: run straight along it, never out to the manager and back
-          candidates.push([...legA.points.slice(0, 4), ...legB.points.slice(0, 4).reverse()]);
+          candidates.push([...legA.points.slice(0, legA.head), ...legB.points.slice(0, legB.head).reverse()]);
+          if (rearA) continue;
           // ports too close for two corners: a flat loop in the channel, B's channel run one loop further forward
           const legB2 = channelLeg(b, rack, side, laneB, minBend, ub, z + R * 2.2);
           const s = Math.sign(side - a.x) || 1, ox = (s > 0 ? Math.max(a.x, b.x) : Math.min(a.x, b.x)) + s * R * 2.2;
@@ -2427,7 +2553,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           continue;
         }
         const dy = Math.abs(legA.y - legB.y);
-        if (dy >= R * 2.1) {
+        // rear legs meet the other end in the side lane
+        if (dy >= R * 2.1 || rearA || rearB) {
           candidates.push([...legA.points, ...legB.points.slice().reverse()]);
           continue;
         }
@@ -2942,7 +3069,17 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const rackMounted = def.rackMounted !== false;
       const panelW = rackMounted ? PANEL_W : def.bodyWidthM ?? CHASSIS_BODY_W;
       const h = def.h * U - 0.0015;
-      const slots = powerInletSlots(def, panelW, h);
+      // A model that draws its own sockets takes the cord there: the PSU bay of that slot, or the chassis inlet (a UPS has
+      // one, so it gets one cord). Everything else keeps the generic A-right / B-left placement.
+      const visual = def.chassisAsset ? getVisualChassis(def.chassisAsset, rackMounted) : undefined;
+      visual?.updateMatrixWorld(true);
+      const socket = (name?: string) => (name && visual?.getObjectByName(name)?.getWorldPosition(new THREE.Vector3())) || undefined;
+      const ownInlets = !!socket('inlet_1');
+      const slots = powerInletSlots(def, panelW, h).flatMap((s, i) => {
+        const p = ownInlets ? socket(`inlet_${i + 1}`) : socket(moduleAnchor(s.inlet.slotId));
+        if (p && p.z < 0) return [{ inlet: s.inlet, x: p.x, y: p.y }]; // rear sockets only: cords run at the back
+        return ownInlets ? [] : [{ inlet: s.inlet, x: s.x, y: s.y - (s.inlet.domain === 'ac' ? h * 0.1 : h * 0.08) }];
+      });
       // PDU/DC-panel centreline. The inlet runs into this rear vertical
       // channel before turning toward the distribution face.
       // Stay just inboard of the 50 mm rear accessory upright while still
@@ -2977,7 +3114,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       for (const { inlet, x, y } of slots) {
         if (rackDomain !== 'mixed' && rackDomain !== inlet.domain) continue; // no silent cross-domain cord
         const side = inlet.side ?? 'A';
-        const start = new THREE.Vector3(rack.x + x, d.group.position.y + y - (inlet.domain === 'ac' ? h * 0.1 : h * 0.08), rearZ - 0.014);
+        const start = new THREE.Vector3(rack.x + x, d.group.position.y + y, rearZ - 0.014);
         if (inlet.domain === 'ac') {
           const feed = side === 'B' ? 'pwrB' : 'pwrA';
           const c19 = inlet.inletType === 'iec-c20';
@@ -2985,7 +3122,11 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           const sourceConnector = c19 ? 'c20' : 'c14';
           const laneX = rack.x + (side === 'A' ? laneOff : -laneOff);
           const minBend = c19 ? C19_BEND : MEDIA[feed]!.minBendM!;
-          const curve = powerCordCurve(start, laneX, sweepZ, endZ, minBend);
+          // a cord that has to pass another supply on its way to its PDU runs below that supply's cord
+          const crosses = slots.some((o) => o.inlet !== inlet && (o.inlet.side ?? 'A') !== side && Math.abs(o.y - y) < 0.02
+            && (o.x - x) * (laneX - rack.x - x) > 0);
+          const drop = Math.max(0, Math.min(crosses ? 0.035 : 0.008, y + h / 2 - 0.006));
+          const curve = powerCordCurve(start, laneX, sweepZ, endZ, minBend, drop);
           const r = c19 ? C19_R : MEDIA[feed]!.r;
           add(inlet, feed, connector, curve, r, minBend, sourceConnector);
           const color = mats.media[feed]!.bt.color;
@@ -3136,7 +3277,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     im.name = fam + '-instanced';
     const m4 = new THREE.Matrix4();
     list.forEach((it, i) => {
-      m4.compose(it.pos, CAGE_QUAT, ONE);
+      m4.compose(it.pos, it.rear ? CAGE_QUAT_REAR : CAGE_QUAT, ONE);
       im.setMatrixAt(i, m4);
     });
     im.instanceMatrix.needsUpdate = true;

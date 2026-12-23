@@ -608,3 +608,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     }
   });
 });
+
+it('finds a bundled model by the pack-scoped id the catalog API returns', () => {
+  expect(chassisFamilyForDeviceSlug('servers:dell-r760-server')).toBe('chassis-dell-r760');
+});

@@ -519,7 +519,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
 };
 
 export function chassisFamilyForDeviceSlug(slug: string): ChassisFamily | undefined {
-  return CHASSIS_BY_DEVICE_SLUG[slug];
+  return CHASSIS_BY_DEVICE_SLUG[slug] ?? CHASSIS_BY_DEVICE_SLUG[slug.split(':').pop()!]; // catalog ids arrive pack-scoped (`servers:dell-r760-server`)
 }
 
 /** Visual family for a catalog entry: its pack-scoped asset, else the bundled family its id maps to (bundled packs ship

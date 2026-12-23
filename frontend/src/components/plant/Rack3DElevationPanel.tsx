@@ -1140,7 +1140,7 @@ export function Rack3DElevationPanel() {
     if (!pick) {
       setPick({ devId, portIx });
       const d = built.registry.devices[devId]!;
-      setStatus(`Port A: ${deviceLabel(d.def.brand, d.def.model)} :${portIx}, pick port B`);
+      setStatus(`Port A: ${deviceLabel(d.def.brand, d.def.model)} :${portIx}, pick port B (Esc cancels)`);
       return;
     }
     const a = pick;
@@ -1646,9 +1646,10 @@ export function Rack3DElevationPanel() {
           return;
         }
       }
-      if (mode !== null) return;
+      if (mode === 'adddev') return;
       const hits = raycastFromEvent(e);
       if (hitButton(hits)) return;
+      if (mode === 'cable' && hits.some((hit) => hitPort(hit) != null)) return; // a port patches, the chassis still drags
       const devId = hitDevice(hits);
       if (!devId) return;
       const entry = built.registry.devices[devId];
@@ -1765,7 +1766,13 @@ export function Rack3DElevationPanel() {
       view.current.zoomed = true;
       selectDevice(devId);
       setMode('cable');
-      setPick(null);
+      // Server NICs are on the rear I/O panel: turn the rack so the ports to cable are the ones on screen.
+      const port = device.portRefs[0];
+      const portFace = port && port.z < device.faceZ - 0.05 ? 'back' : 'front';
+      if (port && portFace !== face) {
+        setFace(portFace);
+        setStatus(`${deviceLabel(device.def.brand, device.def.model)}: ports are on the ${portFace}, view turned`);
+      }
       tweenCamera();
     };
 
@@ -2004,7 +2011,7 @@ export function Rack3DElevationPanel() {
       connectorMat.dispose();
       looseMaterial.dispose();
     };
-  }, [mode, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction, requestRender, applyCameraPose, zoomCameraAt, tweenCamera]);
+  }, [mode, face, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction, requestRender, applyCameraPose, zoomCameraAt, tweenCamera]);
 
   /* ─── live front-panel state (LEDs / screens): subscribe to the devices drawn in detail ─────────────────────── */
   useEffect(() => {
@@ -2136,6 +2143,12 @@ export function Rack3DElevationPanel() {
           />
         </div>
                 <div className="col-span-2 grid grid-cols-2 items-center gap-1.5">
+          <button type="button" className={cn(btn(mode === 'adddev'), 'shrink-0')} aria-pressed={mode === 'adddev'} onClick={() => toggleMode('adddev')} title="Add a device to the rack">
+            <Plus className="size-3.5" /> Add device
+          </button>
+          <button type="button" className={cn(btn(mode === 'cable'), 'shrink-0')} aria-pressed={mode === 'cable'} onClick={() => toggleMode('cable')} title="Create a real patch cable">
+            <Cable className="size-3.5" /> Cable Mode
+          </button>
           <button
             type="button"
             className={cn(btn(enclosuresOpen), 'shrink-0')}
@@ -2157,12 +2170,12 @@ export function Rack3DElevationPanel() {
           >
             <Boxes className="size-3.5 shrink-0" /> {narrowToolbar ? 'Modules' : 'Modules & power'}
           </button>
-                    <button type="button" className={cn(btn(face === 'front'), 'shrink-0')} onClick={() => setFace('front')}>Front</button>
-          <button type="button" className={cn(btn(face === 'back'), 'shrink-0')} onClick={() => setFace('back')}>Back</button>
-                    <button type="button" className={cn(btn(doors), 'shrink-0')} onClick={() => setDoors((v) => !v)} title="Close the front mesh doors">
+                    <button type="button" className={cn(btn(face === 'front'), 'shrink-0')} aria-pressed={face === 'front'} title="Look at the front of the racks" onClick={() => setFace('front')}>Front</button>
+          <button type="button" className={cn(btn(face === 'back'), 'shrink-0')} aria-pressed={face === 'back'} title="Look at the rear: power supplies and server network ports" onClick={() => setFace('back')}>Back</button>
+                    <button type="button" className={cn(btn(doors), 'shrink-0')} onClick={() => setDoors((v) => !v)} aria-pressed={doors} title="Close the front mesh doors">
             <DoorClosed className="size-3.5" /> Doors
           </button>
-          <button type="button" className={cn(btn(labels), 'shrink-0')} onClick={() => setLabels((v) => !v)}>
+          <button type="button" className={cn(btn(labels), 'shrink-0')} onClick={() => setLabels((v) => !v)} aria-pressed={labels} title="Show device names">
             <Tag className="size-3.5" /> Label
           </button>
           <button
@@ -2200,9 +2213,6 @@ export function Rack3DElevationPanel() {
           >
             <RotateCcw className="size-3.5" /> Reset view
           </button>
-                    <button type="button" className={cn(btn(mode === 'cable'), 'shrink-0')} onClick={() => toggleMode('cable')} title="Create a real patch cable">
-            <Cable className="size-3.5" /> Cable Mode
-          </button>
           {lastRePort?.projectId === projectId && (
             <button
               type="button"
@@ -2212,15 +2222,12 @@ export function Rack3DElevationPanel() {
               <Undo2 className="size-3.5" aria-hidden /> Undo re-port
             </button>
           )}
-          <button type="button" className={cn(btn(mode === 'adddev'), 'shrink-0')} onClick={() => toggleMode('adddev')} title="Add a device to the rack">
-            <Plus className="size-3.5" /> Add device
-          </button>
           <button
             type="button"
             className={cn(btn(false), 'min-h-9 shrink-0 disabled:cursor-not-allowed disabled:opacity-40')}
             onClick={openAutoRackPreview}
             disabled={autoRackBusy || viewRacks.length === 0 || unplaced.length === 0}
-            title="Preview the server's placement by role, RU and power/heat headroom"
+            title={unplaced.length === 0 ? 'Every device is already racked' : "Preview the server's placement by role, RU and power/heat headroom"}
           >
             <Boxes className="size-3.5" /> {autoRackBusy && !autoRackPreview ? 'Loading…' : 'Auto-rack'}
           </button>
@@ -2317,7 +2324,7 @@ export function Rack3DElevationPanel() {
           keyboard fallback once a device is selected from the focusable tray
           or the scene. Invalid targets remain disabled with their reason. */}
       {selNode && (
-        <div className="glass pointer-events-auto flex max-w-xl flex-wrap items-center gap-2 rounded-xl px-3 py-2 text-xs shadow-glass">
+        <div className="glass pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-xl px-3 py-2 text-xs shadow-glass">
           <Move className="size-3.5 text-fg-muted" />
           <span className="text-fg">{selNode.name}</span>
           {selFidelity && (
@@ -2334,7 +2341,7 @@ export function Rack3DElevationPanel() {
               : 'Click an empty U in a rack to place it'}
           </span>
           {viewRacks.length > 0 && (
-            <div className="flex min-w-0 flex-1 items-center gap-1.5" aria-label={`Keyboard placement for ${selNode.name}`}>
+            <div className="flex min-w-0 basis-full items-center gap-1.5" aria-label={`Keyboard placement for ${selNode.name}`}>
               <Select
                 aria-label={`Destination rack for ${selNode.name}`}
                 value={keyboardRackId}

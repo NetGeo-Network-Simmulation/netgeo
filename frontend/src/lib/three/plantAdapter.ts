@@ -3,18 +3,18 @@
  * the `BuildOptions` the 2.5D scene builder (rack3d.ts) consumes. Replaces
  * the handoff prototype's hard-coded `FITOUT`/`LINKS` (NG-PH3D P1).
  *
- * Port ordinals are derived from `frontPortFractions()` (DeviceFaceplate.tsx)
+ * Port ordinals are derived from `frontPortList()` (DeviceFaceplate.tsx)
  * — the same walk the 2D rack elevation already uses to place cable ends on
  * real ports — rather than a second port-layout implementation. rack3d's own
  * `portLayout()` only understands one port *type* per device and assigns
  * ordinals 0..n-1 in array order, so what this file needs from
- * `frontPortFractions()` isn't its pixel geometry but its ordinal walk: the
+ * `frontPortList()` is its ordinal walk: the
  * order in which a device type's real front-panel slots line up with
  * `node.interfaces`. That order is exactly what rack3d expects.
  */
-import type { Cable, CableMedia, LinkModel, NodeKind, NodeModel, PowerFeed, Rack, Topology } from '@/api/types';
+import type { Cable, CableMedia, Interface, LinkModel, NodeKind, NodeModel, PowerFeed, Rack, Topology } from '@/api/types';
 import type { DeviceType as CatalogEntry, ModuleType } from '@/api/client';
-import { frontPortFractions, frontPortList } from '@/components/rack/DeviceFaceplate';
+import { frontPortList } from '@/components/rack/DeviceFaceplate';
 import { DEVICE_TYPES, resolveDeviceType, type PortType as CatalogPortType } from '@/components/rack/deviceTypes';
 import { chassisFamilyForDeviceSlug } from './bootAssets';
 import { emptyModuleFor, moduleAnchor } from './moduleAssets';
@@ -119,20 +119,28 @@ function hexNum(hex: string, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
+const IFACE_PTYPE: Partial<Record<Interface['type'], PortType>> = { eth: 'rj45', sfp: 'sfp28', sfp28: 'sfp28', qsfp: 'qsfp28', gpon: 'pon' };
+
+/** A device's cableable ports in rack3d ordinal order. A drive-bay bezel has no front ports, so such a server's NICs (on its
+ *  rear I/O panel) come straight from the node's interfaces; without this it could never be cabled in the plant. */
+function cablePorts(node: NodeModel, deviceTypesById?: Map<string, CatalogEntry>): { ifaceId: string; type: PortType }[] {
+  const front = frontPortList(node, deviceTypesById);
+  if (front.length || node.kind !== 'server') {
+    return front.flatMap((port) => port.iface ? [{ ifaceId: port.iface.id, type: PTYPE_MAP[port.type] ?? 'rj45' }] : []);
+  }
+  return (node.interfaces ?? []).flatMap((iface) => {
+    const type = IFACE_PTYPE[iface.type];
+    return type && !/^(lo|vlan|br|bond|docker|tun)/i.test(iface.name) ? [{ ifaceId: iface.id, type }] : [];
+  });
+}
+
 /** Real front-panel port families in left-to-right order — e.g. a switch's
  *  48× RJ45 access bank followed by 4× SFP+ uplinks render as two distinct
  *  connector families in rack3d, instead of the old single "most common
- *  type wins" collapse. Run-length-encoded from `frontPortList()`, the same
- *  canonical port-ordinal walk `frontPortFractions()` uses (see file
- *  header) — not a second port-mapping implementation. */
-function devicePortGroups(
-  node: NodeModel,
-  deviceTypesById?: Map<string, CatalogEntry>,
-): { type: PortType; count: number }[] {
+ *  type wins" collapse. Run-length-encoded from `cablePorts()`. */
+function devicePortGroups(ports: readonly { type: PortType }[]): { type: PortType; count: number }[] {
   const groups: { type: PortType; count: number }[] = [];
-  for (const port of frontPortList(node, deviceTypesById)) {
-    if (!port.iface) continue; // unprovisioned slot — no interface to cable
-    const mapped = PTYPE_MAP[port.type] ?? 'rj45';
+  for (const { type: mapped } of ports) {
     const last = groups[groups.length - 1];
     if (last && last.type === mapped) last.count++;
     else groups.push({ type: mapped, count: 1 });
@@ -272,7 +280,8 @@ function adaptRackDevices(
     // is new.
     const isUnverifiedCuratedSeed = !dt.chassisMm
       && DEVICE_TYPES.some((seed) => seed.slug === dt.slug && !seed.slug.startsWith('generic-'));
-    const orderedIfaceIds = [...frontPortFractions(node, span, deviceTypesById).keys()];
+    const devicePorts = cablePorts(node, deviceTypesById);
+    const orderedIfaceIds = devicePorts.map((port) => port.ifaceId);
     orderedIfaceIds.forEach((ifaceId, ordinal) => {
       ordinals.set(ifaceId, ordinal);
       ifaceByDevPort.set(`${node.id}:${ordinal}`, ifaceId);
@@ -290,7 +299,7 @@ function adaptRackDevices(
       accent: hexNum(dt.brand.accent, 0x847e75),
       chassis: hexNum(dt.brand.chassis, 0x1c1c1a),
       ports: orderedIfaceIds.length,
-      portGroups: orderedIfaceIds.length ? devicePortGroups(node, deviceTypesById) : undefined,
+      portGroups: orderedIfaceIds.length ? devicePortGroups(devicePorts) : undefined,
       // dt.slug is 'generic-*' when resolveDeviceType() couldn't match a
       // real curated model (see genericFor() there); isUnverifiedCuratedSeed
       // covers the curated-but-dimensionally-unverified case (§8.1) — both
