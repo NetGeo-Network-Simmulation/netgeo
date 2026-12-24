@@ -1042,19 +1042,23 @@ export function zipCordGeometry(curve: THREE.Curve<THREE.Vector3>, segs: number,
   return zip;
 }
 
-/** One power cord: straight pig-tail out of the inlet (-z), filleted bends
- *  (radius 1.12 x minBend), a short outward branch into the rear vertical
- *  manager and a straight final run into the PDU/DC panel.
+/** One power cord: straight out of the inlet (-z) for the length of its plug, then slantwise, hanging a little, to the
+ *  side the PDU is on, and round into the outlet at `endY`. Bends are filleted (radius 1.12 x minBend). A supply that
+ *  sits too close to the rear for that slant turns square into the lane instead.
  *  Everything lies at z <= inlet.z, i.e. behind the chassis rear face. */
 export function powerCordCurve(
-  inlet: THREE.Vector3, laneX: number, sweepZ: number, endZ: number, minBend: number, drop = 0,
+  inlet: THREE.Vector3, laneX: number, sweepZ: number, endZ: number, minBend: number, drop = 0, endY = inlet.y - drop, room = 0,
 ): THREE.CatmullRomCurve3 {
   const r = minBend * 1.12; // margin over the spline estimate; 1.2 would not fit the 43 mm outlet leg
   const y = inlet.y - drop; // the heavy cord falls as it leaves the supply
   const c1 = new THREE.Vector3(inlet.x, y, sweepZ);
-  const c2 = new THREE.Vector3(laneX, y, sweepZ);
-  const e = new THREE.Vector3(laneX, y, endZ);
-  const dense = filletPolyline([inlet, c1, c2, e], r) ?? [inlet, c1, c2, e];
+  const c2 = new THREE.Vector3(laneX, endY, sweepZ);
+  const e = new THREE.Vector3(laneX, endY, endZ);
+  // slant: leave the plug behind first, and come in between the rear rails with room for both bends before the outlet
+  const a = new THREE.Vector3(inlet.x, y, inlet.z - 0.08);
+  const b = new THREE.Vector3(Math.sign(laneX - inlet.x) * -2.05 * r + laneX, y, sweepZ);
+  const slant = a.z - sweepZ > 0.08 ? filletPolyline([inlet, a, b, c2, e], r) : null;
+  const dense = slant ?? filletPolyline([inlet, c1, c2, e], r) ?? [inlet, c1, c2, e];
   // spline fidelity: no span longer than 1.5 mm, so straight legs stay straight and arcs keep their radius
   const pts: THREE.Vector3[] = [];
   dense.forEach((p, i) => {
@@ -1062,6 +1066,14 @@ export function powerCordCurve(
     if (q) for (let k = 1, n = Math.ceil(p.distanceTo(q) / 0.0015); k < n; k++) pts.push(q.clone().lerp(p, k / n));
     if (!q || p.distanceTo(q) > 1e-4) pts.push(p);
   });
+  const sag = Math.min(room, a.distanceTo(b) * 0.05);
+  if (slant && sag > 0) {
+    for (const p of pts) {
+      const t = (a.z - p.z) / (a.z - sweepZ - 0.02);
+      if (t >= 1) break; // the last bend comes forward again
+      if (t > 0) p.y -= sag * Math.sin(Math.PI * t) ** 2;
+    }
+  }
   return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
 }
 
@@ -1310,6 +1322,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     'lc-bore': [] as PortDetailInstance[],
     'lc-adapter': [] as PortDetailInstance[],
   };
+  /** Rear supplies drawn for models with a blank back: unit boxes, one instanced mesh for the whole scene. */
+  const supplyParts: { pos: THREE.Vector3; scale: THREE.Vector3; color: number }[] = [];
   const IDENTITY_QUAT = new THREE.Quaternion();
   const LC_BORE_QUAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
 
@@ -1953,6 +1967,22 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           return m;
         },
       });
+      // A model without power sockets of its own (blank back plate) still shows the supplies its cords plug into.
+      const model = visualChassis;
+      const rearZ = rack.d / 2 - 0.09 - depth;
+      const part = (color: number, w: number, ph: number, d: number, x: number, y: number, z: number) => supplyParts.push({
+        pos: new THREE.Vector3(rack.x + x, devY + y, rearZ - z), scale: new THREE.Vector3(w, ph, d), color,
+      });
+      for (const { inlet, x, y } of rackMounted && !model.getObjectByName('inlet_1') ? powerInletSlots(def, panelW, h) : []) {
+        if (inlet.adapter || model.getObjectByName(moduleAnchor(inlet.slotId) ?? '')) continue;
+        const ph = h * (def.h >= 2 ? 0.42 : 0.76);
+        const out = inlet.side === 'B' ? -1 : 1; // vent grille on the outboard half of the supply, handle on the inboard edge
+        part(0x2b2d31, 0.096, ph, 0.004, x, y, 0.002);
+        if (inlet.domain === 'ac') part(0x08090a, inlet.inletType === 'iec-c20' ? 0.0266 : 0.021, 0.016, 0.002, x, y - h * 0.1, 0.005);
+        else part(0x08090a, 0.038, 0.017, 0.006, x, y - h * 0.08, 0.007);
+        for (let i = 0; i < 4; i++) part(0x08090a, 0.0035, ph * 0.6, 0.001, x + out * (0.022 + i * 0.006), y, 0.0045);
+        part(0x9a9da3, 0.004, ph * 0.7, 0.012, x - out * 0.038, y, 0.01);
+      }
       g.position.y = devY;
       registry.devices[def.id] = { def, group: g, rackKey, portRefs, portSizes, faceZ };
       return g;
@@ -3058,6 +3088,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   const C19_R = 0.005, C19_BEND = 0.05; // SJT 12/3 ~10 mm OD, 5xOD (UNVERIFIED OD)
   for (const b of bays) {
     const rack = registry.racks[b.key]!;
+    // every cord gets an outlet of its own: the nearest free one, preferring its own type (a combination C13/C19 outlet takes both)
+    const outlets = { A: pduOutlets(rack.h * 0.78), B: pduOutlets(rack.h * 0.78) };
+    const takeOutlet = (side: 'A' | 'B', kind: 'c13' | 'c19', y: number) => {
+      const free = outlets[side], bottom = rack.h * 0.11;
+      const off = (o: { y: number; kind: string }) => Math.abs(bottom + o.y - y) + (o.kind === kind ? 0 : 0.05);
+      const best = free.reduce((m, o, i) => (m < 0 || off(o) < off(free[m]!) ? i : m), -1);
+      return best < 0 ? y : bottom + free.splice(best, 1)[0]!.y;
+    };
     const groups = new Map<string, { feed: string; connector: string;
       geoms: THREE.BufferGeometry[]; cords: Omit<CableEntry, 'mesh'>[] }>();
     b.devices.forEach((def) => {
@@ -3080,10 +3118,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         if (p && p.z < 0) return [{ inlet: s.inlet, x: p.x, y: p.y }]; // rear sockets only: cords run at the back
         return ownInlets ? [] : [{ inlet: s.inlet, x: s.x, y: s.y - (s.inlet.domain === 'ac' ? h * 0.1 : h * 0.08) }];
       });
-      // PDU/DC-panel centreline. The inlet runs into this rear vertical
-      // channel before turning toward the distribution face.
-      // Stay just inboard of the 50 mm rear accessory upright while still
-      // terminating on the PDU/DC-panel face.
+      // DC-panel lane, just inboard of the 50 mm rear accessory upright; an AC cord ends on the outlet's own centreline.
       const laneOff = Math.max(0.13, rack.w / 2 - 0.07);
       const sweepZ = -rack.d / 2 + 0.04; // behind every rail/channel hazard (NG-PH3D P4)
       const endZ = -rack.d / 2 + 0.075 + 0.008; // distribution face
@@ -3120,13 +3155,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           const c19 = inlet.inletType === 'iec-c20';
           const connector = c19 ? 'c19' : 'c13';
           const sourceConnector = c19 ? 'c20' : 'c14';
-          const laneX = rack.x + (side === 'A' ? laneOff : -laneOff);
+          const laneX = rack.x + (side === 'A' ? 1 : -1) * (rack.w / 2 - 0.05);
           const minBend = c19 ? C19_BEND : MEDIA[feed]!.minBendM!;
           // a cord that has to pass another supply on its way to its PDU runs below that supply's cord
           const crosses = slots.some((o) => o.inlet !== inlet && (o.inlet.side ?? 'A') !== side && Math.abs(o.y - y) < 0.02
             && (o.x - x) * (laneX - rack.x - x) > 0);
           const drop = Math.max(0, Math.min(crosses ? 0.035 : 0.008, y + h / 2 - 0.006));
-          const curve = powerCordCurve(start, laneX, sweepZ, endZ, minBend, drop);
+          const outlet = takeOutlet(side, c19 ? 'c19' : 'c13', start.y - drop);
+          const curve = powerCordCurve(start, laneX, sweepZ, endZ, minBend, drop, outlet, y + h / 2 - drop - 0.006);
           const r = c19 ? C19_R : MEDIA[feed]!.r;
           add(inlet, feed, connector, curve, r, minBend, sourceConnector);
           const color = mats.media[feed]!.bt.color;
@@ -3298,6 +3334,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   // ever reorders.
   const UNIT_BOX = track(new THREE.BoxGeometry(1, 1, 1));
   const UNIT_CYL = track(new THREE.CylinderGeometry(1, 1, 1, 10));
+  if (supplyParts.length) {
+    const im = new THREE.InstancedMesh(UNIT_BOX, track(mat('supply-parts', 0xffffff, { roughness: 0.55, metalness: 0.35 })), supplyParts.length);
+    im.name = 'supply-parts-instanced';
+    im.raycast = () => {}; // a click lands on the chassis behind it
+    const m4 = new THREE.Matrix4(), tint = new THREE.Color();
+    supplyParts.forEach((it, i) => { im.setMatrixAt(i, m4.compose(it.pos, IDENTITY_QUAT, it.scale)); im.setColorAt(i, tint.setHex(it.color)); });
+    root.add(im);
+  }
   const portDetailMat: Record<keyof typeof portDetailInstances, THREE.Material> = {
     'rj45-cage': mats.port, 'rj45-notch': mats.port, keystone: mats.bezel,
     'port-led': mats.ledOn, 'lc-bore': mats.port, 'lc-adapter': mats.bezel,
@@ -3443,8 +3487,10 @@ export function applyLabels(registry: Registry, on: boolean, sel: string | null)
 
 /** Dim every cable that does not touch the selected device. */
 export function applySelection(registry: Registry, sel: string | null) {
+  // a rack's power cords share one mesh per feed: it stays lit when any of its cords belongs to the selected device
+  const lit = new Set(registry.cables.filter((c) => !sel || c.meta.devs?.includes(sel)).map((c) => c.mesh));
   for (const c of registry.cables) {
-    const on = !sel || (c.meta.devs && c.meta.devs.includes(sel));
+    const on = lit.has(c.mesh);
     c.mesh.material = on ? c.mesh.userData.litMaterial as THREE.Material : c.mesh.userData.dimMaterial as THREE.Material;
     for (const loop of c.serviceLoops) {
       loop.material = on ? loop.userData.litMaterial as THREE.Material : loop.userData.dimMaterial as THREE.Material;

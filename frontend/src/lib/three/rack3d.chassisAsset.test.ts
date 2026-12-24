@@ -646,6 +646,19 @@ describe('rack3d Blender chassis envelope', () => {
     }
   });
 
+  it('shows supplies on the blank back of a CCR2004, none on a C9300 that models its own or an adapter-fed RB5009', () => {
+    const inlet = (slotId: string, side: 'A' | 'B', adapter = false) =>
+      ({ slotId, domain: 'ac', inletType: 'iec-c14', side, inferred: false, adapter }) as NonNullable<DeviceDef['powerInlets']>[number];
+    const back = (chassisAsset: DeviceDef['chassisAsset'], adapter = false) => {
+      const built = build({ id: 'd', u: 1, h: 1, kind: 'switch', brand: 'T', model: 'T', accent: 0, chassis: 0, ports: 0, chassisAsset,
+        powerInlets: [inlet('psu1', 'A', adapter), inlet('psu2', 'B', adapter)] });
+      try { return !!built.root.getObjectByName('supply-parts-instanced'); } finally { disposeScene(built); }
+    };
+    expect(back('chassis-mikrotik-ccr2004')).toBe(true);
+    expect(back('chassis-cisco-c9300-48p-nm8x')).toBe(false);
+    expect(back('chassis-mikrotik-rb5009-k79', true)).toBe(false);
+  });
+
   it('uses the cached CRS317 GLB without moving the catalog-driven faceplate', () => {
     const built = build({ ...base, chassisAsset: 'chassis-mikrotik-crs317' });
     try {

@@ -332,10 +332,16 @@ export function Rack3DElevationPanel() {
     const siteName = r.site_id ? siteNameById.get(r.site_id) : undefined;
     return `${r.name}, ${siteName ?? r.id.slice(0, 6)}`;
   }, [racks, siteNameById]);
-  const adapted = useMemo(
-    () => (topoQ.data ? adaptTopology(topoQ.data, viewRackIds, deviceTypesById, modulesById, powerFeedsQ.data ?? []) : null),
-    [topoQ.data, viewRackIds, deviceTypesById, modulesById, powerFeedsQ.data],
-  );
+  // A topology change that does not touch what the racks show (a node dragged on the canvas, an edited config) keeps the
+  // previous object, so the scene is not torn down and rebuilt for it.
+  const shownRef = useRef<{ key: string; value: ReturnType<typeof adaptTopology> }>({ key: '', value: null });
+  const adapted = useMemo(() => {
+    const value = topoQ.data ? adaptTopology(topoQ.data, viewRackIds, deviceTypesById, modulesById, powerFeedsQ.data ?? []) : null;
+    const key = JSON.stringify(value, (_, v: unknown) => (v instanceof Map ? [...v] : v));
+    if (key !== shownRef.current.key) shownRef.current = { key, value };
+    return shownRef.current.value;
+  }, [topoQ.data, viewRackIds, deviceTypesById, modulesById, powerFeedsQ.data]);
+  const loadedAssets = useRef(new Set<string>());
   useEffect(() => {
     if (!adapted) return;
     const families = adapted.racks.flatMap((rack) =>
@@ -348,6 +354,9 @@ export function Rack3DElevationPanel() {
         const filler = emptyModuleFor(device.chassisAsset, mount.slotId); // shown when the board's own GLB is not installed
         return filler ? [mount.part, filler] : [mount.part];
       }) ?? []));
+    const wanted = [...assetFamiliesForScene(adapted), ...families, ...[...rackmountAccessories].map((f) => 'ears:' + f), ...moduleParts,
+      ...adapted.racks.map((rack) => rack.enclosure)];
+    if (wanted.every((name) => loadedAssets.current.has(name))) return; // nothing new to fetch: the first build is already complete
     let live = true;
     Promise.all([
       loadAssetFamilies(assetFamiliesForScene(adapted)),
@@ -355,7 +364,11 @@ export function Rack3DElevationPanel() {
       loadModuleAssets(moduleParts),
       loadRackAssets(adapted.racks.map((rack) => rack.enclosure)),
     ])
-      .then(() => { if (live) setAssetsLoaded((loaded) => !loaded); })
+      .then(() => {
+        if (!live) return;
+        wanted.forEach((name) => loadedAssets.current.add(name));
+        setAssetsLoaded((loaded) => !loaded);
+      })
       .catch(() => {});
     return () => { live = false; };
   }, [adapted]);
@@ -516,8 +529,8 @@ export function Rack3DElevationPanel() {
     // right away — this panel reads its own react-query cache (`topoQ`), so
     // without this the 2D canvas/map link only appeared once `invalidate()`'s
     // refetch came back, a full extra round-trip after the backend accepted it.
-    onSuccess: (link) => { setError(null); useTopologyStore.getState().upsertLink(link); invalidate(); },
-    onError: (e) => setError((e as unknown as ApiError).message || 'Could not save the cable.'),
+    onSuccess: (link) => { setError(null); setStatus('Cable saved. Pick two more ports, or press Esc to leave Cable Mode'); useTopologyStore.getState().upsertLink(link); invalidate(); },
+    onError: (e) => { setStatus('Cable Mode: pick two ports'); setError((e as unknown as ApiError).message || 'Could not save the cable.'); },
   });
 
   const cacheRePort = useCallback((project: string, applied: AppliedRePort) => {
@@ -1134,13 +1147,20 @@ export function Rack3DElevationPanel() {
 
   /** Cable Mode: first click arms a port, second click patches the pair and
    *  saves it (NG-PH3D P2: POST /links + POST /cables). */
+  const pickedPort = useMemo(() => {
+    const id = pick && adapted?.ifaceByDevPort.get(`${pick.devId}:${pick.portIx}`);
+    if (!pick) return null;
+    const node = topoQ.data?.nodes.find((n) => n.id === pick.devId);
+    const iface = node?.interfaces.find((i) => i.id === id);
+    return `${node?.name ?? 'device'} ${iface?.name ?? pick.portIx}`;
+  }, [pick, adapted, topoQ.data]);
+
   const handlePortPick = useCallback((devId: string, portIx: number) => {
     const built = builtRef.current;
     if (!built) return;
     if (!pick) {
       setPick({ devId, portIx });
-      const d = built.registry.devices[devId]!;
-      setStatus(`Port A: ${deviceLabel(d.def.brand, d.def.model)} :${portIx}, pick port B (Esc cancels)`);
+      setStatus('Pick port B');
       return;
     }
     const a = pick;
@@ -1238,6 +1258,12 @@ export function Rack3DElevationPanel() {
       const hit = hits.find((h) => h.object.userData?.dev !== undefined || hitPort(h) != null || instancedDev(h) != null);
       return hit ? ((hit.object.userData?.dev as string | undefined) ?? hitPort(hit)?.dev ?? instancedDev(hit) ?? null) : null;
     };
+    /** Depth of the first device surface under the pointer; anything well behind it is on the hidden face of the rack. */
+    const surfaceDepth = (hits: THREE.Intersection[]) => (hits.find((h) => hitDevice([h]) != null)?.distance ?? Infinity) + 0.06;
+    const portAt = (hits: THREE.Intersection[]) => {
+      const reach = surfaceDepth(hits);
+      return hits.filter((h) => h.distance < reach).map(hitPort).find((p) => p != null) ?? null;
+    };
     /** Front-panel button under the pointer (instanced invisible hit box), if it is the nearest thing hit. */
     const hitButton = (hits: THREE.Intersection[]): { dev: string; action: PanelButton } | null => {
       const first = hits.find((h) => h.object.name === 'button-hit-instanced' || hitPort(h) != null
@@ -1285,6 +1311,8 @@ export function Rack3DElevationPanel() {
       const built = builtRef.current;
       if (!built || !adapted) return null;
       const r = canvas.getBoundingClientRect();
+      const hits = raycastFromEvent(e);
+      const under = portAt(hits), reach = surfaceDepth(hits); // a free port next to a patched one is itself, not the neighbour's plug
       let best: { source: CableEndSource; point: THREE.Vector3; distance: number } | null = null;
       for (const [cableIndex, entry] of built.registry.cables.entries()) {
         const cableId = adapted.cableIds[cableIndex];
@@ -1295,8 +1323,9 @@ export function Rack3DElevationPanel() {
         if (!linkDef || !cable || !link) continue;
         for (const [endIndex, end] of entry.meta.ends.entries()) {
           if (!end) continue;
+          if (under && (under.dev !== end.dev || under.port !== end.port)) continue;
           const point = devicePortWorld(built.registry, end.dev, end.port);
-          if (!point) continue;
+          if (!point || point.clone().sub(ray.ray.origin).dot(ray.ray.direction) > reach) continue;
           const projected = point.clone().project(cam);
           const sx = ((projected.x + 1) / 2) * r.width + r.left;
           const sy = ((1 - projected.y) / 2) * r.height + r.top;
@@ -1334,7 +1363,7 @@ export function Rack3DElevationPanel() {
     } | null => {
       const built = builtRef.current;
       if (!built) return null;
-      const hit = raycastFromEvent(e).map(hitPort).find((item) => item != null);
+      const hit = portAt(raycastFromEvent(e));
       if (!hit) return null;
       const ifaceId = adapted?.ifaceByDevPort.get(`${hit.dev}:${hit.port}`);
       if (!ifaceId) {
@@ -1649,7 +1678,7 @@ export function Rack3DElevationPanel() {
       if (mode === 'adddev') return;
       const hits = raycastFromEvent(e);
       if (hitButton(hits)) return;
-      if (mode === 'cable' && hits.some((hit) => hitPort(hit) != null)) return; // a port patches, the chassis still drags
+      if (mode === 'cable' && portAt(hits)) return; // a port patches, the chassis still drags
       const devId = hitDevice(hits);
       if (!devId) return;
       const entry = built.registry.devices[devId];
@@ -1871,7 +1900,7 @@ export function Rack3DElevationPanel() {
       if (!built) return;
       const hits = raycastFromEvent(e);
       if (mode === 'cable') {
-        const port = hits.map(hitPort).find((p) => p != null);
+        const port = portAt(hits);
         if (port) {
           handlePortPick(port.dev, port.port);
           return;
@@ -2484,6 +2513,13 @@ export function Rack3DElevationPanel() {
 
       {/* status bar + legend */}
       <div className="glass pointer-events-auto absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl px-3 py-2 text-[11px] text-fg-muted shadow-glass">
+        {pickedPort && ( // stays while the view turns or another device is brought into focus
+          <span className="flex items-center gap-1.5 rounded-md bg-fg/10 py-0.5 pl-1.5 pr-0.5 font-medium text-fg">
+            Port A: {pickedPort}
+            <button type="button" className="rounded px-1.5 py-0.5 text-fg-muted hover:bg-fg/10 hover:text-fg" title="Cancel this cable (Esc)"
+              onClick={() => { setPick(null); setStatus('Cable Mode: pick two ports'); }}>Cancel</button>
+          </span>
+        )}
         <span className="text-fg" role="status" aria-live="polite">{status}</span>
         {/* NG-PH3D P3: watts/BTU for exactly the two racks shown — same
             nodeWatts()/wattsToBtu() the 2D panel's per-site rollup uses. */}

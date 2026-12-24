@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { pduOutlets } from './rackHardware';
 import { MEDIA, buildScene, disposeScene, type BuildOptions, type DeviceDef } from './rack3d';
 
 function dev(id: string, u: number, h: number, kind: DeviceDef['kind']): DeviceDef {
@@ -89,6 +90,22 @@ describe('rack power cords', () => {
       }
       const pdu = built.root.getObjectByName('pdu-vertical') as THREE.Mesh;
       expect((pdu.userData.partBoxes as THREE.Box3[]).map((b) => Math.sign(b.getCenter(new THREE.Vector3()).x)).sort()).toEqual([-1, 1]);
+    } finally { disposeScene(built); }
+  });
+
+  it('plugs every cord into an outlet of its own', () => {
+    const f = fixture();
+    f.racks[0]!.devices.push(...[20, 21, 22, 23, 24, 25, 40, 41, 42].map((u) => dev('d' + u, u, 1, 'switch')));
+    const built = buildScene(f);
+    try {
+      const rack = built.registry.racks.A!, bottom = rack.h * 0.11;
+      const ends = built.registry.cables.filter((x) => x.mediaKey.startsWith('pwr')).map((c) => c.curve.getPointAt(1));
+      const ys = pduOutlets(rack.h * 0.78).map((o) => bottom + o.y);
+      for (const e of ends) {
+        expect(Math.min(...ys.map((y) => Math.abs(y - e.y)))).toBeLessThan(1e-6);
+        expect(Math.abs(e.x - rack.x)).toBeCloseTo(rack.w / 2 - 0.05, 6);
+      }
+      expect(new Set(ends.map((e) => `${Math.sign(e.x)}:${e.y.toFixed(4)}`)).size).toBe(ends.length);
     } finally { disposeScene(built); }
   });
 

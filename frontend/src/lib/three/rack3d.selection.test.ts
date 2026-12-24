@@ -35,3 +35,16 @@ it('dims only unrelated cables of the same media regardless of link order or an 
     }
   }
 });
+
+it('keeps the power cords of the selected device lit although a rack shares one cord mesh per feed', () => {
+  const built = buildScene({ racks: [{ key: 'one', enclosure: 'apc', ruHeight: 42, devices: [device('a', 1), device('b', 3)] }], links: [] });
+  try {
+    for (const id of ['a', 'b']) {
+      applySelection(built.registry, id);
+      const cord = built.registry.cables.find((c) => c.meta.devs[0] === id && c.mediaKey.startsWith('pwr'))!;
+      expect((cord.mesh.material as THREE.MeshStandardMaterial).opacity, id).toBe(1);
+    }
+  } finally {
+    disposeScene(built);
+  }
+});
