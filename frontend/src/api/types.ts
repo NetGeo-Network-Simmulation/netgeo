@@ -449,6 +449,7 @@ export interface Cable {
   transceivers?: [CableTransceiver | null, CableTransceiver | null];
   cable_profile?: string | null;
   stock_length_m?: number | null;
+  dressing?: 'auto' | 'left' | 'right' | 'loose' | null;
 }
 
 export interface CableTransceiver {
@@ -510,6 +511,7 @@ export interface CableCreate {
   transceivers?: [CableTransceiver | null, CableTransceiver | null];
   cable_profile?: string | null;
   stock_length_m?: number | null;
+  dressing?: 'auto' | 'left' | 'right' | 'loose' | null;
 }
 
 export interface CableUpdate {
@@ -519,6 +521,7 @@ export interface CableUpdate {
   transceivers?: [CableTransceiver | null, CableTransceiver | null];
   cable_profile?: string | null;
   stock_length_m?: number | null;
+  dressing?: 'auto' | 'left' | 'right' | 'loose' | null;
 }
 
 /** Per-link physical verdict from GET /api/projects/{id}/plant (NG-PH-03). */

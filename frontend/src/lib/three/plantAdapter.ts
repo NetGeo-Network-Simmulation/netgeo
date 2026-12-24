@@ -32,7 +32,7 @@ import {
   type PowerInletDef,
   type RackPowerDomain,
   type RackBay,
-  type Registry, HEAVY_KG } from './rack3d';
+  type Registry, HEAVY_KG, type CableMeta } from './rack3d';
 
 export const DEFAULT_ENCLOSURE = 'apc';
 
@@ -431,6 +431,7 @@ export function adaptTopology(
       cable: {
         profileKey: cable.cable_profile ?? undefined,
         stockLengthM: cable.stock_length_m ?? undefined,
+        dressing: cable.dressing ?? undefined,
       },
     });
     cableIds.push(cable.id);
@@ -454,6 +455,8 @@ export const ENCLOSURE_KEYS = Object.keys(RACK_SPECS);
  * PATCHes `/cables/{id}`. Reuses `devicePortWorld`/`stockLength`, no second
  * length formula.
  */
+export const sameEnds = (ends: CableMeta['ends'], l: LinkDef) => !!ends && ([l.a, l.b] as const).every(([dev, port], k) => !ends[k] || (ends[k]!.dev === dev && ends[k]!.port === port));
+
 export function cableLengthUpdatesForNode(
   registry: Registry,
   adapted: { links: LinkDef[]; cableIds: string[] },
@@ -469,7 +472,8 @@ export function cableLengthUpdatesForNode(
     const pa = devicePortWorld(registry, l.a[0], l.a[1]);
     const pb = devicePortWorld(registry, l.b[0], l.b[1]);
     if (!pa || !pb) return;
-    const lengthM = stockLength(pa.distanceTo(pb));
+    const drawn = registry.cables.find((c) => sameEnds(c.meta.ends, l));
+    const lengthM = drawn?.stockLengthM ?? stockLength(pa.distanceTo(pb), l.m);
     if (lengthM !== cable.length_m) updates.push({ cableId: cable.id, lengthM });
   });
   return updates;

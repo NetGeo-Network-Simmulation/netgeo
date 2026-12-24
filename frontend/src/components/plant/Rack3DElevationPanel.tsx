@@ -27,11 +27,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Boxes, Cable, DoorClosed, Link2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
 import * as THREE from 'three';
-import type { Cable as CableModel, Interface, NodeKind, NodeModel, Rack, Site, Topology } from '@/api/types';
+import type { Cable as CableModel, CableUpdate, Interface, NodeKind, NodeModel, Rack, Site, Topology } from '@/api/types';
 import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
+import { STOCK_BY_MEDIA } from '@/lib/three/cableTidy';
 import { StillRefiner } from '@/lib/three/stillRefine';
 import { studioEnvironment } from '@/lib/three/surfaceDetail';
 import { cn } from '@/lib/cn';
@@ -65,6 +66,7 @@ import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/component
 import {
   adaptTopology,
   cableLengthUpdatesForNode,
+  sameEnds,
   cableMediaForVisual,
   canPlaceDevice,
   canRackMount,
@@ -115,6 +117,7 @@ import {
   type CableEntry,
   type LinkDef,
   type RackBay,
+  type CableMeta,
 } from '@/lib/three/rack3d';
 
 /** Feature-detect before ever touching THREE.WebGLRenderer — a browser with
@@ -427,7 +430,7 @@ export function Rack3DElevationPanel() {
   const [mode, setMode] = useState<Mode>(null);
   const [doors, setDoors] = useState(false);
   const [labels, setLabels] = useState(false);
-  const [strapped, setStrapped] = useState(true);
+  const [selCable, setSelCable] = useState<string | null>(null);
   const [enclosuresOpen, setEnclosuresOpen] = useState(false);
   const [hardwareOpen, setHardwareOpen] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
@@ -445,6 +448,8 @@ export function Rack3DElevationPanel() {
     setKeyboardRackId(selNode.rack_id ?? viewRacks[0]?.id ?? '');
     setKeyboardRu(selNode.ru_start == null ? '' : String(selNode.ru_start));
   }, [selNode?.id, selNode?.rack_id, selNode?.ru_start, viewRacks]);
+  const adaptedRef = useRef(adapted);
+  adaptedRef.current = adapted;
   const [pick, setPick] = useState<{ devId: string; portIx: number } | null>(null);
   const [status, setStatus] = useState('Click a device in the scene');
   const [error, setError] = useState<string | null>(null);
@@ -525,6 +530,7 @@ export function Rack3DElevationPanel() {
   // plus the physical cable that realizes it — same POST /links + POST
   // /cables pair a 2D panel's cable tooling would have used, just driven
   // from a 3D port pick.
+  const pickedNodeId = useRef<string | null>(null); // its cables get their real length once the new one is drawn
   const createPatch = useMutation({
     mutationFn: async (v: { aIface: Interface; bIface: Interface; media: string; lengthM: number }) => {
       const compatibility = portCompatibility(v.aIface, v.bIface, cableMediaForVisual(v.media));
@@ -536,6 +542,7 @@ export function Rack3DElevationPanel() {
         await physicalApi.createCable({
           project_id: projectId!, link_id: link.id,
           media: cableMediaForVisual(v.media), length_m: v.lengthM, label: 'estimate',
+          dressing: 'loose', // a new cable is just plugged in; tidying it is the next job
         });
       } catch (cause) {
         await linksApi.remove(link.id).catch(() => undefined);
@@ -547,7 +554,7 @@ export function Rack3DElevationPanel() {
     // right away — this panel reads its own react-query cache (`topoQ`), so
     // without this the 2D canvas/map link only appeared once `invalidate()`'s
     // refetch came back, a full extra round-trip after the backend accepted it.
-    onSuccess: (link) => { setError(null); setStatus('Cable saved. Pick two more ports, or press Esc to leave Cable Mode'); useTopologyStore.getState().upsertLink(link); invalidate(); },
+    onSuccess: (link) => { setError(null); justMovedNodeId.current = pickedNodeId.current; setStatus('Cable saved, not tidied yet. Pick two more ports, or press Esc to leave Cable Mode'); useTopologyStore.getState().upsertLink(link); invalidate(); },
     onError: (e) => { setStatus('Cable Mode: pick two ports'); setError((e as unknown as ApiError).message || 'Could not save the cable.'); },
   });
 
@@ -714,6 +721,24 @@ export function Rack3DElevationPanel() {
     onError: (e) => setError((e as unknown as ApiError).message || 'Could not move the device.'),
   });
 
+  // ─── cable dressing: pick a cable in the scene, choose its length and side; or let the algorithm tidy the loose ones
+  const cablesShown = useMemo(() => {
+    const byId = new Map((topoQ.data?.cables ?? []).map((c) => [c.id, c]));
+    return (adapted?.cableIds ?? []).flatMap((id) => byId.get(id) ?? []);
+  }, [adapted, topoQ.data?.cables]);
+  const looseCables = cablesShown.filter((c) => c.dressing === 'loose');
+  const dressCables = useMutation({
+    mutationFn: (v: { cables: CableModel[]; patch: CableUpdate }) => Promise.all(v.cables.map((c) => physicalApi.updateCable(c.id, v.patch))),
+    onSuccess: (done, v) => {
+      setError(null);
+      if (v.patch.stock_length_m === null || v.patch.dressing) justMovedNodeId.current = adapted?.links[adapted.cableIds.indexOf(done[0]!.id)]?.a[0] ?? null;
+      if (v.patch.dressing) setStatus(`${done.length} cable${done.length === 1 ? '' : 's'} ${v.patch.dressing === 'loose' ? 'loosened' : 'tidied'}`);
+      invalidate();
+    },
+    onError: (e) => setError((e as unknown as ApiError).message || 'Could not update the cable.'),
+  });
+  const pickedCable = cablesShown.find((c) => c.id === selCable) ?? null;
+
   const keyboardMoveSpan = selNode?.device_type_id
     ? deviceTypesById.get(selNode.device_type_id)?.physical?.ru ?? selNode.ru_span ?? 1
     : selNode?.ru_span ?? 1;
@@ -858,6 +883,7 @@ export function Rack3DElevationPanel() {
     return { az, span, cx, cy };
   }, [spanFor]);
 
+  const framedRef = useRef('');
   const applyCameraPose = useCallback((pose: CameraPose) => {
     const cam = camRef.current, host = hostRef.current;
     if (!cam || !host) return;
@@ -1088,7 +1114,6 @@ export function Rack3DElevationPanel() {
         links,
         structure: structureSpec,
         outdoorNodes: outdoorNodeMarkers,
-        strapped,
         floor: !structureSpec,
       });
       scene.add(built.root);
@@ -1122,11 +1147,17 @@ export function Rack3DElevationPanel() {
         }
       }
     }
-    fitCamera();
-    placeCamera();
+    // a cable or device change keeps the view the user is working in; only another set of racks is framed anew
+    const frame = adapted?.racks.map((rack) => rack.key).join() ?? '';
+    if (frame === framedRef.current && cameraPoseRef.current) applyCameraPose(cameraPoseRef.current);
+    else {
+      fitCamera();
+      placeCamera();
+    }
+    framedRef.current = frame;
     requestRender();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, outdoorNodeMarkers, strapped, requestRender]);
+  }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, outdoorNodeMarkers, requestRender]);
 
   /* ─── toggles: mirror React state into the scene ───────────────────────── */
   useEffect(() => {
@@ -1146,9 +1177,11 @@ export function Rack3DElevationPanel() {
     if (builtRef.current) {
       applyLabels(builtRef.current.registry, labels, sceneSel);
       applySelection(builtRef.current.registry, sceneSel);
+      const link = selCable ? adapted?.links[adapted.cableIds.indexOf(selCable)] : undefined;
+      if (link) for (const c of builtRef.current.registry.cables) c.mesh.material = c.mesh.userData[sameEnds(c.meta.ends, link) ? 'litMaterial' : 'dimMaterial'] as THREE.Material;
     }
     requestRender();
-  }, [labels, sel, requestRender]);
+  }, [labels, sel, selCable, adapted, requestRender]);
 
   useEffect(() => {
     view.current.anim = anim;
@@ -1245,7 +1278,8 @@ export function Rack3DElevationPanel() {
     // if the estimate turns out to matter for over-length verdicts.
     const pa = devicePortWorld(built.registry, a.devId, a.portIx);
     const pb = devicePortWorld(built.registry, devId, portIx);
-    const lengthM = stockLength(pa && pb ? pa.distanceTo(pb) : 1);
+    const lengthM = stockLength(pa && pb ? pa.distanceTo(pb) : 1, m);
+    pickedNodeId.current = devId;
     setStatus(`Saving ${MEDIA[m]!.label.split(', ')[0]}, ${lengthM} m (estimate) cable…`);
     createPatch.mutate({ aIface, bIface, media: m, lengthM });
   }, [pick, adapted, topoQ.data, createPatch]);
@@ -1991,6 +2025,16 @@ export function Rack3DElevationPanel() {
       const button = hitButton(hits);
       if (button) { requestPanelAction(button.dev, button.action); return; }
       const devId = hitDevice(hits);
+      // a cable lies in front of the units: the click is meant for it when nothing of a device is nearer
+      const jacket = hits.find((h) => (h.object.userData?.link as CableMeta | undefined)?.ends);
+      const cur = adaptedRef.current;
+      const cableAt = jacket && jacket.distance < surfaceDepth(hits) - 0.06 && cur ? cur.links.findIndex((l) => sameEnds((jacket.object.userData.link as CableMeta).ends, l)) : -1;
+      if (cableAt >= 0) {
+        selectDevice(null);
+        setSelCable(cur!.cableIds[cableAt]!);
+        return;
+      }
+      setSelCable(null);
       if (devId) {
         focusDevice(devId);
         return;
@@ -2167,7 +2211,7 @@ export function Rack3DElevationPanel() {
       )}
 
       <div
-        className="ng-scroll pointer-events-auto absolute bottom-12 top-3 z-10 flex flex-col items-start gap-2 overflow-y-auto overflow-x-hidden pr-1"
+        className="ng-scroll pointer-events-none absolute bottom-12 top-3 z-10 flex flex-col items-start gap-2 overflow-y-auto overflow-x-hidden pr-1"
         style={toolbarLayout}
       >
         {/* Select popovers remain outside the scrollable action strip so they
@@ -2269,9 +2313,12 @@ export function Rack3DElevationPanel() {
           <button type="button" className={cn(btn(labels), 'shrink-0')} onClick={() => setLabels((v) => !v)} aria-pressed={labels} title="Show device names">
             <Tag className="size-3.5" /> Label
           </button>
-          <button type="button" className={cn(btn(strapped), 'shrink-0')} onClick={() => setStrapped((v) => !v)} aria-pressed={strapped}
-            title={strapped ? 'Take the straps off: data cables fall under their own weight until something carries them' : 'Dress the cables again: strapped bundles along the rack posts'}>
-            <Link2 className="size-3.5" /> Cable ties
+          <button type="button" className={cn(btn(false), 'shrink-0 disabled:cursor-not-allowed disabled:opacity-40')} disabled={dressCables.isPending || cablesShown.length === 0}
+            onClick={() => dressCables.mutate(looseCables.length ? { cables: looseCables, patch: { dressing: 'auto' } }
+              : { cables: cablesShown.filter((c) => (c.dressing ?? 'auto') === 'auto'), patch: { dressing: 'loose' } })}
+            title={looseCables.length ? 'Strap every loose cable: shortest side, one bundle per post, spare length coiled. Cables you placed yourself stay where they are'
+              : 'Take the straps off: cables fall under their own weight until something carries them'}>
+            <Link2 className="size-3.5" /> {looseCables.length ? `Tidy cables (${looseCables.length})` : 'Loosen cables'}
           </button>
           <button
             type="button"
@@ -2418,6 +2465,15 @@ export function Rack3DElevationPanel() {
       {/* Pointer users move in the scene; this compact rack/U form is the
           keyboard fallback once a device is selected from the focusable tray
           or the scene. Invalid targets remain disabled with their reason. */}
+      {pickedCable && !selNode && (
+        <CableDressingBar
+          cable={pickedCable}
+          entry={builtRef.current?.registry.cables.find((c) => { const l = adapted?.links[adapted.cableIds.indexOf(pickedCable.id)]; return !!l && sameEnds(c.meta.ends, l); })}
+          busy={dressCables.isPending}
+          onPatch={(patch) => dressCables.mutate({ cables: [pickedCable], patch })}
+          onClose={() => setSelCable(null)}
+        />
+      )}
       {selNode && (
         <div className="glass pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-xl px-3 py-2 text-xs shadow-glass">
           <Move className="size-3.5 text-fg-muted" />
@@ -2610,6 +2666,48 @@ export function Rack3DElevationPanel() {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Length and place of one cable, the job a technician does by hand after plugging it in. */
+function CableDressingBar({ cable, entry, busy, onPatch, onClose }: {
+  cable: CableModel;
+  entry: CableEntry | undefined;
+  busy: boolean;
+  onPatch: (patch: CableUpdate) => void;
+  onClose: () => void;
+}) {
+  const media = entry?.mediaKey ?? 'cat6a', route = entry?.routeM ?? cable.length_m, stock = entry?.stockLengthM;
+  const reach = (STOCK_BY_MEDIA[media] ?? []).filter((m) => m >= route * 1.01).slice(0, 8);
+  const own = cable.stock_length_m;
+  const lengths = [...new Set([...reach, ...(own ? [own] : [])])].sort((a, b) => a - b);
+  const spare = Math.max(0, (stock ?? route) - route);
+  return (
+    <div className="glass pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-xl px-3 py-2 text-xs shadow-glass" role="group" aria-label="Cable dressing">
+      <Cable className="size-3.5 text-fg-muted" />
+      <span className="text-fg">{MEDIA[media]?.label.split(', ')[0] ?? 'Cable'}</span>
+      <span className="text-fg-muted">
+        route {route.toFixed(2)} m{spare > 0.02 ? `, ${spare.toFixed(2)} m spare${entry?.coil ? ` in ${entry.coil.turns} turn${entry.coil.turns === 1 ? '' : 's'}` : ''}` : ''}
+      </span>
+      {own != null && own < route && <span className="text-danger">{own} m is too short for this route</span>}
+      <Select
+        aria-label="Cable length"
+        value={own == null ? 'auto' : String(own)}
+        onChange={(v) => onPatch(v === 'auto' ? { stock_length_m: null } : { stock_length_m: Number(v), length_m: Number(v) })}
+        className="w-36"
+        options={[{ value: 'auto', label: own == null && stock ? `Shortest (${stock} m)` : 'Shortest' }, ...lengths.map((m) => ({ value: String(m), label: `${m} m` }))]}
+      />
+      {([['auto', 'Tidy', 'Let the algorithm choose the post'], ['left', 'Left post', 'Strap it to the left post'], ['right', 'Right post', 'Strap it to the right post'],
+        ['loose', 'Loose', 'Take its straps off']] as const).map(([value, label, title]) => (
+        <button key={value} type="button" disabled={busy} title={title} aria-pressed={(cable.dressing ?? 'auto') === value}
+          onClick={() => onPatch({ dressing: value })}
+          className={cn('rounded-md border px-2 py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg/70 disabled:opacity-40',
+            (cable.dressing ?? 'auto') === value ? 'border-fg/40 bg-fg/10 text-fg' : 'border-fg/15 text-fg-muted hover:bg-fg/5 hover:text-fg')}>
+          {label}
+        </button>
+      ))}
+      <button type="button" aria-label="Close cable dressing" onClick={onClose} className="rounded-md p-1 text-fg-muted hover:bg-fg/10 hover:text-fg"><X className="size-3.5" /></button>
     </div>
   );
 }

@@ -643,6 +643,9 @@ class CableTransceiver(_Base):
     ] = "generic"
 
 
+CableDressing = Literal["auto", "left", "right", "loose"]
+
+
 class Cable(_Base):
     """A physical run realizing a logical link (NG-PH-02). ``length_m`` feeds
     propagation delay; exceeding the media's max length degrades the link
@@ -660,6 +663,8 @@ class Cable(_Base):
     transceivers: tuple[CableTransceiver | None, CableTransceiver | None] = (None, None)
     cable_profile: str | None = None
     stock_length_m: float | None = Field(None, gt=0)
+    # How the 3D plant lays it: strapped by the tidy algorithm, to one rack post, or not strapped. None == auto (older projects).
+    dressing: CableDressing | None = None
     wiring: CableWiring | None = None
 
 
@@ -719,6 +724,7 @@ class CableCreate(_Base):
     transceivers: tuple[CableTransceiver | None, CableTransceiver | None] = (None, None)
     cable_profile: str | None = None
     stock_length_m: float | None = Field(None, gt=0)
+    dressing: CableDressing | None = None
     wiring: CableWiring | None = None
 
 
@@ -729,6 +735,7 @@ class CableUpdate(_Base):
     transceivers: tuple[CableTransceiver | None, CableTransceiver | None] | None = None
     cable_profile: str | None = None
     stock_length_m: float | None = Field(None, gt=0)
+    dressing: CableDressing | None = None
     wiring: CableWiring | None = None
 
 

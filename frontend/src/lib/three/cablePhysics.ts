@@ -59,6 +59,8 @@ export interface CableProblem {
   obstacles?: readonly Obstacle[];
   floorY?: number;
   nodes?: number;
+  /** Extra weight tied to one node, such as a coil of spare cable. */
+  load?: { node: number; kg: number };
   /** Coulomb friction where it touches something (PVC on painted steel). */
   friction?: number;
 }
@@ -173,6 +175,7 @@ export class CableSim {
           const a = i * 3 + k;
           if (fixed[i]) { b[i] = old[a]!; continue; }
           let r = inertia * y[a]! + rhoC * (pc[a]! - cu[a]!);
+          if (k === 1 && this.p.load?.node === i) r -= this.p.load.kg * G;
           if (i > 0) r += rho * (edge[a - 3]! - du[a - 3]!);
           if (i < n) r -= rho * (edge[a]! - du[a]!);
           if (i > 0 && fixed[i - 1]) r -= a1[i - 1]! * old[a - 3]!;

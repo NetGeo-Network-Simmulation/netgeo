@@ -284,14 +284,15 @@ describe('cables without straps', () => {
   it('keep their plugs and length, fall in front of the units and stay above the floor', () => {
     const racks = [{ key: 'A', enclosure: 'apc', devices: [dev('top', 38, 'switch', 24, 'rj45'), dev('low', 20, 'switch', 24, 'rj45')] }];
     const links = [0, 1, 2].map((k): LinkDef => ({ a: ['top', k], b: ['low', k + 4], m: 'cat6a', live: false }));
-    const tied = buildScene({ racks, links }), loose = buildScene({ racks, links, strapped: false });
+    const tied = buildScene({ racks, links }), loose = buildScene({ racks, links: links.map((l) => ({ ...l, cable: { dressing: 'loose' as const } })) });
     try {
       loose.registry.cables.forEach((c, k) => {
         if (!c.routePoints) return; // power cords are not patched ports
         const was = tied.registry.cables[k]!, pts = c.routePoints!;
         expect(pts[0]!.distanceTo(was.routePoints![0]!)).toBeLessThan(0.002);
         expect(pts.at(-1)!.distanceTo(was.routePoints!.at(-1)!)).toBeLessThan(0.002);
-        expect(c.length / was.length).toBeCloseTo(1, 1);
+        expect((c.length + (c.coil?.usedM ?? 0)) / c.stockLengthM!).toBeCloseTo(1, 1); // every metre bought is there
+        expect(c.routeM).toBeCloseTo(was.length, 1);
         expect(Math.min(...pts.map((p) => p.y))).toBeGreaterThan(0);
         for (const d of Object.values(loose.registry.devices)) {
           const y = d.group.position.y, h = (d.def.h * 0.04445) / 2;
@@ -300,5 +301,43 @@ describe('cables without straps', () => {
       });
       expect(loose.root.getObjectByName('cable-straps-instanced')).toBeUndefined();
     } finally { disposeScene(tied); disposeScene(loose); }
+  });
+});
+
+describe('spare cable and chosen sides', () => {
+  const racks = [{ key: 'A', enclosure: 'apc', devices: [dev('top', 38, 'switch', 24, 'rj45'), dev('low', 26, 'switch', 24, 'rj45')] }];
+  const link = (k: number, cable: LinkDef['cable']): LinkDef => ({ a: ['top', k], b: ['low', k], m: 'cat6a', live: false, cable });
+  it('coils what the route does not use beside the post, without two coils in one place', () => {
+    const built = buildScene({ racks, links: [0, 1, 2].map((k) => link(k, { stockLengthM: 3 })) });
+    try {
+      const data = built.registry.cables.filter((c) => c.coil);
+      expect(data).toHaveLength(3);
+      for (const c of data) {
+        expect(c.coil!.usedM + c.length).toBeGreaterThan(2.6);
+        expect(c.coil!.usedM + c.length).toBeLessThanOrEqual(3);
+      }
+    } finally { disposeScene(built); }
+  });
+  it('folds the short spare of a panel-to-switch cord into the manager between them, behind the door', () => {
+    const stack = [{ key: 'A', enclosure: 'apc', devices: [dev('pp', 40, 'patch', 24, 'rj45'), dev('duct', 39, 'duct', 0, 'rj45'), dev('sw', 38, 'switch', 24, 'rj45')] }];
+    const built = buildScene({ racks: stack, links: [0, 5, 9].map((k): LinkDef => ({ a: ['pp', k], b: ['sw', k], m: 'cat6a', live: false, cable: { stockLengthM: 0.5 } })) });
+    try {
+      const rack = built.registry.racks.A!, data = built.registry.cables.filter((c) => c.routePoints);
+      for (const c of data) {
+        expect(c.coil).toBeUndefined();
+        expect(c.length).toBeGreaterThan(0.33);
+        expect(c.length).toBeLessThanOrEqual(0.5);
+        expect(Math.max(...c.routePoints!.map((p) => p.z))).toBeLessThan(rack.d / 2 + 0.1);
+      }
+    } finally { disposeScene(built); }
+  });
+  it('straps a cable to the post the user picked', () => {
+    const built = buildScene({ racks, links: [link(3, { dressing: 'left' }), link(4, { dressing: 'right' })] });
+    try {
+      const x = built.registry.racks.A!.x;
+      const [l, r] = built.registry.cables.filter((c) => c.routePoints).map((c) => c.routePoints!.reduce((m, p) => (Math.abs(p.x - x) > Math.abs(m) ? p.x - x : m), 0));
+      expect(l).toBeLessThan(-0.2);
+      expect(r).toBeGreaterThan(0.2);
+    } finally { disposeScene(built); }
   });
 });
