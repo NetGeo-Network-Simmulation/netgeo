@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from app.models import Node, PowerFeed, Rack
+from app.services.cooling import rack_cooling
 from app.services.modules import Catalog, effective_installed
 from app.services.power_graph import (
     AB_IMBALANCE_WARN_PCT,
@@ -325,6 +326,8 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
         "power_domain_source": "rectifier-in-rack" if has_plant else "configured",
         "power_domain_mismatches": mismatches,
     }
+    mass = sum(float(((devices[n.device_type_id].physical or {}) if n.device_type_id in devices else {}).get("weight_kg") or 0) for n in mine)
+    out["cooling"] = rack_cooling(typical, max_w, mass)
     load = max_w or typical
     out["headroom"] = {"power": _headroom("power", rack.power_capacity_w, load, warnings),
                        "heat": _headroom("heat", rack.heat_capacity_w, load, warnings)}
