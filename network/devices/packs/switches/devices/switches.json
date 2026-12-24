@@ -930,6 +930,7 @@
         },
         {
           "pattern": "et-0/0/{n}",
+          "base": 48,
           "count": 8,
           "type": "qsfp",
           "speed_mbps": 100000
@@ -4581,6 +4582,7 @@
         },
         {
           "pattern": "ge-0/0/{n}",
+          "base": 1,
           "count": 47,
           "type": "eth",
           "speed_mbps": 1000,

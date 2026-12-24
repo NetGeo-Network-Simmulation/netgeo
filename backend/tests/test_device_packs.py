@@ -284,6 +284,10 @@ def test_every_multi_port_pack_pattern_expands_to_distinct_names():
             names = [pattern.format(n=base + i) for i in range(count)]
             assert len(set(names)) == count, (device_id, pattern, names)
 
+    for device_id, device in devices.items():  # two port groups must not produce the same interface name
+        names = [i.name for i in blank_node(dt._device_json_to_type("x", device)).interfaces]
+        assert len(set(names)) == len(names), (device_id, sorted({n for n in names if names.count(n) > 1})[:4])
+
     udm = dt._device_json_to_type("routers", devices["ubiquiti-udm-pro"])
     assert [iface.name for iface in blank_node(udm).interfaces] == [
         *(f"LAN{i}" for i in range(1, 9)), "WAN", "SFP+LAN", "SFP+WAN",
