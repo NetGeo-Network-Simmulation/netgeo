@@ -1002,7 +1002,7 @@ export function Rack3DElevationPanel() {
         scheduler.invalidate();
       }, 220);
     };
-    // once the view rests, soft shadows, ambient occlusion and clean edges build up over about a second; any change starts over
+    // once the view rests, soft shadows, ambient occlusion and clean edges build up over a few seconds; any change starts over
     const refiner = new StillRefiner(renderer, scene, cam);
     let refineFrame = 0, refineWait: ReturnType<typeof setTimeout> | undefined;
     const refine = () => {
