@@ -57,7 +57,7 @@ async def test_site_room_is_kept_checked_and_balanced(client):
     assert (await client.patch(f"/api/sites/{site}", json={"room": room})).status_code == 200
     assert (await client.get(f"/api/sites/{site}")).json()["room"]["items"][0]["turn"] == 270
     out = (await client.get(f"/api/sites/{site}/cooling")).json()
-    assert (out["units"], out["capacity_w"], out["load_w"]) == (1, 9000, 0)
+    assert (out["units"], out["capacity_w"], out["it_load_w"]) == (1, 9000, 0)
     bad = {**room, "items": [{**room["items"][0], "turn": 45}]}
     assert (await client.patch(f"/api/sites/{site}", json={"room": bad})).status_code == 422
     assert (await client.patch(f"/api/sites/{site}", json={"room": None})).json()["room"] is None

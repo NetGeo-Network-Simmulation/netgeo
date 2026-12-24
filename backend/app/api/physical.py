@@ -33,7 +33,6 @@ from app.models import (
     SiteUpdate,
 )
 from app.services import notify
-from app.services.cooling import room_cooling
 from app.services.physical import (
     is_console_port,
     pack_devices,
@@ -41,6 +40,7 @@ from app.services.physical import (
     unracked_nodes_by_site,
 )
 from app.services.rack_power import rack_power
+from app.services.room import room_state
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -82,7 +82,7 @@ async def update_site(
 
 @router.get("/sites/{site_id}/cooling")
 async def site_cooling(site_id: str, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
-    """Heat of the site's racks at full load against the coolers placed in its room."""
+    """The site's racks at full load against the coolers, UPS and batteries placed in its room."""
     try:
         site = await r.get_site(site_id)
     except StoreNotFound as exc:
@@ -94,9 +94,7 @@ async def site_cooling(site_id: str, r: Annotated[MemoryRepository, Depends(repo
     here = {k.id for k in racks}
     mass = sum(float((devices[n.device_type_id].physical or {}).get("weight_kg") or 0) for n in nodes
                if n.rack_id in here and n.device_type_id in devices)
-    room = site.room
-    units = [i.capacity_w for i in room.items if i.kind in ("cooler", "inrow")] if room else []
-    return room_cooling(load, units, room.width_m * room.depth_m * room.height_m if room else 7.0 * max(1, len(racks)), mass)
+    return room_state(site.room, load, mass, len(racks), devices)
 
 
 @router.delete("/sites/{site_id}", status_code=200)

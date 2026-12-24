@@ -565,6 +565,12 @@ class RoomItem(_Base):
     turn: Literal[0, 90, 180, 270] = 0
     # Sensible cooling capacity from the unit's datasheet at the room's conditions; None == not entered, never guessed.
     capacity_w: float | None = Field(None, gt=0)
+    on: bool = True
+    setpoint_c: float = Field(22.0, ge=10, le=35)       # coolers
+    rated_w: float | None = Field(None, gt=0)           # UPS output, watts (VA times power factor)
+    energy_wh: float | None = Field(None, gt=0)         # battery stand, rated energy
+    chemistry: Literal["vrla", "lfp"] = "vrla"
+    device_type_id: str | None = None                   # UPS: a catalog model, whose rating then counts
 
 
 class SiteRoom(_Base):
@@ -572,6 +578,7 @@ class SiteRoom(_Base):
     depth_m: float = Field(ge=1.8, le=60)
     height_m: float = Field(2.7, ge=2, le=12)
     walls: bool = True
+    mains: bool = True   # False: play out a utility failure
     items: list[RoomItem] = Field(default_factory=list, max_length=64)
 
 
