@@ -1,6 +1,6 @@
 {
   "backend_tests": {
-    "functions": 2473
+    "functions": 2474
   },
   "categories": {
     "cell-site": {
@@ -147,9 +147,8 @@
       "V": 26
     },
     "power": {
-      "UNVERIFIED": 16,
-      "V": 69,
-      "V(2nd)": 6
+      "UNVERIFIED": 19,
+      "V": 72
     },
     "routers": {
       "UNVERIFIED": 53,
