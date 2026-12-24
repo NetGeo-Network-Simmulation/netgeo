@@ -210,10 +210,10 @@
   },
   {
    "date": "2026-12-24",
-   "sha": "4b57fa68929a",
+   "sha": "95c66406e274",
    "devices": 170,
    "modules": 266,
-   "glb_files": 417,
+   "glb_files": 421,
    "tests": 2472
   }
  ]
