@@ -2613,6 +2613,112 @@ def build_cabinet_outdoor():
     export_glb(obj, 'cabinet-outdoor.glb')
 
 
+# ─── Room equipment (front = Blender -Y, origin on the floor under the middle) ─────────────────────────────────────────
+# Generic cabinets with everyday proportions, not models of a vendor's product: their size is what the room plan reserves.
+STEEL, DARK_STEEL, GRILLE, FAN = (0.62, 0.64, 0.66), (0.035, 0.037, 0.042), (0.014, 0.015, 0.017), (0.05, 0.052, 0.058)
+
+
+def _cabinet(w, d, h, rgb, plinth=0.08):
+    return [bevelled('cab-body', (w, d, h - plinth), (0, 0, plinth + (h - plinth) / 2), rgb, 0.006, 2),
+            bevelled('cab-plinth', (w - 0.03, d - 0.05, plinth), (0, 0, plinth / 2), DARK_STEEL, 0)]
+
+
+def _louvres(w, h, z0, y, pitch=0.022, x=0.0):
+    out = [bevelled('louvre-well', (w, 0.004, h), (x, y - 0.001, z0 + h / 2), GRILLE, 0)]
+    for k in range(int(h / pitch)):
+        out.append(sloped_bar('louvre', (w - 0.01, 0.014, 0.0025), (x, y - 0.004, z0 + (k + 0.5) * pitch), math.radians(32), (0.30, 0.31, 0.33)))
+    return out
+
+
+def _fan(x, y, z, r):
+    """Axial fan behind a wire guard, axis along Y."""
+    parts = []
+    def disc(name, radius, depth, dy, rgb, verts=32):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=radius, depth=depth, location=(x, y + dy, z), rotation=(math.pi / 2, 0, 0))
+        obj = bpy.context.object
+        obj.name = name
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        parts.append(paint_vc(obj, rgb))
+    disc('fan-well', r, 0.004, -0.001, GRILLE)
+    disc('fan-hub', r * 0.3, 0.016, -0.008, FAN, 20)
+    for k in range(7):
+        a = k * 2 * math.pi / 7
+        blade = cube_at('fan-blade', r * 0.62, 0.003, r * 0.34)
+        blade.rotation_euler = (0.45, -a, 0)
+        blade.location = (x + math.cos(a) * r * 0.62, y - 0.008, z + math.sin(a) * r * 0.62)
+        bpy.context.view_layer.objects.active = blade
+        bpy.ops.object.select_all(action='DESELECT')
+        blade.select_set(True)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        parts.append(paint_vc(blade, FAN))
+    for rr in (0.35, 0.6, 0.82, 1.0):
+        bpy.ops.mesh.primitive_torus_add(major_radius=r * rr, minor_radius=0.0022, major_segments=36, minor_segments=5, location=(x, y - 0.02, z), rotation=(math.pi / 2, 0, 0))
+        ring = bpy.context.object
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        parts.append(paint_vc(ring, (0.42, 0.43, 0.45)))
+    return parts
+
+
+def _panel(x, y, z, w=0.18, h=0.12):
+    """Operator display with two status lamps."""
+    return [bevelled('hmi-frame', (w, 0.014, h), (x, y - 0.006, z), DARK_STEEL, 0.004), bevelled('hmi-glass', (w * 0.82, 0.003, h * 0.62), (x, y - 0.0145, z + h * 0.08), (0.02, 0.16, 0.24), 0.001),
+            bevelled('hmi-lamp', (0.008, 0.004, 0.008), (x - w * 0.3, y - 0.0145, z - h * 0.36), (0.04, 0.5, 0.12), 0), bevelled('hmi-lamp', (0.008, 0.004, 0.008), (x - w * 0.18, y - 0.0145, z - h * 0.36), (0.6, 0.35, 0.02), 0)]
+
+
+def _room_export(parts, name):
+    obj = join(parts, name)
+    add_material(obj, name, WHITE)
+    export_glb(obj, name + '.glb')
+
+
+def build_room_assets():
+    # perimeter cooler: warm air in at the top, cold air out under the raised floor
+    clear_scene()
+    w, d, h = 1.2, 0.9, 1.95
+    parts = _cabinet(w, d, h, STEEL)
+    for x in (-0.3, 0.3):
+        parts += [bevelled('door-lock', (0.022, 0.014, 0.10), (x * 0.2, -d / 2 - 0.007, 1.0), DARK_STEEL, 0.003)]
+        parts += [bevelled('return-grille', (0.52, d - 0.16, 0.006), (x, 0, h + 0.002), GRILLE, 0)]
+        for k in range(17):
+            parts.append(bevelled('return-bar', (0.52, 0.006, 0.014), (x, -d / 2 + 0.11 + k * 0.0425, h + 0.008), (0.34, 0.35, 0.37), 0))
+    parts += [bevelled('door-seam', (0.004, 0.003, h - 0.16), (0, -d / 2 - 0.001, h / 2 + 0.03), GRILLE, 0)]
+    parts += _panel(0.3, -d / 2, 1.52, 0.24, 0.16)
+    _room_export(parts, 'room-cooler')
+
+    # in-row cooler: half-width rack that blows into the cold aisle and draws from the hot aisle
+    clear_scene()
+    w, d, h = 0.3, 1.07, 1.99
+    parts = _cabinet(w, d, h, DARK_STEEL)
+    for k in range(6):
+        parts += _fan(0, -d / 2, 0.27 + k * 0.265, 0.115)
+    parts += [bevelled('rear-well', (w - 0.05, 0.004, h - 0.26), (0, d / 2 + 0.001, h / 2 + 0.02), GRILLE, 0)]
+    parts += _panel(0, -d / 2, 1.88, 0.16, 0.11)
+    _room_export(parts, 'room-inrow')
+
+    # UPS cabinet
+    clear_scene()
+    w, d, h = 0.6, 0.85, 1.9
+    parts = _cabinet(w, d, h, DARK_STEEL)
+    parts += _louvres(w - 0.1, 0.55, 0.16, -d / 2) + _louvres(w - 0.1, 0.42, 0.80, -d / 2)
+    parts += _panel(0, -d / 2, 1.58, 0.30, 0.20) + [bevelled('door-lock', (0.022, 0.014, 0.10), (w / 2 - 0.035, -d / 2 - 0.007, 1.30), STEEL, 0.003)]
+    _room_export(parts, 'room-ups')
+
+    # battery stand: four shelves of monoblocs with their terminals and links
+    clear_scene()
+    w, d, h = 1.0, 0.7, 1.8
+    parts = [bevelled('stand-post', (0.045, 0.045, h), (x, y, h / 2), DARK_STEEL, 0.002) for x in (-w / 2 + 0.0225, w / 2 - 0.0225) for y in (-d / 2 + 0.0225, d / 2 - 0.0225)]
+    for k in range(4):
+        z = 0.12 + k * 0.44
+        parts.append(bevelled('stand-shelf', (w, d, 0.03), (0, 0, z), DARK_STEEL, 0.002))
+        for x in (-0.36, -0.12, 0.12, 0.36):
+            parts += [bevelled('battery', (0.21, 0.54, 0.21), (x, 0, z + 0.12), (0.02, 0.021, 0.024), 0.006), bevelled('battery-lid', (0.205, 0.535, 0.012), (x, 0, z + 0.231), (0.08, 0.082, 0.09), 0.003),
+                      bevelled('battery-label', (0.13, 0.002, 0.07), (x, -0.271, z + 0.12), (0.55, 0.57, 0.6), 0),
+                      bevelled('terminal', (0.03, 0.03, 0.018), (x - 0.06, -0.2, z + 0.245), (0.55, 0.03, 0.02), 0.002), bevelled('terminal', (0.03, 0.03, 0.018), (x + 0.06, -0.2, z + 0.245), (0.03, 0.03, 0.035), 0.002)]
+        for x in (-0.24, 0.0, 0.24):
+            parts.append(bevelled('battery-link', (0.13, 0.016, 0.006), (x, -0.2, z + 0.257), (0.45, 0.2, 0.06), 0.001))
+    _room_export(parts, 'room-battery')
+
+
 # ─── Tower structures (Slice 7, tower-structure-taxonomy.md memory) ────────
 # NORMALIZED unit height (1.0) for every structure below — the taxonomy
 # research deliberately found NO authoritative (standard/regulator) height
@@ -2702,6 +2808,7 @@ def build_legacy_assets():
     build_rj45_hood()
     build_jack_rj45()
     build_jack_lc()
+    build_room_assets()
     build_battery_plug()
     build_pylontech_us2000c()
     build_huawei_dcdu_12b()

@@ -13,6 +13,7 @@
 import { cableGeometry, type CableEnd } from './cableGeometry';
 import * as THREE from 'three';
 import { CABLE_BODIES, settleCable, type Obstacle } from './cablePhysics';
+import { type SiteRoom } from './roomPlan';
 import { coilCurve, coilSpec, coilThickness, splitSides, stockFor, type CableDressing, type CoilSpec } from './cableTidy';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type MainsFamily, type StructureFamily } from './bootAssets';
@@ -1384,6 +1385,8 @@ export interface BuildOptions {
   /** Side panels on doored racks are solid by default; 'perforated' swaps in
    *  an alpha-tested hole pattern (20 mm pitch, 5 mm holes, authored). */
   sidePanels?: 'solid' | 'perforated';
+  /** Room round the row: size, walls and free-standing equipment. */
+  room?: SiteRoom | null;
   /** Raised floor of 600 mm tiles under the row, perforated ones in the cold aisle. */
   floor?: boolean;
 }
@@ -1427,6 +1430,7 @@ export function assetFamiliesForScene(
     }
   }
   if (opts.structure) result.add(opts.structure.family);
+  for (const item of opts.room?.items ?? []) result.add(`room-${item.kind}`);
   const typeAt = (endpoint: [string, number]): PortType | undefined => {
     const device = devices.get(endpoint[0]);
     if (!device) return undefined;
@@ -4120,21 +4124,61 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       m.map = t;
       return m;
     };
-    const nx = Math.ceil((rowWidth + 1.2) / 0.6), depth = Math.max(...bays.map((b) => registry.racks[b.key]!.d)), front = depth / 2 + 0.05;
-    const slab = (z0: number, rows: number, m: THREE.MeshStandardMaterial, name: string) => {
-      const g = track(new THREE.BoxGeometry(nx * 0.6, 0.035, rows * 0.6)), uv = g.getAttribute('uv');
-      for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * nx, uv.getY(k) * (k >= 8 && k < 16 ? rows : 0.05));
+    const room = opts.room, nx = Math.ceil((room?.width_m ?? rowWidth + 1.2) / 0.6 - 1e-6), depth = Math.max(...bays.map((b) => registry.racks[b.key]!.d)), front = depth / 2 + 0.05;
+    const slab = (z0: number, rows: number, m: THREE.MeshStandardMaterial, name: string, wide = nx, x = 0) => {
+      const g = track(new THREE.BoxGeometry(wide * 0.6, 0.035, rows * 0.6)), uv = g.getAttribute('uv');
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * wide, uv.getY(k) * (k >= 8 && k < 16 ? rows : 0.05));
       const mesh = new THREE.Mesh(g, m);
       mesh.name = name;
-      mesh.position.set(0, -0.0185, z0 + rows * 0.3);
+      mesh.position.set(x, -0.0185, z0 + rows * 0.3);
       mesh.receiveShadow = true;
       mesh.raycast = () => {};
       root.add(mesh);
     };
-    slab(front, 1, tile(true), 'cold-aisle-tiles');
-    const plain = tile(false), back = Math.ceil((front + depth / 2 + 0.6) / 0.6);
+    // air comes up in front of the racks only; tiles beside that stretch stay closed
+    const cold = room ? Math.min(nx, 2 * Math.round((rowWidth / 0.6 - nx) / 2) + nx) : nx, sideTiles = (nx - cold) / 2, plain = tile(false);
+    slab(front, 1, tile(true), 'cold-aisle-tiles', cold);
+    if (sideTiles > 0) for (const s of [-1, 1]) slab(front, 1, plain, 'aisle-tiles', sideTiles, (s * (cold + sideTiles) * 0.6) / 2);
+    const back = room ? Math.max(1, Math.round((room.depth_m / 2 + front) / 0.6)) : Math.ceil((front + depth / 2 + 0.6) / 0.6);
+    const ahead = room ? Math.max(1, Math.round((room.depth_m / 2 - front) / 0.6) - 1) : 1;
     slab(front - back * 0.6, back, plain, 'floor-tiles');
-    slab(front + 0.6, 1, plain, 'aisle-tiles');
+    slab(front + 0.6, ahead, plain, 'aisle-tiles');
+    if (room) {
+      const hw = nx * 0.3, z0 = front - back * 0.6, z1 = front + (1 + ahead) * 0.6, drop = 0.45;
+      const legs = [...Array.from({ length: nx + 1 }, (_, k) => [-hw + k * 0.6, z1]), ...Array.from({ length: nx + 1 }, (_, k) => [-hw + k * 0.6, z0]),
+        ...Array.from({ length: back + ahead }, (_, k) => [-hw, z0 + (k + 1) * 0.6]), ...Array.from({ length: back + ahead }, (_, k) => [hw, z0 + (k + 1) * 0.6])] as [number, number][];
+      root.add(mergeParts('floor-pedestals', mats.tray, legs.map(([x, z]) => boxGeo(0.03, drop, 0.03, x * 0.995, -0.036 - drop / 2, z * 0.995))));
+      const slabMat = track(mat('subfloor', 0x3a3d41, { roughness: 0.95, metalness: 0 }));
+      const sub = new THREE.Mesh(track(new THREE.BoxGeometry(nx * 0.6 + 0.2, 0.08, z1 - z0 + 0.2)), slabMat);
+      sub.name = 'subfloor';
+      sub.position.set(0, -0.036 - drop - 0.04, (z0 + z1) / 2);
+      sub.raycast = () => {};
+      root.add(sub);
+      if (room.walls) {
+        // one-sided planes facing in: the walls between the viewer and the racks vanish by themselves
+        const paint = track(mat('room-wall', 0x8e949b, { roughness: 0.92, metalness: 0 })), mid = (z0 + z1) / 2;
+        for (const [w, x, z, ry] of [[nx * 0.6, 0, z0, 0], [nx * 0.6, 0, z1, Math.PI], [z1 - z0, -hw, mid, Math.PI / 2], [z1 - z0, hw, mid, -Math.PI / 2]] as const) {
+          const wall = new THREE.Mesh(track(new THREE.PlaneGeometry(w, room.height_m)), paint);
+          wall.name = 'room-wall';
+          wall.position.set(x, room.height_m / 2, z);
+          wall.rotation.y = ry;
+          wall.raycast = () => {};
+          wall.userData.noShadow = true; // it may be the invisible one: its shadow would fall from nowhere
+          root.add(wall);
+        }
+      }
+      const finish = track(mat('room-equipment', 0xb4b8bd, { roughness: 0.5, metalness: 0.25, vertexColors: true }));
+      for (const item of room.items) {
+        const geo = getBootGeometry(`room-${item.kind}`);
+        if (!geo) continue; // drawn once its model has loaded
+        const unit = new THREE.Mesh(geo, finish);
+        unit.name = 'room-item-' + item.id;
+        unit.userData.roomItem = item.id;
+        unit.position.set(item.x, 0, item.z);
+        unit.rotation.y = (item.turn * Math.PI) / 180;
+        root.add(unit);
+      }
+    }
   }
 
   // QA 2026-09-01: room ambient raised a touch so the near-black frame/rails
@@ -4167,7 +4211,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   face.name = 'faceplate-key';
   face.position.set(-1.1, 1.3, 2.2);
   if (shadows) {
-    const top = trayY + 0.1, halfW = rowWidth / 2 + 0.15;
+    const top = trayY + 0.1, halfW = Math.max(rowWidth, opts.room?.width_m ?? 0) / 2 + 0.15;
     face.intensity = 1.85;
     face.position.set(-0.9, top * 0.5 + 2.2, 2.6);
     face.target.position.set(0, top * 0.5, 0);
@@ -4176,7 +4220,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     face.shadow.mapSize.set(2048, 4096);
     face.shadow.bias = -0.0004;
     face.shadow.normalBias = 0.0008;
-    Object.assign(face.shadow.camera, { left: -halfW - 0.3, right: halfW + 0.3, top: top * 0.72, bottom: -top * 0.72, near: 0.4, far: 6 });
+    Object.assign(face.shadow.camera, { left: -halfW - 0.3, right: halfW + 0.3, top: top * 0.72 + (opts.room?.depth_m ?? 0) / 4, bottom: -top * 0.72 - (opts.room?.depth_m ?? 0) / 4, near: 0.4, far: 6 + (opts.room?.depth_m ?? 0) });
+    if (opts.room) face.position.addScaledVector(face.position.clone().sub(face.target.position).normalize(), opts.room.depth_m / 2);
   }
   root.add(face);
   const rear = new THREE.DirectionalLight(0xe8f0ff, 0.7);
@@ -4239,7 +4284,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const m = o as THREE.Mesh;
       if (!m.isMesh || Array.isArray(m.material)) return;
       const see = m.material.transparent || m.material.alphaTest > 0 || m.material.alphaToCoverage; // mesh doors and glass let the light through
-      m.castShadow = !see;
+      m.castShadow = !see && !m.userData.noShadow;
       m.receiveShadow = !see;
     });
   }

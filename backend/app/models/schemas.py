@@ -555,6 +555,26 @@ StructureType = Literal["monopole", "self-supporting-lattice", "guyed-mast"]
 OutletStandard = Literal["cee7", "iec", "bs1363", "nema5", "as3112"]
 
 
+class RoomItem(_Base):
+    """Free-standing equipment around the rack row. ``x``/``z`` is the middle of its footprint in metres, the row at 0/0 facing +z."""
+
+    id: str = Field(min_length=1, max_length=64)
+    kind: Literal["cooler", "inrow", "ups", "battery"]
+    x: float = Field(ge=-50, le=50)
+    z: float = Field(ge=-50, le=50)
+    turn: Literal[0, 90, 180, 270] = 0
+    # Sensible cooling capacity from the unit's datasheet at the room's conditions; None == not entered, never guessed.
+    capacity_w: float | None = Field(None, gt=0)
+
+
+class SiteRoom(_Base):
+    width_m: float = Field(ge=1.8, le=60)
+    depth_m: float = Field(ge=1.8, le=60)
+    height_m: float = Field(2.7, ge=2, le=12)
+    walls: bool = True
+    items: list[RoomItem] = Field(default_factory=list, max_length=64)
+
+
 class Site(_Base):
     """A building/location that holds racks (NG-PH-01).
 
@@ -596,6 +616,7 @@ class Site(_Base):
     height_agl_m: float | None = None
     # None == not chosen: the plant view then draws Indonesian (CEE 7) outlets.
     outlet_standard: OutletStandard | None = None
+    room: SiteRoom | None = None
 
 
 # Enclosure look for the 2.5D physical-plant view (NG-PH3D P1). Keep this list
@@ -693,6 +714,7 @@ class SiteUpdate(_Base):
     camouflage: bool | None = None
     height_agl_m: float | None = None
     outlet_standard: OutletStandard | None = None
+    room: SiteRoom | None = None
 
 
 class RackCreate(_Base):

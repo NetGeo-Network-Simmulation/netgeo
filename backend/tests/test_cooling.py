@@ -8,6 +8,7 @@ from app.services.cooling import (
     air_density,
     airflow_m3s,
     rack_cooling,
+    room_cooling,
     tile_flow_m3s,
 )
 
@@ -39,3 +40,25 @@ def test_rack_report():
     assert rack_cooling(0, 0, 0)["max"] == {"airflow_m3h": 0.0, "airflow_cfm": 0.0, "tiles": 0, "hold_min": None}
     high = rack_cooling(3000, 3000, 200, altitude_m=2000)
     assert high["max"]["airflow_m3h"] > out["typical"]["airflow_m3h"] * 1.2   # thin air carries less heat
+
+
+def test_room_balance_knows_n_plus_one_and_never_guesses():
+    assert room_cooling(5000, [], 40, 200)["status"] == "none"
+    assert room_cooling(5000, [6000], 40, 200)["status"] == "N"
+    assert room_cooling(5000, [6000, 6000], 40, 200)["status"] == "N+1"
+    assert room_cooling(5000, [2000, 2000], 40, 200)["status"] == "insufficient"
+    assert room_cooling(5000, [2000, None], 40, 200)["status"] == "unknown"
+
+
+async def test_site_room_is_kept_checked_and_balanced(client):
+    pid = (await client.post("/api/projects", json={"name": "dc"})).json()["id"]
+    site = (await client.post("/api/sites", json={"project_id": pid, "name": "HQ"})).json()["id"]
+    room = {"width_m": 4.8, "depth_m": 4.8, "items": [{"id": "a", "kind": "cooler", "x": 1.5, "z": 0, "turn": 270, "capacity_w": 9000}]}
+    assert (await client.patch(f"/api/sites/{site}", json={"room": room})).status_code == 200
+    assert (await client.get(f"/api/sites/{site}")).json()["room"]["items"][0]["turn"] == 270
+    out = (await client.get(f"/api/sites/{site}/cooling")).json()
+    assert (out["units"], out["capacity_w"], out["load_w"]) == (1, 9000, 0)
+    bad = {**room, "items": [{**room["items"][0], "turn": 45}]}
+    assert (await client.patch(f"/api/sites/{site}", json={"room": bad})).status_code == 422
+    assert (await client.patch(f"/api/sites/{site}", json={"room": None})).json()["room"] is None
+    assert (await client.get("/api/sites/nope/cooling")).status_code == 404

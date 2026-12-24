@@ -25,14 +25,16 @@
 import { HotSwapAnimator, diffMounts } from '@/lib/three/hotSwapAnim';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Boxes, Cable, DoorClosed, Link2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertTriangle, Boxes, Cable, DoorClosed, House, Link2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
 import * as THREE from 'three';
 import type { Cable as CableModel, CableUpdate, Interface, NodeKind, NodeModel, Rack, Site, Topology } from '@/api/types';
 import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
+import { RoomPanel } from './RoomPanel';
 import { STOCK_BY_MEDIA } from '@/lib/three/cableTidy';
+import type { SiteRoom } from '@/lib/three/roomPlan';
 import { StillRefiner } from '@/lib/three/stillRefine';
 import { studioEnvironment } from '@/lib/three/surfaceDetail';
 import { cn } from '@/lib/cn';
@@ -144,6 +146,8 @@ function webglAvailable(): boolean {
 // future enclosure profile turns out to need more.
 /** Tooltip text for the GLB `btn_<action>` hit boxes. */
 const BUTTON_LABEL: Record<string, string> = { power: 'Power button', reset: 'Reset button', uid: 'UID button', mode: 'Mode button' };
+/** With the room open the view is the usual isometric one of a floor plan. */
+const ROOM_POV = { az: (38 * Math.PI) / 180, elev: (30 * Math.PI) / 180 };
 const POV = { az: (7 * Math.PI) / 180, elev: (4 * Math.PI) / 180, span: 1.05, dist: 14 };
 const EMPTY_BAYS: RackBay[] = [];
 const EMPTY_LINKS: LinkDef[] = [];
@@ -199,7 +203,7 @@ export function Rack3DElevationPanel() {
   const requestRender = useCallback(() => requestRenderRef.current(), []);
   // mutable view state the render loop reads every frame — deliberately not
   // React state: a 60 fps camera must not re-render the component tree.
-  const view = useRef({ az: POV.az, anim: false, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null });
+  const view = useRef({ elev: POV.elev, room: null as SiteRoom | null, az: POV.az, anim: false, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null });
   // Real per-bay rack height in metres, keyed by rack id, from the backend's
   // `ru_height` — NOT the enclosure mesh's height (RACK_SPECS is a fixed
   // 42U shell regardless of the real rack). Camera framing (spanFor/
@@ -322,6 +326,10 @@ export function Rack3DElevationPanel() {
     const site = sites.find((s) => s.id === viewSiteId);
     return site ? structureSpecFor(site) : null;
   }, [sites, viewSiteId]);
+  const roomSite = sites.find((s) => s.id === viewSiteId) ?? null;
+  const siteRoom = (!structureSpec && roomSite?.room) || null;
+  const roomKey = siteRoom ? `${siteRoom.width_m}:${siteRoom.depth_m}:${siteRoom.height_m}` : '';
+  const [roomOpen, setRoomOpen] = useState(false);
   const outdoorNodeMarkers = useMemo(
     () =>
       (plantQ.data?.unracked_nodes[viewSiteId] ?? []).map((n) => ({
@@ -359,12 +367,13 @@ export function Rack3DElevationPanel() {
         const filler = emptyModuleFor(device.chassisAsset, mount.slotId); // shown when the board's own GLB is not installed
         return filler ? [mount.part, filler] : [mount.part];
       }) ?? []));
-    const wanted = [...assetFamiliesForScene(adapted), ...families, ...[...rackmountAccessories].map((f) => 'ears:' + f), ...moduleParts,
+    const roomScene = { ...adapted, room: siteRoom };
+    const wanted = [...assetFamiliesForScene(roomScene), ...families, ...[...rackmountAccessories].map((f) => 'ears:' + f), ...moduleParts,
       ...adapted.racks.map((rack) => rack.enclosure)];
     if (wanted.every((name) => loadedAssets.current.has(name))) return; // nothing new to fetch: the first build is already complete
     let live = true;
     Promise.all([
-      loadAssetFamilies(assetFamiliesForScene(adapted)),
+      loadAssetFamilies(assetFamiliesForScene(roomScene)),
       loadBrandAssets(families, undefined, rackmountAccessories),
       loadModuleAssets(moduleParts),
       loadRackAssets(adapted.racks.map((rack) => rack.enclosure)),
@@ -376,7 +385,7 @@ export function Rack3DElevationPanel() {
       })
       .catch(() => {});
     return () => { live = false; };
-  }, [adapted]);
+  }, [adapted, siteRoom]);
 
   // Cable Mode / Add-device / move all write straight to the backend (P2) —
   // the scene shows exactly `adapted`, nothing session-only layered on top.
@@ -515,6 +524,12 @@ export function Rack3DElevationPanel() {
     onSuccess: () => invalidate(),
     onError: () => setError('Could not save the rack power domain.'),
   });
+  const saveRoom = useMutation({
+    mutationFn: (v: { siteId: string; room: SiteRoom | null }) => physicalApi.updateSite(v.siteId, { room: v.room }),
+    onSuccess: (_site, v) => { void queryClient.invalidateQueries({ queryKey: ['site-cooling', v.siteId] }); invalidate(); },
+    onError: () => setError('Could not save the room of this site.'),
+  });
+  const siteCoolingQ = useQuery({ queryKey: ['site-cooling', viewSiteId], queryFn: () => physicalApi.siteCooling(viewSiteId!), enabled: roomOpen && !!viewSiteId });
   const updateOutlets = useMutation({
     mutationFn: (v: { siteId: string; standard: OutletStandard }) => physicalApi.updateSite(v.siteId, { outlet_standard: v.standard }),
     onSuccess: () => invalidate(),
@@ -825,6 +840,12 @@ export function Rack3DElevationPanel() {
     const railTopM = heights.length ? Math.max(...heights) : 42 * U;
     const host = hostRef.current;
     const aspect = host ? (host.clientWidth || 1) / (host.clientHeight || 1) : 16 / 9;
+    const room = view.current.room;
+    if (room && !zoomed) { // the whole room seen from a corner
+      const diagonal = (room.width_m * Math.cos(ROOM_POV.az) + room.depth_m * Math.sin(ROOM_POV.az)) / 2 + 0.3;
+      const rise = (room.width_m * Math.sin(ROOM_POV.az) + room.depth_m * Math.cos(ROOM_POV.az)) / 2;
+      return Math.max(diagonal / aspect, rise * Math.sin(ROOM_POV.elev) + (room.height_m / 2 + 0.4) * Math.cos(ROOM_POV.elev)) / (1 - bottomReserve());
+    }
     const rowWidthM = builtRef.current?.rowWidthM ?? 0;
     const span = frustumSpan({ railTopM, rowWidthM, aspect, zoomed });
     return (zoomed ? span * 0.42 : span * Math.max(1, scale)) / (1 - bottomReserve());
@@ -862,6 +883,7 @@ export function Rack3DElevationPanel() {
     if (!cam || !built) return null;
     const keys = Object.keys(built.registry.racks);
     if (keys.length === 0) return null;
+    if (view.current.room && !view.current.zoomed) return { az, span: spanFor(1, false), cx: 0, cy: view.current.room.height_m / 2 - 0.35 };
     const entries = keys.map((k) => built.registry.racks[k]!);
     const focusKey = view.current.zoomed && built.registry.racks[view.current.focusRack] ? view.current.focusRack : null;
     const focus = focusKey ? built.registry.racks[focusKey]! : null;
@@ -894,7 +916,7 @@ export function Rack3DElevationPanel() {
     cam.bottom = -pose.span;
     cam.updateProjectionMatrix();
     if (builtRef.current) applyLod(builtRef.current.registry, pose.span, lodViewFor(pose.span, aspect, pose.cx, pose.cy, pose.az));
-    const d = POV.dist, el = POV.elev;
+    const d = POV.dist, el = view.current.elev;
     cam.position.set(
       pose.cx + Math.sin(pose.az) * Math.cos(el) * d,
       pose.cy + Math.sin(el) * d,
@@ -947,11 +969,11 @@ export function Rack3DElevationPanel() {
     cancelAnimationFrame(cameraTweenRef.current);
     const aspect = (host.clientWidth || 1) / (host.clientHeight || 1);
     const maxSpan = spanFor(POV.span, false);
-    applyCameraPose(zoomCameraAtCursor(pose, ndc, factor, aspect, POV.elev, 0.08, maxSpan));
+    applyCameraPose(zoomCameraAtCursor(pose, ndc, factor, aspect, view.current.elev, 0.08, maxSpan));
   }, [applyCameraPose, spanFor]);
 
   const resetCamera = useCallback(() => {
-    view.current.az = POV.az;
+    view.current.az = view.current.room ? ROOM_POV.az : POV.az;
     view.current.zoomed = false;
     view.current.focusRack = '';
     view.current.focusY = null;
@@ -1115,6 +1137,7 @@ export function Rack3DElevationPanel() {
         structure: structureSpec,
         outdoorNodes: outdoorNodeMarkers,
         floor: !structureSpec,
+        room: siteRoom,
       });
       scene.add(built.root);
       builtRef.current = built;
@@ -1157,7 +1180,7 @@ export function Rack3DElevationPanel() {
     framedRef.current = frame;
     requestRender();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, outdoorNodeMarkers, requestRender]);
+  }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, siteRoom, outdoorNodeMarkers, requestRender]);
 
   /* ─── toggles: mirror React state into the scene ───────────────────────── */
   useEffect(() => {
@@ -1203,14 +1226,17 @@ export function Rack3DElevationPanel() {
     // A selected device stays framed while Cable Mode is active.
     const selectedFocus = mode === 'cable' && sel != null && builtRef.current?.registry.devices[sel] != null;
     const on = mode === 'adddev' || selectedFocus;
-    view.current.az = face === 'back' ? POV.az + Math.PI : POV.az;
+    view.current.room = roomOpen ? siteRoom : null;
+    const front = view.current.room && !on ? ROOM_POV : POV;
+    view.current.elev = front.elev;
+    view.current.az = face === 'back' ? front.az + Math.PI : front.az;
     view.current.zoomed = on;
     if (!view.current.focusRack || !builtRef.current?.registry.racks[view.current.focusRack]) {
       view.current.focusRack = (sel && builtRef.current?.registry.devices[sel]?.rackKey) || bays[0]?.key || '';
     }
     if (!on) view.current.focusY = null;
     tweenCamera();
-  }, [mode, face, sel, bays[0]?.key, tweenCamera]);
+  }, [mode, face, sel, bays[0]?.key, roomOpen, roomKey, tweenCamera]);
 
   /* ─── picking ──────────────────────────────────────────────────────────── */
   const selectDevice = useCallback((id: string | null) => {
@@ -1725,7 +1751,7 @@ export function Rack3DElevationPanel() {
       else if (p.y > p.height - edge) dy = (p.y - (p.height - edge)) / edge * 8;
       if (Math.abs(dx) + Math.abs(dy) < 0.2) return;
       const aspect = (p.width || 1) / (p.height || 1);
-      applyCameraPose(panCameraByPixels(pose, dx, dy, p.width || 1, p.height || 1, aspect, POV.elev));
+      applyCameraPose(panCameraByPixels(pose, dx, dy, p.width || 1, p.height || 1, aspect, view.current.elev));
       if (cableDragRef.current.phase !== 'idle') updateCableAtPointer(e, false);
       else updateDeviceAtPointer(e);
       requestRender();
@@ -1830,7 +1856,7 @@ export function Rack3DElevationPanel() {
           host.clientWidth || 1,
           host.clientHeight || 1,
           aspect,
-          POV.elev,
+          view.current.elev,
         ));
         return;
       }
@@ -2287,7 +2313,7 @@ export function Rack3DElevationPanel() {
           <button
             type="button"
             className={cn(btn(enclosuresOpen), 'shrink-0')}
-            onClick={() => { setEnclosuresOpen((open) => !open); setHardwareOpen(false); }}
+            onClick={() => { setEnclosuresOpen((open) => !open); setHardwareOpen(false); setRoomOpen(false); }}
             disabled={viewRacks.length === 0}
             aria-expanded={enclosuresOpen}
             aria-controls="rack-enclosure-panel"
@@ -2297,7 +2323,7 @@ export function Rack3DElevationPanel() {
           <button
             type="button"
             className={cn(btn(hardwareOpen), 'shrink-0')}
-            onClick={() => { setHardwareOpen((open) => !open); setEnclosuresOpen(false); }}
+            onClick={() => { setHardwareOpen((open) => !open); setEnclosuresOpen(false); setRoomOpen(false); }}
             aria-expanded={hardwareOpen}
             aria-controls="rack-hardware-panel"
             aria-label="Modules & power"
@@ -2305,7 +2331,12 @@ export function Rack3DElevationPanel() {
           >
             <Boxes className="size-3.5 shrink-0" /> {narrowToolbar ? 'Modules' : 'Modules & power'}
           </button>
-                    <button type="button" className={cn(btn(face === 'front'), 'shrink-0')} aria-pressed={face === 'front'} title="Look at the front of the racks" onClick={() => setFace('front')}>Front</button>
+                    <button type="button" className={cn(btn(roomOpen), 'shrink-0 disabled:cursor-not-allowed disabled:opacity-40')} disabled={!roomSite || !!structureSpec || viewRacks.length === 0}
+            aria-expanded={roomOpen} aria-controls="plant-room-panel" title={roomSite ? 'Walls, coolers and UPS round these racks' : 'Give these racks a site first'}
+            onClick={() => { setRoomOpen((open) => !open); setEnclosuresOpen(false); setHardwareOpen(false); }}>
+            <House className="size-3.5" /> Room
+          </button>
+          <button type="button" className={cn(btn(face === 'front'), 'shrink-0')} aria-pressed={face === 'front'} title="Look at the front of the racks" onClick={() => setFace('front')}>Front</button>
           <button type="button" className={cn(btn(face === 'back'), 'shrink-0')} aria-pressed={face === 'back'} title="Look at the rear: power supplies and server network ports" onClick={() => setFace('back')}>Back</button>
                     <button type="button" className={cn(btn(doors), 'shrink-0')} onClick={() => setDoors((v) => !v)} aria-pressed={doors} title="Close the front mesh doors">
             <DoorClosed className="size-3.5" /> Doors
@@ -2539,6 +2570,17 @@ export function Rack3DElevationPanel() {
       {/* Enclosure choices live in an on-demand tool panel, not a row of
           dropdowns inserted between warnings and the scene. Direct buttons
           avoid listbox popovers covering the warning/unplaced stack. */}
+      {roomOpen && roomSite && viewRacks.length > 0 && (
+        <RoomPanel
+          siteName={roomSite.name}
+          room={siteRoom}
+          row={{ w: builtRef.current?.rowWidthM ?? 0.6 * viewRacks.length, d: Math.max(1, ...Object.values(builtRef.current?.registry.racks ?? {}).map((r) => r.d)) }}
+          cooling={siteCoolingQ.data}
+          busy={saveRoom.isPending}
+          onChange={(room) => saveRoom.mutate({ siteId: roomSite.id, room })}
+          onClose={() => setRoomOpen(false)}
+        />
+      )}
       {enclosuresOpen && viewRacks.length > 0 && (
         <RackEnclosurePanel
           racks={viewRacks}

@@ -400,6 +400,7 @@ export interface Site {
   height_agl_m?: number | null;
   /** Mains outlets on this site's rack PDUs; null = the default, CEE 7/3 (Type F, Indonesia). */
   outlet_standard?: 'cee7' | 'iec' | 'bs1363' | 'nema5' | 'as3112' | null;
+  room?: import('@/lib/three/roomPlan').SiteRoom | null;
 }
 
 /** An RU-gridded rack inside a site (NG-PH-01). Devices are placed into it
@@ -485,6 +486,7 @@ export interface SiteUpdate {
   height_agl_m?: number | null;
   /** Mains outlets on this site's rack PDUs; null = the default, CEE 7/3 (Type F, Indonesia). */
   outlet_standard?: 'cee7' | 'iec' | 'bs1363' | 'nema5' | 'as3112' | null;
+  room?: import('@/lib/three/roomPlan').SiteRoom | null;
 }
 
 export interface RackCreate {

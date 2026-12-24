@@ -370,7 +370,7 @@ class PostgresRepository:
                 raise NotFound(key)
             # revalidate the merged dict (same as MemoryRepository): a bad patch is rejected, not stored raw
             updated = model_cls.model_validate(
-                {**row.data, **{k: v for k, v in patch.items() if keep_none or v is not None}}
+                {**row.data, **{k: v for k, v in patch.items() if keep_none or v is not None or k in MemoryRepository._NULLABLE_DOC_FIELDS}}
             )
             row.data = updated.model_dump(mode="json")
             for k in keys:

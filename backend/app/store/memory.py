@@ -112,6 +112,9 @@ def _unique_node_name(proposed: str, taken: set[str]) -> str:
 
 
 class MemoryRepository:
+    #: site / cable fields a PATCH may set back to null (a null for any other field means "leave it")
+    _NULLABLE_DOC_FIELDS = frozenset({"room", "stock_length_m"})
+
     # Max one disk write per this many seconds (audit #3); <= 0 writes synchronously.
     FLUSH_INTERVAL = 1.0
 
@@ -687,7 +690,7 @@ class MemoryRepository:
             # model_copy skips validation — revalidate the merged dict so a bad
             # lat/lon in the patch is rejected instead of stored raw.
             updated = Site.model_validate(
-                {**site.model_dump(), **{k: v for k, v in patch.items() if v is not None}}
+                {**site.model_dump(), **{k: v for k, v in patch.items() if v is not None or k in self._NULLABLE_DOC_FIELDS}}
             )
             self._sites[sid] = updated
             self._save()
@@ -755,7 +758,7 @@ class MemoryRepository:
             # deliberately skips Pydantic validation and would persist raw
             # dicts instead of CableTransceiver values.
             updated = Cable.model_validate(
-                {**cable.model_dump(), **{k: v for k, v in patch.items() if v is not None}}
+                {**cable.model_dump(), **{k: v for k, v in patch.items() if v is not None or k in self._NULLABLE_DOC_FIELDS}}
             )
             self._cables[cid] = updated
             self._save()

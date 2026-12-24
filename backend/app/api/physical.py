@@ -17,6 +17,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from app.api.deps import repo, translate_not_found
+from app.api.device_types import device_index
+from app.api.modules import load_catalog
 from app.exceptions.base import ValidationError
 from app.models import (
     Cable,
@@ -31,12 +33,14 @@ from app.models import (
     SiteUpdate,
 )
 from app.services import notify
+from app.services.cooling import room_cooling
 from app.services.physical import (
     is_console_port,
     pack_devices,
     plant_report,
     unracked_nodes_by_site,
 )
+from app.services.rack_power import rack_power
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -74,6 +78,25 @@ async def update_site(
         return await r.update_site(site_id, patch)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
+
+
+@router.get("/sites/{site_id}/cooling")
+async def site_cooling(site_id: str, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
+    """Heat of the site's racks at full load against the coolers placed in its room."""
+    try:
+        site = await r.get_site(site_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    topo = await r.topology(site.project_id)
+    nodes, racks = topo.nodes, [k for k in topo.racks if k.site_id == site_id]
+    devices, catalog, feeds = device_index(), load_catalog(), await r.list_power_feeds(site.project_id)
+    load = sum(rack_power(k, nodes, devices, catalog, feeds)["totals"]["max_w"] for k in racks)
+    here = {k.id for k in racks}
+    mass = sum(float((devices[n.device_type_id].physical or {}).get("weight_kg") or 0) for n in nodes
+               if n.rack_id in here and n.device_type_id in devices)
+    room = site.room
+    units = [i.capacity_w for i in room.items if i.kind in ("cooler", "inrow")] if room else []
+    return room_cooling(load, units, room.width_m * room.depth_m * room.height_m if room else 7.0 * max(1, len(racks)), mass)
 
 
 @router.delete("/sites/{site_id}", status_code=200)

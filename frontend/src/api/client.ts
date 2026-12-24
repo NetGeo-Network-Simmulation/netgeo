@@ -342,6 +342,7 @@ export const physicalApi = {
     http.patch<Rack>(`/racks/${id}`, patch).then((r) => r.data),
   createCable: (body: CableCreate) => http.post<Cable>('/cables', body).then((r) => r.data),
   getCable: (id: string) => http.get<Cable>(`/cables/${id}`).then((r) => r.data),
+  siteCooling: (id: string) => http.get<SiteCooling>(`/sites/${encodeURIComponent(id)}/cooling`).then((r) => r.data),
   updateCable: (id: string, patch: CableUpdate) =>
     http.patch<Cable>(`/cables/${id}`, patch).then((r) => r.data),
   removeCable: (id: string) => http.delete(`/cables/${id}`).then(() => undefined),
@@ -1322,6 +1323,16 @@ export interface CompatibleModule {
   ok: boolean;
   code?: string;
   reason?: string;
+}
+
+export interface SiteCooling {
+  load_w: number;
+  capacity_w: number;
+  units: number;
+  units_without_capacity: number;
+  status: 'none' | 'unknown' | 'insufficient' | 'N' | 'N+1';
+  hold_min: [number, number] | null;
+  assumptions: { supply_c: number; limit_c: number };
 }
 
 export interface RackPowerReport {

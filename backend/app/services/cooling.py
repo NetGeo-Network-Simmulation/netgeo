@@ -50,6 +50,23 @@ def minutes_to(limit_c: float, start_c: float, heat_w: float, air_m3: float, equ
     return max(0.0, limit_c - start_c) * capacity / heat_w / 60.0
 
 
+def room_cooling(load_w: float, capacities_w: list[float | None], air_m3: float, equipment_kg: float, *, supply_c: float = 22.0) -> dict:
+    """Can the room's coolers carry its heat, and still do so with the biggest one broken (N+1)?"""
+    known = [c for c in capacities_w if c]
+    total, unknown = sum(known), len(capacities_w) - len(known)
+    if not capacities_w:
+        status = "none"
+    elif total >= load_w:
+        status = "N+1" if total - max(known, default=0.0) >= load_w else "N"
+    else:
+        status = "unknown" if unknown else "insufficient"
+    rho = air_density(supply_c)
+    hold = [minutes_to(ALLOWABLE_A1_C, supply_c, load_w, air_m3, equipment_kg, rho, share) for share in (0.0, 0.5)]
+    return {"load_w": round(load_w, 1), "capacity_w": round(total, 1), "units": len(capacities_w), "units_without_capacity": unknown,
+            "status": status, "hold_min": None if hold[0] is None else [round(h, 1) for h in hold],
+            "assumptions": {"supply_c": supply_c, "limit_c": ALLOWABLE_A1_C}}
+
+
 def rack_cooling(typical_w: float, max_w: float, equipment_kg: float, *, supply_c: float = 22.0, delta_t_k: float = 12.0,
                  altitude_m: float = 0.0, pressure_pa: float = 12.5, open_ratio: float = 0.25, room_m3: float = 7.0) -> dict:
     rho = air_density(supply_c, altitude_m)
