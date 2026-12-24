@@ -376,7 +376,7 @@ const plugFit = (fam: BootFamily | undefined) => PLUG_FIT[fam as keyof typeof PL
 /** Length (m) a plugged connector needs in front of the faceplate before its cable may turn: the rigid body plus the stretch in
  *  which the boot itself starts to bend. */
 export function connectorLeadM(fam: BootFamily | undefined): number {
-  return plugFit(fam).free + (fam?.startsWith('qsfp-dac') ? 0.034 : fam ? 0.0245 : 0.0235);
+  return plugFit(fam).free + (fam?.startsWith('qsfp-dac') ? 0.034 : 0.0245);
 }
 
 export interface CableMeta {
@@ -1046,7 +1046,7 @@ function relaxRuns(path: THREE.CurvePath<THREE.Vector3>, restY: number) {
     // a run across the front faceplates bows toward the viewer instead: sagging would cover the ports below it (F-08)
     const front = c.v1.z > 0 && Math.abs(c.v1.x - c.v2.x) > Math.abs(c.v1.z - c.v2.z);
     curves[i] = new SlackRun(c.v1, c.v2, level > 0.7 && front
-      ? new THREE.Vector3(0, 0, Math.min(0.007, len * 0.025) * (0.3 + 0.7 * seed))
+      ? new THREE.Vector3(0, 0, Math.min(0.006, len * 0.025) * (0.3 + 0.7 * seed))
       : level > 0.7 ? new THREE.Vector3(0, -Math.min(0.009, len * 0.035) * (0.6 + 0.4 * seed), 0)
       : new THREE.Vector3(wander * 0.12, 0, Math.min(0.0004, len * 0.012) * seed)); // a strapped bundle keeps its cords together
   });

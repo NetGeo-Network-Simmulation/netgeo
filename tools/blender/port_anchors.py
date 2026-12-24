@@ -15,9 +15,9 @@ import sys
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HERE)
 ROOT = os.path.dirname(os.path.dirname(HERE))
-import build_assets as ba  # noqa: E402
-import fidelity as fx  # noqa: E402
-import fidelity_devices as fd  # noqa: E402
+import build_assets as ba
+import fidelity as fx
+import fidelity_devices as fd
 
 SEEN = []
 DEPTH = [0]  # a cage built from another socket function counts once
@@ -75,21 +75,26 @@ def anchors(ports, seen):
     return out
 
 
+def read(path):
+    with open(os.path.join(ROOT, path), encoding='utf-8') as handle:
+        return handle.read()
+
+
 def main():
     for name, kind in (('rj45', 'rj45'), ('rj45_console', 'cons'), ('sfp_cage', 'sfp'), ('qsfp_cage', 'qsfp'), ('sc_apc', 'pon')):
         record(fx, name, kind)
     record_cavity()
     ba.EXPORT_ONLY = set()  # draw everything, write nothing
     fx.export = lambda *a, **k: None
-    src = open(os.path.join(ROOT, 'frontend/src/lib/three/bootAssets.ts'), encoding='utf-8').read()
+    src = read('frontend/src/lib/three/bootAssets.ts')
     slug = dict(re.findall(r"'([\w.-]+)'\s*:\s*'(chassis-[\w.-]+)'", src))
     fam = dict(re.findall(r"'(chassis-[\w.-]+)'\s*:\s*\{\s*body:\s*'([^']+\.glb)'", src))
     devices = {}
     for f in sorted(glob.glob(os.path.join(ROOT, 'network/devices/packs/*/manifest.json'))):
-        for k, v in (json.load(open(f, encoding='utf-8')).get('assets') or {}).items():
+        for k, v in (json.loads(read(f)).get('assets') or {}).items():
             fam.setdefault(k, v['body'])
     for f in sorted(glob.glob(os.path.join(ROOT, 'network/devices/packs/*/devices/*.json'))):
-        for d in json.load(open(f, encoding='utf-8'))['devices']:
+        for d in json.loads(read(f))['devices']:
             c = slug.get(d['id'].split(':')[-1])
             if c in fam and d.get('ports'):
                 devices.setdefault(os.path.basename(fam[c])[:-4], (c, d['ports']))
@@ -101,7 +106,7 @@ def main():
         SEEN.clear()
         try:
             build('unused')
-        except Exception as err:  # textures are not needed: the sockets are drawn before the materials load
+        except Exception as err:  # noqa: BLE001 - textures are not needed: the sockets are drawn before the materials load
             if not SEEN:
                 print('NOSOCKETS', key, str(err)[:80])
         drawn[stem] = list(SEEN)
