@@ -132,6 +132,10 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         nat = {"inside": sorted(dev.nat_inside), "outside": dev.nat_outside} if dev.nat_outside else None
         if nat and dev.nat_sources is not None:
             nat["sources"] = [str(n) for n in dev.nat_sources]  # only what the ACL/rule names is translated
+        if nat and dev.nat_pool:
+            nat["pool"] = {"first": str(dev.nat_pool[0]), "last": str(dev.nat_pool[1]), "overload": dev.nat_overload}
+        if nat and dev.nat_static:
+            nat["static"] = [{"inside": str(i), "outside": str(o)} for i, o in dev.nat_static.items()]
         saved = (intent.get("nat") or {}).get("port_forwards") or []
         typed = [{"proto": b.proto, "outside_port": b.outside_key, "inside_ip": str(b.inside_ip), "inside_port": b.inside_key,
                   "cli": True} for b in dev._nat_bindings if b.from_cli]
@@ -139,9 +143,10 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             nat["port_forwards"] = [pf for pf in saved if not pf.get("cli")] + typed
         if nat and {k: v for k, v in (intent.get("nat") or {}).items() if k in nat} != nat:
             intent["nat"] = {**(intent.get("nat") or {}), **nat}  # console PAT survives a rebuild (F-05); port_forwards kept
-        if nat and "sources" not in nat and "sources" in (intent.get("nat") or {}):  # `[]` too: it means "translate nobody"
-            del intent["nat"]["sources"]
-        elif not nat and intent.get("nat"):
+        for k in ("sources", "pool", "static") if nat else ():
+            if k not in nat and k in (intent.get("nat") or {}):  # `sources: []` too: it means "translate nobody"
+                del intent["nat"][k]
+        if not nat and intent.get("nat"):
             del intent["nat"]
         pools = [{"network": str(p.network), "gateway": str(p.gateway), **({"dns": str(p.dns)} if p.dns else {}),
                   "lease_s": p.lease_s, "range_start": p.range_start, "range_end": p.range_end} for p in dev.dhcp_pools]

@@ -720,6 +720,13 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             dev.enable_nat(list(nat_cfg.get("inside") or []), str(nat_cfg["outside"]), typed, from_cli=True)
         if nat_cfg.get("sources") is not None:
             dev.nat_sources = [IPv4Network(n) for n in nat_cfg["sources"]]
+        try:
+            pool = nat_cfg.get("pool") or {}
+            dev.set_nat_globals(
+                (IPv4Address(pool["first"]), IPv4Address(pool["last"])) if pool else None, bool(pool.get("overload", True)),
+                {IPv4Address(m["inside"]): IPv4Address(m["outside"]) for m in nat_cfg.get("static") or []})
+        except (KeyError, TypeError, ValueError) as exc:
+            logger.warning("%s: bad nat pool/static %r: %s", dev.name, nat_cfg, exc)
 
     nptv6_cfg = intent.get("nptv6") or {}
     if nptv6_cfg.get("internal") and nptv6_cfg.get("external") and nptv6_cfg.get("outside"):

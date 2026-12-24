@@ -25,7 +25,7 @@ CASES = {
 def _lab(nos, x=None):
     p1,p2,cmds,kw=CASES[nos]
     x = x or Node(id="x",project_id="p",name="X",interfaces=[_i("x",0,p1,"192.168.1.1/24"),_i("x",1,p2,"100.64.0.1/30"),_i("x",2,p1[:-1]+"9" if nos!="routeros" else "ether9","192.168.2.1/24")],**{"nos":nos,"kind":"router",**kw})
-    isp=Node(id="i",project_id="p",name="ISP",kind="router",nos="frr",interfaces=[_i("i",0,"eth0","100.64.0.2/30")])
+    isp=Node(id="i",project_id="p",name="ISP",kind="router",nos="frr",interfaces=[_i("i",0,"eth0","100.64.0.2/24")])
     hs=[Node(id=h,project_id="p",name=h.upper(),kind="host",intent={"gateway":f"192.168.{k}.1"},interfaces=[_i(h,0,"eth0",f"192.168.{k}.2/24")]) for h,k in (("a",1),("b",2))]
     links=[Link(id=str(n),project_id="p",a_iface=a,b_iface=z) for n,(a,z) in enumerate((("a0","x0"),("x1","i0"),("b0","x2")))]
     return netlab.LabManager().get(Topology(project=Project(id="p", name="x"), nodes=[x, isp, *hs], links=links)), cmds, x
@@ -105,3 +105,60 @@ def test_only_the_contacted_host_can_answer_through_a_dynamic_binding():
     back = lambda src: Ipv4Packet(src=src, dst=pkt.src, proto=PROTO_UDP, payload=UdpSegment(src_port=53, dst_port=pkt.payload.src_port))
     assert not d._nat_inbound(lab.net, back(evil))
     assert d._nat_inbound(lab.net, back(dns))
+
+
+def _again(node, s):
+    return _lab("ios", node.model_copy(update=node_patch(node, s.device, s)))[0]
+
+
+def _isp_sees(lab):
+    """Source addresses of the pings that reach the ISP, per host."""
+    seen, isp = {}, lab.net.devices["ISP"]
+    deliver = isp._local_deliver
+    for h in ("A", "B"):
+        isp._local_deliver = lambda net, i, p, h=h: (seen.setdefault(h, str(p.src)), deliver(net, i, p))[1]
+        lab.net.ping(h, "100.64.0.2", count=1)
+    del isp._local_deliver
+    return seen
+
+
+WIDE = ("interface GigabitEthernet0/1", "ip address 100.64.0.1 255.255.255.0", "exit", "access-list 1 permit any")
+
+
+def _wide(*cmds):
+    lab, s, node = _ios(*WIDE, *cmds)
+    lab.net.run_for(3)
+    return lab, s, node
+
+
+def test_static_one_to_one_works_both_ways_and_survives_a_rebuild():
+    lab, s, node = _wide("ip nat inside source static 192.168.1.2 100.64.0.50")
+    assert _isp_sees(lab) == {"A": "100.64.0.50", "B": "192.168.2.2"}  # only A has a mapping
+    assert lab.net.ping("ISP", "100.64.0.50", count=1).as_dict()["received"] == 1
+    assert {"proto": "---", "inside": "192.168.1.2", "outside": "100.64.0.50", "static": True} in s.device.nat_rows()
+    assert node_patch(node, s.device, s)["intent"]["nat"]["static"] == [{"inside": "192.168.1.2", "outside": "100.64.0.50"}]
+    assert _again(node, s).net.devices["X"].nat_static == s.device.nat_static
+    for c in ("configure terminal", "no ip nat inside source static 192.168.1.2 100.64.0.50", "end"):
+        s.execute(c)
+    assert not s.device.nat_static and s.device.nat_outside is None
+
+
+@pytest.mark.parametrize("tail, seen", [("", {"A": "100.64.0.10"}), (" overload", {"A": "100.64.0.10", "B": "100.64.0.10"})])
+def test_nat_pool_hands_out_addresses_until_it_is_empty(tail, seen):
+    lab, s, node = _wide("ip nat pool P 100.64.0.10 100.64.0.10 netmask 255.255.255.0", "ip nat inside source list 1 pool P" + tail)
+    assert _isp_sees(lab) == seen  # without overload one address serves one host
+    lab2 = _again(node, s)
+    assert (lab2.net.devices["X"].nat_pool, lab2.net.devices["X"].nat_overload) == (s.device.nat_pool, bool(tail))
+
+
+def test_a_published_port_is_translated_once():
+    from ipaddress import IPv4Address
+
+    from engine.netstack.frames import PROTO_TCP, Ipv4Packet, TcpSegment
+    lab, s, _ = _ios("ip nat inside source static tcp 192.168.1.2 80 interface GigabitEthernet0/1 8080",
+                     "ip nat inside source static tcp 192.168.2.2 81 interface GigabitEthernet0/1 80")
+    pkt = Ipv4Packet(src=IPv4Address("100.64.0.2"), dst=IPv4Address("100.64.0.1"), proto=PROTO_TCP,
+                     payload=TcpSegment(src_port=4000, dst_port=8080))
+    assert s.device._nat_inbound(lab.net, pkt)
+    s.device._nat_inbound(lab.net, pkt)  # the forwarding path runs it again: 8080 must not end on the server behind port 80
+    assert (str(pkt.dst), pkt.payload.dst_port) == ("192.168.1.2", 80)

@@ -379,7 +379,8 @@ def _sync_vlan_state(s: CliSession) -> None:
 
 
 def _sync_nat_dhcp_ios(s: CliSession) -> None:
-    """IOS `ip nat inside/outside` + `ip nat inside source ... interface X overload` -> PAT on X; `ip dhcp pool` -> DHCP pools.
+    """IOS `ip nat inside/outside` + `ip nat inside source ... interface X overload` -> PAT on X, `... pool P [overload]` and
+    `... static IN OUT` -> addresses of the `ip nat outside` port; `ip dhcp pool` -> DHCP pools.
     Only sources the ACL permits are translated."""
     from engine.netstack.routing import DhcpPool
 
@@ -390,6 +391,7 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
     static: list[tuple[str, str, int, str, int]] = []  # (outside port, proto, outside port no., inside ip, inside port no.)
     pools: dict[str, dict] = {}
     pool = None
+    outer, nat_pools, use, fixed = None, {}, None, {}  # first `ip nat outside` port, `ip nat pool`s, (pool, overload), 1:1 mappings
     for raw in s.runcfg.lines:
         w = raw.split()
         if not raw.startswith(" "):
@@ -397,6 +399,12 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
             pool = pools.setdefault(w[3], {}) if w[:3] == ["ip", "dhcp", "pool"] and len(w) == 4 else None
             if w[:4] == ["ip", "nat", "inside", "source"] and "interface" in w[4:] and w[-1] == "overload":
                 out = w[w.index("interface", 4) + 1]
+            elif w[:5] == ["ip", "nat", "inside", "source", "list"] and w[6:7] == ["pool"] and len(w) in (8, 9):
+                use = (w[7], w[-1] == "overload")
+            elif w[:3] == ["ip", "nat", "pool"] and len(w) >= 6:
+                nat_pools[w[3]] = w[4:6]
+            elif w[:5] == ["ip", "nat", "inside", "source", "static"] and len(w) == 7:
+                fixed[w[5]] = w[6]
             elif w[:5] == ["ip", "nat", "inside", "source", "static"] and w[5:6] in (["tcp"], ["udp"]):
                 if (pf := _static_pat(dev, w[5:])) is not None:
                     static.append(pf)
@@ -404,12 +412,26 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
                 excluded.append((w[3], w[-1]))
         elif port and w[:3] == ["ip", "nat", "inside"] and len(w) == 3:
             inside.append(port)
+        elif port and w == ["ip", "nat", "outside"]:
+            outer = outer or port
         elif pool is not None and w:
             pool[w[0]] = w[1:]
     sources = acl_sources(s.runcfg.lines, _nat_acl(s.runcfg.lines))
     if out is None and static:  # only published ports, no overload: nothing else is translated
         out, sources = static[0][0], []
+    span = None
+    try:
+        if out is None and use is not None and use[0] in nat_pools:
+            lo, hi = map(IPv4Address, nat_pools[use[0]])
+            out, span = outer, (lo, hi) if lo <= hi else None
+        one = {IPv4Address(i): IPv4Address(o) for i, o in fixed.items()}
+    except ValueError:
+        one = {}
+    if out is None and one:
+        out, sources = outer, []
     _apply_nat(dev, inside, out, sources, [pf[1:] for pf in static if pf[0] == out])
+    if dev.nat_outside:
+        dev.set_nat_globals(span, use is None or span is None or use[1], one)
     dev.dhcp_pools = [p for p in dev.dhcp_pools if not p.from_cli]
     for cfg in pools.values():
         try:
