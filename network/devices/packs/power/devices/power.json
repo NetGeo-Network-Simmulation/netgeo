@@ -2356,22 +2356,22 @@
       },
       "field_provenance": {
         "ru": {
-          "status": "V(2nd)",
+          "status": "V",
           "source": "https://solarproof.com.au/datasheets/battery_datasheet_US2000C-Pylontech-datasheet-EN.pdf",
           "note": "442 x 410 x 89 mm (2U), 22.5 kg, read from a distributor copy of the vendor data sheet."
         },
         "power_source": {
-          "status": "V(2nd)",
+          "status": "V",
           "source": "https://www.kvelektro.cz/api/products/1856180/images/O/us2000c-pylontech-manual-en.pdf",
           "note": "Two pairs of power terminals with the same function, one towards the equipment and one to parallel the next battery module; waterproof Amphenol connectors with a lock button. Two power cables and one communication cable ship with each module."
         },
         "battery": {
-          "status": "V(2nd)",
+          "status": "V",
           "source": "https://solarproof.com.au/datasheets/battery_datasheet_US2000C-Pylontech-datasheet-EN.pdf",
           "note": "LFP, 48 V nominal, 2400 Wh, 44.5-53.5 V operating range, 25 A recommended current, 95 % DoD, RS485/CAN. 50 Ah is printed in the text of the same sheet."
         },
         "layout": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.kvelektro.cz/api/products/1856180/images/O/us2000c-pylontech-manual-en.pdf",
           "note": "Front panel order from the front-interface figure (US2000 version B manual); positions in millimetres are read off the figure, not dimensioned."
         }
@@ -2414,12 +2414,12 @@
       },
       "field_provenance": {
         "ru": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.thunder-link.com/dcdu-12b_p2238.html",
-          "note": "42 x 442 x 65 mm (H x W x D) without mounting ears, 482.6 mm with them, 1U."
+          "note": "42 x 442 x 65 mm (H x W x D) without mounting ears, 482.6 mm with them, 1U. Read from a reseller page, not from a Huawei document."
         },
         "power_source": {
-          "status": "V(2nd)",
+          "status": "UNVERIFIED",
           "source": "https://www.thunder-link.com/dcdu-12b_p2238.html",
           "note": "-48 V DC input, 160 A maximum; ten -48 V outputs. The 30 A rating per output is from the vendor's DCDU-12B specification as indexed by a document library (scribd.com/document/439525552), not opened in full."
         },
