@@ -563,14 +563,11 @@ class RoomItem(_Base):
     x: float = Field(ge=-50, le=50)
     z: float = Field(ge=-50, le=50)
     turn: Literal[0, 90, 180, 270] = 0
-    # Sensible cooling capacity from the unit's datasheet at the room's conditions; None == not entered, never guessed.
+    # Coolers: net sensible capacity at the room's own conditions; None == the datasheet figure, where it states one.
     capacity_w: float | None = Field(None, gt=0)
     on: bool = True
     setpoint_c: float = Field(22.0, ge=10, le=35)       # coolers
-    rated_w: float | None = Field(None, gt=0)           # UPS output, watts (VA times power factor)
-    energy_wh: float | None = Field(None, gt=0)         # battery stand, rated energy
-    chemistry: Literal["vrla", "lfp"] = "vrla"
-    device_type_id: str | None = None                   # UPS: a catalog model, whose rating then counts
+    model: str | None = Field(None, max_length=80)      # id in network/devices/room_equipment.json; None == the default of its kind
 
 
 class SiteRoom(_Base):
@@ -579,6 +576,8 @@ class SiteRoom(_Base):
     height_m: float = Field(2.7, ge=2, le=12)
     walls: bool = True
     mains: bool = True   # False: play out a utility failure
+    outage_min: float = Field(0, ge=0, le=100000)   # how far into that failure we look
+    dark: list[str] = Field(default_factory=list, max_length=5000)   # nodes this room took down; set by the server
     items: list[RoomItem] = Field(default_factory=list, max_length=64)
 
 

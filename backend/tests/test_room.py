@@ -1,52 +1,89 @@
-"""Room equipment works together: cooling, UPS and batteries, with and without mains."""
+"""Room equipment works together, on real products, and takes the network with it when the power is gone."""
 from __future__ import annotations
 
 import pytest
 
-from app.api.device_types import DeviceType
 from app.models.schemas import SiteRoom
 from app.services.room import room_state, runtime_min
+from app.services.room_products import products
+
+COOLER = {"kind": "cooler"}
+UPS = {"kind": "ups"}
+BATTERY = {"kind": "battery"}
 
 
 def room(items, **kw) -> SiteRoom:
     return SiteRoom(width_m=4.8, depth_m=4.8, items=[{"id": str(n), "x": 0, "z": 0, **i} for n, i in enumerate(items)], **kw)
 
 
-COOLER = {"kind": "cooler", "capacity_w": 9000}
-UPS = {"kind": "ups", "rated_w": 6000}
-BATTERY = {"kind": "battery", "energy_wh": 9600}
-
-
-def state(items, load=4000, devices=None, **kw):
-    return room_state(room(items, **kw), load, 200, 2, devices or {})
+def state(items, load=4000, **kw):
+    return room_state(room(items, **kw), load, 200, 2)
 
 
 def test_runtime_is_careful_and_falls_faster_than_the_load_rises():
     one = runtime_min([(9600, "vrla")], 4000)
-    assert one == pytest.approx(60 * 9600 * 0.8 * 0.9 * 0.8 * 0.65 / 4000, rel=0.12)   # around an hour at 60-70 % usable
-    assert runtime_min([(9600, "vrla")], 8000) < one / 2                                # high rate costs extra
+    assert one == pytest.approx(60 * 9600 * 0.8 * 0.9 * 0.8 * 0.65 / 4000, rel=0.12)
+    assert runtime_min([(9600, "vrla")], 8000) < one / 2
     assert runtime_min([(9600, "lfp")], 4000) > one
     assert runtime_min([(9600, "vrla")], 0) is None
 
 
-def test_mains_failure_runs_on_battery_and_stops_the_coolers():
+def test_every_product_is_sourced_and_the_own_design_is_computed():
+    for p in products().values():
+        assert p["sources"] and p["vendor"] and p["weight_kg"] > 0 and p["derived"]["floor_load_kg_m2"] > 0, p["id"]
+    own = products()["netgeo-ng-bs32"]
+    assert own["energy_wh"] == round(32 * 12 * 98.4) and own["nominal_v"] == 384 and {"energy_wh", "weight_kg", "ventilation_m3h"} <= set(own["computed"])
+    assert own["weight_kg"] == pytest.approx(32 * 34.9 + 95, abs=20)
+    assert own["ventilation_m3h"] == pytest.approx(0.05 * 192 * 98.4 / 1000, abs=0.01)   # IEC 62485-2
+    # the vendor's own figure for the HPL P1 (210 kW, 13.5 min when new) is above ours, which counts ageing and depth of discharge
+    assert 6 < runtime_min([(51200, "lfp")], 210000) < 13.5
+
+
+def test_mains_failure_runs_on_battery_until_it_is_empty():
     ok, dark = state([COOLER, UPS, BATTERY]), state([COOLER, UPS, BATTERY], mains=False)
     assert (ok["status"], ok["room_c"], ok["power"]["source"], ok["power"]["status"]) == ("N", 22, "mains", "N")
     assert (dark["power"]["source"], dark["room_c"], dark["status"]) == ("battery", None, "off")
     assert [i["state"] for i in dark["items"]] == ["no-power", "battery", "battery"]
-    assert dark["power"]["runtime_min"] == ok["power"]["runtime_min"] > 0 and dark["hold_min"]
+    full = dark["power"]["runtime_min"]
+    later = state([COOLER, UPS, BATTERY], mains=False, outage_min=full / 2)
+    assert later["power"]["left_min"] == pytest.approx(full / 2, abs=0.2) and later["power"]["source"] == "battery"
+    assert state([COOLER, UPS, BATTERY], mains=False, outage_min=full + 1)["power"]["source"] == "none"
 
 
-@pytest.mark.parametrize("items", [[COOLER], [COOLER, UPS], [UPS | {"on": False}, BATTERY], [UPS | {"rated_w": 3000}, BATTERY], [UPS, BATTERY | {"on": False}]])
+@pytest.mark.parametrize("items", [[COOLER], [COOLER, UPS], [UPS | {"on": False}, BATTERY], [UPS, BATTERY | {"on": False}]])
 def test_no_power_without_a_working_ups_and_battery(items):
     out = state(items, mains=False)
     assert out["power"]["source"] == "none" and out["power"]["runtime_min"] is None and out["load_w"] == 0
 
 
-def test_every_switch_changes_the_result():
+def test_every_switch_and_model_changes_the_result():
     assert state([COOLER, COOLER])["status"] == "N+1" and state([COOLER, COOLER | {"on": False}])["status"] == "N"
-    assert state([UPS, UPS])["power"]["status"] == "N+1" and state([UPS])["ups_loss_w"] == pytest.approx(0.04 * 6000 + 0.05 * 4000)
+    assert state([COOLER | {"model": "vertiv-pdx-px029"}])["capacity_w"] == 26800
+    assert state([UPS, UPS])["power"]["status"] == "N+1" and state([UPS], load=90000)["power"]["status"] == "overload"
+    assert state([UPS | {"model": "huawei-ups5000-e-120k"}], load=90000)["power"]["status"] == "N"
+    assert state([{"kind": "inrow"}])["items"][0]["state"] == "setup" and state([{"kind": "inrow", "capacity_w": 9000}])["status"] == "N"
     assert state([COOLER | {"setpoint_c": 30}])["warnings"] and not state([COOLER])["warnings"]
-    big = DeviceType(id="p:big", name="Big", power_source={"kind": "ups", "rated_w": 80000})
-    assert state([UPS | {"device_type_id": "p:big"}], devices={"p:big": big})["power"]["rated_w"] == 80000
-    assert state([{"kind": "ups"}])["items"][0]["state"] == "setup"
+
+
+async def test_the_network_goes_down_with_the_room_and_comes_back(client):
+    pid = (await client.post("/api/projects", json={"name": "dc"})).json()["id"]
+    site = (await client.post("/api/sites", json={"project_id": pid, "name": "HQ"})).json()["id"]
+    rack = (await client.post("/api/racks", json={"project_id": pid, "name": "R", "site_id": site})).json()["id"]
+    ids = []
+    for u in (1, 2, 3):
+        ids.append((await client.post("/api/nodes", json={"project_id": pid, "name": f"r{u}", "kind": "router"})).json()["id"])
+        await client.patch(f"/api/nodes/{ids[-1]}", json={"rack_id": rack, "ru_start": u, "ru_span": 1})
+    await client.post(f"/api/nodes/{ids[2]}/power", json={"state": "off"})   # switched off by hand: the room must not wake it
+
+    async def play(items=(), **kw):
+        body = {"width_m": 4.8, "depth_m": 4.8, "items": [{"id": str(n), "x": 0, "z": 0, **i} for n, i in enumerate(items)], **kw}
+        out = await client.patch(f"/api/sites/{site}", json={"room": body})
+        assert out.status_code == 200, out.text
+        return [n["power_state"] for i in ids for n in (await client.get(f"/api/projects/{pid}/topology")).json()["nodes"] if n["id"] == i]
+
+    assert await play([UPS, BATTERY], mains=False) == ["on", "on", "off"]      # carried by the battery
+    assert await play([UPS], mains=False) == ["off", "off", "off"]
+    assert (await client.get(f"/api/sites/{site}/cooling")).json()["down"] == 2
+    assert await play([UPS], mains=False, dark=[]) == ["off", "off", "off"]    # the client cannot make it forget them
+    assert await play([UPS], mains=True) == ["on", "on", "off"]
+    assert len((await client.get("/api/room-equipment")).json()) >= 7

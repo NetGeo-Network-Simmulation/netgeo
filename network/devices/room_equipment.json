@@ -1,0 +1,26 @@
+{
+  "about": "Free-standing room equipment. Every value is printed in the source named next to it; null means the sources read do not state it. Items by NetGeo are designs built from vendor parts: their figures are computed by app/services/room_products.py and marked so.",
+  "products": [
+    {"id": "vertiv-pdx-px011", "kind": "cooler", "vendor": "Vertiv", "model": "Liebert PDX PX011", "width_mm": 876, "depth_mm": 879, "height_mm": 1970, "weight_kg": 272,
+     "net_sensible_w": 9500, "airflow_m3h": 3058, "refrigerant": "R-410A", "notes": "Nominal 11 kW total. Airflow 1800 CFM. Electrical input is not stated in the source read.",
+     "sources": [{"title": "Vertiv, Liebert PDX PX011 11kW, product page", "url": "https://www.vertiv.com/en-emea/products-catalog/thermal-management/room-cooling/px011-11kw/"}]},
+    {"id": "vertiv-pdx-px029", "kind": "cooler", "vendor": "Vertiv", "model": "Liebert PDX PX029", "width_mm": 876, "depth_mm": 879, "height_mm": 1970, "weight_kg": 317,
+     "net_sensible_w": 26800, "airflow_m3h": 7306, "refrigerant": "R-410A", "notes": "Nominal 29 kW total. Airflow 4300 CFM. Electrical input is not stated in the source read.",
+     "sources": [{"title": "Vertiv, Liebert PDX PX029 29kW, product page", "url": "https://www.vertiv.com/en-emea/products-catalog/thermal-management/room-cooling/px029-29kw/"}]},
+    {"id": "apc-inrow-rc-acrc301s", "kind": "inrow", "vendor": "Schneider Electric", "model": "Uniflair InRow RC ACRC301S", "width_mm": 300, "depth_mm": 1095, "height_mm": 1991, "weight_kg": 163,
+     "net_sensible_w": null, "airflow_m3h": 5437, "input_w": 805, "notes": "Chilled water. The vendor says up to 40 kW without its conditions, so enter the net sensible capacity for your water and return air temperature. Airflow 1510 l/s, input 805 W at maximum operating condition.",
+     "sources": [{"title": "Schneider Electric, ACRC301S product page", "url": "https://www.se.com/th/en/product/ACRC301S"}, {"title": "APC, InRow RC 300mm ACRC301S, product listing", "url": "https://www.apc.com/shop/tradeups/us/en/products/Uniflair-InRow-RC-300mm-Chilled-Water-100-240V-50-60-Hz-ST/P-ACRC301S"}]},
+    {"id": "delta-modulon-dph-80k", "kind": "ups", "vendor": "Delta", "model": "Modulon DPH 80K", "width_mm": 600, "depth_mm": 850, "height_mm": 1445, "weight_kg": 150,
+     "rated_w": 80000, "efficiency": 0.962, "device_type": "power:delta-modulon-dph-80k", "notes": "Online double conversion (VFI). Efficiency is the vendor's peak.", "sources": [{"title": "Catalog record power:delta-modulon-dph-80k", "url": ""}]},
+    {"id": "huawei-ups5000-e-120k", "kind": "ups", "vendor": "Huawei", "model": "UPS5000-E-120K-FM", "width_mm": 600, "depth_mm": 850, "height_mm": 2000, "weight_kg": 250,
+     "rated_w": 120000, "efficiency": 0.96, "device_type": "power:huawei-ups5000-e-120k-fm", "notes": "Online double conversion (VFI). Efficiency is the vendor's peak.", "sources": [{"title": "Catalog record power:huawei-ups5000-e-120k-fm", "url": ""}]},
+    {"id": "vertiv-hpl-p1", "kind": "battery", "vendor": "Vertiv", "model": "HPL P1", "width_mm": 600, "depth_mm": 1100, "height_mm": 2000, "weight_kg": 800,
+     "energy_wh": 51200, "chemistry": "lfp", "nominal_v": 512, "capacity_ah": 100, "max_power_w": 210000, "notes": "Lithium iron phosphate. 210 kW per cabinet, 13.5 min when new.",
+     "sources": [{"title": "Vertiv, HPL P1 lithium-ion battery energy storage system, data sheet MKA4L0UKHPLP1LIB", "url": "https://www.vertiv.com/49fbc2/globalassets/shared/vertiv-hpl-p1-lithium-ion-battery-energy-storage-system-data-sheet-en-mka4l0ukhplp1lib.pdf"}]},
+    {"id": "netgeo-ng-bs32", "kind": "battery", "vendor": "NetGeo", "model": "NG-BS32 battery stand", "width_mm": 1000, "depth_mm": 700, "height_mm": 1800, "chemistry": "vrla",
+     "own_design": {"cell_vendor": "Yuasa", "cell_model": "FXH100-12", "count": 32, "cell_v": 12, "cells_per_block": 6, "cell_ah": 98.4, "cell_kg": 34.9, "cell_mm": [106, 508, 236], "design_life_y": 12,
+                    "steel": {"posts": 4, "post_mm": [45, 45, 3], "shelves": 4, "shelf_mm": 3}},
+     "notes": "NetGeo design, not a product on sale: 32 front-terminal blocks in one 384 V string on a steel stand. 98.4 Ah is the lower of the two capacities the vendor's range table prints.",
+     "sources": [{"title": "Yuasa, FXH range data (actec.dk copy)", "url": "https://en.actec.dk/media/documents/248738B04858.pdf"}, {"title": "Buerklin, Yuasa FXH100-12", "url": "https://www.buerklin.com/en/p/yuasa/lead-acid-batteries-lithium-ion-batteries/fxh100-12/26A8437"}]}
+  ]
+}

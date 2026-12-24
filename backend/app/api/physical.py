@@ -41,6 +41,7 @@ from app.services.physical import (
 )
 from app.services.rack_power import rack_power
 from app.services.room import room_state
+from app.services.room_products import products
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -75,9 +76,56 @@ async def update_site(
         patch = body.model_dump(exclude_unset=True)
         if not patch:
             return await r.get_site(site_id)
-        return await r.update_site(site_id, patch)
+        before = (await r.get_site(site_id)).room
+        if patch.get("room"):   # the list of nodes it took down is the server's own, never the client's
+            patch["room"]["dark"] = before.dark if before else []
+        site = await r.update_site(site_id, patch)
+        return await _follow_power(r, site, before.dark if before else []) if "room" in patch else site
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
+
+
+BACKED_UP = frozenset({"ups", "battery", "rectifier-plant"})
+
+
+async def _site_state(r: MemoryRepository, site: Site):
+    """What the room does now, and the site's racked nodes with the racks that carry their own backup left out."""
+    topo = await r.topology(site.project_id)
+    racks = [k for k in topo.racks if k.site_id == site.id]
+    here, devices = {k.id for k in racks}, device_index()
+    catalog, feeds = load_catalog(), await r.list_power_feeds(site.project_id)
+    load = sum(rack_power(k, topo.nodes, devices, catalog, feeds)["totals"]["max_w"] for k in racks)
+    racked = [(n, devices.get(n.device_type_id or "")) for n in topo.nodes if n.rack_id in here]
+    mass = sum(float((d.physical or {}).get("weight_kg") or 0) for _n, d in racked if d)
+    own = {n.rack_id for n, d in racked if d and (d.power_source or {}).get("kind") in BACKED_UP and n.power_state == "on"}
+    return {**room_state(site.room, load, mass, len(racks)), "backed_up": len(own)}, [n for n, _d in racked if n.rack_id not in own]
+
+
+async def _follow_power(r: MemoryRepository, site: Site, dark: list[str]) -> Site:
+    """Take the site's network down when its room has no power left, and bring back exactly what went down with it."""
+    state, racked = await _site_state(r, site)
+    known = {n.id: n for n in racked}
+    if state["power"]["source"] == "none" and site.room:
+        down = [n for n in racked if n.power_state == "on"]
+        now = [i for i in dark if i in known] + [n.id for n in down if n.id not in dark]
+    else:
+        down, now = [], []
+        for i in dark:
+            node = (await r.topology(site.project_id)).nodes if i not in known else [known[i]]
+            hit = next((n for n in node if n.id == i and n.power_state == "off"), None)
+            if hit:
+                await notify.node_changed(r, await r.update_node(i, {"power_state": "on"}))
+    for n in down:
+        await notify.node_changed(r, await r.update_node(n.id, {"power_state": "off"}))
+    if site.room and now != site.room.dark:
+        site = await r.update_site(site.id, {"room": {**site.room.model_dump(), "dark": now}})
+    return site
+
+
+@router.get("/room-equipment")
+async def room_equipment() -> list[dict]:
+    """Datasheets of everything that can stand in a room."""
+    return list(products().values())
 
 
 @router.get("/sites/{site_id}/cooling")
@@ -87,14 +135,7 @@ async def site_cooling(site_id: str, r: Annotated[MemoryRepository, Depends(repo
         site = await r.get_site(site_id)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
-    topo = await r.topology(site.project_id)
-    nodes, racks = topo.nodes, [k for k in topo.racks if k.site_id == site_id]
-    devices, catalog, feeds = device_index(), load_catalog(), await r.list_power_feeds(site.project_id)
-    load = sum(rack_power(k, nodes, devices, catalog, feeds)["totals"]["max_w"] for k in racks)
-    here = {k.id for k in racks}
-    mass = sum(float((devices[n.device_type_id].physical or {}).get("weight_kg") or 0) for n in nodes
-               if n.rack_id in here and n.device_type_id in devices)
-    return room_state(site.room, load, mass, len(racks), devices)
+    return {**(await _site_state(r, site))[0], "down": len(site.room.dark) if site.room else 0}
 
 
 @router.delete("/sites/{site_id}", status_code=200)

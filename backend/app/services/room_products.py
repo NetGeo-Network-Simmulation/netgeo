@@ -1,0 +1,49 @@
+"""Datasheets of the room equipment: vendor figures as published, NetGeo's own designs computed from their parts.
+
+Own designs (formulas in SI units):
+
+* energy ``E = n V Ah``; mass = blocks + steel volume x 7850 kg/m3; floor load = mass / footprint
+* float loss ``P = 2.27 V/cell x cells x 1 mA/Ah x Ah`` (float current of a healthy VRLA cell, rule of thumb)
+* ventilation ``Q = 0.05 n I_gas C 1e-3`` m3/h with ``I_gas`` = 1 mA/Ah on float (IEC 62485-2, valve-regulated)
+"""
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from pathlib import Path
+
+FILE = Path(__file__).resolve().parents[3] / "network" / "devices" / "room_equipment.json"
+DEFAULT = {"cooler": "vertiv-pdx-px011", "inrow": "apc-inrow-rc-acrc301s", "ups": "delta-modulon-dph-80k", "battery": "vertiv-hpl-p1"}
+STEEL = 7850.0
+TABLE_KW = (2, 5, 10, 20, 40)
+
+
+def _own(p: dict) -> dict:
+    o, s = p["own_design"], p["own_design"]["steel"]
+    w, d, h = (p[k] / 1000 for k in ("width_mm", "depth_mm", "height_mm"))
+    a, b, t = (v / 1000 for v in s["post_mm"])
+    steel = STEEL * (s["posts"] * h * (a * b - (a - 2 * t) * (b - 2 * t)) + s["shelves"] * w * d * s["shelf_mm"] / 1000)
+    cells = o["count"] * o["cells_per_block"]
+    return {"energy_wh": round(o["count"] * o["cell_v"] * o["cell_ah"]), "nominal_v": o["count"] * o["cell_v"], "capacity_ah": o["cell_ah"],
+            "weight_kg": round(o["count"] * o["cell_kg"] + steel), "float_loss_w": round(2.27 * cells * o["cell_ah"] / 1000, 1),
+            "ventilation_m3h": round(0.05 * cells * 1.0 * o["cell_ah"] / 1000, 2)}
+
+
+@lru_cache(maxsize=1)
+def products() -> dict[str, dict]:
+    from app.services.room import runtime_min
+    out = {}
+    for raw in json.loads(FILE.read_text(encoding="utf-8"))["products"]:
+        p = {**raw, **(_own(raw) if "own_design" in raw else {})}
+        derived = {"floor_load_kg_m2": round(p["weight_kg"] / (p["width_mm"] * p["depth_mm"] / 1e6))}
+        if p["kind"] == "battery":
+            derived["runtime_min"] = {str(kw): round(runtime_min([(p["energy_wh"], p["chemistry"])], kw * 1000)) for kw in TABLE_KW}
+        if p["kind"] == "ups":
+            derived["loss_full_load_w"] = round(p["rated_w"] * (1 / p["efficiency"] - 1))
+        out[p["id"]] = {**p, "computed": sorted(_own(raw)) if "own_design" in raw else [], "derived": derived}
+    return out
+
+
+def product(kind: str, model: str | None) -> dict:
+    found = products().get(model or "")
+    return found if found and found["kind"] == kind else products()[DEFAULT[kind]]
