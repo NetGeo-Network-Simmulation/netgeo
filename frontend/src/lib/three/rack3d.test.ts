@@ -70,6 +70,7 @@ function assertNoIntersections(built: ReturnType<typeof buildScene>, samplesPerC
     for (let i = 1; i < samplesPerCable; i++) {
       const t = i / samplesPerCable; // (0, 1) exclusive — skips both plug ends
       if (t < 0.03 || t > 0.97) continue;
+      if (cable.mediaKey.startsWith('pwr') && (1 - t) * cable.length < 0.016) continue; // inside the plug, which stands on the PDU face
       const p = cable.curve.getPointAt(t);
       for (const { name, box } of solids) {
         if (box.containsPoint(p)) {

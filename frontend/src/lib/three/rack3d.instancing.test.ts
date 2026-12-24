@@ -63,7 +63,7 @@ function countMeshes(root: THREE.Object3D) {
 describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
   it('requests only the connector/cage families present in the scene', () => {
     const families = assetFamiliesForScene(sceneOpts());
-    expect(families).toEqual(new Set(['cage-sfp', 'rj45', 'lc', 'sfp-lc', 'strain-relief']));
+    expect(families).toEqual(new Set(['cage-sfp', 'rj45', 'rj45-hood', 'lc', 'sfp-lc', 'iec-c13']));
     expect(families.has('tower-monopole')).toBe(false);
     expect(families.has('qsfp-dac')).toBe(false);
   });
@@ -131,13 +131,6 @@ describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
       };
       expect(readAxis(sfp).dot(cable.curve.getTangentAt(0.004).normalize().negate())).toBeGreaterThan(0.999);
       expect(readAxis(qsfp).dot(cable.curve.getTangentAt(0.996).normalize())).toBeGreaterThan(0.999);
-      const relief = built.root.getObjectByName('boot-instanced-strain-relief') as THREE.InstancedMesh;
-      const reliefMatrix = new THREE.Matrix4();
-      relief.getMatrixAt(0, reliefMatrix);
-      const reliefScale = new THREE.Vector3();
-      reliefMatrix.decompose(new THREE.Vector3(), new THREE.Quaternion(), reliefScale);
-      expect(reliefScale.x).toBeCloseTo(cable.radiusM, 5);
-      expect(reliefScale.z).toBeCloseTo(cable.radiusM, 5);
       const pullLoop = built.root.getObjectByName('boot-instanced-qsfp-pull-loop') as THREE.InstancedMesh;
       expect(pullLoop.count).toBe(1);
       expect(built.registry.fineDetail).toContain(pullLoop);
@@ -198,7 +191,7 @@ describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
       expect((built.root.getObjectByName('boot-instanced-qsfp-lc') as THREE.InstancedMesh).count).toBe(1);
       expect((built.root.getObjectByName('boot-instanced-sfp-rj45') as THREE.InstancedMesh).count).toBe(1);
       const lc = built.root.getObjectByName('boot-instanced-lc') as THREE.InstancedMesh;
-      expect(lc.count).toBe(1); // only the real LC-panel endpoint
+      expect(lc.count).toBe(2); // the LC panel and the plug seated in the QSFP-LC module, never the MPO ends
     } finally { disposeScene(built); }
   });
 

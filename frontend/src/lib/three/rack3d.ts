@@ -10,6 +10,7 @@
  * rewriting ~700 lines of scene graph into JSX — react-three-fiber would
  * buy nothing here; the host owns one renderer and one ortho camera.
  */
+import { cableGeometry, type CableEnd } from './cableGeometry';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type StructureFamily } from './bootAssets';
@@ -125,14 +126,14 @@ export interface CableProfile {
 // Cat6A/coax use the doc's own numbers directly (no range to pick from, or
 // the single value given).
 export const MEDIA: Record<string, MediaSpec> = {
-  os2: { label: 'OS2 single-mode, LC/UPC', jacket: 0xd4ae2e, boot: 0x2f68b8, r: 0.002, minBendM: 0.02 },
-  os2apc: { label: 'OS2 single-mode, LC/APC', jacket: 0xd4ae2e, boot: 0x2e8f4e, r: 0.002, minBendM: 0.02 },
-  om3: { label: 'OM3 multimode, aqua', jacket: 0x3aa5a0, boot: 0x3aa5a0, r: 0.002, minBendM: 0.03 },
-  om4: { label: 'OM4 multimode, violet', jacket: 0xae7bc6, boot: 0xae7bc6, r: 0.002, minBendM: 0.03 },
+  os2: { label: 'OS2 single-mode, LC/UPC', jacket: 0xc79a14, boot: 0x2456a0, r: 0.002, minBendM: 0.02 },
+  os2apc: { label: 'OS2 single-mode, LC/APC', jacket: 0xc79a14, boot: 0x24783f, r: 0.002, minBendM: 0.02 },
+  om3: { label: 'OM3 multimode, aqua', jacket: 0x258c88, boot: 0x258c88, r: 0.002, minBendM: 0.03 },
+  om4: { label: 'OM4 multimode, violet', jacket: 0x8d5aa8, boot: 0x8d5aa8, r: 0.002, minBendM: 0.03 },
   // Cat6A patch cord, 6.0 mm OD (RC23). The installed floor is 4xOD (TIA-568.2-D),
   // not a 51mm/15xOD cable-manager allowance; the latter made a legal
   // faceplate-to-side-manager turn geometrically impossible inside a 19" bay.
-  cat6a: { label: 'Cat6A horizontal, blue', jacket: 0x3f68bd, boot: 0x3f68bd, r: 0.003, minBendM: 0.024 },
+  cat6a: { label: 'Cat6A horizontal, blue', jacket: 0x28498f, boot: 0x28498f, r: 0.003, minBendM: 0.024 },
   // Runtime refines DAC by endpoint family/stock length below. This base is
   // FS SFP-10G-AC01's maximum documented 6.0mm OD / 5xOD bend.
   dac: { label: 'DAC twinax 25/100G, black', jacket: 0x16150f, boot: 0x2a2a26, r: 0.003, minBendM: 0.03 },
@@ -141,15 +142,15 @@ export const MEDIA: Record<string, MediaSpec> = {
   om5: { label: 'OM5 wideband, lime', jacket: 0x8fb024, boot: 0x8fb024, r: 0.002, minBendM: 0.03 },
   mpo: { label: 'MPO/MTP trunk 12F', jacket: 0x36c6c0, boot: 0x15171b, r: 0.0032, minBendM: 0.03 },
   cat6a_xc: { label: 'Cat6A cross-connect, orange', jacket: 0xc4672e, boot: 0xc4672e, r: 0.0034, minBendM: 0.0272 },
-  cat6a_oob: { label: 'Cat6A mgmt / OOB, green', jacket: 0x3f9a7b, boot: 0x3f9a7b, r: 0.003, minBendM: 0.024 },
+  cat6a_oob: { label: 'Cat6A mgmt / OOB, green', jacket: 0x2a7a5e, boot: 0x2a7a5e, r: 0.003, minBendM: 0.024 },
   // Cisco QSFP-100G-AOC: 3.5mm OD and 30mm minimum bend. Endpoint-family
   // resolution below prevents this optical profile being reused as DAC.
   aoc: { label: 'AOC active optical, aqua', jacket: 0x2fa9a4, boot: 0x15171b, r: 0.00175, minBendM: 0.03 },
   // Feed colours follow vendor PDU practice (A red / B blue; Raritan, Server
   // Technology, Panduit, a convention, not a standard), muted so they sit
   // beside the monochrome UI. 5xOD bend for 7.6 mm OD H05VV-F = 0.038 m.
-  pwrA: { label: 'Power C13/C14, feed A', jacket: 0xb23a30, boot: 0xb23a30, r: 0.0042, minBendM: 0.038 },
-  pwrB: { label: 'Power C13/C14, feed B', jacket: 0x3a64c8, boot: 0x3a64c8, r: 0.0042, minBendM: 0.038 },
+  pwrA: { label: 'Power C13/C14, feed A', jacket: 0x96281f, boot: 0x96281f, r: 0.0042, minBendM: 0.038 },
+  pwrB: { label: 'Power C13/C14, feed B', jacket: 0x28489a, boot: 0x28489a, r: 0.0042, minBendM: 0.038 },
   // Telecom DC uses paired -48 V / return leads. Black negative + red return
   // follows Juniper's QFX5120 example; labels, not colour, remain authority.
   pwrDC: { label: 'DC -48 V lead', jacket: 0x171717, boot: 0x171717, r: 0.0042, minBendM: 0.038 },
@@ -343,15 +344,29 @@ function connectorFamilyForEndpoint(
   return undefined;
 }
 
-/** Rigid length (m) a plugged connector holds straight out of the faceplate before its cable may bend: plug body plus
- *  boot (and the transceiver's protrusion past the cage for module families). Authored from the plug models. */
+/** How a plug sits in its port: `seat` = how deep its nose goes behind the faceplate, `free` = where the jacket leaves the rigid
+ *  body in front of it, `boot` = strain relief that bends with the cable (radii in cable radii). */
+interface PlugFit { seat: number; free: number; boot: { length: number; r0: number; r1: number; ribbed?: boolean }; spread?: number }
+const LC_BOOT = { length: 0.022, r0: 2.3, r1: 1.25, ribbed: true }; // per leg
+const PLUG_FIT: Record<Exclude<BootFamily, 'rj45-hood' | 'qsfp-pull-loop' | 'iec-c13' | 'iec-c19'>, PlugFit> = {
+  rj45: { seat: 0.0125, free: 0.0098, boot: { length: 0.019, r0: 1.75, r1: 1.18, ribbed: true } },
+  lc: { seat: 0.012, free: 0.0185, boot: LC_BOOT, spread: 0.003125 },
+  mpo: { seat: 0.01, free: 0.02, boot: { length: 0.02, r0: 1.7, r1: 1.15, ribbed: true } },
+  'sfp-lc': { seat: 0, free: 0.0275, boot: LC_BOOT, spread: 0.003125 },
+  'sfp-dac': { seat: 0, free: 0.0098, boot: { length: 0.015, r0: 1.5, r1: 1.12, ribbed: true } },
+  'sfp-rj45': { seat: 0, free: 0.0325, boot: { length: 0.019, r0: 1.75, r1: 1.18, ribbed: true } },
+  'qsfp-dac': { seat: 0, free: 0.0133, boot: { length: 0.018, r0: 1.6, r1: 1.12, ribbed: true } },
+  'qsfp-lc': { seat: 0, free: 0.032, boot: LC_BOOT, spread: 0.003125 },
+  'qsfp-mpo': { seat: 0, free: 0.0335, boot: { length: 0.02, r0: 1.7, r1: 1.15, ribbed: true } },
+};
+/** Coax: a screwed-on hex nut, no strain relief to speak of. */
+const COAX_FIT: PlugFit = { seat: 0, free: 0.012, boot: { length: 0.008, r0: 1.25, r1: 1.05 } };
+const plugFit = (fam: BootFamily | undefined) => PLUG_FIT[fam as keyof typeof PLUG_FIT] ?? COAX_FIT;
+
+/** Length (m) a plugged connector needs in front of the faceplate before its cable may turn: the rigid body plus the stretch in
+ *  which the boot itself starts to bend. */
 export function connectorLeadM(fam: BootFamily | undefined): number {
-  if (!fam) return 0.035;
-  if (fam === 'rj45') return 0.03;
-  if (fam === 'sfp-lc') return 0.055;
-  if (fam.startsWith('qsfp-')) return 0.045;
-  if (fam.startsWith('sfp-')) return 0.035;
-  return 0.045; // lc, mpo
+  return plugFit(fam).free + (fam?.startsWith('qsfp-dac') ? 0.034 : 0.0245);
 }
 
 export interface CableMeta {
@@ -483,7 +498,7 @@ function makeMaterials() {
   // lookup by media string cannot collide with a named part material.
   const media: Record<string, { jk: THREE.MeshStandardMaterial; jkDim: THREE.MeshStandardMaterial; bt: THREE.MeshStandardMaterial }> = {};
   for (const [k, spec] of Object.entries(MEDIA)) {
-    const jacket = mat('jacket-' + k, spec.jacket, { roughness: 0.66, metalness: 0 }); // matte PVC/LSZH, a soft sheen not chalk
+    const jacket = mat('jacket-' + k, spec.jacket, { roughness: 0.6, metalness: 0, vertexColors: true }); // matte PVC/LSZH; vertex colours carry the boots
     media[k] = {
       jk: jacket,
       jkDim: jacket.clone(),
@@ -925,14 +940,14 @@ export function catenarySpan(p0: THREE.Vector3, p1: THREE.Vector3, minRadius: nu
  *  Returns the dense path, or null when a leg is too short to hold both
  *  neighbouring tangent lengths (a fillet that small would break `r`). */
 /** True when every interior corner of `pts` can take a radius-`r` fillet (filletPolyline's own leg check, no arcs built). */
-export function filletFits(pts: THREE.Vector3[], r: number): boolean {
+export function filletFits(pts: THREE.Vector3[], r: number | readonly number[]): boolean {
   let prevTl = 0;
   for (let i = 1; i < pts.length; i++) {
     const leg = pts[i]!.distanceTo(pts[i - 1]!);
     let tl = 0;
     if (i < pts.length - 1) {
       const d1 = pts[i]!.clone().sub(pts[i - 1]!).normalize(), d2 = pts[i + 1]!.clone().sub(pts[i]!).normalize();
-      tl = r * Math.tan(Math.acos(THREE.MathUtils.clamp(d1.dot(d2), -1, 1)) / 2);
+      tl = (typeof r === 'number' ? r : r[i]!) * Math.tan(Math.acos(THREE.MathUtils.clamp(d1.dot(d2), -1, 1)) / 2);
     }
     if (prevTl + tl > leg + 1e-9) return false;
     prevTl = tl;
@@ -981,14 +996,31 @@ function relaxRuns(path: THREE.CurvePath<THREE.Vector3>, restY: number) {
   return path;
 }
 
-export function filletPath(pts: THREE.Vector3[], r: number): THREE.CurvePath<THREE.Vector3> | null {
-  if (!filletFits(pts, r)) return null;
+/** Every corner opened up as far as its legs allow (between `r` and `max`), all growing together so neighbours share the room. */
+function easedRadii(pts: THREE.Vector3[], r: number, max: number, yMax: number): number[] {
+  const radii = pts.map(() => r);
+  const leg = pts.map((p, i) => (i ? p.distanceTo(pts[i - 1]!) : 0));
+  const k = pts.map((p, i) => (i && i < pts.length - 1
+    ? Math.tan(p.clone().sub(pts[i - 1]!).angleTo(pts[i + 1]!.clone().sub(p)) / 2) : 0)); // tangent length per unit radius
+  for (let round = 0; round < 7; round++) {
+    for (let i = 1; i < pts.length - 1; i++) {
+      if (pts[i]!.y > yMax) continue; // the climb through the roof stays plumb
+      const wide = Math.min(max, radii[i]! * 1.15);
+      if (radii[i - 1]! * k[i - 1]! + wide * k[i]! <= leg[i]! && wide * k[i]! + radii[i + 1]! * k[i + 1]! <= leg[i + 1]!) radii[i] = wide;
+    }
+  }
+  return radii;
+}
+
+export function filletPath(pts: THREE.Vector3[], radii: number | readonly number[]): THREE.CurvePath<THREE.Vector3> | null {
+  if (!filletFits(pts, radii)) return null;
   const path = new THREE.CurvePath<THREE.Vector3>();
   let from = pts[0]!.clone();
   for (let i = 1; i < pts.length - 1; i++) {
     const d1 = pts[i]!.clone().sub(pts[i - 1]!).normalize(), d2 = pts[i + 1]!.clone().sub(pts[i]!).normalize();
     const theta = Math.acos(THREE.MathUtils.clamp(d1.dot(d2), -1, 1));
     if (theta < 1e-4) continue;
+    const r = typeof radii === 'number' ? radii : radii[i]!;
     const t1 = pts[i]!.clone().addScaledVector(d1, -r * Math.tan(theta / 2));
     const n = d2.clone().addScaledVector(d1, -d1.dot(d2)).normalize();
     if (from.distanceToSquared(t1) > 1e-12) path.add(new THREE.LineCurve3(from, t1));
@@ -1030,50 +1062,81 @@ export function filletPolyline(pts: THREE.Vector3[], r: number): THREE.Vector3[]
 }
 
 /** Duplex fibre patch cords are a zip cord: two 2.0 mm legs side by side, not one round tube. */
+/** Boot colour relative to the jacket colour the cable's material already carries. */
+const tintOver = (boot: number, jacket: number): [number, number, number] => {
+  const a = new THREE.Color(boot), b = new THREE.Color(jacket);
+  return [a.r / Math.max(0.004, b.r), a.g / Math.max(0.004, b.g), a.b / Math.max(0.004, b.b)];
+};
 const ZIP_CORD = new Set(['os2', 'os2apc', 'om3', 'om4', 'om5']);
-export function zipCordGeometry(curve: THREE.Curve<THREE.Vector3>, segs: number, legR: number): THREE.BufferGeometry {
-  const frames = curve.computeFrenetFrames(segs, false);
-  const legs = [-1, 1].map((side) => {
-    const pts = Array.from({ length: segs + 1 }, (_, i) => curve.getPointAt(i / segs).addScaledVector(frames.binormals[i]!, side * legR));
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), segs, legR * 0.97, 6, false);
-  });
-  const zip = mergeGeometries(legs, false)!;
-  legs.forEach((g) => g.dispose());
-  return zip;
+
+const cordShapes = new Map<string, THREE.Vector3[]>();
+
+/** Tightest turn (circumradius) along evenly spaced samples. */
+function tightestBend(pts: THREE.Vector3[]): number {
+  let min = Infinity;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1]!, b = pts[i]!, c = pts[i + 1]!;
+    const area2 = b.clone().sub(a).cross(c.clone().sub(a)).length();
+    if (area2 > 1e-12) min = Math.min(min, (a.distanceTo(b) * b.distanceTo(c) * c.distanceTo(a)) / (2 * area2));
+  }
+  return min;
 }
 
-/** One power cord: straight out of the inlet (-z) for the length of its plug, then slantwise, hanging a little, to the
- *  side the PDU is on, and round into the outlet at `endY`. Bends are filleted (radius 1.12 x minBend). A supply that
- *  sits too close to the rear for that slant turns square into the lane instead.
+/** One power cord the way a thick, springy cord lies: straight out of the inlet (-z) for the length of its plug, one long
+ *  swing towards its PDU that hangs a little, and a round hook into the outlet from behind. `room` is how far it may hang.
+ *  Where no such swing keeps the bend radius or clears the PDU's edges, it runs square through the lane at `sweepZ` instead.
  *  Everything lies at z <= inlet.z, i.e. behind the chassis rear face. */
 export function powerCordCurve(
   inlet: THREE.Vector3, laneX: number, sweepZ: number, endZ: number, minBend: number, drop = 0, endY = inlet.y - drop, room = 0,
 ): THREE.CatmullRomCurve3 {
-  const r = minBend * 1.12; // margin over the spline estimate; 1.2 would not fit the 43 mm outlet leg
-  const y = inlet.y - drop; // the heavy cord falls as it leaves the supply
-  const c1 = new THREE.Vector3(inlet.x, y, sweepZ);
-  const c2 = new THREE.Vector3(laneX, endY, sweepZ);
-  const e = new THREE.Vector3(laneX, endY, endZ);
-  // slant: leave the plug behind first, and come in between the rear rails with room for both bends before the outlet
-  const a = new THREE.Vector3(inlet.x, y, inlet.z - 0.08);
-  const b = new THREE.Vector3(Math.sign(laneX - inlet.x) * -2.05 * r + laneX, y, sweepZ);
-  const slant = a.z - sweepZ > 0.08 ? filletPolyline([inlet, a, b, c2, e], r) : null;
-  const dense = slant ?? filletPolyline([inlet, c1, c2, e], r) ?? [inlet, c1, c2, e];
-  // spline fidelity: no span longer than 1.5 mm, so straight legs stay straight and arcs keep their radius
+  const e = new THREE.Vector3(laneX, endY, endZ), body = new THREE.Vector3(inlet.x, inlet.y, inlet.z - 0.024);
+  const depth = body.z - endZ, sag = drop + Math.min(room, body.distanceTo(e) * 0.09);
+  // racks repeat: the same supply position towards the same outlet offset lies the same way
+  const key = [laneX - inlet.x, endY - inlet.y, endZ - inlet.z, sweepZ - inlet.z, minBend, sag].map((v) => v.toFixed(4)).join();
+  const at = (rel: readonly THREE.Vector3[]) => new THREE.CatmullRomCurve3(rel.map((p) => p.clone().add(inlet)), false, 'centripetal');
+  const known = cordShapes.get(key);
+  if (known) return at(known);
+  // Hook: a quarter turn into the outlet from behind, entered from the supply's side, from above/below, or from in between.
+  const dx = body.x - laneX, dy = body.y - endY, far = Math.hypot(dx, dy) || 1, turn = minBend * 1.28;
+  let best: THREE.Vector3[] | null = null, bestBend = minBend * 1.05;
+  search: for (const [ux, uy] of [[dx / far, dy / far], [Math.sign(dx) || 1, 0], [0, Math.sign(dy) || 1]] as const) {
+    if (Math.abs(ux) < 0.6 && Math.abs(dx) > turn * 1.9) continue; // straight along the PDU only when there is no width beside it
+    const m = new THREE.Vector3(laneX + ux * turn, endY + uy * turn, endZ - turn);
+    const run = body.distanceTo(m);
+    if ((m.x - body.x) * -ux + (m.y - body.y) * -uy < 0.012) continue; // the supply sits inside the hook
+    const hook = new THREE.CubicBezierCurve3(m, new THREE.Vector3(m.x - ux * turn * 0.552, m.y - uy * turn * 0.552, m.z), new THREE.Vector3(laneX, endY, endZ - turn * 0.552), e);
+    for (const out of [0.55, 0.8, 1, 0.35]) {
+      for (const arrive of [0.35, 0.5, 0.22, 0.12]) {
+        const swing = new THREE.CubicBezierCurve3(body, new THREE.Vector3(body.x, body.y, body.z - Math.max(0.04, depth * out)),
+          new THREE.Vector3(m.x + ux * run * arrive, m.y + uy * run * arrive, m.z), m);
+        const trace = (n: number) => {
+          const pts = [...swing.getSpacedPoints(n), ...hook.getSpacedPoints(n / 4).slice(1)];
+          for (let i = 1; i < n; i++) pts[i]!.y -= sag * Math.sin(Math.PI * (i / n)) ** 2;
+          return pts;
+        };
+        const rough = trace(24);
+        if (tightestBend(rough) <= bestBend || rough.some((p) => p.z < sweepZ - 0.028 || (Math.abs(p.x - laneX) < 0.031 && p.z > endZ + 0.0005)
+          || (p.x - body.x) * Math.sign(dx) > 0.02)) continue;
+        const pts = trace(96), bend = tightestBend(pts);
+        if (bend > bestBend) { best = pts; bestBend = bend; }
+        if (bend >= turn * 0.96) break search; // only the hook itself is this tight: as relaxed as it gets
+      }
+    }
+  }
+  if (best) {
+    const rel = [inlet, new THREE.Vector3(inlet.x, inlet.y, inlet.z - 0.012), ...best].map((p) => p.clone().sub(inlet));
+    if (cordShapes.size > 500) cordShapes.clear();
+    cordShapes.set(key, rel);
+    return at(rel);
+  }
+  const r = minBend * 1.12, y = inlet.y - drop; // margin over the spline estimate; 1.2 would not fit the 43 mm outlet leg
+  const square = [inlet, new THREE.Vector3(inlet.x, y, sweepZ), new THREE.Vector3(laneX, endY, sweepZ), e];
   const pts: THREE.Vector3[] = [];
-  dense.forEach((p, i) => {
-    const q = dense![i - 1];
+  (filletPolyline(square, r) ?? square).forEach((p, i, dense) => { // no span longer than 1.5 mm, so arcs keep their radius
+    const q = dense[i - 1];
     if (q) for (let k = 1, n = Math.ceil(p.distanceTo(q) / 0.0015); k < n; k++) pts.push(q.clone().lerp(p, k / n));
     if (!q || p.distanceTo(q) > 1e-4) pts.push(p);
   });
-  const sag = Math.min(room, a.distanceTo(b) * 0.05);
-  if (slant && sag > 0) {
-    for (const p of pts) {
-      const t = (a.z - p.z) / (a.z - sweepZ - 0.02);
-      if (t >= 1) break; // the last bend comes forward again
-      if (t > 0) p.y -= sag * Math.sin(Math.PI * t) ** 2;
-    }
-  }
   return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
 }
 
@@ -1227,6 +1290,7 @@ export function assetFamiliesForScene(
     if (rack.enclosure === 'outdoor-nema') result.add('cabinet-outdoor');
     for (const device of rack.devices) {
       devices.set(device.id, device);
+      for (const inlet of powerInletsForDevice(device)) if (inlet.domain === 'ac') result.add(inlet.inletType === 'iec-c20' ? 'iec-c19' : 'iec-c13');
       for (const group of portGroupsOf(device)) {
         if (group.type === 'sfp28') result.add('cage-sfp');
         if (group.type === 'qsfp28') result.add('cage-qsfp');
@@ -1249,7 +1313,8 @@ export function assetFamiliesForScene(
     ([link.a, link.b] as const).forEach((endpoint, index) => {
       const family = connectorFamilyForEndpoint(link.m, typeAt(endpoint), link.endpoints?.[index]);
       if (family && family !== 'mpo') result.add(family);
-      if (family) result.add('strain-relief');
+      if (family === 'rj45' || family === 'sfp-rj45') { result.add('rj45'); result.add('rj45-hood'); }
+      if (family === 'sfp-lc' || family === 'qsfp-lc') result.add('lc');
       if (family?.startsWith('qsfp-')) result.add('qsfp-pull-loop');
     });
   }
@@ -1273,7 +1338,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   }[]> = {
     rj45: [], lc: [], mpo: [], 'sfp-lc': [], 'sfp-dac': [], 'sfp-rj45': [],
     'qsfp-dac': [], 'qsfp-lc': [], 'qsfp-mpo': [],
-    'strain-relief': [], 'qsfp-pull-loop': [],
+    'rj45-hood': [], 'qsfp-pull-loop': [], 'iec-c13': [], 'iec-c19': [],
   };
   const connectorLatchInstances: {
     pos: THREE.Vector3; quat: THREE.Quaternion; color: THREE.Color;
@@ -1623,7 +1688,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       g.add(mergeParts('pdu-vertical', mats.pdu, pduBodies));
       g.add(mergeParts('pdu-outlets-merged', mats.port, outletGeos));
       for (const sx of [1, -1]) { // feed-coloured end cap: A red at +x, B blue at -x
-        const cap = box(0.058, 0.03, 0.056, mats.media[sx > 0 ? 'pwrA' : 'pwrB']!.jk, 'pdu-feed-cap-' + (sx > 0 ? 'a' : 'b'));
+        const cap = box(0.058, 0.03, 0.056, mats.media[sx > 0 ? 'pwrA' : 'pwrB']!.bt, 'pdu-feed-cap-' + (sx > 0 ? 'a' : 'b'));
         cap.position.set(sx * (w / 2 - 0.05), pduBottom + pduH + 0.015, -d / 2 + 0.1);
         g.add(cap);
       }
@@ -1838,7 +1903,22 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const portSizes: Record<number, THREE.Vector2> = {};
       // `z`: the socket face (group frame) of a GLB-authored port; `rear`: it faces -Z (server/storage rear I/O)
       const anchors: { x: number; y: number; w: number; h: number; z?: number; rear?: boolean }[] = [];
-      if (def.chassisAsset && R1_PORT_ANCHORS[def.chassisAsset]) {
+      // The Blender model's own `port_NNN` sockets (extras: 1-based catalog ordinal, plane) say where its ports are, so a plug
+      // always lands in the socket that is drawn. The hand tables below serve models without those hooks.
+      {
+        const found: { o: number; a: (typeof anchors)[number] }[] = [];
+        visualChassis.updateMatrixWorld(true);
+        visualChassis.traverse((o) => {
+          const u = o.userData;
+          if (!/^port_\d+$/.test(o.name) || typeof u.ordinal !== 'number' || NON_NETWORK_SOCKET.has(u.type)) return;
+          const p = o.getWorldPosition(new THREE.Vector3()).add(body.position);
+          const [w, hh] = GLB_PORT_HOLE[u.type as string] ?? [0.012, 0.009];
+          found.push({ o: u.ordinal, a: { x: p.x, y: p.y, w, h: hh, z: p.z, rear: u.plane === 'rear' } });
+        });
+        // all-or-nothing: a model that draws fewer sockets than the catalog lists keeps the catalog layout
+        if (def.ports > 0 && found.length >= def.ports) found.sort((a, b) => a.o - b.o).forEach(({ a }) => anchors.push(a));
+      }
+      if (anchors.length) { /* taken from the model */ } else if (def.chassisAsset && R1_PORT_ANCHORS[def.chassisAsset]) {
         for (const [x, y, w, h] of R1_PORT_ANCHORS[def.chassisAsset]!) anchors.push({ x, y, w, h });
       } else if (def.chassisAsset === 'chassis-mikrotik-rb5009-k79') {
         for (const x of [-0.083, -0.039, -0.0197, -0.0004, 0.0189,
@@ -1918,21 +1998,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         for (let col = 0; col < 2; col++) for (const y of [0.0082, -0.0082]) anchors.push({
           x: 0.1335 + col * 0.015, y, w: 0.0134, h: 0.0085,
         });
-      }
-      // No hand table: the Blender model's own `port_NNN` sockets (extras: 1-based catalog ordinal, plane), so a
-      // server's NICs sit on its rear I/O panel where the model draws them, not spread over the front drive bays.
-      if (anchors.length === 0) {
-        const found: { o: number; a: (typeof anchors)[number] }[] = [];
-        visualChassis.updateMatrixWorld(true);
-        visualChassis.traverse((o) => {
-          const u = o.userData;
-          if (!/^port_\d+$/.test(o.name) || typeof u.ordinal !== 'number' || NON_NETWORK_SOCKET.has(u.type)) return;
-          const p = o.getWorldPosition(new THREE.Vector3()).add(body.position);
-          const [w, hh] = GLB_PORT_HOLE[u.type as string] ?? [0.012, 0.009];
-          found.push({ o: u.ordinal, a: { x: p.x, y: p.y, w, h: hh, z: p.z, rear: u.plane === 'rear' } });
-        });
-        // all-or-nothing: a model that draws fewer sockets than the catalog lists keeps the catalog layout
-        if (def.ports > 0 && found.length >= def.ports) found.sort((a, b) => a.o - b.o).forEach(({ a }) => anchors.push(a));
       }
       // Pack-provided visual chassis without a hand-authored anchor table
       // still use the same catalog-driven layout as the procedural faceplate.
@@ -2371,30 +2436,52 @@ export function buildScene(opts: BuildOptions): BuiltScene {
    *  corners cannot all take the radius keeps its sharp corners rather than
    *  changing path (the callers try every bend-safe variant first). */
   // 4 % over the floor: a sampled arc reads ~2 % tight, never under the media's own minimum
-  const bendR = (minBend: number) => Math.max(0.004, minBend * 1.04);
+  let comfort = 1; // a hand-laid cable takes a wider turn than its limit wherever there is room
+  const bendR = (minBend: number) => {
+    const floor = Math.max(0.004, minBend * 1.04);
+    return Math.max(floor, Math.min(0.038, floor * comfort));
+  };
+  let routeLead = 0.04;
+  let routeRigid = 0.01; // plug body at each end: no bend may start inside it
+  let routeRadius = 0.003;
+  let routeOk = true; // the last routed curve took its full bend radius everywhere
+  let routeOpen = false; // external run: its far end is a loose stub, not a plug
+  /** The route without the rigid plug bodies at its ends. */
+  function bendable(input: readonly THREE.Vector3[]) {
+    const pts = cleanRoutePoints(input), n = pts.length;
+    const cut = (from: number, to: number) => {
+      const d = pts[to]!.clone().sub(pts[from]!), len = d.length();
+      return pts[from]!.clone().addScaledVector(d, Math.min(routeRigid, len * 0.5) / len);
+    };
+    if (n < 3) return pts;
+    const a = cut(0, 1), b = routeOpen ? pts[n - 1]! : cut(n - 1, n - 2);
+    return [a, ...pts.slice(1, -1), b];
+  }
   function routedCurve(input: readonly THREE.Vector3[], minBend: number) {
-    const clean = cleanRoutePoints(input);
+    const clean = cleanRoutePoints(input), core = bendable(input);
     const radius = bendR(minBend);
-    const exact = filletPath(clean, radius);
-    if (exact) return relaxRuns(exact, trayY - 0.2);
     // too tight for the full radius: the widest bend that fits, a real cable never folds at a hard corner
-    for (const k of [0.8, 0.6, 0.45, 0.3, 0.15]) {
-      const softer = filletPath(clean, radius * k);
-      if (softer) return relaxRuns(softer, trayY - 0.2);
-    }
+    const k = [1, 0.8, 0.6, 0.45, 0.3, 0.15].find((x) => filletFits(core, radius * x));
+    routeOk = k === 1;
     const path = new THREE.CurvePath<THREE.Vector3>();
-    for (let i = 1; i < clean.length; i++) path.add(new THREE.LineCurve3(clean[i - 1]!, clean[i]!));
+    if (k === undefined) {
+      for (let i = 1; i < clean.length; i++) path.add(new THREE.LineCurve3(clean[i - 1]!, clean[i]!));
+      return path;
+    }
+    const inner = relaxRuns(filletPath(core, easedRadii(core, radius * k, Math.max(radius, Math.min(0.07, radius * 2.4)), trayY - 0.35))!, trayY - 0.2);
+    if (core[0]!.distanceToSquared(clean[0]!) > 1e-10) path.add(new THREE.LineCurve3(clean[0]!, core[0]!));
+    for (const c of inner.curves) path.add(c);
+    const e = clean[clean.length - 1]!, ce = core[core.length - 1]!;
+    if (ce.distanceToSquared(e) > 1e-10) path.add(new THREE.LineCurve3(ce, e));
     return path;
   }
   const fits = (pts: readonly THREE.Vector3[], minBend: number) =>
-    filletFits(cleanRoutePoints(pts), bendR(minBend));
+    filletFits(bendable(pts), bendR(minBend));
 
   // RC23 F-08 (strict): a data cable never runs sideways at port height. It leaves its port straight for the rigid
   // length of its connector, rises/drops in the y-z plane (so, seen from the front, it moves only vertically over its
   // own device) into the channel beside that device — the middle of a free U when there is one, else the seam between
   // two devices — runs sideways ONLY in that channel and turns into the side vertical manager.
-  let routeLead = 0.04;
-  let routeRadius = 0.003;
   const spanCache = new Map<RackEntry, { lo: number; hi: number; duct: boolean }[]>();
   function deviceSpanAt(rack: RackEntry, y: number) {
     let spans = spanCache.get(rack);
@@ -2460,7 +2547,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     if (ady > 1e-4) {
       for (let deg = 89; deg >= 4; deg -= 1) {
         const phi = deg * Math.PI / 180, t = R * Math.tan(phi / 2);
-        if (ady / Math.sin(phi) >= 2.04 * t && routeLead >= t * 1.02) { dz = ady / Math.tan(phi); tl = t; break; }
+        if (ady / Math.sin(phi) >= 2.04 * t && routeLead - routeRigid >= t * 1.02) { dz = ady / Math.tan(phi); tl = t; break; }
       }
     }
     const z3 = Math.max(z1 + dz + (tl + R) * 1.02 + (tight ? (n % 3) * routeRadius * 2.3 : 0), zMin);
@@ -2541,7 +2628,18 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     minBend = 0.02, _faceplateClearance = 0,
   ) {
     if (!sameRack) return crossRackCurve(a, b, chanA, _chanB, exitA, exitB, laneA, laneB, runIx, minBend, _trayY);
-    const rack = exitA.rack;
+    // the path is chosen at the medium's own bend limit; wider turns then follow that same path where they fit
+    const wish = comfort;
+    comfort = 1;
+    const tight = rackCandidates(a, b, chanA, laneA, laneB, exitA.rack, minBend);
+    const pick = Math.max(0, tight.findIndex((pts) => fits(pts, minBend)));
+    comfort = wish;
+    return routedCurve((wish === 1 ? tight : rackCandidates(a, b, chanA, laneA, laneB, exitA.rack, minBend))[pick] ?? tight[pick]!, minBend);
+  }
+
+  function rackCandidates(
+    a: THREE.Vector3, b: THREE.Vector3, chanA: number, laneA: number, laneB: number, rack: RackEntry, minBend: number,
+  ): THREE.Vector3[][] {
     const R = bendR(minBend);
     const pa = portUp(rack, a), pb = portUp(rack, b);
     const combos = [[pa, pb], [pa, !pb], [!pa, pb], [!pa, !pb]] as const;
@@ -2560,7 +2658,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const straight = [a.clone(), new THREE.Vector3(a.x, a.y, a.z + routeLead), new THREE.Vector3((a.x + b.x) / 2, duct, zc),
         new THREE.Vector3(b.x, b.y, b.z + routeLead), b.clone()];
       const pts = [square, sweep, straight].find((p) => fits(p, minBend));
-      if (pts) return routedCurve(pts, minBend);
+      if (pts) return [pts];
     }
     for (const side of managerSides(rack, chanA, (a.x + b.x) / 2, minBend)) {
       for (const [ua, ub] of combos) {
@@ -2605,7 +2703,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         ]);
       }
     }
-    return routedCurve(candidates.find((pts) => fits(pts, minBend)) ?? candidates[0]!, minBend);
+    return candidates;
   }
 
   /** Cross-rack / tray run. Both ends rise through their own exit to tray
@@ -2687,11 +2785,15 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     selectedProfile?: CableProfile,
   ) {
     const profile = selectedProfile ?? resolveCableProfile(mediaKey, endpointTypes, curve.getLength());
-    const geo = track(ZIP_CORD.has(mediaKey)
-      ? zipCordGeometry(curve, 140, profile.radiusM / 2)
-      : new THREE.TubeGeometry(curve as THREE.Curve<THREE.Vector3> & { getPointAt: (t: number) => THREE.Vector3 }, 140, profile.radiusM, 10, false));
     const pair = mats.media[mediaKey]!;
-    const mesh = new THREE.Mesh(geo, pair.jk);
+    const zip = ZIP_CORD.has(mediaKey), legR = zip ? profile.radiusM / 2 : profile.radiusM;
+    const endFam = (i: 0 | 1) => connectorFamilyForEndpoint(mediaKey, endpointTypes?.[i], endpoints?.[i]);
+    const endOf = (i: 0 | 1): CableEnd | undefined => {
+      if (i && stubEnd) return undefined;
+      const fit = plugFit(endFam(i));
+      return { free: fit.free, boot: { ...fit.boot, r0: fit.boot.r0 * legR, r1: fit.boot.r1 * legR }, spread: zip ? fit.spread : undefined, tint: tintOver(MEDIA[mediaKey]!.boot, MEDIA[mediaKey]!.jacket) };
+    };
+    const mesh = new THREE.Mesh(track(cableGeometry(curve, legR, zip ? 2 : 1, [endOf(0), endOf(1)], zip ? 8 : 12)), pair.jk);
     mesh.userData.litMaterial = pair.jk;
     mesh.userData.dimMaterial = pair.jkDim;
     mesh.name = 'cable-' + mediaKey + '-' + meta.name;
@@ -2747,7 +2849,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
             ));
           }
           const loopCurve = new THREE.CatmullRomCurve3(points, false, 'centripetal', .5);
-          const loopGeo = track(new THREE.TubeGeometry(loopCurve, 96, profile.radiusM, 8, false));
+          const loopGeo = track(cableGeometry(loopCurve, legR, zip ? 2 : 1, undefined, 8));
           const loop = new THREE.Mesh(loopGeo, pair.jk);
           loop.name = `service-loop-${mediaKey}-${meta.name}-${turn + 1}`;
           loop.userData.link = meta;
@@ -2799,32 +2901,26 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       // InstancedMesh draw call instead of N per-cable meshes. Falls back to
       // the original procedural shapes (unchanged below) whenever the asset
       // isn't cached yet — first paint, or any test that never loads it.
-      const fam = connectorFamilyForEndpoint(mediaKey, endpointTypes?.[endIndex], endpoints?.[endIndex]);
+      const fam = endFam(endIndex);
       const bootGeo = fam ? getBootGeometry(fam) : undefined;
       if (fam && bootGeo) {
-        const tip = curve.getPointAt(t < 0.5 ? 0 : 1);
-        bootInstances[fam].push({
-          pos: tip, quat: q.clone(),
-          color: connectorVariantColor(endpoints?.[endIndex]?.vendor, pair.bt.color),
+        const tip = curve.getPointAt(t < 0.5 ? 0 : 1).addScaledVector(inwardAxis, plugFit(fam).seat);
+        const put = (f: BootFamily, inward: number, color: THREE.Color) => bootInstances[f].push({
+          pos: tip.clone().addScaledVector(inwardAxis, inward), quat: q.clone(), color,
         });
+        const white = new THREE.Color(0xffffff);
+        // a module head keeps its own metal and plastic colours with a hint of the vendor's; the plug in it takes the cable's
+        put(fam, 0, fam === 'lc' ? pair.bt.color.clone() : fam === 'rj45' ? white
+          : white.clone().lerp(connectorVariantColor(endpoints?.[endIndex]?.vendor, white), 0.35));
+        if (fam === 'rj45') put('rj45-hood', 0, pair.bt.color.clone());
+        if (fam === 'sfp-rj45') { put('rj45', -0.0102, white); put('rj45-hood', -0.0102, pair.bt.color.clone()); }
+        if (fam === 'sfp-lc' || fam === 'qsfp-lc') put('lc', fam === 'sfp-lc' ? 0.003 : -0.0015, pair.bt.color.clone());
         if (fam.startsWith('qsfp-')) {
           bootInstances['qsfp-pull-loop'].push({
             pos: tip, quat: q.clone(),
             color: connectorVariantColor(endpoints?.[endIndex]?.vendor, pair.bt.color),
           });
         }
-        const bootOut = fam === 'rj45' ? 0.0225
-          : fam === 'lc' ? 0.043
-            : fam.startsWith('qsfp-') ? 0.010
-              : 0.006;
-        const bootLength = fam === 'rj45' ? 0.0297
-          : fam === 'lc' ? 0.014
-            : fam.startsWith('qsfp-') ? 0.018 : 0.014;
-        bootInstances['strain-relief'].push({
-          pos: tip.clone().addScaledVector(inwardAxis, -bootOut), quat: q.clone(),
-          color: pair.bt.color.clone(),
-          scale: new THREE.Vector3(profile.radiusM, bootLength, profile.radiusM),
-        });
         if (fam === 'sfp-dac' || fam === 'sfp-lc' || fam === 'sfp-rj45') {
           connectorLatchInstances.push({
             pos: tip.clone().addScaledVector(inwardAxis, -0.0015),
@@ -2834,7 +2930,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         }
         continue;
       }
-      const fallbackFam = fam ?? (['pwrA', 'pwrB'].includes(mediaKey) ? 'iec' : 'lc');
+      const fallbackFam = fam ?? 'coax';
       if (fallbackFam === 'rj45') {
         add(box(0.0117, 0.024, 0.0085, cm, 'rj45-plug'), 0);
         const tab = box(0.0068, 0.012, 0.0042, mats.plugClip, 'rj45-latch-tab');
@@ -2851,9 +2947,9 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         // a primary standalone-plug drawing enters the asset matrix.
         add(box(0.012, 0.024, 0.008, cm, 'mpo-connector-generic'), 0);
         add(box(0.010, 0.006, 0.002, mats.handle, 'mpo-key'), -0.012, 0.005);
-      } else if (fallbackFam === 'iec') {
-        add(box(0.0148, 0.032, 0.0148, cm, 'iec-connector'), 0);
-        add(box(0.0168, 0.0062, 0.0168, mats.plugClip, 'iec-grip-rib'), -0.009);
+      } else if (fallbackFam === 'coax') {
+        add(new THREE.Mesh(track(new THREE.CylinderGeometry(0.0062, 0.0062, 0.009, 6)), mats.plugClip), -0.0055).name = 'coax-nut';
+        add(new THREE.Mesh(track(new THREE.CylinderGeometry(0.0046, 0.0046, 0.006, 14)), mats.handle), 0.001).name = 'coax-ferrule';
       } else {
         // LC duplex: two ferrule bodies under one uniboot clip
         for (const off of [-0.0033, 0.0033]) {
@@ -2862,10 +2958,6 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         }
         add(box(0.0128, 0.0075, 0.0062, mats.handle, 'lc-uniboot-clip'), -0.014);
       }
-      const boot = new THREE.Mesh(
-        track(new THREE.CylinderGeometry(profile.radiusM * 2.3, profile.radiusM * 1.05, 0.024, 10)), pair.bt);
-      boot.name = 'strain-relief';
-      add(boot, -0.026);
     }
     const length = routedLength;
     registry.cables.push({
@@ -2985,6 +3077,14 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     return n;
   };
   let crossIx = 0;
+  /** The route with the widest turns that still fit, down to the medium's own minimum bend. */
+  const relaxed = (make: () => THREE.Curve<THREE.Vector3>) => {
+    for (comfort of [1.6, 1.3, 1]) {
+      const curve = make();
+      if (routeOk || comfort === 1) { comfort = 1; return curve; }
+    }
+    return make();
+  };
   for (const [i, l] of opts.links.entries()) {
     const aPresent = !!registry.devices[l.a[0]];
     const bPresent = !!registry.devices[l.b[0]];
@@ -3008,11 +3108,12 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const ln = laneOrder.get(key + ':' + i) ?? nextLane(key);
       const routeIndex = crossIx++;
       const leadE = connectorLeadM(connectorFamilyForEndpoint(l.m, endpointType, endpoint));
-      const route = (profile: CableProfile) => (routeLead = Math.max(leadE, profile.faceplateClearanceM ?? 0), routeRadius = profile.radiusM, externalCableCurve(
+      const route = (profile: CableProfile) => (routeOpen = true, routeRigid = plugFit(connectorFamilyForEndpoint(l.m, endpointType, endpoint)).free,
+        routeLead = Math.max(leadE, profile.faceplateClearanceM ?? 0), routeRadius = profile.radiusM, relaxed(() => externalCableCurve(
         p, chanOf.get(key)!, trayY - 0.03, ln,
         exitPoint(registry.racks[key]!), registry.racks[key]!, routeIndex,
         profile.minBendM ?? 0.02, profile.faceplateClearanceM ?? 0,
-      ));
+      )));
       let curve = route(cableProfile);
       const routedProfile = resolveCableProfile(l.m, selection, curve.getLength());
       if (routedProfile.key !== cableProfile.key) {
@@ -3053,9 +3154,10 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const routeIndex = same ? 0 : crossIx++;
     const leadAB = Math.max(...[0, 1].map((e) => connectorLeadM(connectorFamilyForEndpoint(l.m, endpointTypes[e], l.endpoints?.[e]))));
     const route = (profile: CableProfile): THREE.Curve<THREE.Vector3> =>
-      (routeLead = Math.max(leadAB, profile.faceplateClearanceM ?? 0), routeRadius = profile.radiusM, cableCurve(a, b, cA, cB, trayY - 0.03, same, lnA, lnB,
+      (routeOpen = false, routeRigid = Math.max(...[0, 1].map((e) => plugFit(connectorFamilyForEndpoint(l.m, endpointTypes[e], l.endpoints?.[e])).free)),
+      routeLead = Math.max(leadAB, profile.faceplateClearanceM ?? 0), routeRadius = profile.radiusM, relaxed(() => cableCurve(a, b, cA, cB, trayY - 0.03, same, lnA, lnB,
         exitPoint(registry.racks[ka]!), exitPoint(registry.racks[kb]!), routeIndex,
-        profile.minBendM ?? 0.02, profile.faceplateClearanceM ?? 0));
+        profile.minBendM ?? 0.02, profile.faceplateClearanceM ?? 0)));
     let curve = route(cableProfile);
     const routedProfile = resolveCableProfile(l.m, selection, curve.getLength());
     if (routedProfile.key !== cableProfile.key) {
@@ -3090,9 +3192,10 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     const rack = registry.racks[b.key]!;
     // every cord gets an outlet of its own: the nearest free one, preferring its own type (a combination C13/C19 outlet takes both)
     const outlets = { A: pduOutlets(rack.h * 0.78), B: pduOutlets(rack.h * 0.78) };
-    const takeOutlet = (side: 'A' | 'B', kind: 'c13' | 'c19', y: number) => {
+    const takeOutlet = (side: 'A' | 'B', kind: 'c13' | 'c19', y: number, gap = 0) => {
       const free = outlets[side], bottom = rack.h * 0.11;
-      const off = (o: { y: number; kind: string }) => Math.abs(bottom + o.y - y) + (o.kind === kind ? 0 : 0.05);
+      const off = (o: { y: number; kind: string }) => Math.abs(bottom + o.y - y) + (o.kind === kind ? 0 : 0.05)
+        + (Math.abs(bottom + o.y - y) < gap ? 1 : 0) + (gap && bottom + o.y > y ? 0.15 : 0); // rather hang down than reach up
       const best = free.reduce((m, o, i) => (m < 0 || off(o) < off(free[m]!) ? i : m), -1);
       return best < 0 ? y : bottom + free.splice(best, 1)[0]!.y;
     };
@@ -3125,8 +3228,9 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const rackDomain = b.powerDomain ?? 'ac';
       const add = (inlet: PowerInletDef, media: string, connector: string, curve: THREE.Curve<THREE.Vector3>,
                    r: number, minBend: number, sourceConnector: string, polarity?: '-48V' | '+RTN') => {
+        const guard = { length: 0.026, r0: r * 1.5, r1: r * 1.12, ribbed: true };
         const len = curve.getLength();
-        const geo = new THREE.TubeGeometry(curve, Math.min(160, Math.max(24, Math.ceil(len / 0.012))), r, 8, false);
+        const geo = cableGeometry(curve, r, 1, polarity ? undefined : [{ free: 0.016, boot: guard }, { free: 0.009, boot: { ...guard, length: 0.02 } }], 10);
         const stock = POWER_STOCK_M.find((m) => m >= len) ?? Math.ceil(len);
         const key = `${b.key}:${media}:${connector}`;
         const g = groups.get(key) ?? { feed: media, connector, geoms: [], cords: [] };
@@ -3161,7 +3265,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           const crosses = slots.some((o) => o.inlet !== inlet && (o.inlet.side ?? 'A') !== side && Math.abs(o.y - y) < 0.02
             && (o.x - x) * (laneX - rack.x - x) > 0);
           const drop = Math.max(0, Math.min(crosses ? 0.035 : 0.008, y + h / 2 - 0.006));
-          const outlet = takeOutlet(side, c19 ? 'c19' : 'c13', start.y - drop);
+          const turn = 2.3 * minBend; // a supply in line with its PDU hooks into an outlet at least one turn above or below it
+          const outlet = takeOutlet(side, c19 ? 'c19' : 'c13', start.y - drop, Math.abs(laneX - start.x) < turn ? turn : 0);
           const curve = powerCordCurve(start, laneX, sweepZ, endZ, minBend, drop, outlet, y + h / 2 - drop - 0.006);
           const r = c19 ? C19_R : MEDIA[feed]!.r;
           add(inlet, feed, connector, curve, r, minBend, sourceConnector);
@@ -3222,14 +3327,18 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     if (!list.length) continue;
     const c19 = kind === 'iec-c19' || kind === 'iec-c20';
     const source = kind === 'iec-c14' || kind === 'iec-c20';
-    const im = new THREE.InstancedMesh(track(c13PlugGeometry(
+    const model = getBootGeometry(c19 ? 'iec-c19' : 'iec-c13');
+    const TURN = new THREE.Quaternion(1, 0, 0, 0); // the model's nose points along +y, `quat` turns +y to the cord
+    const im = new THREE.InstancedMesh(model ?? track(c13PlugGeometry(
       c19 ? C19_R : MEDIA.pwrA!.r,
       c19 ? (source ? 1.25 : 1.4) : 1,
       c19 ? (source ? 1.05 : 1.3) : (source ? 0.78 : 1),
     )), plugMat!, list.length);
     im.name = `power-plugs-${kind.replace('iec-', '')}`;
     const m4 = new THREE.Matrix4();
-    list.forEach((p, k) => { m4.compose(p.pos, p.quat, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(k, m4); im.setColorAt(k, p.color); });
+    // the moulded plug sits in its socket; at the PDU, where the cord turns right behind it, it is the short-bodied type
+    const scale = new THREE.Vector3(1, model && source ? 0.6 : 1, 1), inward = new THREE.Vector3(0, model ? (source ? 0.0155 : 0.026) : 0, 0);
+    list.forEach((p, k) => { const q = model ? p.quat.clone().multiply(TURN) : p.quat; m4.compose(inward.clone().applyQuaternion(q).add(p.pos), q, scale); im.setMatrixAt(k, m4); im.setColorAt(k, p.color); });
     root.add(im);
     registry.fineDetail.push(im);
   }
@@ -3251,22 +3360,23 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   const ONE = new THREE.Vector3(1, 1, 1);
   for (const fam of [
     'rj45', 'lc', 'mpo', 'sfp-lc', 'sfp-dac', 'sfp-rj45',
-    'qsfp-dac', 'qsfp-lc', 'qsfp-mpo', 'strain-relief', 'qsfp-pull-loop',
+    'qsfp-dac', 'qsfp-lc', 'qsfp-mpo', 'rj45-hood', 'qsfp-pull-loop',
   ] as BootFamily[]) {
     const list = bootInstances[fam];
     if (!list.length) continue;
     const geo = getBootGeometry(fam);
     if (!geo) continue;
-    // a GLB with COLOR_0 (RJ45 plug: clear body, gold contacts) keeps its own colours; the media tint rides on the boot instance
-    const own = !!geo.getAttribute('color');
-    const bootMat = track(mat('boot-instanced-' + fam, 0xffffff, { roughness: own ? 0.34 : 0.45, metalness: 0.12, vertexColors: own }));
+    // COLOR_0 holds the part colours (white = takes the instance's tint)
+    const bootMat = track(mat('boot-instanced-' + fam, 0xffffff, {
+      roughness: fam === 'rj45' ? 0.28 : fam === 'rj45-hood' ? 0.58 : 0.42, metalness: /sfp/.test(fam) ? 0.4 : 0.02, vertexColors: !!geo.getAttribute('color'),
+    }));
     const im = new THREE.InstancedMesh(geo, bootMat, list.length);
     im.name = 'boot-instanced-' + fam;
     const m4 = new THREE.Matrix4();
     list.forEach((it, i) => {
       m4.compose(it.pos, it.quat, it.scale ?? ONE);
       im.setMatrixAt(i, m4);
-      if (!own) im.setColorAt(i, it.color);
+      im.setColorAt(i, it.color);
     });
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;

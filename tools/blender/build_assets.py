@@ -438,24 +438,97 @@ def render_rb5009_preview():
 # 13.8mm overmould body, 5-9mm accepted cable. Source:
 # https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/
 # en-us/salesdrawingpdf/130/130047/1300478008_sd.pdf
-def build_rj45():
-    """Clear RJ45 plug (8P8C, 11.68 mm mating width) with gold contacts and a sloped latch, vertex-coloured so the
-    cable-coloured boot (connector-strain-relief.glb, tinted per instance) is the only part that takes the media colour.
-    Tip at the origin, body towards -Z; the latch is on +Y (the bottom of a rack port), contacts on -Y."""
-    clear_scene()
-    CLEAR, GOLD = (0.38, 0.41, 0.45), (0.62, 0.36, 0.05)
-    parts = [paint_vc(box('rj45-body', 0.01168, 0.00875, 0.0170, 0.0), CLEAR)]
-    for i in range(8):
-        parts.append(paint_vc(cube_at('rj45-contact', 0.0009, 0.0004, 0.0125, (i - 3.5) * 0.00102, -0.00455, -0.0095), GOLD))
-    tab = box('rj45-latch-tab', 0.0070, 0.0022, 0.0125, -0.0030)
-    tab.location.y += 0.00545
-    tab.rotation_euler = (math.radians(-9), 0, 0)
+def bevelled(name, dims, centre, rgb, bevel=0.0006, segments=2):
+    """Moulded-plastic block: bevelled edges that catch the light, painted with a flat vertex colour (white = tinted by the viewer)."""
+    obj = cube_at(name, *dims, *centre)
+    if bevel:
+        mod = obj.modifiers.new('edge', 'BEVEL')
+        mod.width, mod.segments, mod.limit_method = bevel, segments, 'ANGLE'
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        for poly in obj.data.polygons:
+            poly.use_smooth = True
+        # flat faces keep flat normals, only the rounded edges blend
+        weighted = obj.modifiers.new('normals', 'WEIGHTED_NORMAL')
+        weighted.keep_sharp = False
+        bpy.ops.object.modifier_apply(modifier=weighted.name)
+    return paint_vc(obj, rgb)
+
+
+def lathe(name, profile, rgb, x=0.0, y=0.0, sides=16):
+    """Turned part along Z from (z, radius) pairs."""
+    import bmesh
+    bm = bmesh.new()
+    loops = [[bm.verts.new((x + r * math.cos(2 * math.pi * i / sides), y + r * math.sin(2 * math.pi * i / sides), z))
+              for i in range(sides)] for z, r in profile]
+    for lo, hi in zip(loops, loops[1:]):
+        for i in range(sides):
+            bm.faces.new((lo[i], lo[(i + 1) % sides], hi[(i + 1) % sides], hi[i]))
+    bm.faces.new(loops[0])
+    bm.faces.new(loops[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    mesh.shade_smooth()
+    mesh.set_sharp_from_angle(angle=math.radians(40))
+    return paint_vc(obj, rgb)
+
+
+def sloped_bar(name, dims, centre, tilt, rgb, bevel=0.0003):
+    """Bevelled bar tilted about X: latch levers and thumb tabs."""
+    bar = bevelled(name, dims, (0, 0, 0), rgb, bevel, 1)
+    bar.location = centre
+    bar.rotation_euler = (math.radians(tilt), 0, 0)
+    bpy.context.view_layer.objects.active = bar
+    bpy.ops.object.select_all(action='DESELECT')
+    bar.select_set(True)
     bpy.ops.object.transform_apply(location=True, rotation=True)
-    parts.append(paint_vc(tab, CLEAR))
-    parts.append(paint_vc(box('rj45-shoulder', 0.0128, 0.0104, 0.0058, -0.0170), CLEAR))
-    obj = join(parts, 'rj45-connector')
-    add_material(obj, 'rj45-housing', (0.38, 0.41, 0.45))
+    return bar
+
+
+WHITE = (1.0, 1.0, 1.0)
+
+
+def rj45_plug_parts(z0=0.0):
+    """Clear 8P8C body (11.68 mm mating width) with its eight blades, conductors and latch; nose at z0, contacts on -Y."""
+    CLEAR, GOLD = (0.42, 0.45, 0.49), (0.62, 0.36, 0.05)
+    pairs = [(0.75, 0.45, 0.25), (0.75, 0.22, 0.03), (0.45, 0.68, 0.45), (0.06, 0.16, 0.55),
+             (0.45, 0.55, 0.75), (0.04, 0.35, 0.10), (0.60, 0.48, 0.38), (0.22, 0.10, 0.04)]
+    parts = [bevelled('rj45-body', (0.01168, 0.0066, 0.0200), (0, -0.0009, z0 - 0.0100), CLEAR, 0.0004)]
+    for i in range(8):
+        x = (i - 3.5) * 0.00102
+        parts.append(bevelled('rj45-blade', (0.00045, 0.0010, 0.0045), (x, -0.0040, z0 - 0.0035), GOLD, 0))
+        parts.append(bevelled('rj45-conductor', (0.00082, 0.0003, 0.0110), (x, -0.00425, z0 - 0.0125), pairs[i], 0))
+    parts.append(sloped_bar('rj45-latch', (0.0062, 0.0010, 0.0150), (0, 0.0041, z0 - 0.0085), 9, CLEAR))
+    return parts
+
+
+def build_rj45():
+    """Clear RJ45 plug. Tip at the origin, body towards -Z; latch on +Y (the bottom of a rack port). The moulded hood that covers
+    its rear half is a separate GLB (connector-rj45-hood.glb), tinted with the jacket colour."""
+    clear_scene()
+    obj = join(rj45_plug_parts(), 'rj45-connector')
+    add_material(obj, 'rj45-housing', (0.42, 0.45, 0.49))
     export_glb(obj, 'boot-rj45.glb')
+
+
+def build_rj45_hood():
+    """Moulded snagless hood of a patch cord (same frame as boot-rj45.glb): rear block, side grips, raised guard over the latch.
+    The flexible ribbed boot behind it is swept along the cable at run time (cableGeometry.ts)."""
+    clear_scene()
+    parts = [bevelled('hood-block', (0.0127, 0.0092, 0.0088), (0, -0.0003, -0.0184), WHITE, 0.0014, 3),
+             bevelled('hood-collar', (0.0116, 0.0084, 0.0020), (0, -0.0003, -0.0133), WHITE, 0.0006),
+             bevelled('hood-latch-guard', (0.0072, 0.0030, 0.0085), (0, 0.0050, -0.0182), WHITE, 0.0010, 2)]
+    for side in (-1, 1):
+        for k in range(3):
+            parts.append(bevelled('hood-grip', (0.0006, 0.0060, 0.0007), (side * 0.0064, -0.0003, -0.0162 - k * 0.0018), WHITE, 0))
+    parts.append(lathe('hood-neck', [(-0.0222, 0.0046), (-0.0232, 0.0045)], WHITE, y=-0.0001))
+    obj = join(parts, 'rj45-hood')
+    add_material(obj, 'rj45-hood', WHITE)
+    export_glb(obj, 'connector-rj45-hood.glb')
 
 
 # ─── LC simplex connector + boot (§2.a "LC (simplex)", V — Senko datasheet)─
@@ -463,18 +536,29 @@ def build_rj45():
 # overall height; 6.25mm ferrule pitch and 8.6mm body are subdimensions.
 # The family drawing also specifies a 2mm cable. Source:
 # https://www.senko.com/wp-content/uploads/2024/08/DS-LC-000006-RevA-EN.pdf
-def build_lc():
-    clear_scene()
+def lc_duplex_parts(z0=0.0):
+    """Two LC plugs 6.25 mm apart in a duplex clip, noses at z0: square nose with a ceramic ferrule, wider body, sprung latch
+    with its trigger, crimp collar. White parts take the polish colour (blue UPC, green APC, aqua/violet multimode)."""
+    PALE, CERAMIC, STEEL = (0.72, 0.72, 0.70), (0.90, 0.90, 0.86), (0.55, 0.55, 0.56)
     parts = []
     for side in (-1, 1):
-        leg = box(f'lc-body-{side}', 0.00558, 0.0086, 0.046, 0.0)
-        leg.location.x = side * 0.003125
-        bpy.ops.object.transform_apply(location=True)
-        parts.append(leg)
-    parts.append(box('lc-duplex-clip', 0.012, 0.011, 0.009, -0.004))
-    parts.append(frustum('lc-duplex-boot', 0.0038, 0.001, 0.008, -0.046))
-    obj = join(parts, 'lc-duplex-connector')
-    add_material(obj, 'lc-housing', (0.75, 0.75, 0.78))
+        x = side * 0.003125
+        parts += [
+            lathe('lc-ferrule', [(z0 + 0.0, 0.00062), (z0 - 0.0060, 0.00062)], CERAMIC, x=x, sides=10),
+            bevelled('lc-nose', (0.0045, 0.0045, 0.0085), (x, 0, z0 - 0.0068), WHITE, 0.0004, 1),
+            bevelled('lc-body', (0.0054, 0.0062, 0.0165), (x, 0.0003, z0 - 0.0192), WHITE, 0.0007),
+            sloped_bar('lc-latch', (0.0030, 0.0008, 0.0135), (x, -0.0041, z0 - 0.0128), 11, WHITE),
+            sloped_bar('lc-trigger', (0.0044, 0.0009, 0.0080), (x, -0.0049, z0 - 0.0220), -13, WHITE),
+            lathe('lc-collar', [(z0 - 0.0270, 0.0026), (z0 - 0.0305, 0.0024)], STEEL, x=x),
+        ]
+    parts.append(bevelled('lc-duplex-clip', (0.0120, 0.0076, 0.0062), (0, 0.0004, z0 - 0.0232), PALE, 0.0009))
+    return parts
+
+
+def build_lc():
+    clear_scene()
+    obj = join(lc_duplex_parts(), 'lc-duplex-connector')
+    add_material(obj, 'lc-housing', WHITE)
     export_glb(obj, 'boot-lc.glb')
 
 
@@ -483,70 +567,76 @@ def build_lc():
 # 8.55±0.15mm, with the positive stop at Z=0, 47.50±0.20mm behind it and
 # maximum 10mm in front. The full maximum shell is therefore 57.5mm, spanning
 # -10..+47.5mm; do not misread 47.5mm as the complete module length.
-def sfp_module_shell(name, front=0.010):
-    return box(name, 0.01355, 0.00855, 0.0475 + front, 0.0475)
+ZINC, DARK = (0.50, 0.51, 0.53), (0.03, 0.03, 0.035)
+
+
+def sfp_module_parts(front, bail_rgb=None):
+    """Die-cast SFP shell: body in the cage, slightly narrower nose in front of the stop, optional coloured bail latch."""
+    parts = [bevelled('sfp-shell', (0.01355, 0.00855, 0.0475), (0, 0, 0.02375), ZINC, 0.0004, 1),
+             bevelled('sfp-nose', (0.0132, 0.0083, front), (0, 0, -front / 2), ZINC, 0.0007),
+             bevelled('sfp-seam', (0.01345, 0.0003, front * 0.8), (0, -0.0020, -front * 0.45), DARK, 0)]
+    if bail_rgb:
+        for side in (-1, 1):
+            parts.append(bevelled('sfp-bail-arm', (0.0009, 0.0012, 0.0075), (side * 0.0063, 0.0036, -front + 0.0030), bail_rgb, 0.0003, 1))
+        parts.append(bevelled('sfp-bail-grip', (0.0132, 0.0014, 0.0022), (0, 0.0036, -front - 0.0008), bail_rgb, 0.0005, 1))
+    return parts
 
 
 def build_sfp_lc():
     clear_scene()
     # Representative optical module uses 9mm front protrusion (56.5mm total),
-    # while remaining inside SFF-8432's 10mm maximum.
-    parts = [sfp_module_shell('sfp-lc-module', 0.009)]
-    for side in (-1, 1):
-        leg = box(f'sfp-lc-leg-{side}', 0.00558, 0.0086, 0.054, -0.010)
-        leg.location.x = side * 0.003125
-        bpy.ops.object.transform_apply(location=True)
-        parts.append(leg)
-    parts.append(box('sfp-lc-duplex-clip', 0.012, 0.011, 0.009, -0.014))
-    obj = join(parts, 'sfp-lc-termination')
-    add_material(obj, 'sfp-lc-neutral', (0.34, 0.36, 0.38))
+    # while remaining inside SFF-8432's 10mm maximum. The LC plug in it is its own instance (boot-lc.glb).
+    sockets = [bevelled('sfp-lc-socket', (0.0050, 0.0060, 0.0003), (side * 0.003125, -0.0002, -0.0090), DARK, 0) for side in (-1, 1)]
+    obj = join(sfp_module_parts(0.009, (0.05, 0.05, 0.055)) + sockets, 'sfp-lc-termination')
+    add_material(obj, 'sfp-lc-neutral', WHITE)
     export_glb(obj, 'connector-sfp-lc.glb')
 
 
 def build_sfp_dac():
-    """SFP-family DAC/AOC head at the SFF-8432 maximum envelope.
-
-    Cable relief is a separate reusable Blender asset, scaled from the
-    selected official runtime cable profile. That lets SFP, QSFP DAC and AOC
-    share head geometry without baking a false one-size cable diameter.
+    """SFP-family DAC/AOC head at the SFF-8432 maximum envelope: die-cast shell, moulded rear block and pull tab.
+    The strain relief is swept along the cable at run time, so SFP, QSFP DAC and AOC share head geometry
+    without baking a false one-size cable diameter.
     """
     clear_scene()
-    module = sfp_module_shell('sfp-dac-module')
-    add_material(module, 'sfp-dac-neutral', (0.18, 0.19, 0.20))
-    export_glb(module, 'connector-sfp-dac.glb')
+    parts = [bevelled('sfp-dac-shell', (0.01355, 0.00855, 0.0475), (0, 0, 0.02375), ZINC, 0.0004, 1),
+             bevelled('sfp-dac-head', (0.0133, 0.0084, 0.0100), (0, 0, -0.0050), (0.10, 0.10, 0.11), 0.0014, 3),
+             bevelled('sfp-dac-label', (0.0085, 0.0003, 0.0052), (0, -0.0042, -0.0052), (0.62, 0.62, 0.60), 0)]
+    obj = join(parts, 'sfp-dac-module')
+    add_material(obj, 'sfp-dac-neutral', WHITE)
+    export_glb(obj, 'connector-sfp-dac.glb')
 
 
-def build_qsfp_dac():
-    """QSFP+/QSFP28 family; SFF-8661 max 18.4 x 13.5 x 72.4mm.
+def qsfp_module_parts(nose_rgb):
+    """QSFP+/QSFP28: SFF-8661 max 18.4 x 13.5 x 72.4 mm; the 8.5 mm body slides in the cage, only the nose uses the full height.
 
     Source: https://members.snia.org/document/dl/25959 . The cage-datum
     split is a placement cue; total module length remains the verified max.
     """
+    return [bevelled('qsfp-shell', (0.01835, 0.0085, 0.0589), (0, 0, 0.02945), ZINC, 0.0005, 1),
+            bevelled('qsfp-nose', (0.0184, 0.0135, 0.0135), (0, 0, -0.00675), nose_rgb, 0.0016, 3),
+            bevelled('qsfp-step', (0.0150, 0.0003, 0.0060), (0, -0.0067, -0.0070), (0.62, 0.62, 0.60), 0)]
+
+
+def build_qsfp_dac():
     clear_scene()
-    module = box('qsfp-dac-module', 0.0184, 0.0135, 0.0724, 0.0589)
-    add_material(module, 'qsfp-dac-neutral', (0.18, 0.19, 0.20))
-    export_glb(module, 'connector-qsfp-dac.glb')
+    obj = join(qsfp_module_parts((0.10, 0.10, 0.11)), 'qsfp-dac-module')
+    add_material(obj, 'qsfp-dac-neutral', WHITE)
+    export_glb(obj, 'connector-qsfp-dac.glb')
 
 
 def build_qsfp_optical(interface):
-    """MSA-sized QSFP optical head with LC or MPO interface cue.
-
-    The outer 18.4 x 13.5 x 72.4mm envelope is verified by SFF-8661:
-    https://members.snia.org/document/dl/25959 . Socket dimensions below are
-    inset visual cues only, so they never enlarge or claim a standalone plug.
-    """
+    """MSA-sized QSFP optical head; its MPO plug is modelled seated, an LC plug is its own instance (boot-lc.glb). The outer 18.4 x 13.5 mm envelope is verified by SFF-8661:
+    https://members.snia.org/document/dl/25959 ; the MPO plug body (12.4 x 7.6 mm) is an authored cue."""
     clear_scene()
-    module = box(f'qsfp-{interface}-module', 0.0184, 0.0135, 0.0724, 0.0589)
-    parts = [module]
+    parts = qsfp_module_parts(ZINC)
     if interface == 'lc':
-        for x in (-0.003125, 0.003125):
-            parts.append(cube_at(f'qsfp-lc-receptacle-{x}', 0.0046, 0.002,
-                                 0.006, x=x, y=0, z=-0.0105))
+        parts += [bevelled('qsfp-lc-socket', (0.0050, 0.0060, 0.0003), (side * 0.003125, 0, -0.0135), DARK, 0) for side in (-1, 1)]
     else:
-        parts.append(cube_at('qsfp-mpo-receptacle-cue', 0.012, 0.002,
-                             0.006, x=0, y=0, z=-0.0105))
+        parts += [bevelled('mpo-body', (0.0124, 0.0076, 0.0170), (0, 0, -0.0215), (0.05, 0.05, 0.055), 0.0010),
+                  bevelled('mpo-sleeve', (0.0136, 0.0088, 0.0070), (0, 0, -0.0230), (0.09, 0.09, 0.10), 0.0012),
+                  bevelled('mpo-tail', (0.0090, 0.0068, 0.0040), (0, 0, -0.0315), DARK, 0.0010)]
     obj = join(parts, f'qsfp-{interface}-termination')
-    add_material(obj, f'qsfp-{interface}-neutral', (0.26, 0.28, 0.30))
+    add_material(obj, f'qsfp-{interface}-neutral', WHITE)
     export_glb(obj, f'connector-qsfp-{interface}.glb')
 
 
@@ -559,56 +649,45 @@ def build_sfp_rj45():
     https://www.coherent.com/resources/datasheet/networking/optical-transceivers/sfp/fclf852xp2btl-transceiver-ds.pdf
     """
     clear_scene()
-    rear = box('coherent-copper-sfp-rear', 0.01355, 0.00855, 0.0475, 0.0475)
-    nose = box('coherent-copper-sfp-rj45-nose', 0.0148, 0.0133, 0.0227, 0.0)
-    mouth = cube_at('coherent-copper-sfp-rj45-mouth-cue', 0.01168, 0.008,
-                    0.0012, z=-0.0221)
-    obj = join([rear, nose, mouth], 'coherent-fclf8522p2btl-envelope')
-    add_material(obj, 'copper-sfp-neutral', (0.20, 0.22, 0.23))
+    parts = [bevelled('copper-sfp-rear', (0.01355, 0.00855, 0.0475), (0, 0, 0.02375), ZINC, 0.0004, 1),
+             bevelled('copper-sfp-nose', (0.0148, 0.0133, 0.0227), (0, 0, -0.01135), ZINC, 0.0009),
+             bevelled('copper-sfp-mouth', (0.0122, 0.0100, 0.0004), (0, 0, -0.0225), DARK, 0)]
+    obj = join(parts, 'coherent-fclf8522p2btl-envelope')
+    add_material(obj, 'copper-sfp-neutral', WHITE)
     export_glb(obj, 'connector-sfp-rj45.glb')
 
 
-def build_strain_relief():
-    """Unit bell-shaped boot (no vertex colour, so rack3d tints it with the cable colour): radius 1.7 at the plug end (Z=0) easing to
-    1.0 at the cable end (Z=-1); rack3d scales the radial axes to the cable radius and Z to the boot length."""
+def build_iec_plug(kind):
+    """Moulded IEC 60320 line connector, tinted with the cord colour: C13 (24.0 x 15.8 mm shroud, two chamfered corners) or C19
+    (rectangular, larger). Shroud nose at Z=0, cord towards -Z; the ribbed cord guard is swept along the cord at run time.
+    Grip body dimensions are authored from photographs, not from a drawing."""
     clear_scene()
-    import bmesh
-    sides, rings = 16, 12
-    bm = bmesh.new()
-    loops = []
-    for k in range(rings + 1):
-        t = k / rings
-        r = 1.0 + 0.7 * (1 - t) ** 1.8
-        loops.append([bm.verts.new((r * math.cos(2 * math.pi * i / sides), r * math.sin(2 * math.pi * i / sides), -t))
-                      for i in range(sides)])
-    for k in range(rings):
-        for i in range(sides):
-            bm.faces.new((loops[k][i], loops[k][(i + 1) % sides], loops[k + 1][(i + 1) % sides], loops[k + 1][i]))
-    bm.faces.new(loops[0][::-1])
-    mesh = bpy.data.meshes.new('unit-strain-relief')
-    bm.to_mesh(mesh)
-    bm.free()
-    relief = bpy.data.objects.new('unit-strain-relief', mesh)
-    bpy.context.collection.objects.link(relief)
-    bpy.context.view_layer.objects.active = relief
-    mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
-    mesh.update()
-    bmesh_fix = bmesh.new(); bmesh_fix.from_mesh(mesh); bmesh.ops.recalc_face_normals(bmesh_fix, faces=bmesh_fix.faces)
-    bmesh_fix.to_mesh(mesh); bmesh_fix.free()
-    add_material(relief, 'strain-relief-neutral', (0.10, 0.10, 0.11))
-    export_glb(relief, 'connector-strain-relief.glb')
+    big = kind == 'c19'
+    w, h, seat, grip = (0.0300, 0.0205, 0.0190, 0.030) if big else (0.0240, 0.0158, 0.0165, 0.026)
+    shroud = bevelled('iec-shroud', (w, h, seat), (0, 0, -seat / 2), WHITE, 0.0007)
+    parts = [shroud]
+    slots = ((-0.0065, 0.0), (0.0065, 0.0), (0.0, 0.0)) if big else ((-0.0070, -0.0018), (0.0070, -0.0018), (0.0, 0.0022))
+    for x, y in slots:
+        parts.append(bevelled('iec-slot', ((0.0072, 0.0026, 0.0003) if big else (0.0026, 0.0056, 0.0003)), (x, y, 0.0001), DARK, 0))
+    parts.append(bevelled('iec-grip', (w + 0.0030, h + 0.0040, grip * 0.62), (0, 0, -seat - grip * 0.31), WHITE, 0.0032, 4))
+    parts.append(bevelled('iec-shoulder', (w * 0.80, h + 0.0010, grip * 0.40), (0, 0, -seat - grip * 0.76), WHITE, 0.0036, 4))
+    for side in (-1, 1):
+        for k in range(4):
+            parts.append(bevelled('iec-rib', (0.0010, h * 0.62, 0.0014), (side * (w / 2 + 0.0017), 0, -seat - 0.0040 - k * 0.0029), WHITE, 0.0004, 1))
+    parts.append(lathe('iec-neck', [(-seat - grip * 0.94, h * 0.44), (-seat - grip, h * 0.38)], WHITE))
+    obj = join(parts, f'iec-{kind}-plug')
+    add_material(obj, f'iec-{kind}-plug', WHITE)
+    export_glb(obj, f'connector-iec-{kind}.glb')
 
 
 def build_qsfp_pull_loop():
-    """Lightweight authored U-loop, shown only in near LOD."""
+    """Flexible pull tab of a QSFP head, shown only in near LOD."""
     clear_scene()
-    parts = [
-        cube_at('qsfp-loop-left', 0.0012, 0.0012, 0.017, x=-0.006, z=-0.022),
-        cube_at('qsfp-loop-right', 0.0012, 0.0012, 0.017, x=0.006, z=-0.022),
-        cube_at('qsfp-loop-grip', 0.0132, 0.0012, 0.0012, z=-0.0305),
-    ]
+    parts = [bevelled('qsfp-loop', (0.0014, 0.0011, 0.030), (side * 0.0058, 0.0058, -0.0260), WHITE, 0.0004, 1) for side in (-1, 1)]
+    parts += [bevelled('qsfp-loop-grip', (0.0130, 0.0013, 0.0110), (0, 0.0058, -0.0400), WHITE, 0.0005, 1),
+              bevelled('qsfp-loop-root', (0.0130, 0.0011, 0.0030), (0, 0.0058, -0.0125), WHITE, 0.0004, 1)]
     obj = join(parts, 'qsfp-pull-loop')
-    add_material(obj, 'qsfp-pull-loop-neutral', (0.20, 0.42, 0.60))
+    add_material(obj, 'qsfp-pull-loop-neutral', WHITE)
     export_glb(obj, 'connector-qsfp-pull-loop.glb')
 
 
@@ -2313,7 +2392,9 @@ def build_legacy_assets():
     build_qsfp_optical('lc')
     build_qsfp_optical('mpo')
     build_sfp_rj45()
-    build_strain_relief()
+    build_rj45_hood()
+    build_iec_plug('c13')
+    build_iec_plug('c19')
     build_qsfp_pull_loop()
     build_sfp_cage()
     build_qsfp_cage()
@@ -2381,7 +2462,11 @@ if __name__ == '__main__':
                     fast.setdefault(os.path.splitext(os.path.basename(rel.strip("'")))[0], current)
         # f-string paths are invisible to the scan above: map those stems to their builder by hand
         fast.update({stem: build_passive_assets for stem in ('panduit-dp246x88tgy', 'panduit-dp48688tgy')})
-        fast.update({'boot-rj45': build_rj45, 'connector-strain-relief': build_strain_relief})
+        fast.update({'boot-rj45': build_rj45, 'connector-rj45-hood': build_rj45_hood, 'boot-lc': build_lc, 'connector-sfp-lc': build_sfp_lc,
+                     'connector-sfp-dac': build_sfp_dac, 'connector-qsfp-dac': build_qsfp_dac, 'connector-sfp-rj45': build_sfp_rj45,
+                     'connector-qsfp-lc': lambda: build_qsfp_optical('lc'), 'connector-qsfp-mpo': lambda: build_qsfp_optical('mpo'),
+                     'connector-iec-c13': lambda: build_iec_plug('c13'), 'connector-iec-c19': lambda: build_iec_plug('c19'),
+                     'connector-qsfp-pull-loop': build_qsfp_pull_loop})
         fast.update({'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,
                      'rittal-pdu-7955-255': build_rittal_pdu_7955_255})
         if EXPORT_ONLY <= set(fast):

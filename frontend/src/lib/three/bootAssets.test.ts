@@ -50,10 +50,13 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     const rBox = rj45.boundingBox!;
     const rSize = new THREE.Vector3();
     rBox.getSize(rSize);
-    // Molex drawing: 52.2mm overall = clear plug body (11.68mm mating width, 12.8mm shoulder, 22.8mm long) +
-    // the cable-coloured boot (connector-strain-relief.glb, 29.7mm, 13.8mm at the plug end for a 4mm-radius cable).
-    expect(rSize.x).toBeCloseTo(0.0128, 3);
-    expect(rSize.y).toBeCloseTo(0.0228, 3);
+    // clear plug body at its 11.68 mm mating width; the jacket-coloured hood behind it is a part of its own
+    expect(rSize.x).toBeCloseTo(0.01168, 4);
+    expect(rSize.y).toBeCloseTo(0.02, 3);
+    const hood = getBootGeometry('rj45-hood')!;
+    hood.computeBoundingBox();
+    expect(-hood.boundingBox!.min.y).toBeCloseTo(0.0232, 3);
+    expect(hood.boundingBox!.max.x - hood.boundingBox!.min.x).toBeLessThan(0.0138); // Molex overmould body
     expect(rj45.getAttribute('color')).toBeDefined(); // own colours: clear body, gold contacts
     expect(rBox.max.y).toBeCloseTo(0, 3); // tip at the local origin
 
@@ -63,19 +66,19 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     const lBox = lc.boundingBox!;
     const lSize = new THREE.Vector3();
     lBox.getSize(lSize);
-    // SENKO duplex: 12x11mm outer front envelope, 54mm overall length.
+    // SENKO duplex: 12 mm wide, at most 11 mm high; 54 mm overall = this rigid part + the boots swept along the cable
     expect(lSize.x).toBeCloseTo(0.012, 3);
-    expect(lSize.y).toBeCloseTo(0.054, 3);
-    expect(lSize.z).toBeCloseTo(0.011, 3);
+    expect(lSize.y).toBeCloseTo(0.0305, 3);
+    expect(lSize.z).toBeGreaterThan(0.009);
+    expect(lSize.z).toBeLessThan(0.0115);
     expect(lBox.max.y).toBeCloseTo(0, 3);
 
     const sfpLc = getBootGeometry('sfp-lc')!;
     sfpLc.computeBoundingBox();
     const sfpLcSize = sfpLc.boundingBox!.getSize(new THREE.Vector3());
     expect(sfpLcSize.x).toBeCloseTo(0.01355, 3);
-    // SFP optical: 47.5mm behind positive stop + 9mm front; LC extends
-    // another 54mm ahead from the module's external face.
-    expect(sfpLcSize.y).toBeCloseTo(0.1115, 3);
+    // SFP optical: 47.5mm behind the positive stop + 9mm front and its bail; the LC plug is an instance of its own
+    expect(sfpLcSize.y).toBeCloseTo(0.0584, 3);
 
     const sfpDac = getBootGeometry('sfp-dac')!;
     sfpDac.computeBoundingBox();
@@ -103,7 +106,7 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
       geometry.computeBoundingBox();
       const size = geometry.boundingBox!.getSize(new THREE.Vector3());
       expect(size.x).toBeCloseTo(0.0184, 3);
-      expect(size.y).toBeCloseTo(0.0724, 3);
+      expect(size.y).toBeCloseTo(family === 'qsfp-mpo' ? 0.0924 : 0.0724, 3); // the MPO plug is modelled seated, 20 mm of it in front
       expect(size.z).toBeCloseTo(0.0135, 3);
     }
   });
