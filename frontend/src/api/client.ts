@@ -1330,9 +1330,19 @@ export interface SiteCooling {
   capacity_w: number;
   units: number;
   units_without_capacity: number;
-  status: 'none' | 'unknown' | 'insufficient' | 'N' | 'N+1';
+  status: 'none' | 'off' | 'unknown' | 'insufficient' | 'N' | 'N+1';
   hold_min: [number, number] | null;
   assumptions: { supply_c: number; limit_c: number };
+  it_load_w: number;
+  ups_loss_w: number;
+  lights_w: number;
+  mains: boolean;
+  /** Temperature the coolers hold, null while they cannot. */
+  room_c: number | null;
+  power: { status: 'none' | 'off' | 'unknown' | 'overload' | 'N' | 'N+1'; source: 'mains' | 'battery' | 'none'; rated_w: number; runtime_min: number | null; batteries: number };
+  warnings: string[];
+  not_included: string[];
+  items: { id: string; state: 'on' | 'off' | 'setup' | 'overload' | 'battery' | 'no-power'; setpoint_c?: number; load_w?: number | null; load_pct?: number | null; rated_w?: number | null; energy_wh?: number | null; runtime_min?: number | null }[];
 }
 
 export interface RackPowerReport {

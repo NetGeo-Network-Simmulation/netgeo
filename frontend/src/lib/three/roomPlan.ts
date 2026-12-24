@@ -1,7 +1,8 @@
 /** Room around a rack row, metres. The row stands on x = z = 0 facing +z; an item's x/z is the middle of its footprint. */
 export type RoomKind = 'cooler' | 'inrow' | 'ups' | 'battery';
-export interface RoomItem { id: string; kind: RoomKind; x: number; z: number; turn: 0 | 90 | 180 | 270; capacity_w?: number | null }
-export interface SiteRoom { width_m: number; depth_m: number; height_m: number; walls: boolean; items: RoomItem[] }
+export interface RoomItem { id: string; kind: RoomKind; x: number; z: number; turn: 0 | 90 | 180 | 270;
+  capacity_w?: number | null; on?: boolean; setpoint_c?: number; rated_w?: number | null; energy_wh?: number | null; chemistry?: 'vrla' | 'lfp'; device_type_id?: string | null }
+export interface SiteRoom { width_m: number; depth_m: number; height_m: number; walls: boolean; mains?: boolean; items: RoomItem[] }
 export interface RowSize { w: number; d: number }
 
 /** Generic cabinets with everyday proportions (width, depth, height), not a vendor's product. */

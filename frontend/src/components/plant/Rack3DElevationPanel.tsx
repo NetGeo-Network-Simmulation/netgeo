@@ -28,14 +28,15 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { AlertTriangle, Boxes, Building2, Cable, DoorClosed, Eye, House, Link2, MousePointer2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
 import * as THREE from 'three';
 import type { Cable as CableModel, CableUpdate, Interface, NodeKind, NodeModel, Rack, Site, Topology } from '@/api/types';
-import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
+import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType, type SiteCooling } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { FlyoutItem, PlantToolbar } from './PlantToolbar';
 import { RoomPanel } from './RoomPanel';
 import { STOCK_BY_MEDIA } from '@/lib/three/cableTidy';
-import type { SiteRoom } from '@/lib/three/roomPlan';
+import type { RoomItem, SiteRoom } from '@/lib/three/roomPlan';
+import { itemPose, roomScreens, roomShapeKey, type RoomScreens } from '@/lib/three/roomLive';
 import { StillRefiner } from '@/lib/three/stillRefine';
 import { studioEnvironment } from '@/lib/three/surfaceDetail';
 import { cn } from '@/lib/cn';
@@ -204,7 +205,7 @@ export function Rack3DElevationPanel() {
   const requestRender = useCallback(() => requestRenderRef.current(), []);
   // mutable view state the render loop reads every frame — deliberately not
   // React state: a 60 fps camera must not re-render the component tree.
-  const view = useRef({ elev: POV.elev, room: null as SiteRoom | null, az: POV.az, anim: false, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null });
+  const view = useRef({ elev: POV.elev, room: null as SiteRoom | null, item: null as RoomItem | null, az: POV.az, anim: false, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null });
   // Real per-bay rack height in metres, keyed by rack id, from the backend's
   // `ru_height` — NOT the enclosure mesh's height (RACK_SPECS is a fixed
   // 42U shell regardless of the real rack). Camera framing (spanFor/
@@ -331,6 +332,10 @@ export function Rack3DElevationPanel() {
   const siteRoom = (!structureSpec && roomSite?.room) || null;
   const roomKey = siteRoom ? `${siteRoom.width_m}:${siteRoom.depth_m}:${siteRoom.height_m}` : '';
   const [roomOpen, setRoomOpen] = useState(false);
+  const [roomFocus, setRoomFocus] = useState<string | null>(null); // the cabinet whose controls are open, and in front of the camera
+  // the scene is rebuilt for a new shape only; switches and setpoints go straight to the displays
+  const roomShape = useMemo(() => siteRoom, [roomShapeKey(siteRoom)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const screensRef = useRef<RoomScreens | null>(null);
   const outdoorNodeMarkers = useMemo(
     () =>
       (plantQ.data?.unracked_nodes[viewSiteId] ?? []).map((n) => ({
@@ -368,7 +373,7 @@ export function Rack3DElevationPanel() {
         const filler = emptyModuleFor(device.chassisAsset, mount.slotId); // shown when the board's own GLB is not installed
         return filler ? [mount.part, filler] : [mount.part];
       }) ?? []));
-    const roomScene = { ...adapted, room: siteRoom };
+    const roomScene = { ...adapted, room: roomShape };
     const wanted = [...assetFamiliesForScene(roomScene), ...families, ...[...rackmountAccessories].map((f) => 'ears:' + f), ...moduleParts,
       ...adapted.racks.map((rack) => rack.enclosure)];
     if (wanted.every((name) => loadedAssets.current.has(name))) return; // nothing new to fetch: the first build is already complete
@@ -386,7 +391,7 @@ export function Rack3DElevationPanel() {
       })
       .catch(() => {});
     return () => { live = false; };
-  }, [adapted, siteRoom]);
+  }, [adapted, roomShape]);
 
   // Cable Mode / Add-device / move all write straight to the backend (P2) —
   // the scene shows exactly `adapted`, nothing session-only layered on top.
@@ -530,7 +535,11 @@ export function Rack3DElevationPanel() {
     onSuccess: (_site, v) => { void queryClient.invalidateQueries({ queryKey: ['site-cooling', v.siteId] }); invalidate(); },
     onError: () => setError('Could not save the room of this site.'),
   });
-  const siteCoolingQ = useQuery({ queryKey: ['site-cooling', viewSiteId], queryFn: () => physicalApi.siteCooling(viewSiteId!), enabled: roomOpen && !!viewSiteId });
+  const siteCoolingQ = useQuery({ queryKey: ['site-cooling', viewSiteId], queryFn: () => physicalApi.siteCooling(viewSiteId!), enabled: (roomOpen || !!siteRoom) && !!viewSiteId });
+  const roomStatesRef = useRef<SiteCooling['items']>([]);
+  roomStatesRef.current = siteCoolingQ.data?.items ?? [];
+  useEffect(() => { if (screensRef.current?.show(siteCoolingQ.data?.items ?? [])) requestRenderRef.current(); }, [siteCoolingQ.data]);
+  const floorUps = useMemo(() => [...deviceTypesById.values()].filter((d) => d.power_source?.kind === 'ups' && /floor/.test(d.physical?.form_factor ?? '')), [deviceTypesById]);
   const updateOutlets = useMutation({
     mutationFn: (v: { siteId: string; standard: OutletStandard }) => physicalApi.updateSite(v.siteId, { outlet_standard: v.standard }),
     onSuccess: () => invalidate(),
@@ -884,7 +893,11 @@ export function Rack3DElevationPanel() {
     if (!cam || !built) return null;
     const keys = Object.keys(built.registry.racks);
     if (keys.length === 0) return null;
-    if (view.current.room && !view.current.zoomed) return { az, span: spanFor(1, false), cx: 0, cy: view.current.room.height_m / 2 - 0.35 };
+    if (view.current.item && !view.current.zoomed) {
+      const host = hostRef.current;
+      return itemPose(view.current.item, (host?.clientWidth || 1) / (host?.clientHeight || 1));
+    }
+    if (view.current.room && !view.current.zoomed) return { az, elev: view.current.elev, span: spanFor(1, false), cx: 0, cy: view.current.room.height_m / 2 - 0.35 };
     const entries = keys.map((k) => built.registry.racks[k]!);
     const focusKey = view.current.zoomed && built.registry.racks[view.current.focusRack] ? view.current.focusRack : null;
     const focus = focusKey ? built.registry.racks[focusKey]! : null;
@@ -903,7 +916,7 @@ export function Rack3DElevationPanel() {
     const cy = focusKey && view.current.focusY != null
       ? Math.max(Math.min(height - halfView * 0.75, view.current.focusY), halfView * 0.75)
       : frameCenterY(height) - span * bottomReserve();
-    return { az, span, cx, cy };
+    return { az, elev: view.current.elev, span, cx, cy };
   }, [spanFor]);
 
   const framedRef = useRef('');
@@ -917,14 +930,16 @@ export function Rack3DElevationPanel() {
     cam.bottom = -pose.span;
     cam.updateProjectionMatrix();
     if (builtRef.current) applyLod(builtRef.current.registry, pose.span, lodViewFor(pose.span, aspect, pose.cx, pose.cy, pose.az));
-    const d = POV.dist, el = view.current.elev;
+    const d = POV.dist, el = pose.elev ?? view.current.elev, cz = pose.cz ?? 0;
+    cam.near = pose.clear === undefined ? 0.01 : Math.max(0.01, d - pose.clear);
+    cam.updateProjectionMatrix();
     cam.position.set(
       pose.cx + Math.sin(pose.az) * Math.cos(el) * d,
       pose.cy + Math.sin(el) * d,
-      Math.cos(pose.az) * Math.cos(el) * d,
+      cz + Math.cos(pose.az) * Math.cos(el) * d,
     );
     cam.up.set(0, 1, 0);
-    cam.lookAt(new THREE.Vector3(pose.cx, pose.cy, 0));
+    cam.lookAt(new THREE.Vector3(pose.cx, pose.cy, cz));
     cameraPoseRef.current = pose;
     requestRender();
   }, [requestRender]);
@@ -944,6 +959,8 @@ export function Rack3DElevationPanel() {
     if (!target) return;
     cancelAnimationFrame(cameraTweenRef.current);
     const from = cameraPoseRef.current ?? target;
+    const turn = Math.atan2(Math.sin(target.az - from.az), Math.cos(target.az - from.az)); // the short way round
+    const elev = [from.elev ?? view.current.elev, target.elev ?? view.current.elev] as const, clear = [from.clear ?? POV.dist, target.clear ?? POV.dist] as const;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     if (reduced) {
       applyCameraPose(target);
@@ -951,15 +968,19 @@ export function Rack3DElevationPanel() {
     }
     const started = performance.now();
     const step = (now: number) => {
-      const k = Math.min(1, (now - started) / 360);
+      const k = Math.min(1, (now - started) / (Math.abs(turn) > 0.3 || target.cz !== from.cz ? 700 : 360));
+      if (k === 1) { applyCameraPose(target); return; }
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       applyCameraPose({
-        az: from.az + (target.az - from.az) * e,
+        az: from.az + turn * e,
+        elev: elev[0] + (elev[1] - elev[0]) * e,
+        cz: (from.cz ?? 0) + ((target.cz ?? 0) - (from.cz ?? 0)) * e,
+        clear: clear[0] + (clear[1] - clear[0]) * e,
         span: from.span + (target.span - from.span) * e,
         cx: from.cx + (target.cx - from.cx) * e,
         cy: from.cy + (target.cy - from.cy) * e,
       });
-      if (k < 1) cameraTweenRef.current = requestAnimationFrame(step);
+      cameraTweenRef.current = requestAnimationFrame(step);
     };
     cameraTweenRef.current = requestAnimationFrame(step);
   }, [applyCameraPose, cameraTarget]);
@@ -982,6 +1003,8 @@ export function Rack3DElevationPanel() {
     setMode(null);
     setSel(null);
     setPick(null);
+    setRoomFocus(null);
+    view.current.item = null;
     tweenCamera();
     requestRender();
     setStatus('View reset');
@@ -1138,10 +1161,16 @@ export function Rack3DElevationPanel() {
         structure: structureSpec,
         outdoorNodes: outdoorNodeMarkers,
         floor: !structureSpec,
-        room: siteRoom,
+        room: roomShape,
       });
       scene.add(built.root);
       builtRef.current = built;
+      screensRef.current?.dispose();
+      screensRef.current = roomShape && !structureSpec ? roomScreens(roomShape.items) : null;
+      if (screensRef.current) {
+        screensRef.current.show(roomStatesRef.current);
+        built.root.add(screensRef.current.mesh);
+      }
       applyDoors(built.registry, view.current.doors);
       if (rendererRef.current) rendererRef.current.shadowMap.needsUpdate = true;
       applyLabels(built.registry, view.current.labels, view.current.sel);
@@ -1181,7 +1210,7 @@ export function Rack3DElevationPanel() {
     framedRef.current = frame;
     requestRender();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, siteRoom, outdoorNodeMarkers, requestRender]);
+  }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, roomShape, outdoorNodeMarkers, requestRender]);
 
   /* ─── toggles: mirror React state into the scene ───────────────────────── */
   useEffect(() => {
@@ -1228,6 +1257,7 @@ export function Rack3DElevationPanel() {
     const selectedFocus = mode === 'cable' && sel != null && builtRef.current?.registry.devices[sel] != null;
     const on = mode === 'adddev' || selectedFocus;
     view.current.room = roomOpen ? siteRoom : null;
+    view.current.item = (roomOpen && siteRoom?.items.find((i) => i.id === roomFocus)) || null;
     const front = view.current.room && !on ? ROOM_POV : POV;
     view.current.elev = front.elev;
     view.current.az = face === 'back' ? front.az + Math.PI : front.az;
@@ -1237,7 +1267,7 @@ export function Rack3DElevationPanel() {
     }
     if (!on) view.current.focusY = null;
     tweenCamera();
-  }, [mode, face, sel, bays[0]?.key, roomOpen, roomKey, tweenCamera]);
+  }, [mode, face, sel, bays[0]?.key, roomOpen, roomKey, roomFocus, roomShape, tweenCamera]);
 
   /* ─── picking ──────────────────────────────────────────────────────────── */
   const selectDevice = useCallback((id: string | null) => {
@@ -1399,6 +1429,7 @@ export function Rack3DElevationPanel() {
         -((e.clientY - r.top) / r.height) * 2 + 1,
       );
       ray.setFromCamera(ndc, cam);
+      ray.near = cam.near; // what the view cuts away cannot be clicked either
       return ray.intersectObjects([builtRef.current!.root], true);
     };
 
@@ -2062,6 +2093,22 @@ export function Rack3DElevationPanel() {
         return;
       }
       setSelCable(null);
+      const cabinet = hits.find((h) => h.object.userData?.roomItem !== undefined);
+      const enclosure = hits.find((h) => doorPivotOf(h.object) != null || h.object.name.startsWith('rack-') || h.object.parent?.name.startsWith('rack-'));
+      if (cabinet && cabinet.distance < Math.min(surfaceDepth(hits) - 0.06, enclosure?.distance ?? Infinity)) {
+        selectDevice(null);
+        setRoomOpen(true);
+        setEnclosuresOpen(false);
+        setHardwareOpen(false);
+        setRoomFocus(cabinet.object.userData.roomItem as string);
+        return;
+      }
+      if (view.current.room && enclosure && enclosure.distance < surfaceDepth(hits) - 0.06) {
+        setRoomFocus(null);
+        setRoomOpen(false); // from the floor plan to the front of the racks
+        setStatus('Front of the racks. Open Room again for the floor plan');
+        return;
+      }
       if (devId) {
         focusDevice(devId);
         return;
@@ -2125,6 +2172,7 @@ export function Rack3DElevationPanel() {
         setHoverTip(null);
         setMode(null);
         setPick(null);
+        setRoomFocus(null);
       }
     };
     const onCancel = () => {
@@ -2509,9 +2557,12 @@ export function Rack3DElevationPanel() {
           room={siteRoom}
           row={{ w: builtRef.current?.rowWidthM ?? 0.6 * viewRacks.length, d: Math.max(1, ...Object.values(builtRef.current?.registry.racks ?? {}).map((r) => r.d)) }}
           cooling={siteCoolingQ.data}
+          focus={roomFocus}
+          onFocus={setRoomFocus}
+          upsModels={floorUps}
           busy={saveRoom.isPending}
           onChange={(room) => saveRoom.mutate({ siteId: roomSite.id, room })}
-          onClose={() => setRoomOpen(false)}
+          onClose={() => { setRoomOpen(false); setRoomFocus(null); }}
         />
       )}
       {enclosuresOpen && viewRacks.length > 0 && (

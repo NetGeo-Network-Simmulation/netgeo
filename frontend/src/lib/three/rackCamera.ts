@@ -1,4 +1,11 @@
-export type RackCameraPose = { az: number; span: number; cx: number; cy: number };
+export type RackCameraPose = {
+  az: number; span: number; cx: number; cy: number;
+  /** Look-at depth: set when something else than the rack row (which stands on z = 0) is in view. */
+  cz?: number;
+  elev?: number;
+  /** Metres in front of the look-at point beyond which nothing is drawn, so what stands in between does not hide it. */
+  clear?: number;
+};
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -14,10 +21,11 @@ export function zoomCameraAtCursor(
 ): RackCameraPose {
   const span = clamp(pose.span * factor, minSpan, maxSpan);
   const yaw = Math.cos(pose.az);
-  if (Math.abs(yaw) < 1e-6) return { ...pose, span };
-  const xOffset = ndc.x * aspect * (pose.span - span) / yaw;
+  if (pose.cz === undefined && Math.abs(yaw) < 1e-6) return { ...pose, span };
+  const side = ndc.x * aspect * (pose.span - span);
   const yOffset = ndc.y * (pose.span - span) / Math.cos(elevation);
-  return { az: pose.az, span, cx: pose.cx + xOffset, cy: pose.cy + yOffset };
+  if (pose.cz !== undefined) return { ...pose, span, cx: pose.cx + side * yaw, cz: pose.cz - side * Math.sin(pose.az), cy: pose.cy + yOffset };
+  return { ...pose, span, cx: pose.cx + side / yaw, cy: pose.cy + yOffset };
 }
 
 /** Pan in screen pixels; the content follows the pointer. */
@@ -30,7 +38,8 @@ export function panCameraByPixels(
   aspect: number,
   elevation: number,
 ): RackCameraPose {
-  const perX = 2 * pose.span * aspect / Math.max(1, viewportWidth) / Math.max(0.1, Math.cos(pose.az));
+  const metres = 2 * pose.span * aspect / Math.max(1, viewportWidth), perX = metres / Math.max(0.1, Math.cos(pose.az));
   const perY = 2 * pose.span / Math.max(1, viewportHeight) / Math.max(0.1, Math.cos(elevation));
+  if (pose.cz !== undefined) return { ...pose, cx: pose.cx - dx * metres * Math.cos(pose.az), cz: pose.cz + dx * metres * Math.sin(pose.az), cy: pose.cy + dy * perY };
   return { ...pose, cx: pose.cx - dx * perX, cy: pose.cy + dy * perY };
 }

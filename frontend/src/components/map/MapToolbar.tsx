@@ -24,7 +24,7 @@ import { useMapStore, rainRateLabel, type MapTool } from '@/store/mapStore';
 import { useUiStore } from '@/store/uiStore';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
-import { CHROME_INSET } from '@/theme/shell';
+import { CHROME_INSET, RAIL_BOTTOM_CLEAR, RAIL_TOP_CLEAR } from '@/theme/shell';
 
 interface ToolItem {
   tool: MapTool;
@@ -94,8 +94,8 @@ export function MapToolbar() {
   };
 
   return (
-    <div className={cn('pointer-events-auto absolute top-1/2 -translate-y-1/2', CHROME_INSET, zc.workspace)}>
-      <div className="glass-strong flex flex-col gap-1 rounded-xl border border-fg/15 p-1.5 shadow-glass-lg">
+    <div className={cn('pointer-events-none absolute flex flex-col justify-center', RAIL_TOP_CLEAR, RAIL_BOTTOM_CLEAR, CHROME_INSET, zc.workspace)}>
+      <div className="glass-strong pointer-events-auto flex flex-col gap-1 rounded-xl border border-fg/15 p-1.5 shadow-glass-lg">
 
         {/* Select — the neutral default mode, not a placement/measurement
             action, so it stays its own standalone button. */}

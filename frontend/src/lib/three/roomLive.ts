@@ -1,0 +1,95 @@
+import * as THREE from 'three';
+import type { SiteCooling } from '@/api/client';
+import { ROOM_KINDS, type RoomItem, type RoomKind, type SiteRoom } from './roomPlan';
+
+/** What decides how the room is built. Switches, setpoints and ratings are not in it: they only change what the screens say. */
+export const roomShapeKey = (room: SiteRoom | null) =>
+  room ? JSON.stringify([room.width_m, room.depth_m, room.height_m, room.walls, room.items.map((i) => [i.id, i.kind, i.x, i.z, i.turn])]) : '';
+
+/** Where each model has its operator display: x and height of its middle, size, all in metres on the front face. */
+const SCREEN: Record<RoomKind, { x: number; y: number; w: number; h: number; out: number }> = {
+  cooler: { x: 0.3, y: 1.533, w: 0.196, h: 0.098, out: 0.0172 }, inrow: { x: 0, y: 1.889, w: 0.13, h: 0.067, out: 0.0172 },
+  ups: { x: 0, y: 1.596, w: 0.245, h: 0.123, out: 0.0172 }, battery: { x: 0, y: 1.44, w: 0.2, h: 0.034, out: 0.003 },
+};
+const CELL_W = 256, CELL_H = 128;
+export type RoomItemState = SiteCooling['items'][number];
+
+const minutes = (m: number | null | undefined) => (m == null ? '' : m >= 90 ? `${(m / 60).toFixed(1)} h` : `${Math.round(m)} min`);
+/** Two lines for the display, and whether it is a good (green), waiting (amber) or bad (red) state. */
+export function screenText(kind: RoomKind, s: RoomItemState | undefined): { big: string; small: string; tone: 'ok' | 'warn' | 'bad' | 'off' } {
+  if (!s) return { big: '--', small: '', tone: 'off' };
+  if (s.state === 'off') return { big: 'OFF', small: 'switched off', tone: 'off' };
+  if (s.state === 'no-power') return { big: 'NO POWER', small: 'mains lost', tone: 'bad' };
+  if (s.state === 'setup') return { big: 'SETUP', small: kind === 'battery' ? 'enter its energy' : kind === 'ups' ? 'enter its rating' : 'enter its capacity', tone: 'warn' };
+  const tone = s.state === 'overload' ? 'bad' : s.state === 'battery' ? 'warn' : 'ok';
+  if (kind === 'battery') return { big: minutes(s.runtime_min) || 'READY', small: s.state === 'battery' ? 'discharging' : 'charged', tone };
+  if (kind === 'ups') return { big: s.load_pct == null ? 'READY' : `${Math.round(s.load_pct)} %`, small: s.state === 'overload' ? 'OVERLOAD' : `${s.state === 'battery' ? 'battery' : 'mains'}${s.runtime_min ? `, ${minutes(s.runtime_min)}` : ''}`, tone };
+  return { big: `${(s.setpoint_c ?? 22).toFixed(1)} °C`, small: s.state === 'overload' ? 'cannot keep up' : `cooling ${Math.round(s.load_pct ?? 0)} %`, tone };
+}
+
+export interface RoomScreens { mesh: THREE.Mesh; /** Redraws what changed; false when every display already says this. */ show: (states: readonly RoomItemState[]) => boolean; dispose: () => void }
+
+/** The displays of all room equipment: one texture and one mesh, so they cost a single draw call. */
+export function roomScreens(items: readonly RoomItem[]): RoomScreens | null {
+  if (!items.length) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = CELL_W;
+  canvas.height = CELL_H * items.length;
+  const cx = canvas.getContext('2d'), n = items.length;
+  if (!cx) return null;
+  const pos: number[] = [], uv: number[] = [], index: number[] = [], up = new THREE.Vector3(0, 1, 0), said: string[] = [];
+  items.forEach((item, k) => {
+    const s = SCREEN[item.kind], z = ROOM_KINDS[item.kind].d / 2 + s.out;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+      const p = new THREE.Vector3(s.x + (sx * s.w) / 2, s.y + (sy * s.h) / 2, z).applyAxisAngle(up, (item.turn * Math.PI) / 180);
+      pos.push(item.x + p.x, p.y, item.z + p.z);
+      uv.push((sx + 1) / 2, 1 - (k + (1 - sy) / 2) / n);
+    }
+    index.push(...[0, 1, 2, 0, 2, 3].map((q) => q + k * 4));
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  const material = new THREE.MeshBasicMaterial({ map, toneMapped: false }), mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'room-screens';
+  mesh.raycast = () => {}; // a click lands on the cabinet behind it
+  const TONE = { ok: '#59d98a', warn: '#f2b54b', bad: '#ff6b5e', off: '#7c858c' };
+  return {
+    mesh,
+    show(states) {
+      let changed = false;
+      items.forEach((item, k) => {
+        const t = screenText(item.kind, states.find((s) => s.id === item.id)), key = `${t.big}|${t.small}|${t.tone}`;
+        if (said[k] === key) return;
+        said[k] = key;
+        changed = true;
+        const y = k * CELL_H;
+        cx.fillStyle = '#07141a';
+        cx.fillRect(0, y, CELL_W, CELL_H);
+        cx.fillStyle = TONE[t.tone];
+        cx.fillRect(0, y, 7, CELL_H);
+        cx.textAlign = 'center';
+        cx.textBaseline = 'middle';
+        cx.font = `600 ${t.big.length > 7 ? 42 : 54}px system-ui, sans-serif`;
+        cx.fillText(t.big, CELL_W / 2 + 3, y + 50, CELL_W - 24);
+        cx.fillStyle = '#b9c7cd';
+        cx.font = '26px system-ui, sans-serif';
+        cx.fillText(t.small, CELL_W / 2 + 3, y + 98, CELL_W - 24);
+      });
+      if (changed) map.needsUpdate = true;
+      return changed;
+    },
+    dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); map.dispose(); },
+  };
+}
+
+/** Camera pose straight in front of one item, a little from the side and above, with whatever stands before it cut away. */
+export function itemPose(item: RoomItem, aspect: number): { az: number; elev: number; span: number; cx: number; cy: number; cz: number; clear: number } {
+  const s = ROOM_KINDS[item.kind], az = ((item.turn + 9) * Math.PI) / 180;
+  return { az, elev: (6 * Math.PI) / 180, span: Math.max(s.h / 2 + 0.22, (s.w / 2 + 0.75) / aspect), cx: item.x, cy: s.h / 2 - 0.05, cz: item.z, clear: s.d / 2 + 0.2 };
+}

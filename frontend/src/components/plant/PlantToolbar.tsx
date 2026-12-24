@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { RAIL_BOTTOM_CLEAR, RAIL_TOP_CLEAR } from '@/theme/shell';
 
 export interface PlantTool {
   id: string;
@@ -40,10 +41,10 @@ export function PlantToolbar({ groups, style }: { groups: PlantTool[][]; style: 
   }, [open]);
 
   return (
-    <div ref={root} className="pointer-events-auto absolute top-1/2 z-20 -translate-y-1/2" style={style} role="toolbar" aria-orientation="vertical" aria-label="Physical plant tools">
-      <div className="glass-strong flex flex-col gap-0.5 rounded-xl border border-fg/15 p-1.5 shadow-glass-lg">
+    <div ref={root} className={cn('pointer-events-none absolute z-20 flex flex-col justify-center', RAIL_TOP_CLEAR, RAIL_BOTTOM_CLEAR)} style={style} role="toolbar" aria-orientation="vertical" aria-label="Physical plant tools">
+      <div className="glass-strong pointer-events-auto flex flex-col gap-px rounded-xl border border-fg/15 p-1.5 shadow-glass-lg">
         {groups.map((tools, g) => (
-          <div key={g} className={cn('flex flex-col gap-0.5', g > 0 && 'mt-0.5 border-t border-fg/10 pt-1')}>
+          <div key={g} className={cn('flex flex-col gap-px', g > 0 && 'mt-0.5 border-t border-fg/10 pt-1')}>
             {tools.map((t) => {
               const shown = open === t.id;
               return (
