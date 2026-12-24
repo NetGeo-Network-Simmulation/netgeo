@@ -18,6 +18,7 @@ import { frontPortList } from '@/components/rack/DeviceFaceplate';
 import { DEVICE_TYPES, resolveDeviceType, type PortType as CatalogPortType } from '@/components/rack/deviceTypes';
 import { chassisFamilyForDeviceSlug } from './bootAssets';
 import { emptyModuleFor, moduleAnchor } from './moduleAssets';
+import { DEFAULT_OUTLET_STANDARD } from './rackHardware';
 import {
   devicePortWorld,
   RACK_SPECS,
@@ -157,7 +158,7 @@ export function effectiveRackPowerDomain(
 ): RackPowerDomain {
   if (rack.power_domain === 'mixed') return 'mixed';
   const hasPlant = nodes.some((node) => node.rack_id === rack.id
-    && deviceTypesById?.get(node.device_type_id ?? '')?.power_source?.kind?.startsWith('rectifier'));
+    && deviceTypesById?.get(node.device_type_id ?? '')?.power_source?.kind?.match(/^(rectifier|dc-pdu)/));
   return hasPlant ? 'dc' : rack.power_domain === 'dc' ? 'dc' : 'ac';
 }
 
@@ -167,6 +168,7 @@ function powerInletsForNode(
   modulesById?: Map<string, ModuleType>,
   feeds: readonly PowerFeed[] = [],
 ): PowerInletDef[] | undefined {
+  if (pack?.power_source && ['battery', 'dc-pdu'].includes(pack.power_source.kind ?? '')) return []; // wired by the plant itself, no mains cord
   const psuSlots = (pack?.slots ?? []).filter((slot) => slot.accepts.includes('psu'));
   const feedBySlot = new Map(feeds.filter((feed) => feed.to_node_id === node.id && feed.to_psu)
     .map((feed) => [feed.to_psu!, feed]));
@@ -190,7 +192,7 @@ function powerInletsForNode(
       return [{
         slotId: slot.id, domain, inletType, part,
         side: feed?.side ?? (index % 2 === 0 ? 'A' : 'B'),
-        feedId: feed?.id, circuitId: feed?.circuit_id ?? undefined,
+        feedId: feed?.id, circuitId: feed?.circuit_id ?? undefined, sourceDev: feed?.from_node_id ?? undefined,
         inferred: inferredInlet || !feed,
       }];
     });
@@ -209,7 +211,7 @@ function powerInletsForNode(
         slotId, domain,
         inletType: domain === 'dc' ? 'dc-ring-lug' : 'iec-c14',
         side: feed?.side ?? (index % 2 === 0 ? 'A' : 'B'),
-        feedId: feed?.id, circuitId: feed?.circuit_id ?? undefined,
+        feedId: feed?.id, circuitId: feed?.circuit_id ?? undefined, sourceDev: feed?.from_node_id ?? undefined,
         inferred: true,
         ...(fixed.kind === 'external-adapter' ? { adapter: true } : {}),
       };
@@ -382,6 +384,7 @@ export function adaptTopology(
     bays.push({
       key: rack.id, enclosure: rack.enclosure_profile ?? DEFAULT_ENCLOSURE, devices, ruHeight: rack.ru_height,
       powerDomain: effectiveRackPowerDomain(rack, nodes, deviceTypesById),
+      outletStandard: topology.sites?.find((site) => site.id === rack.site_id)?.outlet_standard ?? DEFAULT_OUTLET_STANDARD,
     });
     for (const d of devices) devIdToKey.set(d.id, rack.id);
     for (const [ifaceId, ordinal] of ordinals) ordinalsByIface.set(ifaceId, ordinal);

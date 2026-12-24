@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { pduOutlets } from './rackHardware';
-import { MEDIA, buildScene, disposeScene, type BuildOptions, type DeviceDef } from './rack3d';
+import { MEDIA, PDU_INSET, buildScene, disposeScene, type BuildOptions, type DeviceDef } from './rack3d';
 
 function dev(id: string, u: number, h: number, kind: DeviceDef['kind']): DeviceDef {
   return { id, u, h, kind, brand: 'Test', model: 'TST-1', accent: 0x847e75, chassis: 0x1c1c1a, ports: 0 };
@@ -30,7 +30,8 @@ describe('rack power cords', () => {
       for (const id of ['srv1', 'srv2']) {
         expect(cords.filter((c) => c.meta.devs[0] === id).map((c) => c.mediaKey).sort()).toEqual(['pwrA', 'pwrB']);
       }
-      expect(MEDIA.pwrA!.jacket).not.toBe(MEDIA.pwrB!.jacket);
+      expect(MEDIA.pwrA!.jacket).toBe(MEDIA.pwrB!.jacket); // one black three-core cord either way...
+      expect(MEDIA.pwrA!.boot).not.toBe(MEDIA.pwrB!.boot); // ...told apart by its feed sleeve
       for (const c of cords) expect((c.mesh.material as THREE.MeshStandardMaterial).color.getHex()).toBe(MEDIA[c.mediaKey]!.jacket);
     } finally { disposeScene(built); }
   });
@@ -103,7 +104,7 @@ describe('rack power cords', () => {
       const ys = pduOutlets(rack.h * 0.78).map((o) => bottom + o.y);
       for (const e of ends) {
         expect(Math.min(...ys.map((y) => Math.abs(y - e.y)))).toBeLessThan(1e-6);
-        expect(Math.abs(e.x - rack.x)).toBeCloseTo(rack.w / 2 - 0.05, 6);
+        expect(Math.abs(e.x - rack.x)).toBeCloseTo(rack.w / 2 - PDU_INSET, 6);
       }
       expect(new Set(ends.map((e) => `${Math.sign(e.x)}:${e.y.toFixed(4)}`)).size).toBe(ends.length);
     } finally { disposeScene(built); }
@@ -205,5 +206,58 @@ describe('rack power cords', () => {
       expect(built.registry.devices.plant!.group.getObjectByName('dc-rectifier-busbar')).toBeTruthy();
       expect(built.registry.racks.dc!.group.getObjectByName('dc-distribution-panel')).toBeTruthy();
     } finally { disposeScene(built); }
+  });
+});
+
+describe('mains plugs by country', () => {
+  it.each(['cee7', 'bs1363', 'nema5', 'as3112'] as const)('%s: every cord ends at its own outlet, outside the PDU, within its bend radius', (standard) => {
+    const f = fixture();
+    f.racks[0]!.outletStandard = standard;
+    const built = buildScene(f);
+    try {
+      const rack = built.registry.racks.A!, face = -rack.d / 2 + 0.075;
+      const cords = built.registry.cables.filter((c) => c.mediaKey.startsWith('pwr'));
+      expect(cords).toHaveLength(6);
+      const ends = cords.map((c) => c.curve.getPointAt(1));
+      expect(new Set(ends.map((e) => e.toArray().map((v) => v.toFixed(3)).join())).size).toBe(6);
+      for (const [i, c] of cords.entries()) {
+        expect(c.meta.power!.sourceConnector).toBe(standard);
+        expect(ends[i]!.z).toBeLessThanOrEqual(face + 1e-6);
+        expect(Math.sign(ends[i]!.x - rack.x)).toBe(c.mediaKey === 'pwrA' ? 1 : -1);
+        const floor = standard === 'cee7' || standard === 'bs1363' ? 0.03 : 0.022;
+        for (let k = 5; k < 116; k++) expect(radiusAt(c.curve, k / 120), `${c.meta.name} @${k}`).toBeGreaterThan(floor);
+      }
+    } finally { disposeScene(built); }
+  });
+});
+
+describe('-48 V plant in the rack', () => {
+  const unit = (id: string, u: number, h: number, chassisAsset: DeviceDef['chassisAsset'], kind: DeviceDef['kind'] = 'switch'): DeviceDef => ({ ...dev(id, u, h, kind), chassisAsset, powerInlets: [] });
+  const load = (id: string, u: number): DeviceDef => ({ ...dev(id, u, 1, 'switch'), powerInlets: ['A', 'B'].map((side, i) => ({ slotId: `psu${i + 1}`, domain: 'dc' as const, inletType: 'dc-ring-lug' as const, side: side as 'A' | 'B' })) });
+  const wired = (devices: DeviceDef[]) => {
+    const built = buildScene({ racks: [{ key: 'dc', enclosure: 'apc', powerDomain: 'dc', devices }], links: [] });
+    const links = built.registry.cables.map((c) => ({ media: c.mediaKey, devs: c.meta.devs.join('>'), polarity: c.meta.power!.polarity }));
+    const panel = !!built.root.getObjectByName('dc-distribution-panel');
+    disposeScene(built);
+    return { links, panel };
+  };
+  it('feeds loads from the distribution unit, the unit from the rectifier, and chains the batteries', () => {
+    const { links, panel } = wired([
+      unit('rect', 36, 2, 'chassis-delta-dps-2900b-48-3', 'rectifier'), unit('dcdu', 34, 1, 'chassis-huawei-dcdu-12b'), load('sw', 32),
+      unit('bat1', 26, 2, 'chassis-pylontech-us2000c'), unit('bat2', 24, 2, 'chassis-pylontech-us2000c'),
+    ]);
+    expect(panel).toBe(false); // the plant's own breakers replace the generic breaker panel
+    const of = (media: string) => links.filter((l) => l.media === media).map((l) => l.devs).sort();
+    expect(of('pwrDC')).toEqual(['rect>dcdu', 'sw>dcdu', 'sw>dcdu']);
+    expect(of('pwrDCrtn')).toEqual(of('pwrDC')); // always as a pair
+    expect(of('pwrBatP')).toEqual(['bat1>bat2', 'rect>bat1']);
+    expect(of('pwrBatN')).toEqual(of('pwrBatP'));
+    expect(of('pwrPE')).toEqual(['bat1', 'bat2']);
+  });
+  it('without a distribution unit the loads go straight to the rectifier; without either, to the generic breaker panel', () => {
+    expect(wired([unit('rect', 36, 2, 'chassis-delta-dps-2900b-48-3', 'rectifier'), load('sw', 32)]).links.map((l) => l.devs)).toEqual(['sw>rect', 'sw>rect', 'sw>rect', 'sw>rect']);
+    const bare = wired([load('sw', 32)]);
+    expect(bare.panel).toBe(true);
+    expect(bare.links.map((l) => l.devs)).toEqual(['sw', 'sw', 'sw', 'sw']);
   });
 });

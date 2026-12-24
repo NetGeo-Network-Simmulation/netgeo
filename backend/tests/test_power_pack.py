@@ -24,11 +24,11 @@ def node(did, nid="n", ru=1):
 
 
 def test_pack_devices_are_power_category_without_chassis_asset():
-    assert len(DEVICES) == 20 and len(POWER_MODULES) == 18
+    assert len(DEVICES) == 22 and len(POWER_MODULES) == 18
     for d in DEVICES.values():
         assert d.category == "power" and d.power_source and d.chassis_asset is None, d.id
     kinds = {d.power_source["kind"] for d in DEVICES.values()}
-    assert kinds == {"ups", "pdu", "ats", "rectifier-plant", "inverter"}
+    assert kinds == {"ups", "pdu", "ats", "rectifier-plant", "inverter", "battery", "dc-pdu"}
     assert {i.split(":", 1)[1] for i, d in DEVICES.items() if d.power_source["kind"] == "ups"} == UPS
 
 

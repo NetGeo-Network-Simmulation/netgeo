@@ -2321,6 +2321,115 @@
         }
       },
       "datasheet_note": "DPS 2900B-48-3: CellD 100 shelf for up to three DPR 2900B-48, 8.7 kW."
+    },
+    {
+      "id": "pylontech-us2000c",
+      "display_name": "Pylontech US2000C (48 V 50 Ah LFP rack battery, 2U)",
+      "vendor": "Pylontech",
+      "kind": "battery",
+      "tags": [
+        "power",
+        "battery",
+        "dc-48v"
+      ],
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-rackmount",
+        "width_mm": 442,
+        "depth_mm": 410,
+        "height_mm": 89,
+        "weight_kg": 22.5
+      },
+      "power_source": {
+        "kind": "battery",
+        "outlets": [
+          {
+            "type": "dc-48v",
+            "count": 2
+          }
+        ]
+      },
+      "battery": {
+        "chemistry": "lfp",
+        "nominal_v": 48,
+        "ah": 50
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V(2nd)",
+          "source": "https://solarproof.com.au/datasheets/battery_datasheet_US2000C-Pylontech-datasheet-EN.pdf",
+          "note": "442 x 410 x 89 mm (2U), 22.5 kg, read from a distributor copy of the vendor data sheet."
+        },
+        "power_source": {
+          "status": "V(2nd)",
+          "source": "https://www.kvelektro.cz/api/products/1856180/images/O/us2000c-pylontech-manual-en.pdf",
+          "note": "Two pairs of power terminals with the same function, one towards the equipment and one to parallel the next battery module; waterproof Amphenol connectors with a lock button. Two power cables and one communication cable ship with each module."
+        },
+        "battery": {
+          "status": "V(2nd)",
+          "source": "https://solarproof.com.au/datasheets/battery_datasheet_US2000C-Pylontech-datasheet-EN.pdf",
+          "note": "LFP, 48 V nominal, 2400 Wh, 44.5-53.5 V operating range, 25 A recommended current, 95 % DoD, RS485/CAN. 50 Ah is printed in the text of the same sheet."
+        },
+        "layout": {
+          "status": "V(2nd)",
+          "source": "https://www.kvelektro.cz/api/products/1856180/images/O/us2000c-pylontech-manual-en.pdf",
+          "note": "Front panel order from the front-interface figure (US2000 version B manual); positions in millimetres are read off the figure, not dimensioned."
+        }
+      },
+      "datasheet_note": "US2000C: 48 V 2.4 kWh LFP module, paralleled by daisy-chained front power cables."
+    },
+    {
+      "id": "huawei-dcdu-12b",
+      "display_name": "Huawei DCDU-12B (-48 V DC distribution unit, 10 x 30 A, 1U)",
+      "vendor": "Huawei",
+      "kind": "dc-pdu",
+      "tags": [
+        "power",
+        "dc-pdu",
+        "dc-48v"
+      ],
+      "physical": {
+        "ru": 1,
+        "form_factor": "1U-rackmount",
+        "width_mm": 442,
+        "depth_mm": 65,
+        "height_mm": 42
+      },
+      "power_source": {
+        "kind": "dc-pdu",
+        "inlets": [
+          {
+            "type": "dc-48v",
+            "count": 1,
+            "rating_a": 160
+          }
+        ],
+        "outlets": [
+          {
+            "type": "dc-breaker-load",
+            "count": 10,
+            "rating_a": 30
+          }
+        ]
+      },
+      "field_provenance": {
+        "ru": {
+          "status": "V(2nd)",
+          "source": "https://www.thunder-link.com/dcdu-12b_p2238.html",
+          "note": "42 x 442 x 65 mm (H x W x D) without mounting ears, 482.6 mm with them, 1U."
+        },
+        "power_source": {
+          "status": "V(2nd)",
+          "source": "https://www.thunder-link.com/dcdu-12b_p2238.html",
+          "note": "-48 V DC input, 160 A maximum; ten -48 V outputs. The 30 A rating per output is from the vendor's DCDU-12B specification as indexed by a document library (scribd.com/document/439525552), not opened in full."
+        },
+        "layout": {
+          "status": "UNVERIFIED",
+          "source": "https://www.thunder-link.com/dcdu-12b_p2238.html",
+          "note": "Order of input studs and outputs is read off product photographs."
+        }
+      },
+      "datasheet_note": "DCDU-12B: ten 30 A -48 V outputs for base-station and transport equipment."
     }
   ]
 }

@@ -398,6 +398,8 @@ export interface Site {
   camouflage?: boolean;
   /** Structure height, metres AGL. Free number, no bucketing. */
   height_agl_m?: number | null;
+  /** Mains outlets on this site's rack PDUs; null = the default, CEE 7/3 (Type F, Indonesia). */
+  outlet_standard?: 'cee7' | 'iec' | 'bs1363' | 'nema5' | 'as3112' | null;
 }
 
 /** An RU-gridded rack inside a site (NG-PH-01). Devices are placed into it
@@ -466,6 +468,8 @@ export interface SiteCreate {
   mount_location?: 'ground' | 'rooftop' | null;
   camouflage?: boolean;
   height_agl_m?: number | null;
+  /** Mains outlets on this site's rack PDUs; null = the default, CEE 7/3 (Type F, Indonesia). */
+  outlet_standard?: 'cee7' | 'iec' | 'bs1363' | 'nema5' | 'as3112' | null;
 }
 
 /** PATCH body — every field optional, only provided keys are applied. */
@@ -478,6 +482,8 @@ export interface SiteUpdate {
   mount_location?: 'ground' | 'rooftop' | null;
   camouflage?: boolean;
   height_agl_m?: number | null;
+  /** Mains outlets on this site's rack PDUs; null = the default, CEE 7/3 (Type F, Indonesia). */
+  outlet_standard?: 'cee7' | 'iec' | 'bs1363' | 'nema5' | 'as3112' | null;
 }
 
 export interface RackCreate {

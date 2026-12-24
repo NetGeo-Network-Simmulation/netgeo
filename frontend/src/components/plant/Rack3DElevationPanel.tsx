@@ -27,7 +27,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
 import * as THREE from 'three';
-import type { Cable as CableModel, Interface, NodeKind, NodeModel, Rack, Topology } from '@/api/types';
+import type { Cable as CableModel, Interface, NodeKind, NodeModel, Rack, Site, Topology } from '@/api/types';
 import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
@@ -40,6 +40,7 @@ import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type Applie
 import { portCompatibility } from '@/lib/cablePorts';
 import { layoutRackInstalledNode } from '@/lib/rackTopologySync';
 import { confirmAutoRack as confirmAutoRackPlan } from '@/lib/autoRack';
+import { DEFAULT_OUTLET_STANDARD, OUTLET_STANDARDS, type OutletStandard } from '@/lib/three/rackHardware';
 import { instancedDev } from '@/lib/three/deviceInstancing';
 import { startPanelFeed } from '@/lib/three/panelFeed';
 import { createPanelSource, type PanelButton } from '@/api/panelState';
@@ -492,10 +493,15 @@ export function Rack3DElevationPanel() {
     onError: () => setError('Could not save the enclosure profile.'),
   });
   const updatePowerDomain = useMutation({
-    mutationFn: (v: { rackId: string; domain: 'ac' | 'dc' }) =>
+    mutationFn: (v: { rackId: string; domain: 'ac' | 'dc' | 'mixed' }) =>
       physicalApi.updateRack(v.rackId, { power_domain: v.domain }),
     onSuccess: () => invalidate(),
     onError: () => setError('Could not save the rack power domain.'),
+  });
+  const updateOutlets = useMutation({
+    mutationFn: (v: { siteId: string; standard: OutletStandard }) => physicalApi.updateSite(v.siteId, { outlet_standard: v.standard }),
+    onSuccess: () => invalidate(),
+    onError: () => setError('Could not save the outlet type of this site.'),
   });
   const rackDomains = useMemo(
     () => new Map(viewRacks.map((rack) =>
@@ -2421,7 +2427,9 @@ export function Rack3DElevationPanel() {
         <RackEnclosurePanel
           racks={viewRacks}
           domains={rackDomains}
-          busy={updateEnclosure.isPending || updatePowerDomain.isPending}
+          sites={(topoQ.data?.sites ?? []).filter((site) => viewRacks.some((rack) => rack.site_id === site.id))}
+          busy={updateEnclosure.isPending || updatePowerDomain.isPending || updateOutlets.isPending}
+          onOutletsUpdate={(siteId, standard) => updateOutlets.mutate({ siteId, standard })}
           onUpdate={(rackId, profile) => updateEnclosure.mutate({ rackId, profile })}
           onDomainUpdate={(rackId, domain) => updatePowerDomain.mutate({ rackId, domain })}
           onClose={() => setEnclosuresOpen(false)}
@@ -2547,17 +2555,21 @@ export function Rack3DElevationPanel() {
 
 function RackEnclosurePanel({
   racks,
+  sites,
   domains,
   busy,
+  onOutletsUpdate,
   onUpdate,
   onDomainUpdate,
   onClose,
 }: {
   racks: Rack[];
+  sites: Site[];
   domains: Map<string, 'ac' | 'dc' | 'mixed'>;
   busy: boolean;
+  onOutletsUpdate: (siteId: string, standard: OutletStandard) => void;
   onUpdate: (rackId: string, profile: string) => void;
-  onDomainUpdate: (rackId: string, domain: 'ac' | 'dc') => void;
+  onDomainUpdate: (rackId: string, domain: 'ac' | 'dc' | 'mixed') => void;
   onClose: () => void;
 }) {
   const dock = useDock('plant-enclosures', {
@@ -2569,7 +2581,7 @@ function RackEnclosurePanel({
       <div data-dock-drag className="flex items-center justify-between border-b border-fg/10 px-3 py-2.5">
         <div>
           <h2 className="text-sm font-medium text-fg">Rack hardware</h2>
-          <p className="text-[11px] text-fg/50">Choose an enclosure and electrical domain per rack.</p>
+          <p className="text-[11px] text-fg/50">Choose an enclosure and electrical domain per rack, and the outlets of the site.</p>
         </div>
         <div className="flex items-center gap-1">
           {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
@@ -2585,6 +2597,32 @@ function RackEnclosurePanel({
         </div>
       </div>
       <div className="ng-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+        {sites.map((site) => (
+          <fieldset key={site.id} className="rounded-lg border border-fg/10 bg-surface/70 p-2.5">
+            <legend className="max-w-full truncate px-1 text-xs font-medium text-fg" title={site.name}>Power outlets at {site.name}</legend>
+            <div className="mt-1 grid gap-1" role="group" aria-label={`Outlet type at ${site.name}`}>
+              {(Object.keys(OUTLET_STANDARDS) as OutletStandard[]).map((key) => {
+                const active = key === (site.outlet_standard ?? DEFAULT_OUTLET_STANDARD);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    disabled={busy}
+                    onClick={() => onOutletsUpdate(site.id, key)}
+                    className={cn(
+                      'rounded-md border px-2 py-1.5 text-left text-[11px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60 disabled:opacity-40',
+                      active ? 'border-fg/40 bg-fg/10 text-fg' : 'border-fg/10 text-fg/60 hover:bg-fg/8 hover:text-fg',
+                    )}
+                  >
+                    {OUTLET_STANDARDS[key].label}
+                    <span className="block text-[10px] text-fg/50">{OUTLET_STANDARDS[key].where}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
         {racks.map((rack) => {
           const value = rack.enclosure_profile ?? DEFAULT_ENCLOSURE;
           const options = ENCLOSURE_KEYS.filter((key) => key !== 'cpi' || value === 'cpi');
@@ -2618,7 +2656,7 @@ function RackEnclosurePanel({
               </div>
               <div className="mt-2 flex items-center gap-1" role="group" aria-label={`Power domain for ${rack.name}`}>
                 <span className="mr-auto text-[10px] text-fg/45">Power</span>
-                {(['ac', 'dc'] as const).map((domain) => (
+                {(['ac', 'dc', 'mixed'] as const).map((domain) => (
                   <button
                     key={domain}
                     type="button"

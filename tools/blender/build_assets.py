@@ -455,7 +455,7 @@ def bevelled(name, dims, centre, rgb, bevel=0.0006, segments=2):
     return paint_vc(obj, rgb)
 
 
-def lathe(name, profile, rgb, x=0.0, y=0.0, sides=16):
+def lathe(name, profile, rgb, x=0.0, y=0.0, sides=16, open_front=False):
     """Turned part along Z from (z, radius) pairs."""
     import bmesh
     bm = bmesh.new()
@@ -464,7 +464,8 @@ def lathe(name, profile, rgb, x=0.0, y=0.0, sides=16):
     for lo, hi in zip(loops, loops[1:]):
         for i in range(sides):
             bm.faces.new((lo[i], lo[(i + 1) % sides], hi[(i + 1) % sides], hi[i]))
-    bm.faces.new(loops[0])
+    if not open_front:
+        bm.faces.new(loops[0])
     bm.faces.new(loops[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(name)
@@ -718,6 +719,272 @@ def build_iec_plug(kind):
     obj = join(parts, f'iec-{kind}-plug')
     add_material(obj, f'iec-{kind}-plug', WHITE)
     export_glb(obj, f'connector-iec-{kind}.glb')
+
+
+# ─── Mains outlets and plugs by national standard ───────────────────────────────────────────────────────────────────────
+# Outlet tiles: 50 mm wide (the front of a 52 mm vertical rack PDU), face at Z=0, recess towards -Z. A side-exit plug leaves
+# along +Y. Plugs: origin on the outlet's face, pins towards +Z, body towards -Z, side cord exit at +Y.
+# Dimensioned from en.wikipedia.org/wiki/AC_power_plugs_and_sockets: CEE 7/7 pins 4.8 x 19 mm, 19 mm apart, 17.5 mm recess
+# (CEE 7/3); AS/NZS 3112 pins 6.35 x 1.63 mm at 30 degrees, 7.92 mm from the centre, earth 10.31 mm below it. BS 1363 and
+# NEMA 5-15 pin sizes come from general knowledge of those standards and every plug body, bevel and rib is an authored cue.
+PLUG_BLACK, OUTLET_BODY, BRASS, HOLE = (0.022, 0.022, 0.024), (0.200, 0.215, 0.240), (0.60, 0.58, 0.52), (0.004, 0.004, 0.004)
+
+
+SOCKET_WHITE = (0.52, 0.52, 0.50)
+
+
+def cut(obj, tool):
+    mod = obj.modifiers.new('cut', 'BOOLEAN')
+    mod.operation, mod.object, mod.solver = 'DIFFERENCE', tool, 'EXACT'
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.data.objects.remove(tool, do_unlink=True)
+    return obj
+
+
+def outlet_tile(height, hole=None):
+    """Front plate of one PDU outlet, optionally with a cut-out tool."""
+    plate = cube_at('outlet-tile', 0.050, height - 0.0008, 0.0020, 0, 0, -0.0010)
+    if hole:
+        plate = cut(plate, hole)
+    return paint_vc(plate, OUTLET_BODY)
+
+
+def build_outlet_cee7():
+    """CEE 7/3 (Type F, Schuko): 39 mm round recess, two pin holes, two earth clips; turned 45 degrees in its square tile, as on
+    rack PDUs, so angled plugs do not cover each other: the cord leaves towards the (+X, +Y) corner."""
+    clear_scene()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=0.0197, depth=0.02)
+    parts = [outlet_tile(0.050, bpy.context.object),
+             lathe('cup', [(-0.0002, 0.0212), (0.0006, 0.0208), (0.0006, 0.0200), (-0.0004, 0.0197), (-0.0175, 0.0192), (-0.0176, 0.0001)], SOCKET_WHITE, sides=40, open_front=True)]
+    for side in (-1, 1):
+        parts.append(lathe('pin-hole', [(-0.0174, 0.0029), (-0.0171, 0.0029)], HOLE, x=side * 0.0095, sides=18))
+        parts.append(bevelled('earth-clip', (0.0042, 0.0012, 0.0150), (0, side * 0.0187, -0.0086), BRASS, 0.0003, 1))
+        parts.append(bevelled('guide-rib', (0.0022, 0.0050, 0.0165), (side * 0.0180, 0, -0.0090), OUTLET_BODY, 0.0004, 1))
+    parts.append(lathe('centre-screw', [(-0.0174, 0.0024), (-0.0166, 0.0020)], BRASS, sides=14))
+    bpy.ops.object.select_all(action='DESELECT')
+    for part in parts[2:]:
+        part.rotation_euler = (0, 0, math.radians(-45))
+        part.select_set(True)
+    bpy.context.view_layer.objects.active = parts[2]
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+    obj = join(parts, 'outlet-cee7')
+    add_material(obj, 'outlet-cee7', WHITE)
+    export_glb(obj, 'outlet-cee7.glb')
+
+
+def build_plug_cee7():
+    """CEE 7/7 angled plug (Europe, Indonesia, Korea): round contour body, cord leaving sideways."""
+    clear_scene()
+    parts = [lathe('plug-insert', [(0.0168, 0.0178), (0.0172, 0.0172), (0.0172, 0.0001)], PLUG_BLACK, sides=36),
+             lathe('plug-barrel', [(0.0172, 0.0172), (0.0160, 0.0184), (0.0, 0.0186), (-0.0100, 0.0186), (-0.0126, 0.0166), (-0.0130, 0.0120), (-0.0130, 0.0001)], PLUG_BLACK, sides=36),
+             bevelled('plug-shoulder', (0.0240, 0.0200, 0.0125), (0, 0.0150, -0.0064), PLUG_BLACK, 0.0040, 4),
+             bevelled('plug-neck', (0.0150, 0.0130, 0.0115), (0, 0.0250, -0.0064), PLUG_BLACK, 0.0036, 4)]
+    for side in (-1, 1):
+        parts.append(lathe('pin', [(0.0170, 0.0024), (0.0345, 0.0024), (0.0360, 0.0014)], BRASS, x=side * 0.0095, sides=14))
+        parts.append(bevelled('earth-strip', (0.0044, 0.0008, 0.0140), (0, side * 0.0183, 0.0092), BRASS, 0.0002, 1))
+    obj = join(parts, 'plug-cee7')
+    add_material(obj, 'plug-cee7', WHITE)
+    export_glb(obj, 'plug-cee7.glb')
+
+
+def build_outlet_bs1363():
+    """BS 1363 (Type G): flat face with three shuttered slots, earth away from the cord exit (+Y)."""
+    clear_scene()
+    parts = [outlet_tile(0.050), bevelled('face', (0.0460, 0.0460, 0.0016), (0, 0, 0.0004), SOCKET_WHITE, 0.0006, 2),
+             bevelled('slot-e', (0.0044, 0.0084, 0.0004), (0, -0.0141, 0.0011), HOLE, 0)]
+    for side in (-1, 1):
+        parts.append(bevelled('slot', (0.0068, 0.0044, 0.0004), (side * 0.0111, 0.0081, 0.0011), HOLE, 0))
+    obj = join(parts, 'outlet-bs1363')
+    add_material(obj, 'outlet-bs1363', WHITE)
+    export_glb(obj, 'outlet-bs1363.glb')
+
+
+def build_plug_bs1363():
+    """BS 1363 plug: squarish fused body lying on the face, cord out of the side opposite the earth pin."""
+    clear_scene()
+    parts = [bevelled('plug-base', (0.0450, 0.0450, 0.0110), (0, 0, -0.0060), PLUG_BLACK, 0.0040, 4),
+             bevelled('plug-crown', (0.0330, 0.0400, 0.0090), (0, 0.0020, -0.0130), PLUG_BLACK, 0.0044, 4),
+             bevelled('fuse-door', (0.0100, 0.0180, 0.0004), (0, -0.0050, -0.0003), (0.35, 0.05, 0.03), 0),
+             bevelled('plug-neck', (0.0140, 0.0080, 0.0110), (0, 0.0250, -0.0085), PLUG_BLACK, 0.0036, 4),
+             bevelled('pin-e', (0.0040, 0.0080, 0.0220), (0, -0.0141, 0.0110), BRASS, 0.0006, 1)]
+    for side in (-1, 1):
+        parts.append(bevelled('pin', (0.00635, 0.0040, 0.0177), (side * 0.0111, 0.0081, 0.0088), BRASS, 0.0006, 1))
+    obj = join(parts, 'plug-bs1363')
+    add_material(obj, 'plug-bs1363', WHITE)
+    export_glb(obj, 'plug-bs1363.glb')
+
+
+def build_outlet_nema5():
+    """NEMA 5-15R (Type B): two blade slots and a round-bottomed earth hole."""
+    clear_scene()
+    parts = [outlet_tile(0.038), bevelled('face', (0.0340, 0.0290, 0.0016), (0, 0, 0.0004), SOCKET_WHITE, 0.0050, 4),
+             lathe('hole-e', [(0.0010, 0.0027), (0.0013, 0.0027)], HOLE, y=-0.0080, sides=18)]
+    for side, h in ((-1, 0.0082), (1, 0.0068)):
+        parts.append(bevelled('slot', (0.0019, h, 0.0004), (side * 0.00635, 0.0039, 0.0011), HOLE, 0))
+    obj = join(parts, 'outlet-nema5')
+    add_material(obj, 'outlet-nema5', WHITE)
+    export_glb(obj, 'outlet-nema5.glb')
+
+
+def straight_body(w, h, length):
+    """Moulded in-line plug body tapering to the cord, ribbed grips."""
+    parts = [bevelled('plug-body', (w, h, length * 0.62), (0, 0, -length * 0.31), PLUG_BLACK, 0.0040, 4),
+             bevelled('plug-waist', (w * 0.68, h * 0.72, length * 0.44), (0, 0, -length * 0.74), PLUG_BLACK, 0.0038, 4),
+             lathe('plug-neck', [(-length * 0.93, 0.0064), (-length, 0.0058)], PLUG_BLACK)]
+    for side in (-1, 1):
+        for k in range(4):
+            parts.append(bevelled('grip', (0.0010, h * 0.6, 0.0013), (side * w / 2, 0, -length * 0.16 - k * 0.0030), PLUG_BLACK, 0.0004, 1))
+    return parts
+
+
+def build_plug_nema5():
+    clear_scene()
+    parts = [*straight_body(0.0260, 0.0250, 0.032), lathe('pin-e', [(0.0, 0.0024), (0.0200, 0.0024), (0.0215, 0.0012)], BRASS, y=-0.0080, sides=14)]
+    for side in (-1, 1):
+        parts.append(bevelled('blade', (0.0015, 0.0063, 0.0170), (side * 0.00635, 0.0039, 0.0085), BRASS, 0.0003, 1))
+    obj = join(parts, 'plug-nema5')
+    add_material(obj, 'plug-nema5', WHITE)
+    export_glb(obj, 'plug-nema5.glb')
+
+
+def as3112_pins(length, z, rgb, grow=0.0):
+    out = []
+    for side in (-1, 1):
+        pin = cube_at('pin', 0.00163 + grow, 0.00635 + grow, length, 0, 0, 0)
+        pin.rotation_euler = (0, 0, math.radians(side * 30))
+        pin.location = (side * 0.00792 * math.cos(math.radians(30)), 0.00792 * math.sin(math.radians(30)), z)
+        bpy.context.view_layer.objects.active = pin
+        bpy.ops.object.select_all(action='DESELECT')
+        pin.select_set(True)
+        bpy.ops.object.transform_apply(location=True, rotation=True)
+        out.append(paint_vc(pin, rgb))
+    out.append(bevelled('pin-e', (0.00163 + grow, 0.00635 + grow, length), (0, -0.01031, z), rgb, 0))
+    return out
+
+
+def build_outlet_as3112():
+    """AS/NZS 3112 (Type I, also fits the Chinese GB 2099 10 A plug)."""
+    clear_scene()
+    parts = [outlet_tile(0.045), bevelled('face', (0.0400, 0.0400, 0.0016), (0, 0, 0.0004), SOCKET_WHITE, 0.0010, 2), *as3112_pins(0.0004, 0.0011, HOLE, 0.0005)]
+    obj = join(parts, 'outlet-as3112')
+    add_material(obj, 'outlet-as3112', WHITE)
+    export_glb(obj, 'outlet-as3112.glb')
+
+
+def build_plug_as3112():
+    clear_scene()
+    obj = join([*straight_body(0.0330, 0.0320, 0.034), *as3112_pins(0.0171, 0.0085, BRASS)], 'plug-as3112')
+    add_material(obj, 'plug-as3112', WHITE)
+    export_glb(obj, 'plug-as3112.glb')
+
+
+def build_battery_plug():
+    """Right-angle battery power connector (Amphenol style, lock button): origin on the panel, socket side towards +Z, cable
+    leaving along +Y. White = tinted by the viewer (orange positive, black negative)."""
+    clear_scene()
+    DARK_RING = (0.05, 0.05, 0.055)
+    parts = [lathe('collar', [(0.0, 0.0118), (-0.0040, 0.0118), (-0.0050, 0.0106), (-0.0200, 0.0106), (-0.0225, 0.0088), (-0.0232, 0.0001)], WHITE, sides=28),
+             lathe('lock-button', [(-0.0228, 0.0046), (-0.0246, 0.0042), (-0.0250, 0.0001)], DARK_RING, sides=20),
+             bevelled('elbow', (0.0180, 0.0170, 0.0170), (0, 0.0080, -0.0125), WHITE, 0.0046, 4),
+             bevelled('lock-tab', (0.0070, 0.0100, 0.0026), (0, 0.0100, -0.0218), WHITE, 0.0010, 2)]
+    # sleeve and gland nut along +Y
+    gland = lathe('gland', [(0.0150, 0.0078), (0.0230, 0.0078), (0.0236, 0.0092), (0.0310, 0.0092), (0.0325, 0.0076), (0.0360, 0.0066)], WHITE, sides=20)
+    gland.rotation_euler = (math.radians(-90), 0, 0)
+    gland.location = (0, 0, -0.0125)
+    bpy.ops.object.select_all(action='DESELECT')
+    gland.select_set(True)
+    bpy.context.view_layer.objects.active = gland
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=False)
+    parts.append(gland)
+    obj = join(parts, 'plug-battery')
+    add_material(obj, 'plug-battery', WHITE)
+    export_glb(obj, 'plug-battery.glb')
+
+
+def _panel_text(name, label, x, y, z, size, rgb=(0.72, 0.73, 0.72)):
+    bpy.ops.object.text_add(location=(x, y, z), rotation=(math.pi / 2, 0, 0))
+    obj = bpy.context.object
+    obj.name = name
+    obj.data.body, obj.data.size, obj.data.align_x, obj.data.extrude = label, size, 'CENTER', 0.00003
+    bpy.ops.object.convert(target='MESH')
+    return paint(bpy.context.object, f'{name.split("-")[0]}-silk', rgb)
+
+
+def build_pylontech_us2000c():
+    """48 V 50 Ah LFP rack battery, 442 x 410 x 89 mm (2U). Panel order and terminals follow the front-interface figure of the
+    vendor's US2000 manual: earth stud, power switch and start button, SOC LEDs, address switch, console, CAN/RS485, link ports,
+    dry contact, two negative (black) and two positive (orange) power terminals. Millimetre offsets are read off that figure."""
+    pre = 'pylontech-us2000c'
+    _, _, _, f0, r0 = _refresh4_shell(pre, (0.442, 0.410, 0.089), (0.012, 0.012, 0.013), shell=(0.030, 0.031, 0.034))
+    f = f0 + 0.001
+    painted_cylinder(f'{pre}-earth', 0.0046, 0.004, (-0.205, f - 0.0015, 0.002), f'{pre}-brass', (0.62, 0.45, 0.14), 0.7)
+    painted_box(f'{pre}-switch', (0.013, 0.004, 0.019), (-0.184, f - 0.001, 0.014), f'{pre}-rocker', (0.48, 0.08, 0.05))
+    painted_cylinder(f'{pre}-start', 0.0042, 0.004, (-0.184, f - 0.001, -0.024), f'{pre}-rocker', (0.48, 0.08, 0.05))
+    for i in range(8):
+        painted_cylinder(f'{pre}-led-{i}', 0.0013, 0.0016, (-0.172 + i * 0.0062, f - 0.0004, -0.024),
+                         f'{pre}-led-red' if i == 1 else f'{pre}-led-green', (0.55, 0.03, 0.02) if i == 1 else (0.03, 0.62, 0.12))
+    painted_box(f'{pre}-dip', (0.012, 0.002, 0.009), (-0.160, f - 0.0006, -0.002), f'{pre}-rocker', (0.48, 0.08, 0.05))
+    switch_socket(pre, f'{pre}-console', f0, 1, -0.132, -0.002, 0.0119, 0.0091, True)
+    for x in (-0.103, -0.072):
+        for z in (0.0105, -0.0025):
+            switch_socket(pre, f'{pre}-comm-{x}-{z}', f0, 1, x, z, 0.0119, 0.0091, True)
+    painted_box(f'{pre}-dry', (0.016, 0.006, 0.020), (-0.040, f - 0.002, 0.004), f'{pre}-dry', (0.03, 0.22, 0.45))
+    for x, rgb, tag in ((0.037, (0.018, 0.018, 0.020), 'neg'), (0.077, (0.018, 0.018, 0.020), 'neg'), (0.135, (0.72, 0.16, 0.02), 'pos'), (0.176, (0.72, 0.16, 0.02), 'pos')):
+        painted_box(f'{pre}-term-{x}', (0.029, 0.004, 0.027), (x, f - 0.0012, -0.010), f'{pre}-term-{tag}', rgb)
+        painted_cylinder(f'{pre}-term-ring-{x}', 0.0112, 0.006, (x, f - 0.0024, -0.010), f'{pre}-term-{tag}', rgb)
+        painted_cylinder(f'{pre}-term-pin-{x}', 0.0052, 0.0064, (x, f - 0.0024, -0.010), f'{pre}-cavity', (0.006, 0.006, 0.007))
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                painted_cylinder(f'{pre}-term-screw', 0.0015, 0.0044, (x + sx * 0.0118, f - 0.0014, -0.010 + sz * 0.0108), f'{pre}-screw', (0.55, 0.56, 0.58), 0.6)
+        _panel_text(f'{pre}-mark-{x}', '+' if tag == 'pos' else '-', x, f - 0.0004, 0.010, 0.012)
+    for x, label in ((-0.132, 'Console'), (-0.103, 'CAN/485'), (-0.072, 'Link 0/1')):
+        _panel_text(f'{pre}-t-{label}', label, x, f - 0.0004, -0.0165, 0.0044)
+    _panel_text(f'{pre}-warn', "Don't disconnect under load", 0.108, f - 0.0004, -0.036, 0.0056)
+    _batch5_finish(pre, 'brands/pylontech/us2000c.glb', -0.6, 0.6)
+
+
+def build_huawei_dcdu_12b():
+    """-48 V DC distribution unit, 442 x 65 x 42 mm: two M6 input studs at the left, ten 30 A outputs, each a breaker over a black
+    two-pole cable connector. Envelope, input and outputs from the product sheet; positions are read off product photographs."""
+    pre = 'huawei-dcdu-12b'
+    _, _, _, f0, r0 = _refresh4_shell(pre, (0.442, 0.065, 0.042), (0.50, 0.51, 0.52), shell=(0.42, 0.43, 0.44))
+    f = f0 + 0.001
+    painted_box(f'{pre}-input-bed', (0.048, 0.006, 0.026), (-0.187, f - 0.002, -0.003), f'{pre}-black', (0.015, 0.015, 0.017))
+    for x, rgb, label in ((-0.198, (0.02, 0.10, 0.45), 'NEG(-)'), (-0.176, (0.012, 0.012, 0.013), 'RTN(+)')):
+        painted_cylinder(f'{pre}-stud-{label}', 0.0030, 0.012, (x, f - 0.007, -0.003), f'{pre}-brass', (0.62, 0.45, 0.14), 0.7)
+        painted_box(f'{pre}-tag-{label}', (0.016, 0.0010, 0.0040), (x, f - 0.0054, 0.0068), f'{pre}-{label}', rgb)
+        _panel_text(f'{pre}-t-{label}', label, x, f - 0.0006, 0.0135, 0.0036, (0.03, 0.03, 0.03))
+    for i in range(10):
+        x = -0.138 + 0.030 * i
+        painted_box(f'{pre}-breaker-{i}', (0.021, 0.006, 0.013), (x, f - 0.002, 0.0085), f'{pre}-black', (0.015, 0.015, 0.017))
+        painted_box(f'{pre}-toggle-{i}', (0.008, 0.005, 0.0065), (x, f - 0.0070, 0.0100), f'{pre}-toggle', (0.05, 0.05, 0.055))
+        painted_box(f'{pre}-tab-{i}', (0.0085, 0.0012, 0.0022), (x, f - 0.0096, 0.0122), f'{pre}-on', (0.55, 0.05, 0.03))
+        painted_box(f'{pre}-connector-{i}', (0.023, 0.016, 0.0155), (x, f - 0.007, -0.0085), f'{pre}-black', (0.015, 0.015, 0.017))
+        for sx in (-1, 1):
+            painted_cylinder(f'{pre}-gland-{i}-{sx}', 0.0050, 0.002, (x + sx * 0.0054, f - 0.0158, -0.0085), f'{pre}-toggle', (0.05, 0.05, 0.055))
+        _panel_text(f'{pre}-t-load{i}', f'LOAD{i}', x, f - 0.0006, 0.0168, 0.0032, (0.03, 0.03, 0.03))
+    _batch5_finish(pre, 'brands/huawei/dcdu-12b.glb', -0.6, 0.6)
+
+
+def build_outlet_iec(kind):
+    """IEC 60320 rack-PDU outlet: C13 (keyed shroud, three upright slots) or C19 (rectangular shroud, three flat slots)."""
+    clear_scene()
+    big = kind == 'c19'
+    w, h, pitch = (0.0304, 0.0210, 0.040) if big else (0.0246, 0.0162, 0.032)
+    DEEP = (0.020, 0.020, 0.023)
+    parts = [outlet_tile(pitch, cube_at('tool', w, h, 0.02)),
+             bevelled('floor', (w, h, 0.0006), (0, 0, -0.0168), DEEP, 0),
+             bevelled('core', (w - 0.0075, h - 0.0066, 0.0160), (0, 0, -0.0092), (0.040, 0.041, 0.045), 0.0006, 1)]
+    for side in (-1, 1):
+        parts.append(bevelled('wall', (0.0010, h, 0.0168), (side * (w / 2 + 0.0003), 0, -0.0085), DEEP, 0))
+        parts.append(bevelled('wall', (w, 0.0010, 0.0168), (0, side * (h / 2 + 0.0003), -0.0085), DEEP, 0))
+        parts.append(bevelled('slot', (0.0072, 0.0024, 0.0004) if big else (0.0022, 0.0050, 0.0004),
+                              (side * (0.0065 if big else 0.0068), 0.0032 if big else -0.0010, -0.0011), HOLE, 0))
+    parts.append(bevelled('slot', (0.0072, 0.0024, 0.0004) if big else (0.0022, 0.0050, 0.0004), (0, -0.0036 if big else 0.0014, -0.0011), HOLE, 0))
+    obj = join(parts, f'outlet-iec-{kind}')
+    add_material(obj, f'outlet-iec-{kind}', WHITE)
+    export_glb(obj, f'outlet-iec-{kind}.glb')
 
 
 def build_qsfp_pull_loop():
@@ -2435,6 +2702,19 @@ def build_legacy_assets():
     build_rj45_hood()
     build_jack_rj45()
     build_jack_lc()
+    build_battery_plug()
+    build_pylontech_us2000c()
+    build_huawei_dcdu_12b()
+    build_outlet_iec('c13')
+    build_outlet_iec('c19')
+    build_outlet_cee7()
+    build_plug_cee7()
+    build_outlet_bs1363()
+    build_plug_bs1363()
+    build_outlet_nema5()
+    build_plug_nema5()
+    build_outlet_as3112()
+    build_plug_as3112()
     build_iec_plug('c13')
     build_iec_plug('c19')
     build_qsfp_pull_loop()
@@ -2508,7 +2788,9 @@ if __name__ == '__main__':
                      'connector-sfp-dac': build_sfp_dac, 'connector-qsfp-dac': build_qsfp_dac, 'connector-sfp-rj45': build_sfp_rj45,
                      'connector-qsfp-lc': lambda: build_qsfp_optical('lc'), 'connector-qsfp-mpo': lambda: build_qsfp_optical('mpo'),
                      'connector-iec-c13': lambda: build_iec_plug('c13'), 'connector-iec-c19': lambda: build_iec_plug('c19'),
-                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc})
+                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug,
+                     'outlet-iec-c13': lambda: build_outlet_iec('c13'), 'outlet-iec-c19': lambda: build_outlet_iec('c19'),
+                     **{f'{part}-{std}': globals()[f'build_{part}_{std}'] for part in ('outlet', 'plug') for std in ('cee7', 'bs1363', 'nema5', 'as3112')}})
         fast.update({'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,
                      'rittal-pdu-7955-255': build_rittal_pdu_7955_255})
         if EXPORT_ONLY <= set(fast):

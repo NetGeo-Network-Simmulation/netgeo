@@ -43,7 +43,7 @@ _REAL_PACKS = {
     "cell-site": 14,
     "servers": 14,
     "passive": 6,
-    "power": 20,
+    "power": 22,
 }
 
 

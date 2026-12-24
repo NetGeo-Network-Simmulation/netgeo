@@ -66,7 +66,7 @@ describe('rack power adapter', () => {
     expect(bay.powerDomain).toBe('ac');
     expect(bay.devices[0]!.powerInlets).toEqual([{
       slotId: 'psu1', domain: 'ac', inletType: 'iec-c20', part: 'PSU-AC',
-      side: 'B', feedId: 'f1', circuitId: 'PDU-B-01', inferred: false,
+      side: 'B', feedId: 'f1', circuitId: 'PDU-B-01', inferred: false, sourceDev: feed.from_node_id,
     }]);
   });
 

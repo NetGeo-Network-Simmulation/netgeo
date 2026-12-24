@@ -12,6 +12,8 @@ export interface CableEnd {
   spread?: number;
   /** Boot colour divided by jacket colour (linear), the material carries the jacket colour. */
   tint?: readonly [number, number, number];
+  /** Coloured marker sleeve on the jacket (feed or polarity), centred `at` metres from the plug's face. */
+  band?: { at: number; length: number; tint: readonly [number, number, number] };
 }
 
 interface Path { p: THREE.Vector3[]; s: number[]; length: number }
@@ -46,7 +48,7 @@ function flatten(curve: THREE.Curve<THREE.Vector3>): Path {
   return { p, s, length: s[s.length - 1]! };
 }
 
-interface Ring { s: number; r: number; slope: number; boot: 0 | 1 | 2 }
+interface Ring { s: number; r: number; slope: number; boot: number; tint?: readonly [number, number, number] }
 
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
@@ -75,8 +77,13 @@ export function cableGeometry(
   const bootA = zone[0]![1], bootB = L - zone[1]![1];
   const add = (end: 0 | 1) => {
     const e = ends[end];
+    if (e?.band) {
+      const { at, length, tint } = e.band;
+      const steps = [[0, 0.98], [0.0006, 1.14], ...[1, 2, 3].map((k) => [(length * k) / 4, 1.14]), [length - 0.0006, 1.14], [length, 0.98]] as const;
+      for (const [x, k] of steps) rings.push({ s: end ? L - at + length / 2 - x : at - length / 2 + x, r: r * k, slope: 0, boot: end + 3, tint });
+    }
     if (!e?.boot) return;
-    for (const [x, rad] of bootProfile(e.boot)) rings.push({ s: end ? to - x : from + x, r: rad, slope: 0, boot: (end + 1) as 1 | 2 });
+    for (const [x, rad] of bootProfile(e.boot)) rings.push({ s: end ? to - x : from + x, r: rad, slope: 0, boot: end + 1, tint: e.tint });
   };
   add(0); add(1);
   // jacket: every bend vertex between the boots, plus the ring that slides into each boot (or plug)
@@ -88,7 +95,7 @@ export function cableGeometry(
   rings.push({ s: Math.min(to, bootB + 0.001), r, slope: 0, boot: 0 });
   // boot rings must also follow a bend that starts inside the boot
   const part = (b: Ring['boot']) => rings.filter((x) => x.boot === b).sort((a, c) => a.s - c.s);
-  const strips = [part(1), part(0), part(2)].filter((x) => x.length > 1);
+  const strips = [part(1), part(0), part(2), part(3), part(4)].filter((x) => x.length > 1);
   for (const strip of strips) {
     if (!strip[0]!.boot) continue;
     strip.forEach((x, i) => {
@@ -137,7 +144,7 @@ export function cableGeometry(
         n.addScaledVector(t, -n.dot(t)).normalize();
         b.crossVectors(t, n);
         if (legs === 2) c.addScaledVector(n, (leg ? 1 : -1) * spreadAt(s));
-        const tint = ring.boot ? ends[ring.boot - 1]?.tint : undefined;
+        const tint = ring.tint;
         const m = Math.hypot(1, ring.slope);
         for (let i = 0; i <= sides; i++) {
           const a = (i / sides) * Math.PI * 2;

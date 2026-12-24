@@ -1,0 +1,44 @@
+{
+  "asset_status": {},
+  "assets": {
+    "devices": {
+      "power:pylontech-us2000c": {
+        "chassis": "chassis-pylontech-us2000c",
+        "glb": "/3d/brands/pylontech/us2000c.glb"
+      }
+    },
+    "modules": {}
+  },
+  "devices": [
+    "power:pylontech-us2000c"
+  ],
+  "families": [
+    {
+      "devices": [
+        "power:pylontech-us2000c"
+      ],
+      "id": "battery",
+      "kind": "battery",
+      "subcategory": null
+    }
+  ],
+  "modules": [],
+  "nos_profile": "hardware-only",
+  "rights": {
+    "logo_profile": "public",
+    "rights_note_missing_packs": [],
+    "rights_note_packs": [
+      "power"
+    ],
+    "trademark_pending": false,
+    "trademark_pending_assets": []
+  },
+  "schema": "netgeo.vendor-bundle.v1",
+  "signature": null,
+  "vendor": {
+    "aliases": [],
+    "id": "pylontech",
+    "name": "Pylontech"
+  },
+  "version": "0.1.0"
+}

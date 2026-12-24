@@ -637,10 +637,19 @@ def iec_c20_inlet(p, x, z, w=33.0, h=18.0):
 
 
 def breaker(p, x, z, w=14.0, h=22.0):
-    """Rocker/toggle breaker: recessed housing with a pale lever standing in the upper half."""
+    """Toggle breaker: black moulded housing, a slot along its long side and a small lever thrown to the ON end, green mark."""
     pit(p, rect_poly(x, z, w, h, chamfer=1.0), 8.0)
-    p.m.box('psu-body', (x, p.inn(5.4), z), (w - 3.0, 4.4, h - 3.0), skip=p.back)
-    p.m.box('psu-label', (x, p.inn(2.3), z + h * .15), (w - 6.0, 3.0, h * .38), skip=p.back)
+    p.m.box('psu-body', (x, p.inn(3.95), z), (w - 1.0, 7.8, h - 1.0), skip=p.back)
+    flat = w > h                                     # lever travels sideways on a wide breaker, up/down on a tall one
+    run, wide = (w if flat else h) * .62, min(5.0, (h if flat else w) * .42)
+    slot = (run, .10, wide) if flat else (wide, .10, run)
+    p.m.box('cavity-wall', (x, p.inn(.0), z), slot, skip=p.back)
+    on = run * .24
+    lever = (run * .30, .8, wide * .82) if flat else (wide * .82, .8, run * .30)
+    cx, cz = (x + on, z) if flat else (x, z + on)
+    p.m.box('psu-label', (cx, p.inn(.02), cz), lever, skip=p.back)
+    mark = (.9, .10, wide * .7) if flat else (wide * .7, .10, .9)
+    p.m.box('led-green', (x - run * .34, p.inn(-.06), z) if flat else (x, p.inn(-.06), z - run * .34), mark, skip=p.back)
 
 
 def terminal_block(p, x, z, w, h, n, depth=12.0):

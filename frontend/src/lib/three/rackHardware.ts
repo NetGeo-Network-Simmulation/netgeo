@@ -52,7 +52,18 @@ export function pickManagerSlots(
   return out;
 }
 
-export type OutletKind = 'c13' | 'c19';
+/** Mains outlet standards a site's PDUs can carry. `exit`: the plug's cord leaves sideways (angled plug) or straight back. */
+export type OutletStandard = 'cee7' | 'iec' | 'bs1363' | 'nema5' | 'as3112';
+export const DEFAULT_OUTLET_STANDARD: OutletStandard = 'cee7';
+export const OUTLET_STANDARDS: Record<OutletStandard, { label: string; where: string; exit: 'side' | 'back'; pitch: number }> = {
+  cee7: { label: 'Type F / CEE 7 (Schuko)', where: 'Indonesia, Germany, Netherlands, South Korea', exit: 'side', pitch: 0.05 },
+  iec: { label: 'IEC C13 / C19', where: 'Data-center rack PDU, any country', exit: 'back', pitch: 0.032 },
+  bs1363: { label: 'Type G / BS 1363', where: 'United Kingdom, Malaysia, Singapore, Saudi Arabia', exit: 'side', pitch: 0.05 },
+  nema5: { label: 'Type B / NEMA 5-15', where: 'United States, Japan, Philippines, Taiwan', exit: 'back', pitch: 0.038 },
+  as3112: { label: 'Type I / AS 3112', where: 'Australia, New Zealand, China', exit: 'back', pitch: 0.045 },
+};
+
+export type OutletKind = 'c13' | 'c19' | 'mains';
 export interface PduOutlet { kind: OutletKind; y: number; w: number; h: number }
 /** C19 pitch / C13 pitch and face sizes are authored (UNVERIFIED). */
 const C19 = { w: 0.034, h: 0.0185, pitch: 0.04 };
@@ -60,7 +71,11 @@ const C13 = { w: 0.026, h: 0.0135, pitch: 0.032 };
 
 /** Outlet rows of a 0U PDU `lengthM` tall: a C19 block at the bottom, C13 above
  *  (the usual high-power-first ordering). y is measured from the PDU's bottom. */
-export function pduOutlets(lengthM: number): PduOutlet[] {
+export function pduOutlets(lengthM: number, standard: OutletStandard = 'iec'): PduOutlet[] {
+  if (standard !== 'iec') {
+    const { pitch } = OUTLET_STANDARDS[standard], n = Math.max(0, Math.floor((lengthM - 0.08) / pitch));
+    return Array.from({ length: n }, (_, i) => ({ kind: 'mains' as const, y: 0.04 + pitch * (i + 0.5), w: 0.04, h: Math.min(0.04, pitch - 0.006) }));
+  }
   const usable = Math.max(0, lengthM - 0.08);
   const n19 = Math.min(6, Math.floor((usable * 0.15) / C19.pitch));
   const n13 = Math.max(0, Math.floor((usable - n19 * C19.pitch) / C13.pitch));

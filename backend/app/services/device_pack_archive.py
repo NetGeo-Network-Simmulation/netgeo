@@ -41,7 +41,7 @@ CAGE_MODULES = {"transceiver", "dac", "aoc"}
 CAGE_FAMILIES = {"sfp", "sfp+", "sfp28", "sfp56", "qsfp+", "qsfp28", "qsfp56", "qsfp112", "qsfp-dd", "osfp", "xfp"}
 _PROVENANCE_STATUS = {"V", "UNVERIFIED"}
 # --- power-source schema v1 (MODULES.md "Power sources") ---------------------------------------------------------
-POWER_KINDS = {"ups", "pdu", "ats", "rectifier-plant", "inverter"}
+POWER_KINDS = {"ups", "pdu", "ats", "rectifier-plant", "inverter", "battery", "dc-pdu"}
 POWER_MODULE_KINDS = {"ups", "rectifier", "inverter"}
 UPS_TOPOLOGIES = {"VFD", "VI", "VFI"}                      # IEC 62040-3 classification
 BATTERY_CHEMISTRIES = {"vrla-agm", "vrla-gel", "lfp", "nmc", "nizn", "other"}

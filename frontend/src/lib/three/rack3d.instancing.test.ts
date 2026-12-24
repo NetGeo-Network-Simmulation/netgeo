@@ -63,7 +63,7 @@ function countMeshes(root: THREE.Object3D) {
 describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
   it('requests only the connector/cage families present in the scene', () => {
     const families = assetFamiliesForScene(sceneOpts());
-    expect(families).toEqual(new Set(['cage-sfp', 'jack-rj45', 'jack-lc', 'rj45', 'rj45-hood', 'lc', 'sfp-lc', 'iec-c13']));
+    expect(families).toEqual(new Set(['cage-sfp', 'jack-rj45', 'jack-lc', 'rj45', 'rj45-hood', 'lc', 'sfp-lc', 'iec-c13', 'outlet-iec-c13', 'outlet-iec-c19']));
     expect(families.has('tower-monopole')).toBe(false);
     expect(families.has('qsfp-dac')).toBe(false);
   });

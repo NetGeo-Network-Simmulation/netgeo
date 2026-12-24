@@ -18,6 +18,10 @@
         "chassis": "chassis-huawei-eg8145x6-10",
         "glb": "/3d/brands/huawei/eg8145x6-10.glb"
       },
+      "power:huawei-dcdu-12b": {
+        "chassis": "chassis-huawei-dcdu-12b",
+        "glb": "/3d/brands/huawei/dcdu-12b.glb"
+      },
       "power:huawei-ups5000-e-120k-fm": {
         "chassis": "chassis-huawei-ups5000-e-120k-fm",
         "glb": "/3d/brands/huawei/ups5000-e-120k-fm.glb"
@@ -129,11 +133,20 @@
     "olt:huawei-ma5800-x2",
     "olt:huawei-ma5800-x7-chassis",
     "onu:huawei-eg8145x6-ont",
+    "power:huawei-dcdu-12b",
     "power:huawei-ups5000-e-120k-fm",
     "routers:huawei-ne40e-edge",
     "switches:huawei-s5735-l48t4s-a-v2"
   ],
   "families": [
+    {
+      "devices": [
+        "power:huawei-dcdu-12b"
+      ],
+      "id": "dc-pdu",
+      "kind": "dc-pdu",
+      "subcategory": null
+    },
     {
       "devices": [
         "onu:huawei-eg8145x6-ont"

@@ -550,6 +550,11 @@ CableWiring = Literal["straight", "crossover", "rollover"]
 StructureType = Literal["monopole", "self-supporting-lattice", "guyed-mast"]
 
 
+# Mains outlets on the rack PDUs of a site, by national standard: CEE 7/3 (Type F: Indonesia, Germany...), IEC C13/C19 rack PDU,
+# BS 1363 (Type G), NEMA 5-15 (Type B), AS/NZS 3112 (Type I).
+OutletStandard = Literal["cee7", "iec", "bs1363", "nema5", "as3112"]
+
+
 class Site(_Base):
     """A building/location that holds racks (NG-PH-01).
 
@@ -589,6 +594,8 @@ class Site(_Base):
     # which the project's sourcing rules exclude as fact (tower-structure-
     # taxonomy.md §7). Free number, no bucketing.
     height_agl_m: float | None = None
+    # None == not chosen: the plant view then draws Indonesian (CEE 7) outlets.
+    outlet_standard: OutletStandard | None = None
 
 
 # Enclosure look for the 2.5D physical-plant view (NG-PH3D P1). Keep this list
@@ -666,6 +673,7 @@ class SiteCreate(_Base):
     mount_location: Literal["ground", "rooftop"] | None = None
     camouflage: bool = False
     height_agl_m: float | None = None
+    outlet_standard: OutletStandard | None = None
 
 
 class SiteUpdate(_Base):
@@ -679,6 +687,7 @@ class SiteUpdate(_Base):
     mount_location: Literal["ground", "rooftop"] | None = None
     camouflage: bool | None = None
     height_agl_m: float | None = None
+    outlet_standard: OutletStandard | None = None
 
 
 class RackCreate(_Base):

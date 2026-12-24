@@ -33,6 +33,9 @@ export const CABLE_SPEC: Record<string, CableSpec> = {
   pwrB: { cls: 'power', odM: 0.0076, bendFactor: 5 },
   pwrDC: { cls: 'power', odM: 0.0076, bendFactor: 5 },
   pwrDCrtn: { cls: 'power', odM: 0.0076, bendFactor: 5 },
+  pwrBatP: { cls: 'power', odM: 0.0076, bendFactor: 5 },
+  pwrBatN: { cls: 'power', odM: 0.0076, bendFactor: 5 },
+  pwrPE: { cls: 'power', odM: 0.004, bendFactor: 5 },
 };
 
 /** Smallest bend radius (m) the class allows for `mediaKey`; undefined when unknown. */

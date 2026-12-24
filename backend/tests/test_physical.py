@@ -511,6 +511,17 @@ async def test_create_site_with_structure_type(client):
     assert body["height_agl_m"] == 30.0
 
 
+async def test_site_outlet_standard_is_saved_and_unknown_ones_are_refused(client):
+    pid = (await client.post("/api/projects", json={"name": "p"})).json()["id"]
+    site = (await client.post("/api/sites", json={"project_id": pid, "name": "HQ"})).json()
+    assert site["outlet_standard"] is None
+    assert (await client.patch(f"/api/sites/{site['id']}", json={"outlet_standard": "bs1363"})).status_code == 200
+    topo = (await client.get(f"/api/projects/{pid}/topology")).json()
+    assert topo["sites"][0]["outlet_standard"] == "bs1363"
+    assert (await client.patch(f"/api/sites/{site['id']}", json={"outlet_standard": "type-z"})).status_code == 422
+
+
+
 async def test_create_site_with_invalid_structure_type_rejected(client):
     pid = (await client.post("/api/projects", json={"name": "p"})).json()["id"]
     resp = await client.post(

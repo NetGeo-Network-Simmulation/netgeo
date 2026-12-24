@@ -28,6 +28,8 @@ export type BootFamily =
   | 'sfp-lc' | 'sfp-dac' | 'sfp-rj45'
   | 'qsfp-dac' | 'qsfp-lc' | 'qsfp-mpo'
   | 'rj45-hood' | 'qsfp-pull-loop' | 'iec-c13' | 'iec-c19';
+/** Rack-PDU outlet tiles and the plugs that fit them, per national standard. */
+export type MainsFamily = 'plug-battery' | 'outlet-iec-c13' | 'outlet-iec-c19' | `${'outlet' | 'plug'}-${'cee7' | 'bs1363' | 'nema5' | 'as3112'}`;
 export type CageFamily = 'cage-sfp' | 'cage-qsfp' | 'cage-rj11' | 'jack-rj45' | 'jack-lc';
 export type EnclosureFamily = 'cabinet-outdoor';
 export type StructureFamily = 'tower-monopole' | 'tower-lattice4' | 'tower-lattice3';
@@ -176,6 +178,8 @@ export type ChassisFamily =
   | 'chassis-extreme-slx-9740-40c'
   | 'chassis-cyberpower-pdu81105'
   | 'chassis-delta-dps-2900b-48-3'
+  | 'chassis-pylontech-us2000c'
+  | 'chassis-huawei-dcdu-12b'
   | 'chassis-eaton-5px1500rtng2'
   | 'chassis-eaton-9px3000irt2u'
   | 'chassis-eaton-9px3000rt'
@@ -201,7 +205,7 @@ export type ChassisFamily =
   | 'chassis-rittal-pdu-7955-255'
   | 'chassis-panduit-wmpfse'
   | `${string}:${string}`;
-export type AssetFamily = BootFamily | CageFamily | EnclosureFamily | StructureFamily | ChassisFamily;
+export type AssetFamily = MainsFamily | BootFamily | CageFamily | EnclosureFamily | StructureFamily | ChassisFamily;
 
 const URLS: Record<Exclude<AssetFamily, ChassisFamily>, string> = {
   rj45: '/3d/boot-rj45.glb',
@@ -217,6 +221,12 @@ const URLS: Record<Exclude<AssetFamily, ChassisFamily>, string> = {
   'qsfp-lc': '/3d/connector-qsfp-lc.glb',
   'qsfp-mpo': '/3d/connector-qsfp-mpo.glb',
   'rj45-hood': '/3d/connector-rj45-hood.glb',
+  'outlet-iec-c13': '/3d/outlet-iec-c13.glb', 'outlet-iec-c19': '/3d/outlet-iec-c19.glb',
+  'plug-battery': '/3d/plug-battery.glb',
+  'outlet-cee7': '/3d/outlet-cee7.glb', 'plug-cee7': '/3d/plug-cee7.glb',
+  'outlet-bs1363': '/3d/outlet-bs1363.glb', 'plug-bs1363': '/3d/plug-bs1363.glb',
+  'outlet-nema5': '/3d/outlet-nema5.glb', 'plug-nema5': '/3d/plug-nema5.glb',
+  'outlet-as3112': '/3d/outlet-as3112.glb', 'plug-as3112': '/3d/plug-as3112.glb',
   'iec-c13': '/3d/connector-iec-c13.glb',
   'iec-c19': '/3d/connector-iec-c19.glb',
   'qsfp-pull-loop': '/3d/connector-qsfp-pull-loop.glb',
@@ -312,7 +322,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-juniper-mx301', 'chassis-mikrotik-e50ug', 'chassis-paloalto-pa560', 'chassis-fortinet-fg900g', 'chassis-hpe-dl380-gen12',
   // PWR-1 power pack (GLB-PWR)
   'chassis-ale-os6560-p48x4', 'chassis-juniper-ex4400-48p', 'chassis-zte-zxr10-5960-4m-hc', 'chassis-zte-zxr10-5960-56qu-hc', 'chassis-zte-zxr10-9904-s', 'chassis-zte-zxr10-9908', 'chassis-bdcom-gp3600-8cgp', 'chassis-cdata-fd1700s',
-  'chassis-vsol-v5600x7', 'chassis-extreme-slx-9740-40c', 'chassis-cyberpower-pdu81105', 'chassis-delta-dps-2900b-48-3', 'chassis-eaton-5px1500rtng2', 'chassis-eaton-9px3000irt2u', 'chassis-eaton-9px3000rt', 'chassis-vertiv-geist-vp8886',
+  'chassis-vsol-v5600x7', 'chassis-extreme-slx-9740-40c', 'chassis-cyberpower-pdu81105', 'chassis-delta-dps-2900b-48-3', 'chassis-pylontech-us2000c', 'chassis-huawei-dcdu-12b', 'chassis-eaton-5px1500rtng2', 'chassis-eaton-9px3000irt2u', 'chassis-eaton-9px3000rt', 'chassis-vertiv-geist-vp8886',
   'chassis-vertiv-liebert-gxt5-3000irt2uxl',
   'chassis-apc-srtl3krm1uic',
   'chassis-apc-srt5krmxli',
@@ -496,6 +506,8 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'extreme-slx-9740-40c': 'chassis-extreme-slx-9740-40c',
   'cyberpower-pdu81105': 'chassis-cyberpower-pdu81105',
   'delta-dps-2900b-48-3': 'chassis-delta-dps-2900b-48-3',
+  'pylontech-us2000c': 'chassis-pylontech-us2000c',
+  'huawei-dcdu-12b': 'chassis-huawei-dcdu-12b',
   'eaton-5px1500rtng2': 'chassis-eaton-5px1500rtng2',
   'eaton-9px3000irt2u': 'chassis-eaton-9px3000irt2u',
   'eaton-9px3000rt': 'chassis-eaton-9px3000rt',

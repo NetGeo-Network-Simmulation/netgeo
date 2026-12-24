@@ -37,7 +37,7 @@ def _psu_capacity(device: DeviceType | None) -> int | None:
 
 def _is_dc_plant(device: DeviceType | None) -> bool:
     ps = _ps(device)
-    return bool(ps and str(ps.get("kind", "")).startswith("rectifier"))
+    return bool(ps and (str(ps.get("kind", "")).startswith("rectifier") or ps.get("kind") == "dc-pdu"))
 
 
 def rack_power_domain(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType]) -> str:
