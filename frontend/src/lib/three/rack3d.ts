@@ -370,7 +370,7 @@ const PLUG_FIT: Record<Exclude<BootFamily, 'rj45-hood' | 'qsfp-pull-loop' | 'iec
   'qsfp-mpo': { seat: 0, free: 0.0335, boot: { length: 0.02, r0: 1.7, r1: 1.15, ribbed: true } },
 };
 /** Coax: a screwed-on hex nut, no strain relief to speak of. */
-const COAX_FIT: PlugFit = { seat: 0, free: 0.011, boot: { length: 0.008, r0: 1.25, r1: 1.05 } };
+const COAX_FIT: PlugFit = { seat: 0, free: 0.012, boot: { length: 0.008, r0: 1.25, r1: 1.05 } };
 const plugFit = (fam: BootFamily | undefined) => PLUG_FIT[fam as keyof typeof PLUG_FIT] ?? COAX_FIT;
 
 /** Length (m) a plugged connector needs in front of the faceplate before its cable may turn: the rigid body plus the stretch in
@@ -2772,7 +2772,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         if (ady / Math.sin(phi) >= 2.04 * t && routeLead - routeRigid >= t * 1.02) { dz = ady / Math.tan(phi); tl = t; break; }
       }
     }
-    const z3 = Math.max(z1 + dz + (tl + R) * 1.02 + (tight ? (n % 3) * routeRadius * 2.3 : 0), zMin);
+    const z3 = Math.max(z1 + dz + (tl + R) * 1.008 + (tight ? (n % 3) * routeRadius * 2.3 : 0), zMin);
     return {
       y, lx, lz: z3, head: 4, // points before the run turns into the side lane
       points: [
