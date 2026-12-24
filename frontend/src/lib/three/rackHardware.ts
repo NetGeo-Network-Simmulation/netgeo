@@ -92,7 +92,7 @@ const place = (g: THREE.BufferGeometry, x: number, y: number, z: number) => g.tr
 /** Mounting screw heads (pan head, axis z) and cage nuts (square, behind the
  *  rail) for every rack-mounted device, as two plain geometry lists. */
 export function mountHardware(
-  devices: readonly { u: number; h: number }[], mountW: number, faceZ: number, railRearZ: number,
+  devices: readonly { u: number; h: number; /** Where this unit's screw heads sit, when not on the common plane. */ z?: number }[], mountW: number, headZ: number, railRearZ: number,
 ): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
   for (const d of devices) {
@@ -100,7 +100,7 @@ export function mountHardware(
       for (const sx of [-1, 1]) {
         const x = sx * mountW / 2;
         const head = new THREE.CylinderGeometry(0.0052, 0.0052, 0.0028, 6, 1, false).rotateX(Math.PI / 2);
-        out.push(place(head, x, y, faceZ + 0.0035));
+        out.push(place(head, x, y, d.z ?? headZ));
         out.push(place(new THREE.BoxGeometry(0.0125, 0.0125, 0.0035), x, y, railRearZ));
       }
     }

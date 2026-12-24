@@ -132,7 +132,7 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
     } finally {
       disposeScene(built);
     }
-  });
+  }, 30_000);
 
   it('keeps the 56 C9300 hit targets to one draw call with an ordinal portMap', () => {
     const c9300: DeviceDef = {

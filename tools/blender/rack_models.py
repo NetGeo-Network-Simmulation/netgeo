@@ -7,7 +7,7 @@ fallback in `frontend/src/lib/three/rack3d.ts` instead of getting a guessed mode
 Coordinates are millimetres in Blender's frame: +X right, -Y front, +Z up; the origin is the footprint centre
 at the bottom of the frame (casters / feet hang below z = 0). glTF export (Y-up) maps that onto the runtime
 rack group (+Z front, +Y up, same origin), so the EIA rail planes below are byte-for-byte the planes
-`rack3d.ts` mounts devices on: front flange centre y = -(d/2 - 90), rear y = d/2 - 160, first hole z = 55.
+`rack3d.ts` mounts devices on: front flange centre y = -(d/2 - 93.2), rear y = d/2 - 160, first hole z = 55.
 
 Named nodes the frontend reads (empties unless stated): `door_front`, `door_rear_l`, `door_rear_r` (hinge pivots,
 rotate about Y; the door meshes are children), `rail_fl/fr/rl/rr` (extras: ru_count, ru_pitch_mm, ru_centers_mm,
@@ -32,7 +32,7 @@ HOLE_X = 232.55            # EIA-310 hole-centre spacing 465.1 mm
 HOLE_SQ = 9.5              # square hole, EIA-310
 HOLE_OFFS = (6.35, 22.225, 38.1)   # 15.875 / 15.875 mm inside a U, 12.7 mm across the U boundary
 RAIL_Z0 = 55.0             # same as rack3d.ts
-FRONT_RAIL_OFF, REAR_RAIL_OFF = 90.0, 160.0   # from the envelope; same as rack3d.ts
+FRONT_RAIL_OFF, REAR_RAIL_OFF = 93.2, 160.0   # from the envelope; same as RAIL_FACE in railFit.ts
 DOOR_T, HANDLE = 14.0, 14.0
 PX_U = 192                 # rail texture pixels per U
 RAIL_W_PX = 110            # 25.5 mm flange

@@ -364,6 +364,11 @@ function getPackAssetRegistry() {
 }
 
 const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
+  'panduit-dp246x88tgy': 'chassis-panduit-dp246x88tgy',
+  'panduit-dp48688tgy': 'chassis-panduit-dp48688tgy',
+  'corning-cch-01u': 'chassis-corning-cch-01u',
+  'hubersuhner-lisa-1u-right': 'chassis-hubersuhner-lisa-1u-right',
+  'rittal-pdu-7955-255': 'chassis-rittal-pdu-7955-255',
   'mikrotik-ccr2004-1g-12s-2xs': 'chassis-mikrotik-ccr2004',
   'mikrotik-crs317-1g-16splus-rm': 'chassis-mikrotik-crs317',
   'mikrotik-crs328-24p-4splus-rm': 'chassis-mikrotik-crs328',

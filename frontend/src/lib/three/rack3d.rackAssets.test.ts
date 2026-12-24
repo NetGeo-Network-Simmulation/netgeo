@@ -66,7 +66,7 @@ describe('rack GLB shells', () => {
         const s = RACK_SPECS[key]!;
         for (const n of ['door_front', 'door_rear_l', 'door_rear_r', 'pdu_mount_l', 'pdu_mount_r']) expect(root.getObjectByName(n), n).toBeDefined();
         expect(root.children.some((c) => c.name.startsWith('roof_entry_'))).toBe(true);
-        for (const [n, z] of [['rail_fl', s.d / 2 - 90], ['rail_fr', s.d / 2 - 90], ['rail_rl', -s.d / 2 + 160], ['rail_rr', -s.d / 2 + 160]] as const) {
+        for (const [n, z] of [['rail_fl', s.d / 2 - 93.2], ['rail_fr', s.d / 2 - 93.2], ['rail_rl', -s.d / 2 + 160], ['rail_rr', -s.d / 2 + 160]] as const) {
           const r = root.getObjectByName(n)!;
           expect(Math.abs(r.position.z * 1000 - z), n).toBeLessThan(0.01);
           expect(Math.abs(Math.abs(r.position.x) - 0.23255)).toBeLessThan(1e-6);
