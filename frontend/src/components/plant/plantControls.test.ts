@@ -14,8 +14,8 @@ describe('RC15 N-20 Plant controls and rack gate', () => {
     expect(canRackMount('ceiling-mount')).toBe(false);
     expect(canRackMount('outdoor-cpe')).toBe(false);
     const source = readFileSync('src/components/plant/Rack3DElevationPanel.tsx', 'utf8');
-    expect(source).toContain('aria-label="Zoom in"');
-    expect(source).toContain('aria-label="Zoom out"');
+    expect(source).toContain("label: 'Zoom in'");
+    expect(source).toContain("label: 'Zoom out'");
     expect(source).toContain('fidelityBadge(');
   });
 });

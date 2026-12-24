@@ -25,13 +25,14 @@
 import { HotSwapAnimator, diffMounts } from '@/lib/three/hotSwapAnim';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Boxes, Cable, DoorClosed, House, Link2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertTriangle, Boxes, Building2, Cable, DoorClosed, Eye, House, Link2, MousePointer2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
 import * as THREE from 'three';
 import type { Cable as CableModel, CableUpdate, Interface, NodeKind, NodeModel, Rack, Site, Topology } from '@/api/types';
 import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
+import { FlyoutItem, PlantToolbar } from './PlantToolbar';
 import { RoomPanel } from './RoomPanel';
 import { STOCK_BY_MEDIA } from '@/lib/three/cableTidy';
 import type { SiteRoom } from '@/lib/three/roomPlan';
@@ -2196,11 +2197,6 @@ export function Rack3DElevationPanel() {
   };
 
   const deviceCount = bays.reduce((n, b) => n + b.devices.length, 0);
-  const btn = (on: boolean) =>
-    `flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-md ${narrowToolbar ? 'px-2 py-1' : 'px-2.5 py-1.5'} text-xs transition ${
-      on ? 'bg-fg/10 text-fg ring-1 ring-fg/40' : 'text-fg-muted hover:bg-fg/5 hover:text-fg'
-    }`;
-
   // NG-PH3D P4: no WebGL, no scene — a black/blank canvas here would look
   // like a crash. Say so plainly (there is no 2D fallback panel anymore).
   if (webglError) {
@@ -2236,176 +2232,113 @@ export function Rack3DElevationPanel() {
         </div>
       )}
 
+      <PlantToolbar
+        style={{ left: toolbarLayout.left }}
+        groups={[
+          [
+            { id: 'select', icon: MousePointer2, label: 'Select', hint: 'Click a device or cable; drag a device to move it', active: mode === null, onClick: () => { if (mode) toggleMode(mode); } },
+            { id: 'add', icon: Plus, label: 'Add device', hint: 'Pick an empty U in a rack', active: mode === 'adddev', onClick: () => toggleMode('adddev') },
+            { id: 'cable', icon: Cable, label: 'Cable Mode', hint: 'Pick two ports to patch them', active: mode === 'cable', onClick: () => toggleMode('cable') },
+          ],
+          [
+            { id: 'racks', icon: Server, label: 'Racks', hint: 'New rack, new site, auto-rack', badge: unplaced.length || undefined, flyout: (
+              <>
+                <input
+                  ref={newRackNameRef}
+                  value={newRackName}
+                  onChange={(e) => setNewRackName(e.target.value)}
+                  placeholder="New rack name"
+                  aria-label="New rack name"
+                  className="w-full rounded-md border border-fg/15 bg-panel px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg/55 focus:border-fg/40"
+                />
+                <div className="flex items-center gap-1.5">
+                  <Select aria-label="Rack height" value={String(newRackU)} onChange={(v) => setNewRackU(Number(v))} className="min-w-0 flex-1"
+                    options={RACK_SIZES.map((u) => ({ value: String(u), label: `${u}U` }))} />
+                  <button type="button" disabled={createRack.isPending}
+                    onClick={() => {
+                      const name = newRackName.trim();
+                      if (!name) {
+                        setError('Enter a rack name to create a rack.');
+                        newRackNameRef.current?.focus();
+                        return;
+                      }
+                      createRack.mutate({ name, siteId: newRackSite || null, ruHeight: newRackU });
+                    }}
+                    className="rounded-md border border-fg/15 px-2.5 py-1.5 text-xs text-fg hover:bg-fg/10 disabled:cursor-not-allowed disabled:opacity-40">
+                    Add rack
+                  </button>
+                </div>
+                <div className="grid gap-0.5 border-t border-fg/10 pt-1.5">
+                  <FlyoutItem icon={Boxes} label={autoRackBusy && !autoRackPreview ? 'Loading…' : `Auto-rack${unplaced.length ? ` (${unplaced.length} waiting)` : ''}`}
+                    disabled={autoRackBusy || viewRacks.length === 0 || unplaced.length === 0} onClick={openAutoRackPreview}
+                    title={unplaced.length === 0 ? 'Every device is already racked' : "Preview the server's placement by role, RU and power/heat headroom"} />
+                  <FlyoutItem icon={Building2} label="New site on the map" title="Opens the map: click a point to place and name the new site"
+                    onClick={() => {
+                      useUiStore.getState().setViewMode('map');
+                      // Dynamic: mapStore only otherwise loads inside the async map/rf chunks. A static import here would pull it
+                      // (and its MapLibre neighbours) into the entry bundle just for this one call.
+                      void import('@/store/mapStore').then(({ useMapStore }) => useMapStore.getState().setTool('site'));
+                    }} />
+                </div>
+              </>
+            ) },
+            { id: 'room', icon: House, label: 'Room', hint: roomSite ? 'Walls, coolers and UPS round these racks' : 'Give these racks a site first', active: roomOpen, controls: 'plant-room-panel',
+              disabled: !roomSite || !!structureSpec || viewRacks.length === 0, onClick: () => { setRoomOpen((open) => !open); setEnclosuresOpen(false); setHardwareOpen(false); } },
+            { id: 'enclosure', icon: SlidersHorizontal, label: 'Enclosure', hint: 'Rack type, power domain and outlets', active: enclosuresOpen, controls: 'rack-enclosure-panel',
+              disabled: viewRacks.length === 0, onClick: () => { setEnclosuresOpen((open) => !open); setHardwareOpen(false); setRoomOpen(false); } },
+            { id: 'modules', icon: Boxes, label: 'Modules & power', hint: selNode ? `Modules of ${selNode.name}` : 'Select a device to manage its modules', active: hardwareOpen, controls: 'rack-hardware-panel',
+              onClick: () => { setHardwareOpen((open) => !open); setEnclosuresOpen(false); setRoomOpen(false); } },
+            { id: 'tidy', icon: Link2, label: looseCables.length ? `Tidy cables (${looseCables.length})` : 'Loosen cables', badge: looseCables.length || undefined,
+              hint: looseCables.length ? 'Strap every loose cable: shortest side, one bundle per post, spare length coiled. Cables you placed yourself stay where they are'
+                : 'Take the straps off: cables fall under their own weight until something carries them',
+              disabled: dressCables.isPending || cablesShown.length === 0,
+              onClick: () => dressCables.mutate(looseCables.length ? { cables: looseCables, patch: { dressing: 'auto' } }
+                : { cables: cablesShown.filter((c) => (c.dressing ?? 'auto') === 'auto'), patch: { dressing: 'loose' } }) },
+          ],
+          [
+            { id: 'view', icon: Eye, label: 'View', hint: 'Front or back, doors, labels, animation', flyout: (
+              <>
+                <div className="grid grid-cols-2 gap-0.5 rounded-md border border-fg/15 p-0.5" role="group" aria-label="Side of the racks">
+                  {(['front', 'back'] as const).map((side) => (
+                    <button key={side} type="button" aria-pressed={face === side} onClick={() => setFace(side)}
+                      title={side === 'front' ? 'Look at the front of the racks' : 'Look at the rear: power supplies and server network ports'}
+                      className={cn('rounded px-2 py-1 text-xs', face === side ? 'bg-fg/15 text-fg' : 'text-fg/60 hover:text-fg')}>{side === 'front' ? 'Front' : 'Back'}</button>
+                  ))}
+                </div>
+                <div className="grid gap-0.5">
+                  <FlyoutItem icon={DoorClosed} label="Doors" active={doors} onClick={() => setDoors((v) => !v)} title="Close the front mesh doors" />
+                  <FlyoutItem icon={Tag} label="Label" active={labels} onClick={() => setLabels((v) => !v)} title="Show device names" />
+                  <FlyoutItem icon={Zap} label="Animate" active={anim} onClick={() => setPlantAnimate(!anim)} title="Animate fans and packets at 30 fps" />
+                </div>
+              </>
+            ) },
+            { id: 'in', icon: ZoomIn, label: 'Zoom in', onClick: () => zoomCameraAt({ x: 0, y: 0 }, 0.88) },
+            { id: 'out', icon: ZoomOut, label: 'Zoom out', onClick: () => zoomCameraAt({ x: 0, y: 0 }, 1.12) },
+            { id: 'reset', icon: RotateCcw, label: 'Reset view', hint: 'Mouse wheel zooms; middle, right or Shift-drag pans', onClick: resetCamera },
+          ],
+        ]}
+      />
       <div
         className="ng-scroll pointer-events-none absolute bottom-12 top-3 z-10 flex flex-col items-start gap-2 overflow-y-auto overflow-x-hidden pr-1"
-        style={toolbarLayout}
+        style={{ left: toolbarLayout.left + 64, width: toolbarLayout.width - (narrowToolbar ? 24 : 12) }}
       >
-        {/* Select popovers remain outside the scrollable action strip so they
-            cannot be clipped; action-only buttons use the shared toolbar. */}
-        <div className="glass-strong pointer-events-auto grid w-full grid-cols-2 items-center gap-1.5 rounded-xl p-2 shadow-glass">
-        {/* Create site / rack — moved here from the deleted 2D elevation
-            panel, the only place these existed before. */}
-        <button
-          type="button"
-          onClick={() => {
-            useUiStore.getState().setViewMode('map');
-            // Dynamic: mapStore only otherwise loads inside the async map/rf
-            // chunks. A static import here would pull it (and its MapLibre
-            // neighbours) into the entry bundle just for this one call.
-            void import('@/store/mapStore').then(({ useMapStore }) => useMapStore.getState().setTool('site'));
-          }}
-          title="Opens the map — click a point to place and name the new site"
-          className={cn(btn(false), 'shrink-0')}
-        >
-          <Plus className="size-3.5" /> Site
-        </button>
-        <input
-          ref={newRackNameRef}
-          value={newRackName}
-          onChange={(e) => setNewRackName(e.target.value)}
-          placeholder="New rack name"
-          aria-label="New rack name"
-          className="col-span-2 w-full shrink-0 rounded-lg border border-fg/15 bg-panel px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg/55 focus:border-fg/40"
-        />
-        <Select
-          aria-label="Rack height"
-          value={String(newRackU)}
-          onChange={(v) => setNewRackU(Number(v))}
-          className="w-full"
-          options={RACK_SIZES.map((u) => ({ value: String(u), label: `${u}U` }))}
-        />
-        <button
-          type="button"
-          onClick={() => {
-            const name = newRackName.trim();
-            if (!name) {
-              setError('Enter a rack name to create a rack.');
-              newRackNameRef.current?.focus();
-              return;
-            }
-            createRack.mutate({ name, siteId: newRackSite || null, ruHeight: newRackU });
-          }}
-          disabled={createRack.isPending}
-          className={cn(btn(false), 'shrink-0 disabled:cursor-not-allowed disabled:opacity-40')}
-        >
-          <Plus className="size-3.5" /> Rack
-        </button>
-                {/* Site being viewed — every rack in it renders, no manual per-rack
-            picking (permintaan Surya). Switching this is what "resets to 0"
-            and then shows only the new site's racks. */}
-        <div className="col-span-2 flex shrink-0 items-center gap-1.5 text-xs text-fg-muted">
-          Site
+        {/* Site being viewed: every rack in it renders, no manual per-rack picking (permintaan Surya). */}
+        <div className="glass-strong pointer-events-auto flex max-w-full items-center gap-1.5 rounded-xl border border-fg/15 py-1 pl-2.5 pr-1 text-xs text-fg/70 shadow-glass">
+          <Building2 className="size-3.5 shrink-0" aria-hidden /> Site
           <Select
             aria-label="Site shown"
             value={viewSiteId}
             onChange={(id) => { setViewSiteId(id); setNewRackSiteOverride(null); }}
-            className="min-w-0 flex-1"
+            className="w-36 min-w-0"
             options={[{ value: '', label: '(no site)' }, ...sites.map((s) => ({ value: s.id, label: s.name }))]}
           />
         </div>
-                <div className="col-span-2 grid grid-cols-2 items-center gap-1.5">
-          <button type="button" className={cn(btn(mode === 'adddev'), 'shrink-0')} aria-pressed={mode === 'adddev'} onClick={() => toggleMode('adddev')} title="Add a device to the rack">
-            <Plus className="size-3.5" /> Add device
+        {lastRePort?.projectId === projectId && (
+          <button type="button" onClick={undoRePort}
+            className="glass-strong pointer-events-auto flex items-center gap-1.5 rounded-xl border border-fg/15 px-2.5 py-2 text-xs text-fg shadow-glass hover:bg-fg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60">
+            <Undo2 className="size-3.5" aria-hidden /> Undo re-port
           </button>
-          <button type="button" className={cn(btn(mode === 'cable'), 'shrink-0')} aria-pressed={mode === 'cable'} onClick={() => toggleMode('cable')} title="Create a real patch cable">
-            <Cable className="size-3.5" /> Cable Mode
-          </button>
-          <button
-            type="button"
-            className={cn(btn(enclosuresOpen), 'shrink-0')}
-            onClick={() => { setEnclosuresOpen((open) => !open); setHardwareOpen(false); setRoomOpen(false); }}
-            disabled={viewRacks.length === 0}
-            aria-expanded={enclosuresOpen}
-            aria-controls="rack-enclosure-panel"
-          >
-            <SlidersHorizontal className="size-3.5" /> Enclosure
-          </button>
-          <button
-            type="button"
-            className={cn(btn(hardwareOpen), 'shrink-0')}
-            onClick={() => { setHardwareOpen((open) => !open); setEnclosuresOpen(false); setRoomOpen(false); }}
-            aria-expanded={hardwareOpen}
-            aria-controls="rack-hardware-panel"
-            aria-label="Modules & power"
-            title={selNode ? `Manage modules for ${selNode.name}` : 'Select a device to manage its modules'}
-          >
-            <Boxes className="size-3.5 shrink-0" /> {narrowToolbar ? 'Modules' : 'Modules & power'}
-          </button>
-                    <button type="button" className={cn(btn(roomOpen), 'shrink-0 disabled:cursor-not-allowed disabled:opacity-40')} disabled={!roomSite || !!structureSpec || viewRacks.length === 0}
-            aria-expanded={roomOpen} aria-controls="plant-room-panel" title={roomSite ? 'Walls, coolers and UPS round these racks' : 'Give these racks a site first'}
-            onClick={() => { setRoomOpen((open) => !open); setEnclosuresOpen(false); setHardwareOpen(false); }}>
-            <House className="size-3.5" /> Room
-          </button>
-          <button type="button" className={cn(btn(face === 'front'), 'shrink-0')} aria-pressed={face === 'front'} title="Look at the front of the racks" onClick={() => setFace('front')}>Front</button>
-          <button type="button" className={cn(btn(face === 'back'), 'shrink-0')} aria-pressed={face === 'back'} title="Look at the rear: power supplies and server network ports" onClick={() => setFace('back')}>Back</button>
-                    <button type="button" className={cn(btn(doors), 'shrink-0')} onClick={() => setDoors((v) => !v)} aria-pressed={doors} title="Close the front mesh doors">
-            <DoorClosed className="size-3.5" /> Doors
-          </button>
-          <button type="button" className={cn(btn(labels), 'shrink-0')} onClick={() => setLabels((v) => !v)} aria-pressed={labels} title="Show device names">
-            <Tag className="size-3.5" /> Label
-          </button>
-          <button type="button" className={cn(btn(false), 'shrink-0 disabled:cursor-not-allowed disabled:opacity-40')} disabled={dressCables.isPending || cablesShown.length === 0}
-            onClick={() => dressCables.mutate(looseCables.length ? { cables: looseCables, patch: { dressing: 'auto' } }
-              : { cables: cablesShown.filter((c) => (c.dressing ?? 'auto') === 'auto'), patch: { dressing: 'loose' } })}
-            title={looseCables.length ? 'Strap every loose cable: shortest side, one bundle per post, spare length coiled. Cables you placed yourself stay where they are'
-              : 'Take the straps off: cables fall under their own weight until something carries them'}>
-            <Link2 className="size-3.5" /> {looseCables.length ? `Tidy cables (${looseCables.length})` : 'Loosen cables'}
-          </button>
-          <button
-            type="button"
-            className={cn(btn(anim), 'shrink-0')}
-            onClick={() => setPlantAnimate(!anim)}
-            aria-pressed={anim}
-            title="Animate fans and packets at 30 fps"
-          >
-            <Zap className="size-3.5" /> Animate
-          </button>
-          <button
-            type="button"
-            className={cn(btn(false), 'shrink-0 px-2')}
-            onClick={() => zoomCameraAt({ x: 0, y: 0 }, 0.88)}
-            title="Zoom in"
-            aria-label="Zoom in"
-          >
-            <ZoomIn className="size-3.5" /> Zoom in
-          </button>
-          <button
-            type="button"
-            className={cn(btn(false), 'shrink-0 px-2')}
-            onClick={() => zoomCameraAt({ x: 0, y: 0 }, 1.12)}
-            title="Zoom out"
-            aria-label="Zoom out"
-          >
-            <ZoomOut className="size-3.5" /> Zoom out
-          </button>
-          <button
-            type="button"
-            className={cn(btn(false), 'shrink-0')}
-            onClick={resetCamera}
-            title="Reset zoom and pan (mouse wheel to zoom, middle/right-drag or Shift-drag to pan)"
-          >
-            <RotateCcw className="size-3.5" /> Reset view
-          </button>
-          {lastRePort?.projectId === projectId && (
-            <button
-              type="button"
-              className={cn(btn(false), 'col-span-2 min-h-9 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60')}
-              onClick={undoRePort}
-            >
-              <Undo2 className="size-3.5" aria-hidden /> Undo re-port
-            </button>
-          )}
-          <button
-            type="button"
-            className={cn(btn(false), 'min-h-9 shrink-0 disabled:cursor-not-allowed disabled:opacity-40')}
-            onClick={openAutoRackPreview}
-            disabled={autoRackBusy || viewRacks.length === 0 || unplaced.length === 0}
-            title={unplaced.length === 0 ? 'Every device is already racked' : "Preview the server's placement by role, RU and power/heat headroom"}
-          >
-            <Boxes className="size-3.5" /> {autoRackBusy && !autoRackPreview ? 'Loading…' : 'Auto-rack'}
-          </button>
-        </div>
-        </div>
+        )}
 
       {error && (
         <div className="pointer-events-auto flex items-center gap-1.5 rounded-xl border border-danger/25 bg-panel px-3 py-2 text-xs text-danger shadow-glass">
@@ -2779,11 +2712,8 @@ function RackEnclosurePanel({
   });
   const body = (
     <>
-      <div data-dock-drag className="flex items-center justify-between border-b border-fg/10 px-3 py-2.5">
-        <div>
-          <h2 className="text-sm font-medium text-fg">Rack hardware</h2>
-          <p className="text-[11px] text-fg/50">Choose an enclosure and electrical domain per rack, and the outlets of the site.</p>
-        </div>
+      <div data-dock-drag className="flex items-center justify-between border-b border-fg/10 px-3 py-2">
+        <h2 className="flex items-center gap-2 text-xs font-medium text-fg/70"><SlidersHorizontal className="h-4 w-4 text-fg" aria-hidden /> Enclosure</h2>
         <div className="flex items-center gap-1">
           {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
           <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
@@ -2791,9 +2721,9 @@ function RackEnclosurePanel({
             type="button"
             onClick={onClose}
             aria-label="Close enclosure panel"
-            className="grid size-8 place-items-center rounded-lg text-fg/55 transition-colors hover:bg-fg/8 hover:text-fg"
+            className="grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"
           >
-            <X className="size-4" aria-hidden />
+            <X className="h-3.5 w-3.5" aria-hidden />
           </button>
         </div>
       </div>
@@ -2902,7 +2832,7 @@ function RackEnclosurePanel({
       aria-label="Rack enclosure profiles"
       data-occupant
       data-docked="right"
-      className="glass-strong absolute right-3 top-3 z-20 flex max-h-[calc(100%-96px)] w-[340px] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
+      className="glass-strong absolute right-3 top-3 z-20 flex max-h-[calc(100%-96px)] w-72 flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg"
     >
       {body}
     </section>

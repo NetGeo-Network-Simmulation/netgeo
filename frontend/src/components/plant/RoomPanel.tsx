@@ -1,4 +1,4 @@
-import { AlertTriangle, Plus, RotateCw, Trash2, X } from 'lucide-react';
+import { AlertTriangle, House, Plus, RotateCw, Trash2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { SiteCooling } from '@/api/client';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
@@ -51,15 +51,12 @@ export function RoomPanel({ siteName, room, row, cooling, busy, onChange, onClos
   };
   const body: ReactNode = (
     <>
-      <div data-dock-drag className="flex items-center justify-between border-b border-fg/10 px-3 py-2.5">
-        <div className="min-w-0">
-          <h2 className="text-sm font-medium text-fg">Room</h2>
-          <p className="truncate text-[11px] text-fg/50" title={siteName}>{siteName}: floor plan and cooling</p>
-        </div>
+      <div data-dock-drag className="flex items-center justify-between border-b border-fg/10 px-3 py-2">
+        <h2 className="flex min-w-0 items-center gap-2 text-xs font-medium text-fg/70"><House className="h-4 w-4 shrink-0 text-fg" aria-hidden /> <span className="truncate" title={siteName}>Room at {siteName}</span></h2>
         <div className="flex items-center gap-1">
           {dock.mode === 'floating' && <CollapseToggle collapsed={dock.collapsed} onChange={dock.setCollapsed} />}
           <DockToggle mode={dock.mode} onChange={dock.setMode} edge="right" />
-          <button type="button" onClick={onClose} aria-label="Close room panel" className="grid size-8 place-items-center rounded-lg text-fg/55 transition-colors hover:bg-fg/8 hover:text-fg"><X className="size-4" aria-hidden /></button>
+          <button type="button" onClick={onClose} aria-label="Close room panel" className="grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"><X className="h-3.5 w-3.5" aria-hidden /></button>
         </div>
       </div>
       <div className="ng-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
@@ -120,7 +117,7 @@ export function RoomPanel({ siteName, room, row, cooling, busy, onChange, onClos
   }
   return (
     <section id="plant-room-panel" aria-label="Room plan" data-occupant data-docked="right"
-      className="glass-strong absolute right-3 top-3 z-20 flex max-h-[calc(100%-96px)] w-[340px] flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg">
+      className="glass-strong absolute right-3 top-3 z-20 flex max-h-[calc(100%-96px)] w-72 flex-col animate-fade-in overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg">
       {body}
     </section>
   );
