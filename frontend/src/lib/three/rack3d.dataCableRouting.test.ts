@@ -279,3 +279,26 @@ describe('dressed bundles', () => {
     } finally { disposeScene(built); }
   });
 });
+
+describe('cables without straps', () => {
+  it('keep their plugs and length, fall in front of the units and stay above the floor', () => {
+    const racks = [{ key: 'A', enclosure: 'apc', devices: [dev('top', 38, 'switch', 24, 'rj45'), dev('low', 20, 'switch', 24, 'rj45')] }];
+    const links = [0, 1, 2].map((k): LinkDef => ({ a: ['top', k], b: ['low', k + 4], m: 'cat6a', live: false }));
+    const tied = buildScene({ racks, links }), loose = buildScene({ racks, links, strapped: false });
+    try {
+      loose.registry.cables.forEach((c, k) => {
+        if (!c.routePoints) return; // power cords are not patched ports
+        const was = tied.registry.cables[k]!, pts = c.routePoints!;
+        expect(pts[0]!.distanceTo(was.routePoints![0]!)).toBeLessThan(0.002);
+        expect(pts.at(-1)!.distanceTo(was.routePoints!.at(-1)!)).toBeLessThan(0.002);
+        expect(c.length / was.length).toBeCloseTo(1, 1);
+        expect(Math.min(...pts.map((p) => p.y))).toBeGreaterThan(0);
+        for (const d of Object.values(loose.registry.devices)) {
+          const y = d.group.position.y, h = (d.def.h * 0.04445) / 2;
+          expect(pts.some((p) => Math.abs(p.y - y) < h && Math.abs(p.x - loose.registry.racks.A!.x) < 0.22 && p.z < d.faceZ - 0.004)).toBe(false);
+        }
+      });
+      expect(loose.root.getObjectByName('cable-straps-instanced')).toBeUndefined();
+    } finally { disposeScene(tied); disposeScene(loose); }
+  });
+});

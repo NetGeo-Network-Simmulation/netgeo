@@ -667,8 +667,8 @@ export function dropDecision(
  *  head got clipped regardless of any outer zoom factor. */
 /** Above the rails: frame cap, overhead tray and its drop rods (RC4 F14: the rods were cut by the header). */
 export const FRAME_TOP_PAD_M = 0.55;
-/** Casters/plinth sit slightly below the rail zero. */
-export const FRAME_FLOOR_Y = -0.08;
+/** Casters/plinth sit slightly below the rail zero, and a strip of the raised floor shows in front of them. */
+export const FRAME_FLOOR_Y = -0.2;
 /** Unfocused look-at height: the middle of floor..tray-rod top, so the frustum frames both ends evenly. */
 export const frameCenterY = (railTopM: number) => (railTopM + FRAME_TOP_PAD_M + FRAME_FLOOR_Y) / 2;
 

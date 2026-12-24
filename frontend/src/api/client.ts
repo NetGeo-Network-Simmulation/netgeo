@@ -1325,6 +1325,10 @@ export interface CompatibleModule {
 }
 
 export interface RackPowerReport {
+  /** Air its heat needs; `hold_min` = minutes to 32 C without cooling [air only, half the steel warming along]. */
+  cooling?: Record<'typical' | 'max', { airflow_m3h: number; airflow_cfm: number; tiles: number; hold_min: [number, number] | null }> & {
+    assumptions: Record<string, number>;
+  };
   rack_id: string;
   rack: string;
   node_count: number;

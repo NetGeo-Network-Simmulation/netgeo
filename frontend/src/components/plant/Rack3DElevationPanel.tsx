@@ -25,13 +25,14 @@
 import { HotSwapAnimator, diffMounts } from '@/lib/three/hotSwapAnim';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Boxes, Cable, DoorClosed, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertTriangle, Boxes, Cable, DoorClosed, Link2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
 import * as THREE from 'three';
 import type { Cable as CableModel, Interface, NodeKind, NodeModel, Rack, Site, Topology } from '@/api/types';
 import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
+import { StillRefiner } from '@/lib/three/stillRefine';
 import { studioEnvironment } from '@/lib/three/surfaceDetail';
 import { cn } from '@/lib/cn';
 import { autoName } from '@/lib/mapDeploy';
@@ -402,6 +403,16 @@ export function Rack3DElevationPanel() {
     const nodes = (topoQ.data?.nodes ?? []).filter((n) => n.rack_id != null && shown.has(n.rack_id));
     return nodes.reduce((sum, n) => sum + nodeWatts(n, wattsByIcon), 0);
   }, [topoQ.data, viewRackIds, wattsByIcon, rackPowerQs]);
+  const cooling = useMemo(() => {
+    const need = rackPowerQs.flatMap((q) => q.data?.cooling?.max ?? []), hold = need.flatMap((n) => (n.hold_min ? [n.hold_min] : []));
+    if (!hold.length) return null;
+    const a = rackPowerQs.find((q) => q.data?.cooling)!.data!.cooling!.assumptions;
+    const worst = hold.reduce((m, h) => (h[1] < m[1] ? h : m));
+    return {
+      text: `${Math.round(need.reduce((s, n) => s + n.airflow_m3h, 0))} m³/h air, ${need.reduce((s, n) => s + n.tiles, 0)} perforated tiles`,
+      hint: `At full load. Without cooling the busiest rack's air reaches ${a.limit_c} °C in about ${worst[0]} to ${worst[1]} min. Assumes ${a.supply_c} °C supply, ${a.delta_t_k} K rise, ${a.underfloor_pa} Pa under the floor, tiles ${Math.round((a.tile_open_ratio ?? 0) * 100)} % open, ${a.room_m3_per_rack} m³ of room per rack.`,
+    };
+  }, [rackPowerQs]);
 
   // Create-rack controls — moved here from the deleted 2D elevation panel,
   // the only place a rack could be created before this (see slice notes).
@@ -416,6 +427,7 @@ export function Rack3DElevationPanel() {
   const [mode, setMode] = useState<Mode>(null);
   const [doors, setDoors] = useState(false);
   const [labels, setLabels] = useState(false);
+  const [strapped, setStrapped] = useState(true);
   const [enclosuresOpen, setEnclosuresOpen] = useState(false);
   const [hardwareOpen, setHardwareOpen] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
@@ -990,6 +1002,19 @@ export function Rack3DElevationPanel() {
         scheduler.invalidate();
       }, 220);
     };
+    // once the view rests, soft shadows, ambient occlusion and clean edges build up over about a second; any change starts over
+    const refiner = new StillRefiner(renderer, scene, cam);
+    let refineFrame = 0, refineWait: ReturnType<typeof setTimeout> | undefined;
+    const refine = () => {
+      const root = builtRef.current?.root;
+      refineFrame = root && !document.hidden && refiner.step(root) ? requestAnimationFrame(refine) : 0;
+    };
+    const restartRefine = () => {
+      cancelAnimationFrame(refineFrame);
+      clearTimeout(refineWait);
+      refiner.reset();
+      if (!view.current.anim && !dragRef.current) refineWait = setTimeout(refine, 320);
+    };
     let last = performance.now();
     const scheduler = createRackRenderScheduler((now) => {
       const dt = Math.min(0.25, Math.max(0, (now - last) / 1000));
@@ -1000,6 +1025,7 @@ export function Rack3DElevationPanel() {
       if (built) tick(built.registry, dt, view.current.anim);
       built?.registry.instancer.setTime(now / 1000, now); // one uniform drives every LED blink; screens redraw at <= 2 Hz
       renderer.render(scene, cam);
+      restartRefine();
     }, () => {
       if (swapRef.current?.active) return 'full';
       const built = builtRef.current;
@@ -1023,6 +1049,9 @@ export function Rack3DElevationPanel() {
 
     return () => {
       clearTimeout(settle);
+      clearTimeout(refineWait);
+      cancelAnimationFrame(refineFrame);
+      refiner.dispose();
       requestRenderRef.current = () => {};
       scheduler.dispose();
       cancelAnimationFrame(cameraTweenRef.current);
@@ -1059,6 +1088,8 @@ export function Rack3DElevationPanel() {
         links,
         structure: structureSpec,
         outdoorNodes: outdoorNodeMarkers,
+        strapped,
+        floor: !structureSpec,
       });
       scene.add(built.root);
       builtRef.current = built;
@@ -1095,7 +1126,7 @@ export function Rack3DElevationPanel() {
     placeCamera();
     requestRender();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, outdoorNodeMarkers, requestRender]);
+  }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, outdoorNodeMarkers, strapped, requestRender]);
 
   /* ─── toggles: mirror React state into the scene ───────────────────────── */
   useEffect(() => {
@@ -2238,6 +2269,10 @@ export function Rack3DElevationPanel() {
           <button type="button" className={cn(btn(labels), 'shrink-0')} onClick={() => setLabels((v) => !v)} aria-pressed={labels} title="Show device names">
             <Tag className="size-3.5" /> Label
           </button>
+          <button type="button" className={cn(btn(strapped), 'shrink-0')} onClick={() => setStrapped((v) => !v)} aria-pressed={strapped}
+            title={strapped ? 'Take the straps off: data cables fall under their own weight until something carries them' : 'Dress the cables again: strapped bundles along the rack posts'}>
+            <Link2 className="size-3.5" /> Cable ties
+          </button>
           <button
             type="button"
             className={cn(btn(anim), 'shrink-0')}
@@ -2561,6 +2596,7 @@ export function Rack3DElevationPanel() {
             ? `${shownWatts} W, ${wattsToBtu(shownWatts)} BTU/hr`
             : 'Power not published; unknown load excluded'}
         </span>
+        {cooling && <span title={cooling.hint}>{cooling.text}</span>}
         <span className="ml-auto">{deviceCount} devices, {links.length} cables</span>
         <div className="flex flex-wrap items-center gap-2">
           {[...new Set(links.map((l) => l.m))].map((k) => (

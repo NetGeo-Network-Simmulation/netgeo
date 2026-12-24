@@ -12,6 +12,7 @@
  */
 import { cableGeometry, type CableEnd } from './cableGeometry';
 import * as THREE from 'three';
+import { CABLE_BODIES, settleCable, type Obstacle } from './cablePhysics';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type MainsFamily, type StructureFamily } from './bootAssets';
 import { emptyModuleFor, getModuleAsset, moduleAnchor } from './moduleAssets';
@@ -1201,7 +1202,7 @@ export function powerCordCurve(
 
 /** Cord to an angled plug: out of the inlet, one swing, and into the plug's side from the direction `exit` its cord leaves it. */
 function sideCordCurve(inlet: THREE.Vector3, end: THREE.Vector3, exit: THREE.Vector3, zMin: number, minBend: number, pdu: { x: number; z: number },
-  chassis: readonly { lo: number; hi: number; z: number; x: number }[] = []): THREE.CatmullRomCurve3 {
+  chassis: readonly { lo: number; hi: number; z: number; x: number }[] = [], hang = true): THREE.CatmullRomCurve3 {
   // a shallow unit's cord must not hang into the deeper unit below it
   const near = chassis.filter((c) => c.hi > Math.min(inlet.y, end.y) - 0.5 && c.lo < Math.max(inlet.y, end.y) + 0.1);
   const hits = (pts: readonly THREE.Vector3[]) => near.some((c) => pts.some((p) => p.y > c.lo - 0.004 && p.y < c.hi + 0.004 && p.z > c.z - 0.004 && Math.abs(p.x - c.x) < 0.226));
@@ -1226,13 +1227,18 @@ function sideCordCurve(inlet: THREE.Vector3, end: THREE.Vector3, exit: THREE.Vec
   }
   // the cord is as long as it is sold: what the route does not use hangs lower, as far as the bend radius and 25 cm of slack allow
   const lengthOf = (pts: THREE.Vector3[]) => pts.reduce((m, p, i) => (i ? m + p.distanceTo(pts[i - 1]!) : 0), 0);
-  const hang = (d: number) => best.map((p, i) => p.clone().setY(p.y - d * Math.sin((Math.PI * i) / (best.length - 1)) ** 2));
   const own = lengthOf(best), goal = Math.min(own + 0.25, (MAINS_STOCK_M.find((m) => m >= own * 1.02) ?? own) - 0.02);
   let slack = best;
-  for (let d = 0.02; d <= 0.16; d += 0.02) {
-    const next = hang(d);
-    if (lengthOf(next) > goal || tightestBend(next) < minBend * 1.02 || hits(next)) break;
+  const obstacles: Obstacle[] = [ // the units around it, and the PDU it plugs into
+    ...near.map((c): Obstacle => ({ lo: [c.x - 0.226, c.lo, c.z], hi: [c.x + 0.226, c.hi, c.z + 1] })),
+    { lo: [pdu.x - 0.028, -1, pdu.z], hi: [pdu.x + 0.028, 9, pdu.z + 0.1] }, { lo: [-99, -1, zMin - 1], hi: [99, 9, zMin] },
+  ];
+  for (const f of hang ? [1, 0.5, 0.2] : []) { // hang it by its real weight and stiffness; less slack when that would kink it
+    const sim = settleCable({ start: best, lengthM: own + (goal - own) * f, body: CABLE_BODIES.pwrA!, held: (i, n) => i < 2 || i > n - 2, obstacles, nodes: 40 }, 160);
+    const next = new THREE.CatmullRomCurve3(sim, false, 'centripetal').getSpacedPoints(96);
+    if (tightestBend(next) < minBend * 1.02 || next.some((p) => p.z < zMin) || hits(next)) continue;
     slack = next;
+    break;
   }
   const rel = [inlet, new THREE.Vector3(inlet.x, inlet.y, inlet.z - 0.012), ...slack].map((p) => p.clone().sub(inlet));
   if (cordShapes.size > 500) cordShapes.clear();
@@ -1370,6 +1376,10 @@ export interface BuildOptions {
   /** Side panels on doored racks are solid by default; 'perforated' swaps in
    *  an alpha-tested hole pattern (20 mm pitch, 5 mm holes, authored). */
   sidePanels?: 'solid' | 'perforated';
+  /** False: the straps are off, so data cables fall until a plug, a chassis, the tray or the floor carries them. */
+  strapped?: boolean;
+  /** Raised floor of 600 mm tiles under the row, perforated ones in the cold aisle. */
+  floor?: boolean;
 }
 
 export interface BuiltScene {
@@ -3316,6 +3326,28 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     }
     return make();
   };
+  const loose = opts.strapped === false;
+  /** Where a cable comes to rest once nothing but its plugs, the roof grommet and the tray hold it: same cable, same length. */
+  const fallen = (curve: THREE.Curve<THREE.Vector3>, media: string, keys: string[], order: number): THREE.Curve<THREE.Vector3> => {
+    const length = curve.getLength(), nodes = Math.min(140, Math.max(24, Math.ceil(length / 0.025))), stiff = Math.ceil(0.045 / (length / nodes));
+    const obstacles: Obstacle[] = [];
+    let roof = Infinity;
+    for (const key of new Set(keys)) {
+      const rack = registry.racks[key]!, half = rack.w / 2;
+      roof = Math.min(roof, rack.h);
+      for (const s of [-1, 1]) obstacles.push({ lo: [rack.x + s * (half - 0.015) - 0.02, 0, -rack.d / 2], hi: [rack.x + s * (half - 0.015) + 0.02, rack.h, rack.d / 2 - 0.03] });
+      for (const d of Object.values(registry.devices)) {
+        if (d.rackKey !== key) continue;
+        const y = d.group.position.y, h = d.def.h * U / 2;
+        // ponytail: cables do not feel each other, so each lies on its own thin layer in front of the faceplates
+        obstacles.push({ lo: [rack.x - 0.24, y - h, -rack.d / 2], hi: [rack.x + 0.24, y + h, d.faceZ + 0.004 + (order % 7) * 0.0058] });
+      }
+    }
+    const start = curve.getSpacedPoints(nodes);
+    const rest = settleCable({ start, body: CABLE_BODIES[media] ?? CABLE_BODIES.cat6a!, obstacles, floorY: 0, nodes,
+      held: (k, n, at) => k <= stiff || k >= n - stiff || at.y > roof - 0.03 }, 260);
+    return new THREE.CatmullRomCurve3(rest, false, 'centripetal');
+  };
   for (const [i, l] of opts.links.entries()) {
     const aPresent = !!registry.devices[l.a[0]];
     const bPresent = !!registry.devices[l.b[0]];
@@ -3351,7 +3383,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         cableProfile = routedProfile;
         curve = route(cableProfile);
       }
-      joinBundle(registry.racks[key]!, curve);
+      if (loose) curve = fallen(curve, l.m, [key], i);
+      else joinBundle(registry.racks[key]!, curve);
       const len = addCable(curve, l.m, {
         name: end[0] + ':' + end[1] + ' → luar scene',
         devs: [end[0]], live: l.live, media: l.m,
@@ -3396,8 +3429,11 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       cableProfile = routedProfile;
       curve = route(cableProfile);
     }
-    joinBundle(registry.racks[ka]!, curve);
-    if (!same) joinBundle(registry.racks[kb]!, curve);
+    if (loose) curve = fallen(curve, l.m, [ka, kb], i);
+    else {
+      joinBundle(registry.racks[ka]!, curve);
+      if (!same) joinBundle(registry.racks[kb]!, curve);
+    }
     const len = addCable(curve, l.m, {
       name: l.a[0] + ':' + l.a[1] + '→' + l.b[0] + ':' + l.b[1],
       devs: [l.a[0], l.b[0]], live: l.live, media: l.m,
@@ -3661,7 +3697,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
             sourcePlug = `plug-${standard}` as MainsFamily;
             mainsInstances.push({ fam: sourcePlug, pos: new THREE.Vector3(laneX, oy, faceZ), quat: mainsQuat(new THREE.Vector3(0, 0, 1), exit) });
             const tail = new THREE.Vector3(laneX, oy, faceZ - (schuko ? 0.0064 : 0.0085)).addScaledVector(exit, schuko ? 0.0305 : 0.0285);
-            curve = sideCordCurve(start, tail, exit, -rack.d / 2 + 0.01, minBend, { x: laneX, z: faceZ }, others(def.id));
+            curve = sideCordCurve(start, tail, exit, -rack.d / 2 + 0.01, minBend, { x: laneX, z: faceZ }, others(def.id), !registry.instancer.large);
           } else {
             const straight = standard === 'iec' ? 0 : 0.036; // in-line plug bodies stand this far off the face
             const turn = 2.3 * minBend; // a supply in line with its PDU hooks into an outlet at least one turn above or below it
@@ -3731,7 +3767,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   }
   // Straps round every bundle, spaced by its thickness (Huawei site practice: 150 mm under 10 mm, 200 mm to 30 mm, 300 mm above). Data cords
   // get soft hook-and-loop (BICSI: nylon ties deform the pairs), power leads narrow nylon ties; a stub holds each to the post.
-  if (!registry.instancer.large) {
+  if (!registry.instancer.large && !loose) {
     const straps: { at: THREE.Vector3; size: THREE.Vector3; power: boolean; post: number }[] = [];
     for (const rack of Object.values(registry.racks)) {
       const front = rack.d / 2 - 0.05, edge = rack.w / 2 - 0.068, runs: { power: boolean; pts: THREE.Vector3[]; r: number }[] = [];
@@ -3939,6 +3975,42 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     im.userData.portMap = list.map((it) => ({ dev: it.dev, port: it.port }));
     root.add(im);
     registry.fineDetail.push(im);
+  }
+
+  if (opts.floor) {
+    // 600 mm tiles on a 0.6 m grid; the row in front of the racks (cold aisle) is perforated so conditioned air reaches the intakes
+    const tile = (perforated: boolean) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 256;
+      const x = c.getContext('2d')!;
+      x.fillStyle = '#6c7176'; x.fillRect(0, 0, 256, 256);
+      for (let k = 0; k < 900; k++) { x.fillStyle = k % 2 ? 'rgba(255,255,255,.10)' : 'rgba(40,44,50,.08)'; x.fillRect((k * 97) % 256, (k * 57 + (k >> 3) * 31) % 256, 2, 2); }
+      if (perforated) {
+        x.fillStyle = '#23262a';
+        for (let a = 0; a < 18; a++) for (let b = 0; b < 18; b++) { x.beginPath(); x.arc(26 + a * 12, 26 + b * 12, 3.6, 0, 7); x.fill(); }
+      }
+      x.strokeStyle = '#34373b'; x.lineWidth = 3; x.strokeRect(0, 0, 256, 256);
+      const t = track(new THREE.CanvasTexture(c));
+      t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      const m = track(mat(perforated ? 'floor-perforated' : 'floor-tile', 0xffffff, { roughness: 0.72, metalness: 0, envMapIntensity: 0.6 }));
+      m.map = t;
+      return m;
+    };
+    const nx = Math.ceil((rowWidth + 1.2) / 0.6), depth = Math.max(...bays.map((b) => registry.racks[b.key]!.d)), front = depth / 2 + 0.05;
+    const slab = (z0: number, rows: number, m: THREE.MeshStandardMaterial, name: string) => {
+      const g = track(new THREE.BoxGeometry(nx * 0.6, 0.035, rows * 0.6)), uv = g.getAttribute('uv');
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * nx, uv.getY(k) * (k >= 8 && k < 16 ? rows : 0.05));
+      const mesh = new THREE.Mesh(g, m);
+      mesh.name = name;
+      mesh.position.set(0, -0.0185, z0 + rows * 0.3);
+      mesh.receiveShadow = true;
+      mesh.raycast = () => {};
+      root.add(mesh);
+    };
+    slab(front, 1, tile(true), 'cold-aisle-tiles');
+    const plain = tile(false), back = Math.ceil((front + depth / 2 + 0.6) / 0.6);
+    slab(front - back * 0.6, back, plain, 'floor-tiles');
+    slab(front + 0.6, 1, plain, 'aisle-tiles');
   }
 
   // QA 2026-09-01: room ambient raised a touch so the near-black frame/rails
