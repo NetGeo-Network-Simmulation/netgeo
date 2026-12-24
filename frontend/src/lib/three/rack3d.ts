@@ -13,12 +13,12 @@
 import { cableGeometry, type CableEnd } from './cableGeometry';
 import * as THREE from 'three';
 import { CABLE_BODIES, settleCable, type Obstacle } from './cablePhysics';
-import { type SiteRoom } from './roomPlan';
+import { itemModel, type SiteRoom } from './roomPlan';
 import { EAR_FRONT, RAIL_FACE, railFit } from './railFit';
 import { solidCables, type SolidCable } from './cableContact';
 import { coilCurve, coilSpec, coilThickness, splitSides, stockFor, type CableDressing, type CoilSpec } from './cableTidy';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type MainsFamily, type StructureFamily } from './bootAssets';
+import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type MainsFamily, type RoomFamily, type StructureFamily } from './bootAssets';
 import { emptyModuleFor, getModuleAsset, moduleAnchor } from './moduleAssets';
 import { getRackAsset } from './rackAssets';
 import { R1_PORT_ANCHORS } from './r1Anchors';
@@ -1434,7 +1434,10 @@ export function assetFamiliesForScene(
     }
   }
   if (opts.structure) result.add(opts.structure.family);
-  for (const item of opts.room?.items ?? []) result.add(`room-${item.kind}`);
+  for (const item of opts.room?.items ?? []) {
+    const asset = itemModel(item).asset;
+    if (asset.startsWith('room-')) result.add(asset as RoomFamily);
+  }
   const typeAt = (endpoint: [string, number]): PortType | undefined => {
     const device = devices.get(endpoint[0]);
     if (!device) return undefined;
@@ -4234,9 +4237,15 @@ export function buildScene(input: BuildOptions): BuiltScene {
       }
       const finish = track(mat('room-equipment', 0xb4b8bd, { roughness: 0.5, metalness: 0.25, vertexColors: true }));
       for (const item of room.items) {
-        const geo = getBootGeometry(`room-${item.kind}`);
-        if (!geo) continue; // drawn once its model has loaded
-        const unit = new THREE.Mesh(geo, finish);
+        const asset = itemModel(item).asset, geo = asset.startsWith('room-') ? getBootGeometry(asset as RoomFamily) : undefined;
+        const model = geo ? undefined : getVisualChassis(asset as ChassisFamily)?.clone(true);
+        if (!geo && !model) continue; // drawn once its model has loaded
+        const unit = geo ? new THREE.Mesh(geo, finish) : new THREE.Group();
+        if (model) { // catalog cabinets have their origin in the middle: stand them on the floor
+          model.position.y = -new THREE.Box3().setFromObject(model).min.y;
+          model.traverse((o) => { o.userData = { ...o.userData, roomItem: item.id }; });
+          unit.add(model);
+        }
         unit.name = 'room-item-' + item.id;
         unit.userData.roomItem = item.id;
         unit.position.set(item.x, 0, item.z);

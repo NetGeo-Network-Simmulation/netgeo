@@ -2674,20 +2674,20 @@ def _room_export(parts, name):
 def build_room_assets():
     # perimeter cooler: warm air in at the top, cold air out under the raised floor
     clear_scene()
-    w, d, h = 1.2, 0.9, 1.95
+    w, d, h = 0.876, 0.879, 1.970  # Vertiv Liebert PDX
     parts = _cabinet(w, d, h, STEEL)
-    for x in (-0.3, 0.3):
+    for x in (-0.21, 0.21):
         parts += [bevelled('door-lock', (0.022, 0.014, 0.10), (x * 0.2, -d / 2 - 0.007, 1.0), DARK_STEEL, 0.003)]
-        parts += [bevelled('return-grille', (0.52, d - 0.16, 0.006), (x, 0, h + 0.002), GRILLE, 0)]
+        parts += [bevelled('return-grille', (0.38, d - 0.16, 0.006), (x, 0, h + 0.002), GRILLE, 0)]
         for k in range(17):
-            parts.append(bevelled('return-bar', (0.52, 0.006, 0.014), (x, -d / 2 + 0.11 + k * 0.0425, h + 0.008), (0.34, 0.35, 0.37), 0))
+            parts.append(bevelled('return-bar', (0.38, 0.006, 0.014), (x, -d / 2 + 0.11 + k * 0.0425, h + 0.008), (0.34, 0.35, 0.37), 0))
     parts += [bevelled('door-seam', (0.004, 0.003, h - 0.16), (0, -d / 2 - 0.001, h / 2 + 0.03), GRILLE, 0)]
-    parts += _panel(0.3, -d / 2, 1.52, 0.24, 0.16)
+    parts += _panel(0.21, -d / 2, 1.52, 0.24, 0.16)
     _room_export(parts, 'room-cooler')
 
     # in-row cooler: half-width rack that blows into the cold aisle and draws from the hot aisle
     clear_scene()
-    w, d, h = 0.3, 1.07, 1.99
+    w, d, h = 0.3, 1.095, 1.991  # APC InRow RC
     parts = _cabinet(w, d, h, DARK_STEEL)
     for k in range(6):
         parts += _fan(0, -d / 2, 0.27 + k * 0.265, 0.115)
@@ -2695,13 +2695,12 @@ def build_room_assets():
     parts += _panel(0, -d / 2, 1.88, 0.16, 0.11)
     _room_export(parts, 'room-inrow')
 
-    # UPS cabinet
+    # lithium battery cabinet (Vertiv HPL P1): module drawers behind a perforated door, controls at eye height
     clear_scene()
-    w, d, h = 0.6, 0.85, 1.9
+    w, d, h = 0.6, 1.1, 2.0
     parts = _cabinet(w, d, h, DARK_STEEL)
-    parts += _louvres(w - 0.1, 0.55, 0.16, -d / 2) + _louvres(w - 0.1, 0.42, 0.80, -d / 2)
-    parts += _panel(0, -d / 2, 1.58, 0.30, 0.20) + [bevelled('door-lock', (0.022, 0.014, 0.10), (w / 2 - 0.035, -d / 2 - 0.007, 1.30), STEEL, 0.003)]
-    _room_export(parts, 'room-ups')
+    parts += _louvres(w - 0.1, 1.15, 0.16, -d / 2, 0.03) + _panel(0, -d / 2, 1.60, 0.30, 0.20) + [bevelled('door-lock', (0.022, 0.014, 0.10), (w / 2 - 0.035, -d / 2 - 0.007, 1.36), STEEL, 0.003)]
+    _room_export(parts, 'room-cabinet')
 
     # battery stand: four shelves of monoblocs with their terminals and links
     clear_scene()
@@ -2710,12 +2709,13 @@ def build_room_assets():
     for k in range(4):
         z = 0.12 + k * 0.44
         parts.append(bevelled('stand-shelf', (w, d, 0.03), (0, 0, z), DARK_STEEL, 0.002))
-        for x in (-0.36, -0.12, 0.12, 0.36):
-            parts += [bevelled('battery', (0.21, 0.54, 0.21), (x, 0, z + 0.12), (0.02, 0.021, 0.024), 0.006), bevelled('battery-lid', (0.205, 0.535, 0.012), (x, 0, z + 0.231), (0.08, 0.082, 0.09), 0.003),
-                      bevelled('battery-label', (0.13, 0.002, 0.07), (x, -0.271, z + 0.12), (0.55, 0.57, 0.6), 0),
-                      bevelled('terminal', (0.03, 0.03, 0.018), (x - 0.06, -0.2, z + 0.245), (0.55, 0.03, 0.02), 0.002), bevelled('terminal', (0.03, 0.03, 0.018), (x + 0.06, -0.2, z + 0.245), (0.03, 0.03, 0.035), 0.002)]
-        for x in (-0.24, 0.0, 0.24):
-            parts.append(bevelled('battery-link', (0.13, 0.016, 0.006), (x, -0.2, z + 0.257), (0.45, 0.2, 0.06), 0.001))
+        for c in range(8):  # Yuasa FXH100-12 blocks, 106 x 508 x 236 mm, terminals at the front
+            x = (c - 3.5) * 0.112
+            parts += [bevelled('battery', (0.106, 0.508, 0.222), (x, 0, z + 0.126), (0.02, 0.021, 0.024), 0.004), bevelled('battery-lid', (0.104, 0.506, 0.014), (x, 0, z + 0.244), (0.05, 0.052, 0.056), 0.002),
+                      bevelled('battery-label', (0.07, 0.002, 0.07), (x, -0.255, z + 0.10), (0.55, 0.57, 0.6), 0),
+                      bevelled('terminal', (0.018, 0.012, 0.018), (x - 0.03, -0.258, z + 0.205), (0.55, 0.03, 0.02), 0.002), bevelled('terminal', (0.018, 0.012, 0.018), (x + 0.03, -0.258, z + 0.205), (0.02, 0.02, 0.022), 0.002)]
+        for c in range(7):
+            parts.append(bevelled('battery-link', (0.05, 0.004, 0.012), ((c - 3) * 0.112, -0.266, z + 0.205), (0.45, 0.2, 0.06), 0.001))
     _room_export(parts, 'room-battery')
 
 

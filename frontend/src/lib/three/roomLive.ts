@@ -1,26 +1,27 @@
 import * as THREE from 'three';
 import type { SiteCooling } from '@/api/client';
-import { ROOM_KINDS, type RoomItem, type RoomKind, type SiteRoom } from './roomPlan';
+import { itemModel, modelId, type RoomItem, type RoomKind, type SiteRoom } from './roomPlan';
 
 /** What decides how the room is built. Switches, setpoints and ratings are not in it: they only change what the screens say. */
 export const roomShapeKey = (room: SiteRoom | null) =>
-  room ? JSON.stringify([room.width_m, room.depth_m, room.height_m, room.walls, room.items.map((i) => [i.id, i.kind, i.x, i.z, i.turn])]) : '';
+  room ? JSON.stringify([room.width_m, room.depth_m, room.height_m, room.walls, room.items.map((i) => [i.id, i.kind, modelId(i), i.x, i.z, i.turn])]) : '';
 
-/** Where each model has its operator display: x and height of its middle, size, all in metres on the front face. */
-const SCREEN: Record<RoomKind, { x: number; y: number; w: number; h: number; out: number }> = {
-  cooler: { x: 0.3, y: 1.533, w: 0.196, h: 0.098, out: 0.0172 }, inrow: { x: 0, y: 1.889, w: 0.13, h: 0.067, out: 0.0172 },
-  ups: { x: 0, y: 1.596, w: 0.245, h: 0.123, out: 0.0172 }, battery: { x: 0, y: 1.44, w: 0.2, h: 0.034, out: 0.003 },
+/** Where each model shows its state: x and height of the display's middle, its size and how far it stands off the front, metres. */
+const SCREEN: Record<string, { x: number; y: number; w: number; h: number; out: number }> = {
+  'room-cooler': { x: 0.21, y: 1.533, w: 0.196, h: 0.098, out: 0.0172 }, 'room-inrow': { x: 0, y: 1.889, w: 0.13, h: 0.067, out: 0.0172 },
+  'room-cabinet': { x: 0, y: 1.616, w: 0.245, h: 0.123, out: 0.0172 }, 'room-battery': { x: 0, y: 1.44, w: 0.2, h: 0.034, out: 0.003 },
+  'chassis-delta-modulon-dph-80k': { x: 0, y: 1.33, w: 0.2, h: 0.1, out: 0.012 }, 'chassis-huawei-ups5000-e-120k-fm': { x: 0, y: 1.78, w: 0.2, h: 0.1, out: 0.012 },
 };
 const CELL_W = 256, CELL_H = 128;
 export type RoomItemState = SiteCooling['items'][number];
 
-const minutes = (m: number | null | undefined) => (m == null ? '' : m >= 90 ? `${(m / 60).toFixed(1)} h` : `${Math.round(m)} min`);
+export const minutes = (m: number | null | undefined) => (m == null ? '' : m >= 90 ? `${(m / 60).toFixed(1)} h` : `${Math.round(m)} min`);
 /** Two lines for the display, and whether it is a good (green), waiting (amber) or bad (red) state. */
 export function screenText(kind: RoomKind, s: RoomItemState | undefined): { big: string; small: string; tone: 'ok' | 'warn' | 'bad' | 'off' } {
   if (!s) return { big: '--', small: '', tone: 'off' };
   if (s.state === 'off') return { big: 'OFF', small: 'switched off', tone: 'off' };
   if (s.state === 'no-power') return { big: 'NO POWER', small: 'mains lost', tone: 'bad' };
-  if (s.state === 'setup') return { big: 'SETUP', small: kind === 'battery' ? 'enter its energy' : kind === 'ups' ? 'enter its rating' : 'enter its capacity', tone: 'warn' };
+  if (s.state === 'setup') return { big: 'SETUP', small: 'enter its capacity', tone: 'warn' };
   const tone = s.state === 'overload' ? 'bad' : s.state === 'battery' ? 'warn' : 'ok';
   if (kind === 'battery') return { big: minutes(s.runtime_min) || 'READY', small: s.state === 'battery' ? 'discharging' : 'charged', tone };
   if (kind === 'ups') return { big: s.load_pct == null ? 'READY' : `${Math.round(s.load_pct)} %`, small: s.state === 'overload' ? 'OVERLOAD' : `${s.state === 'battery' ? 'battery' : 'mains'}${s.runtime_min ? `, ${minutes(s.runtime_min)}` : ''}`, tone };
@@ -39,7 +40,7 @@ export function roomScreens(items: readonly RoomItem[]): RoomScreens | null {
   if (!cx) return null;
   const pos: number[] = [], uv: number[] = [], index: number[] = [], up = new THREE.Vector3(0, 1, 0), said: string[] = [];
   items.forEach((item, k) => {
-    const s = SCREEN[item.kind], z = ROOM_KINDS[item.kind].d / 2 + s.out;
+    const m = itemModel(item), s = SCREEN[m.asset]!, z = m.d / 2 + s.out;
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
       const p = new THREE.Vector3(s.x + (sx * s.w) / 2, s.y + (sy * s.h) / 2, z).applyAxisAngle(up, (item.turn * Math.PI) / 180);
       pos.push(item.x + p.x, p.y, item.z + p.z);
@@ -90,6 +91,6 @@ export function roomScreens(items: readonly RoomItem[]): RoomScreens | null {
 
 /** Camera pose straight in front of one item, a little from the side and above, with whatever stands before it cut away. */
 export function itemPose(item: RoomItem, aspect: number): { az: number; elev: number; span: number; cx: number; cy: number; cz: number; clear: number } {
-  const s = ROOM_KINDS[item.kind], az = ((item.turn + 9) * Math.PI) / 180;
-  return { az, elev: (6 * Math.PI) / 180, span: Math.max(s.h / 2 + 0.22, (s.w / 2 + 0.75) / aspect), cx: item.x, cy: s.h / 2 - 0.05, cz: item.z, clear: s.d / 2 + 0.2 };
+  const s = itemModel(item), az = ((item.turn + 9) * Math.PI) / 180;
+  return { az, elev: (6 * Math.PI) / 180, span: Math.max(s.h / 2 + 0.22, (s.w / 2 + 0.75) / aspect), cx: item.x, cy: s.h / 2 - 0.05, cz: item.z, clear: Math.max(s.d / 2 + 0.2, 0.72) };
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { defaultRoom, footprint, freeSpot, itemProblem, type RoomItem, type RoomKind, type SiteRoom } from './roomPlan';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { ROOM_MODELS, defaultRoom, footprint, freeSpot, itemProblem, type RoomItem, type RoomKind, type SiteRoom } from './roomPlan';
 
 const row = { w: 1.2, d: 1.07 };
 const fill = (kinds: RoomKind[]): SiteRoom => kinds.reduce((room, kind, k) => {
@@ -8,6 +10,11 @@ const fill = (kinds: RoomKind[]): SiteRoom => kinds.reduce((room, kind, k) => {
 }, defaultRoom(row));
 
 describe('room plan', () => {
+  it('draws every product at the size its datasheet gives', () => {
+    const list = JSON.parse(readFileSync(path.resolve(__dirname, '../../../../network/devices/room_equipment.json'), 'utf8')).products as { id: string; kind: string; width_mm: number; depth_mm: number; height_mm: number }[];
+    expect(Object.keys(ROOM_MODELS).sort()).toEqual(list.map((p) => p.id).sort());
+    for (const p of list) expect(ROOM_MODELS[p.id]).toMatchObject({ kind: p.kind, w: p.width_mm / 1000, d: p.depth_mm / 1000, h: p.height_mm / 1000 });
+  });
   it('is a whole number of 600 mm tiles with room to walk round the row', () => {
     const r = defaultRoom(row);
     for (const m of [r.width_m, r.depth_m]) expect(Math.abs(m / 0.6 - Math.round(m / 0.6))).toBeLessThan(1e-6);
@@ -26,6 +33,6 @@ describe('room plan', () => {
     expect(at(0, 1.2)).toMatch(/aisle/);
     expect(at(9, 0)).toMatch(/out of the room/);
     const f = footprint({ kind: 'cooler', x: 0, z: 0, turn: 90 });
-    expect(f.z1 - f.z0).toBeCloseTo(1.2);
+    expect(f.z1 - f.z0).toBeCloseTo(0.876);
   });
 });

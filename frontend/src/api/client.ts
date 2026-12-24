@@ -342,6 +342,7 @@ export const physicalApi = {
     http.patch<Rack>(`/racks/${id}`, patch).then((r) => r.data),
   createCable: (body: CableCreate) => http.post<Cable>('/cables', body).then((r) => r.data),
   getCable: (id: string) => http.get<Cable>(`/cables/${id}`).then((r) => r.data),
+  roomEquipment: () => http.get<RoomProduct[]>('/room-equipment').then((r) => r.data),
   siteCooling: (id: string) => http.get<SiteCooling>(`/sites/${encodeURIComponent(id)}/cooling`).then((r) => r.data),
   updateCable: (id: string, patch: CableUpdate) =>
     http.patch<Cable>(`/cables/${id}`, patch).then((r) => r.data),
@@ -1325,6 +1326,19 @@ export interface CompatibleModule {
   reason?: string;
 }
 
+export interface RoomProduct {
+  id: string;
+  kind: string;
+  vendor: string;
+  model: string;
+  notes: string;
+  /** Figures NetGeo worked out for its own design, as opposed to printed by a vendor. */
+  computed: string[];
+  derived: { floor_load_kg_m2: number; loss_full_load_w?: number; runtime_min?: Record<string, number> };
+  sources: { title: string; url: string }[];
+  [figure: string]: unknown;
+}
+
 export interface SiteCooling {
   load_w: number;
   capacity_w: number;
@@ -1339,9 +1353,13 @@ export interface SiteCooling {
   mains: boolean;
   /** Temperature the coolers hold, null while they cannot. */
   room_c: number | null;
-  power: { status: 'none' | 'off' | 'unknown' | 'overload' | 'N' | 'N+1'; source: 'mains' | 'battery' | 'none'; rated_w: number; runtime_min: number | null; batteries: number };
+  power: { status: 'none' | 'off' | 'unknown' | 'overload' | 'N' | 'N+1'; source: 'mains' | 'battery' | 'none'; rated_w: number; runtime_min: number | null; left_min: number | null; batteries: number };
   warnings: string[];
   not_included: string[];
+  /** Racked devices without power because of the room. */
+  down: number;
+  /** Racks with a UPS, batteries or a rectifier of their own, which the room's power cut leaves running. */
+  backed_up: number;
   items: { id: string; state: 'on' | 'off' | 'setup' | 'overload' | 'battery' | 'no-power'; setpoint_c?: number; load_w?: number | null; load_pct?: number | null; rated_w?: number | null; energy_wh?: number | null; runtime_min?: number | null }[];
 }
 

@@ -35,7 +35,8 @@ import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { FlyoutItem, PlantToolbar } from './PlantToolbar';
 import { RoomPanel } from './RoomPanel';
 import { STOCK_BY_MEDIA } from '@/lib/three/cableTidy';
-import type { RoomItem, SiteRoom } from '@/lib/three/roomPlan';
+import type { ChassisFamily } from '@/lib/three/bootAssets';
+import { itemModel, type RoomItem, type SiteRoom } from '@/lib/three/roomPlan';
 import { itemPose, roomScreens, roomShapeKey, type RoomScreens } from '@/lib/three/roomLive';
 import { StillRefiner } from '@/lib/three/stillRefine';
 import { studioEnvironment } from '@/lib/three/surfaceDetail';
@@ -363,8 +364,8 @@ export function Rack3DElevationPanel() {
   const loadedAssets = useRef(new Set<string>());
   useEffect(() => {
     if (!adapted) return;
-    const families = adapted.racks.flatMap((rack) =>
-      rack.devices.flatMap((device) => device.chassisAsset ? [device.chassisAsset] : []));
+    const families = [...(roomShape?.items ?? []).flatMap((i) => { const a = itemModel(i).asset; return a.startsWith('chassis-') ? [a as ChassisFamily] : []; }), ...adapted.racks.flatMap((rack) =>
+      rack.devices.flatMap((device) => device.chassisAsset ? [device.chassisAsset] : []))];
     const rackmountAccessories = new Set(adapted.racks.flatMap((rack) =>
       rack.devices.flatMap((device) => device.rackMounted && device.chassisAsset === 'chassis-mikrotik-rb5009-k79'
         ? [device.chassisAsset] : [])));
@@ -532,14 +533,17 @@ export function Rack3DElevationPanel() {
   });
   const saveRoom = useMutation({
     mutationFn: (v: { siteId: string; room: SiteRoom | null }) => physicalApi.updateSite(v.siteId, { room: v.room }),
-    onSuccess: (_site, v) => { void queryClient.invalidateQueries({ queryKey: ['site-cooling', v.siteId] }); invalidate(); },
+    onSuccess: (site, v) => {
+      const down = site.room?.dark?.length ?? 0, was = siteRoom?.dark?.length ?? 0;
+      if (down !== was) setStatus(down ? `Out of power: ${down} device${down === 1 ? '' : 's'} went down` : 'Power is back: the devices it took down are running again');
+      void queryClient.invalidateQueries({ queryKey: ['site-cooling', v.siteId] }); invalidate(); },
     onError: () => setError('Could not save the room of this site.'),
   });
   const siteCoolingQ = useQuery({ queryKey: ['site-cooling', viewSiteId], queryFn: () => physicalApi.siteCooling(viewSiteId!), enabled: (roomOpen || !!siteRoom) && !!viewSiteId });
   const roomStatesRef = useRef<SiteCooling['items']>([]);
   roomStatesRef.current = siteCoolingQ.data?.items ?? [];
   useEffect(() => { if (screensRef.current?.show(siteCoolingQ.data?.items ?? [])) requestRenderRef.current(); }, [siteCoolingQ.data]);
-  const floorUps = useMemo(() => [...deviceTypesById.values()].filter((d) => d.power_source?.kind === 'ups' && /floor/.test(d.physical?.form_factor ?? '')), [deviceTypesById]);
+  const productsQ = useQuery({ queryKey: ['room-equipment'], queryFn: physicalApi.roomEquipment, enabled: roomOpen, staleTime: Infinity });
   const updateOutlets = useMutation({
     mutationFn: (v: { siteId: string; standard: OutletStandard }) => physicalApi.updateSite(v.siteId, { outlet_standard: v.standard }),
     onSuccess: () => invalidate(),
@@ -2559,7 +2563,7 @@ export function Rack3DElevationPanel() {
           cooling={siteCoolingQ.data}
           focus={roomFocus}
           onFocus={setRoomFocus}
-          upsModels={floorUps}
+          products={productsQ.data ?? []}
           busy={saveRoom.isPending}
           onChange={(room) => saveRoom.mutate({ siteId: roomSite.id, room })}
           onClose={() => { setRoomOpen(false); setRoomFocus(null); }}

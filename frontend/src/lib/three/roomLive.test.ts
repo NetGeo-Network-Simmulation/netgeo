@@ -15,7 +15,7 @@ describe('live room', () => {
     expect(screenText('cooler', { id: 'a', state: 'on', setpoint_c: 22, load_pct: 44.6 })).toEqual({ big: '22.0 °C', small: 'cooling 45 %', tone: 'ok' });
     expect(screenText('ups', { id: 'a', state: 'battery', load_pct: 60, runtime_min: 31 })).toEqual({ big: '60 %', small: 'battery, 31 min', tone: 'warn' });
     expect(screenText('cooler', { id: 'a', state: 'no-power' }).tone).toBe('bad');
-    expect(screenText('battery', { id: 'a', state: 'setup' }).small).toMatch(/energy/);
+    expect(screenText('inrow', { id: 'a', state: 'setup' }).small).toMatch(/capacity/);
   });
   it('the camera stands in front of the unit, whichever way it faces', () => {
     const p = itemPose(item, 1.8);

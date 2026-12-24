@@ -1,10 +1,10 @@
 import { AlertTriangle, ArrowLeft, House, Plus, RotateCw, Trash2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { DeviceType, SiteCooling } from '@/api/client';
+import type { RoomProduct, SiteCooling } from '@/api/client';
 import { Select } from '@/components/ui/Select';
-import { screenText, type RoomItemState } from '@/lib/three/roomLive';
+import { minutes, screenText, type RoomItemState } from '@/lib/three/roomLive';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
-import { ROOM_KINDS, defaultRoom, freeSpot, itemProblem, type RoomItem, type RoomKind, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
+import { ROOM_KINDS, ROOM_MODELS, defaultRoom, itemModel, modelId, freeSpot, itemProblem, type RoomItem, type RoomKind, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
 import { cn } from '@/lib/cn';
 
 const STATUS: Record<SiteCooling['status'], { text: string; tone: string }> = {
@@ -58,17 +58,42 @@ function Switch({ label, on, hint, busy, onChange }: { label: string; on: boolea
   );
 }
 
+const n = (v: unknown) => Number(v).toLocaleString('en', { maximumFractionDigits: 2 });
+const FIGURES: [string, string, (v: unknown) => string][] = [
+  ['net_sensible_w', 'Net sensible cooling', (v) => `${n(Number(v) / 1000)} kW`], ['airflow_m3h', 'Airflow', (v) => `${n(v)} m³/h`], ['refrigerant', 'Refrigerant', String], ['input_w', 'Electrical input', (v) => `${n(v)} W`],
+  ['rated_w', 'Output', (v) => `${n(Number(v) / 1000)} kW`], ['efficiency', 'Peak efficiency', (v) => `${n(Number(v) * 100)} %`],
+  ['energy_wh', 'Rated energy', (v) => `${n(Number(v) / 1000)} kWh`], ['nominal_v', 'Nominal voltage', (v) => `${n(v)} V`], ['capacity_ah', 'Capacity', (v) => `${n(v)} Ah`], ['max_power_w', 'Maximum power', (v) => `${n(Number(v) / 1000)} kW`],
+  ['float_loss_w', 'Loss on float', (v) => `${n(v)} W`], ['ventilation_m3h', 'Ventilation (IEC 62485-2)', (v) => `${n(v)} m³/h`], ['weight_kg', 'Weight', (v) => `${n(v)} kg`],
+];
+/** Published figures of a product, and for NetGeo's own designs the computed ones, marked as such. */
+function Datasheet({ sheet }: { sheet: RoomProduct }) {
+  const rows = [['Size, W x D x H', `${sheet.width_mm} x ${sheet.depth_mm} x ${sheet.height_mm} mm`, false], ...FIGURES.flatMap(([key, label, show]) => (key in sheet ? [[label, sheet[key] == null ? 'not stated' : show(sheet[key]), sheet.computed.includes(key)]] : [])),
+    ['Floor load', `${n(sheet.derived.floor_load_kg_m2)} kg/m²`, true], ...(sheet.derived.loss_full_load_w ? [['Heat at full load', `${n(sheet.derived.loss_full_load_w / 1000)} kW`, true]] : []),
+    ...Object.entries(sheet.derived.runtime_min ?? {}).map(([kw2, m]) => [`Runtime at ${kw2} kW`, `${n(m)} min`, true])] as [string, string, boolean][];
+  return (
+    <details className="rounded-lg border border-fg/10 bg-surface/70 p-2.5 text-xs">
+      <summary className="cursor-pointer font-medium text-fg">Datasheet</summary>
+      <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
+        {rows.map(([label, value, own]) => <div key={label} className="contents"><dt className="text-fg-muted">{label}{own && <span title="Computed by NetGeo, not printed by a vendor"> *</span>}</dt><dd className="text-right text-fg">{value}</dd></div>)}
+      </dl>
+      <p className="mt-2 text-[11px] text-fg-muted">{sheet.notes}</p>
+      <p className="mt-1 text-[11px] text-fg-muted">* computed by NetGeo</p>
+      {sheet.sources.filter((q) => q.url).map((q) => <a key={q.url} href={q.url} target="_blank" rel="noreferrer" className="mt-1 block truncate text-[11px] text-fg underline underline-offset-2" title={q.title}>{q.title}</a>)}
+    </details>
+  );
+}
+
 /** The control panel of one cabinet, open while the camera stands in front of it. */
-function ItemControls({ item, state, problem, busy, upsModels, onPatch, onBack, onRemove }: {
-  item: RoomItem; state: RoomItemState | undefined; problem: string | null; busy: boolean; upsModels: readonly DeviceType[];
+function ItemControls({ item, state, problem, busy, products, onPatch, onBack, onRemove }: {
+  item: RoomItem; state: RoomItemState | undefined; problem: string | null; busy: boolean; products: readonly RoomProduct[];
   onPatch: (patch: Partial<RoomItem>) => void; onBack: () => void; onRemove: () => void;
 }) {
-  const kind = ROOM_KINDS[item.kind], text = screenText(item.kind, state), model = upsModels.find((m) => m.id === item.device_type_id);
+  const kind = ROOM_KINDS[item.kind], text = screenText(item.kind, state), sheet = products.find((p) => p.id === modelId(item));
   return (
     <>
       <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-xs text-fg-muted hover:text-fg"><ArrowLeft className="size-3.5" /> Whole room</button>
       <div role="status" className="rounded-lg border border-fg/10 bg-surface/70 p-2.5">
-        <div className="flex items-center gap-2 text-xs text-fg-muted"><span aria-hidden className={cn('size-2 rounded-full', DOT[text.tone])} /> {kind.label}</div>
+        <div className="flex items-center gap-2 text-xs text-fg-muted"><span aria-hidden className={cn('size-2 rounded-full', DOT[text.tone])} /> {itemModel(item).label}</div>
         <div className="mt-1 text-xl font-medium text-fg">{text.big}</div>
         <div className="text-xs text-fg-muted">{text.small}{state?.load_w != null && `, ${kw(state.load_w)}`}</div>
       </div>
@@ -76,26 +101,12 @@ function ItemControls({ item, state, problem, busy, upsModels, onPatch, onBack, 
       {kind.cools && (
         <div className="grid grid-cols-2 gap-2">
           <Num label="Setpoint, °C" value={item.setpoint_c ?? 22} step={0.5} min={10} max={35} onCommit={(v) => v && onPatch({ setpoint_c: v })} />
-          <Num label="Net capacity, kW" value={item.capacity_w ? item.capacity_w / 1000 : null} step={0.1} min={0.1} placeholder="datasheet" onCommit={(v) => onPatch({ capacity_w: v ? v * 1000 : null })} />
-        </div>
-      )}
-      {item.kind === 'ups' && (
-        <>
-          <Select aria-label="UPS model" value={item.device_type_id ?? ''} onChange={(id) => onPatch({ device_type_id: id || null })} className="w-full"
-            options={[{ value: '', label: 'Own rating' }, ...upsModels.map((m) => ({ value: m.id, label: `${m.name} (${kw(Number(m.power_source?.rated_w ?? 0))})` }))]} />
-          {!model && <Num label="Output rating, kW (VA times power factor)" value={item.rated_w ? item.rated_w / 1000 : null} step={0.1} min={0.1} placeholder="datasheet" onCommit={(v) => onPatch({ rated_w: v ? v * 1000 : null })} />}
-        </>
-      )}
-      {item.kind === 'battery' && (
-        <div className="grid grid-cols-2 gap-2">
-          <Num label="Rated energy, kWh" value={item.energy_wh ? item.energy_wh / 1000 : null} step={0.1} min={0.1} placeholder="datasheet" onCommit={(v) => onPatch({ energy_wh: v ? v * 1000 : null })} />
-          <label className="grid gap-0.5 text-[11px] text-fg-muted">Type
-            <Select aria-label="Battery type" value={item.chemistry ?? 'vrla'} onChange={(v) => onPatch({ chemistry: v as 'vrla' | 'lfp' })} options={[{ value: 'vrla', label: 'Lead-acid' }, { value: 'lfp', label: 'Lithium' }]} />
-          </label>
+          <Num label="Net capacity, kW" value={item.capacity_w ? item.capacity_w / 1000 : null} step={0.1} min={0.1} placeholder={sheet?.net_sensible_w ? String(Number(sheet.net_sensible_w) / 1000) : 'enter'} onCommit={(v) => onPatch({ capacity_w: v ? v * 1000 : null })} />
         </div>
       )}
       <label className="grid gap-0.5 text-[11px] text-fg-muted">Replace with
-        <Select aria-label="Replace with" value={item.kind} onChange={(v) => onPatch({ kind: v as RoomKind, device_type_id: null })} options={(Object.keys(ROOM_KINDS) as RoomKind[]).map((k) => ({ value: k, label: ROOM_KINDS[k].label }))} />
+        <Select aria-label="Replace with" value={modelId(item)} onChange={(id) => onPatch({ kind: ROOM_MODELS[id]!.kind, model: id, capacity_w: null })}
+          options={Object.entries(ROOM_MODELS).map(([value, m]) => ({ value, label: m.label }))} />
       </label>
       <div className="flex items-end gap-1.5">
         <Num label="Left/right, m" value={item.x} step={0.1} onCommit={(v) => v != null && onPatch({ x: v })} />
@@ -104,12 +115,13 @@ function ItemControls({ item, state, problem, busy, upsModels, onPatch, onBack, 
         <button type="button" disabled={busy} aria-label={`Remove ${kind.label}`} title="Remove" onClick={onRemove} className="grid size-8 shrink-0 place-items-center rounded-md border border-fg/15 text-fg-muted hover:bg-fg/8 hover:text-danger"><Trash2 className="size-3.5" /></button>
       </div>
       {problem && <p className="flex items-center gap-1 text-[11px] text-danger"><AlertTriangle className="size-3" /> It {problem}</p>}
+      {sheet && <Datasheet sheet={sheet} />}
     </>
   );
 }
 
 /** Size of the room round the racks and the free-standing equipment in it, with the heat balance of the site. */
-export function RoomPanel({ siteName, room, row, cooling, busy, focus, upsModels, onFocus, onChange, onClose }: {
+export function RoomPanel({ siteName, room, row, cooling, busy, focus, products, onFocus, onChange, onClose }: {
   siteName: string;
   room: SiteRoom | null;
   row: RowSize;
@@ -117,7 +129,7 @@ export function RoomPanel({ siteName, room, row, cooling, busy, focus, upsModels
   busy: boolean;
   /** Id of the cabinet whose controls are open. */
   focus: string | null;
-  upsModels: readonly DeviceType[];
+  products: readonly RoomProduct[];
   onFocus: (id: string | null) => void;
   onChange: (room: SiteRoom | null) => void;
   onClose: () => void;
@@ -143,7 +155,7 @@ export function RoomPanel({ siteName, room, row, cooling, busy, focus, upsModels
       </div>
       <div className="ng-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
         {room && picked ? (
-          <ItemControls key={picked.id} item={picked} state={cooling?.items.find((c) => c.id === picked.id)} problem={itemProblem(room, picked, row)} busy={busy} upsModels={upsModels}
+          <ItemControls key={picked.id} item={picked} state={cooling?.items.find((c) => c.id === picked.id)} problem={itemProblem(room, picked, row)} busy={busy} products={products}
             onPatch={(patch) => setItem(picked.id, patch)} onBack={() => onFocus(null)}
             onRemove={() => { onFocus(null); onChange({ ...room, items: room.items.filter((i) => i.id !== picked.id) }); }} />
         ) : !room ? (
@@ -156,7 +168,15 @@ export function RoomPanel({ siteName, room, row, cooling, busy, focus, upsModels
               <Num label="Height, m" value={room.height_m} step={0.1} min={2} max={12} onCommit={(v) => v && onChange({ ...room, height_m: v })} />
             </div>
             <label className="flex items-center gap-2 text-xs text-fg"><input type="checkbox" checked={room.walls} onChange={(e) => onChange({ ...room, walls: e.target.checked })} /> Show walls</label>
-            <Switch label="Mains power" on={room.mains !== false} busy={busy} hint="Switch it off to play out a power cut" onChange={(mains) => onChange({ ...room, mains })} />
+            <Switch label="Mains power" on={room.mains !== false} busy={busy} hint="Switch it off to play out a power cut" onChange={(mains) => onChange({ ...room, mains, outage_min: 0 })} />
+            {room.mains === false && (
+              <div className="grid gap-1">
+                <Num label="Minutes into the power cut" value={room.outage_min ?? 0} step={5} min={0} onCommit={(v) => onChange({ ...room, outage_min: v ?? 0 })} />
+                {cooling?.power.left_min != null && cooling.power.left_min > 0 && (
+                  <button type="button" disabled={busy} onClick={() => onChange({ ...room, outage_min: Math.ceil((room.outage_min ?? 0) + cooling.power.left_min!) })} className="text-left text-xs text-fg-muted underline-offset-2 hover:text-fg hover:underline">Skip to when the batteries are empty</button>
+                )}
+              </div>
+            )}
             {cooling && (
               <div role="status" className="rounded-lg border border-fg/10 bg-surface/70 p-2.5 text-xs">
                 <div className={cn('font-medium', STATUS[cooling.status].tone)}>{STATUS[cooling.status].text}</div>
@@ -165,8 +185,9 @@ export function RoomPanel({ siteName, room, row, cooling, busy, focus, upsModels
                 </div>
                 <div className={cn('mt-1.5 font-medium', POWER[cooling.power.status].tone)}>{POWER[cooling.power.status].text}</div>
                 <div className="mt-0.5 text-fg-muted">
-                  {cooling.power.source === 'none' ? 'The racks are without power' : cooling.power.source === 'battery' ? 'Racks run on battery' : 'Racks run on mains'}
-                  {cooling.power.runtime_min != null && `, about ${Math.round(cooling.power.runtime_min)} min on battery`}
+                  {cooling.power.source === 'none' ? 'The room has no power left' : cooling.power.source === 'battery' ? 'Racks run on battery' : 'Racks run on mains'}
+                  {cooling.power.left_min != null && cooling.power.left_min > 0 && `, about ${minutes(cooling.power.left_min)} on battery`}{cooling.down > 0 && `: ${cooling.down} devices are down`}
+                  {cooling.power.source === 'none' && cooling.backed_up > 0 && `. ${cooling.backed_up} rack${cooling.backed_up === 1 ? ' runs' : 's run'} on backup of ${cooling.backed_up === 1 ? 'its' : 'their'} own`}
                 </div>
                 {cooling.hold_min && <div className="mt-0.5 text-fg-muted">{cooling.mains ? 'Without cooling the' : 'The'} air reaches {cooling.assumptions.limit_c} °C in about {cooling.hold_min[0]} to {cooling.hold_min[1]} min</div>}
                 {cooling.warnings.map((w) => <div key={w} className="mt-0.5 text-[var(--ng-warning)]">{w[0]!.toUpperCase() + w.slice(1)}</div>)}
@@ -190,7 +211,7 @@ export function RoomPanel({ siteName, room, row, cooling, busy, focus, upsModels
                   <button key={item.id} type="button" role="listitem" onClick={() => onFocus(item.id)} title="Go to its control panel"
                     className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-fg hover:bg-fg/10">
                     <span aria-hidden className={cn('size-2 shrink-0 rounded-full', DOT[text.tone])} />
-                    <span className="min-w-0 flex-1 truncate">{ROOM_KINDS[item.kind].label}</span>
+                    <span className="min-w-0 flex-1 truncate">{itemModel(item).label}</span>
                     {problem ? <AlertTriangle className="size-3.5 shrink-0 text-danger" aria-label={`It ${problem}`} /> : <span className="shrink-0 text-fg-muted">{text.big}</span>}
                   </button>
                 );
