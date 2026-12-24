@@ -1074,7 +1074,7 @@ class Router(L3Device):
         # root of L3VPN isolation (NG-SIM-08).
         vrf_name = self.iface_vrf.get(in_iface.name)
         if vrf_name is not None:
-            self._forward_vrf(net, pkt, vrf_name)
+            self._forward_vrf(net, pkt, vrf_name, in_iface.name)
             return
         if pkt.ttl <= 1:
             net.record_drop("ttl_expired")
@@ -1129,7 +1129,7 @@ class Router(L3Device):
         self._resolve_and_send(net, out, next_hop, pkt)
 
     # ----- MPLS / L3VPN forwarding (NG-SIM-08) --------------------------------------
-    def _forward_vrf(self, net: Network, pkt: Ipv4Packet, vrf_name: str) -> None:
+    def _forward_vrf(self, net: Network, pkt: Ipv4Packet, vrf_name: str, in_name: str = "") -> None:
         """Forward an IP packet that entered a VRF interface, using only that
         VRF's RIB. A remote (VPNv4) route triggers MPLS encapsulation; a local
         route stays inside the VRF."""
@@ -1138,9 +1138,9 @@ class Router(L3Device):
             self._send_icmp_error(net, pkt, icmp_type=11, code=0)
             return
         pkt.ttl -= 1
-        self._vrf_deliver(net, pkt, vrf_name)
+        self._vrf_deliver(net, pkt, vrf_name, in_name)
 
-    def _vrf_deliver(self, net: Network, pkt: Ipv4Packet, vrf_name: str) -> None:
+    def _vrf_deliver(self, net: Network, pkt: Ipv4Packet, vrf_name: str, in_name: str = "") -> None:
         vrf = self.vrfs.get(vrf_name)
         route = vrf.lookup(pkt.dst, flow_key_v4(pkt)) if vrf else None
         if route is not None and not self.usable(route):  # its own port is down: a floating static takes over, as globally
@@ -1157,6 +1157,10 @@ class Router(L3Device):
         out = self.interfaces.get(route.iface_name) if route.iface_name else None
         if out is None:
             net.record_drop("no_route")
+            return
+        # Source NAT between two ports of the VRF; the way back is translated on arrival, before the VRF lookup.
+        if in_name in self.nat_inside and out.name == self.nat_outside and self._nat_applies(pkt) \
+                and not self._nat_outbound(net, out, pkt):
             return
         self.forwarded += 1
         self._resolve_and_send(net, out, next_hop, pkt)

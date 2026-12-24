@@ -33,10 +33,10 @@ def test_push_copies_ip_ttl_and_each_lsr_decrements(monkeypatch):
     delivered: list[int] = []
     orig = Router._vrf_deliver
 
-    def vrf_spy(self, n, pkt: Ipv4Packet, vrf):
+    def vrf_spy(self, n, pkt: Ipv4Packet, vrf, *rest):
         if self.name == "pe2":
             delivered.append(pkt.ttl)
-        return orig(self, n, pkt, vrf)
+        return orig(self, n, pkt, vrf, *rest)
 
     monkeypatch.setattr(Router, "_vrf_deliver", vrf_spy)
     assert net.ping("ce_r1", "10.1.2.10", count=1).received == 1

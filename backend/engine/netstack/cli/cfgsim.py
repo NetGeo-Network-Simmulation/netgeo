@@ -403,7 +403,7 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
                 use = (w[7], w[-1] == "overload")
             elif w[:3] == ["ip", "nat", "pool"] and len(w) >= 6:
                 nat_pools[w[3]] = w[4:6]
-            elif w[:5] == ["ip", "nat", "inside", "source", "static"] and len(w) == 7:
+            elif w[:5] == ["ip", "nat", "inside", "source", "static"] and (len(w) == 7 or w[7:8] == ["vrf"]):
                 fixed[w[5]] = w[6]
             elif w[:5] == ["ip", "nat", "inside", "source", "static"] and w[5:6] in (["tcp"], ["udp"]):
                 if (pf := _static_pat(dev, w[5:])) is not None:

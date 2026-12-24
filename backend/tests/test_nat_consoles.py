@@ -162,3 +162,19 @@ def test_a_published_port_is_translated_once():
     assert s.device._nat_inbound(lab.net, pkt)
     s.device._nat_inbound(lab.net, pkt)  # the forwarding path runs it again: 8080 must not end on the server behind port 80
     assert (str(pkt.dst), pkt.payload.dst_port) == ("192.168.1.2", 80)
+
+
+@pytest.mark.parametrize("nat, seen", [
+    ("ip nat inside source list 1 interface GigabitEthernet0/1 vrf CUST overload", "100.64.0.1"),
+    ("ip nat inside source static 192.168.1.2 100.64.0.50 vrf CUST", "100.64.0.50"),
+])
+def test_nat_between_two_ports_of_a_vrf(nat, seen):
+    lab, *_ = _lab("ios")
+    s = lab.session_for("x")
+    for c in ("enable", "configure terminal", "vrf definition CUST", "rd 1:1", "address-family ipv4", "exit", "exit", "access-list 1 permit any",
+              "interface GigabitEthernet0/0", "vrf forwarding CUST", "ip address 192.168.1.1 255.255.255.0", "ip nat inside", "exit",
+              "interface GigabitEthernet0/1", "vrf forwarding CUST", "ip address 100.64.0.1 255.255.255.0", "ip nat outside", "exit", nat, "end"):
+        assert "Invalid" not in s.execute(c), c
+    lab.net.run_for(3)
+    assert _isp_sees(lab).get("A") == seen
+    assert lab.net.ping("A", "100.64.0.2", count=2).as_dict()["received"] == 2
