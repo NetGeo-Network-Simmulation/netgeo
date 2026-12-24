@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ACT_HZ, LED_COLOR, LED_W, LedPanel, parseLedNode, speedColor, sysLedValue } from './ledPanel';
+import { ACT_HZ, LED_COLOR, LED_W, LedPanel, ifnameResolver, parseLedNode, speedColor, sysLedValue } from './ledPanel';
 
 describe('LED semantics', () => {
+  it('lights the port at the same position when the model and the node number their ports from another base', () => {
+    const baked = new Map([[1, 'eth1'], [2, 'eth2'], [3, 'eth3']]);
+    expect([1, 2, 3].map(ifnameResolver(baked, ['eth0', 'eth1', 'eth2']))).toEqual(['eth0', 'eth1', 'eth2']);
+    expect([1, 2, 3].map(ifnameResolver(baked, ['eth3', 'eth1', 'eth2', 'nm1']))).toEqual(['eth1', 'eth2', 'eth3']);
+    expect(ifnameResolver(new Map([[1, 'bmc'], [2, 'usb1']]), ['bmc', 'ocp0'])(1)).toBe('bmc');
+  });
+
   it('parses GLB LED node names', () => {
     expect(parseLedNode('led_p012_act', { led_index: 24 })).toEqual({ index: 24, kind: 'act', port: 12 });
     expect(parseLedNode('led_p003_link', { led_index: 5 })).toEqual({ index: 5, kind: 'link', port: 3 });

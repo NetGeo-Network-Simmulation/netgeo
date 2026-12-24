@@ -13,7 +13,7 @@
  * impostor swap) and procedural devices are left alone.
  */
 import * as THREE from 'three';
-import { LED_W, LedPanel, isPowered, ledMaterial, parseLedNode, type LedSlot } from './ledPanel';
+import { LED_W, LedPanel, ifnameResolver, isPowered, ledMaterial, parseLedNode, type LedSlot } from './ledPanel';
 import { ScreenAtlas, slotUv } from './screenAtlas';
 import type { PanelNodeState } from '@/api/panelState';
 
@@ -436,7 +436,7 @@ export class DeviceInstancer {
       const sku = e?.sku;
       if (!e || !sku) continue;
       if (this.led && e.ledRow >= 0) {
-        this.led.applyNode(e.ledRow, sku.hooks.leds, st, e.vendor, (o) => sku.hooks.ifnameByOrdinal.get(o) ?? Object.keys(st.ports)[o - 1]);
+        this.led.applyNode(e.ledRow, sku.hooks.leds, st, e.vendor, ifnameResolver(sku.hooks.ifnameByOrdinal, Object.keys(st.ports)));
         dirty.push(e.ledRow);
       }
       if (sku.hooks.screen) this.atlas?.setLines(dev, isPowered(st) ? st.screen?.lines ?? null : null, sku.hooks.screen.kind);

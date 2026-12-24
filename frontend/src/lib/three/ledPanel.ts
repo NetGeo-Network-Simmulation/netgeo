@@ -67,6 +67,16 @@ export function sysLedValue(v: unknown, palette?: string): Texel {
 
 const hash = (a: number, b: number) => ((Math.imul(a + 1, 2654435761) ^ Math.imul(b + 7, 40503)) >>> 0) & 255;
 
+/**
+ * GLB `port_NNN` -> backend interface. The names baked into the model win, unless they number the ports from another base than the
+ * node does (model eth1..48, node eth0..47): both sides then hold names the other lacks, and position decides.
+ */
+export function ifnameResolver(baked: ReadonlyMap<number, string>, names: readonly string[]): (ordinal: number) => string | undefined {
+  const known = new Set(names), inModel = new Set(baked.values());
+  const shifted = [...inModel].some((n) => !known.has(n) && !/^(usb|console)/.test(n)) && names.some((n) => !inModel.has(n));
+  return (o) => (shifted ? names[o - 1] : baked.get(o) ?? names[o - 1]);
+}
+
 export class LedPanel {
   readonly texture: THREE.DataTexture;
   readonly data: Uint8Array;
