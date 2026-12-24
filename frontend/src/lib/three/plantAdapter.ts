@@ -32,8 +32,7 @@ import {
   type PowerInletDef,
   type RackPowerDomain,
   type RackBay,
-  type Registry,
-} from './rack3d';
+  type Registry, HEAVY_KG } from './rack3d';
 
 export const DEFAULT_ENCLOSURE = 'apc';
 
@@ -311,6 +310,7 @@ function adaptRackDevices(
       bodyWidthM: pack?.physical?.width_mm != null
         ? pack.physical.width_mm / 1000
         : dt.chassisMm ? dt.chassisMm.widthMm / 1000 : undefined,
+      weightKg: pack?.physical?.weight_kg ?? undefined,
       bodyDepthM: pack?.physical?.depth_mm != null
         ? pack.physical.depth_mm / 1000
         : dt.chassisMm ? dt.chassisMm.depthMm / 1000 : undefined,
@@ -575,6 +575,7 @@ export function placementVerdict(
   ruHeight: number,
   excludeId?: string,
   formFactor?: string,
+  weightKg?: number,
 ): {
   valid: boolean;
   problem: PlacementProblem;
@@ -621,6 +622,12 @@ export function placementVerdict(
       ruStart,
       ruEnd,
     };
+  }
+  // allowed, but said: 20 kg and more belongs in the lowest third, where it keeps the cabinet from tipping
+  const weight = weightKg ?? bays.flatMap((b) => b.devices).find((device) => device.id === excludeId)?.weightKg ?? 0;
+  const low = Math.floor(ruHeight / 3);
+  if (weight >= HEAVY_KG && ruEnd > low) {
+    return { valid: true, problem: 'free', reason: `Free, but ${weight} kg is safer low in the rack (U1-${low})`, ruStart, ruEnd };
   }
   return { valid: true, problem: 'free', reason: 'Free', ruStart, ruEnd };
 }

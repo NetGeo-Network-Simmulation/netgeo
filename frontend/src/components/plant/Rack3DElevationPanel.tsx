@@ -718,6 +718,7 @@ export function Rack3DElevationPanel() {
         selNode.device_type_id
           ? deviceTypesById.get(selNode.device_type_id)?.physical?.form_factor
           : undefined,
+        selNode.device_type_id ? deviceTypesById.get(selNode.device_type_id)?.physical?.weight_kg ?? undefined : undefined,
       )
     : null;
   const commitKeyboardMove = useCallback(() => {
@@ -757,6 +758,7 @@ export function Rack3DElevationPanel() {
     span: number;
     origin: { rackKey: string; ru: number } | null;
     formFactor?: string;
+    weightKg?: number;
     startX: number;
     startY: number;
     moved: boolean;
@@ -950,6 +952,8 @@ export function Rack3DElevationPanel() {
     // with the studio IBL below, painted steel gets real reflections instead of flat ambient grey.
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1.0;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.autoUpdate = false; // redrawn on a rebuild or a door swing, never per frame
     host.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
@@ -972,9 +976,24 @@ export function Rack3DElevationPanel() {
     cam.name = 'iso-camera';
     camRef.current = cam;
 
+    // A slow GPU gets fewer pixels while the view is moving (shading is what costs time) and the full picture as soon as it rests.
+    const sharp = rackPixelRatio(window.devicePixelRatio);
+    let pace = 16, settle: ReturnType<typeof setTimeout> | undefined;
+    const adaptPixels = (gap: number) => {
+      if (gap < 120) pace += (gap - pace) * 0.25;
+      if (pace > 30 && sharp > 1 && renderer.getPixelRatio() === sharp) renderer.setPixelRatio(Math.max(1, sharp * 0.66));
+      clearTimeout(settle);
+      settle = setTimeout(() => {
+        pace = 16;
+        if (renderer.getPixelRatio() === sharp) return;
+        renderer.setPixelRatio(sharp);
+        scheduler.invalidate();
+      }, 220);
+    };
     let last = performance.now();
     const scheduler = createRackRenderScheduler((now) => {
       const dt = Math.min(0.25, Math.max(0, (now - last) / 1000));
+      adaptPixels(now - last);
       last = now;
       const built = builtRef.current;
       swapRef.current?.update(dt);
@@ -1003,6 +1022,7 @@ export function Rack3DElevationPanel() {
     (renderer as unknown as { _sceneRef?: THREE.Scene })._sceneRef = scene;
 
     return () => {
+      clearTimeout(settle);
       requestRenderRef.current = () => {};
       scheduler.dispose();
       cancelAnimationFrame(cameraTweenRef.current);
@@ -1043,6 +1063,7 @@ export function Rack3DElevationPanel() {
       scene.add(built.root);
       builtRef.current = built;
       applyDoors(built.registry, view.current.doors);
+      if (rendererRef.current) rendererRef.current.shadowMap.needsUpdate = true;
       applyLabels(built.registry, view.current.labels, view.current.sel);
       applySelection(built.registry, view.current.sel);
 
@@ -1080,6 +1101,7 @@ export function Rack3DElevationPanel() {
   useEffect(() => {
     view.current.doors = doors;
     if (builtRef.current) applyDoors(builtRef.current.registry, doors);
+    if (rendererRef.current) rendererRef.current.shadowMap.needsUpdate = true;
     requestRender();
   }, [doors, requestRender]);
 
@@ -1532,6 +1554,7 @@ export function Rack3DElevationPanel() {
         ruHeight,
         cand.source === 'scene' ? cand.devId : undefined,
         cand.formFactor,
+        cand.weightKg,
       );
       const rackEntry = built.registry.racks[target.rackKey]!;
       ghost.position.set(
@@ -1539,10 +1562,10 @@ export function Rack3DElevationPanel() {
         RACK_RAIL_BASE_Y + (target.ru - 1) * U + (cand.span * U) / 2,
         rackEntry.d / 2 - 0.088 + 0.012,
       );
-      (ghost.material as THREE.MeshBasicMaterial).color.setHex(verdict.valid ? 0x22c55e : 0xef4444);
+      (ghost.material as THREE.MeshBasicMaterial).color.setHex(!verdict.valid ? 0xef4444 : verdict.reason === 'Free' ? 0x22c55e : 0xf59e0b);
       ghost.visible = true;
       const range = `U${verdict.ruStart}${verdict.ruEnd > verdict.ruStart ? `–U${verdict.ruEnd}` : ''}`;
-      const text = `${range} · ${verdict.valid ? 'Free — release to move' : verdict.reason}`;
+      const text = `${range} · ${verdict.valid && verdict.reason === 'Free' ? 'Free — release to move' : verdict.reason}`;
       const r = canvas.getBoundingClientRect();
       setDragHint({
         x: e.clientX - r.left,
@@ -1716,6 +1739,7 @@ export function Rack3DElevationPanel() {
         span: pack?.physical?.ru ?? node.ru_span ?? 1,
         origin: null,
         formFactor,
+        weightKg: pack?.physical?.weight_kg ?? undefined,
         startX: event.clientX,
         startY: event.clientY,
         moved: false,
@@ -1890,7 +1914,7 @@ export function Rack3DElevationPanel() {
         } else {
           const rackObj = cand.target ? curRacks.find((rack) => rack.id === cand.target!.rackKey) : undefined;
           const verdict = cand.target && rackObj
-            ? placementVerdict(curBays, cand.target.rackKey, cand.target.ru, cand.span, rackObj.ru_height || 42, undefined, cand.formFactor)
+            ? placementVerdict(curBays, cand.target.rackKey, cand.target.ru, cand.span, rackObj.ru_height || 42, undefined, cand.formFactor, cand.weightKg)
             : null;
           if (cand.target && verdict?.valid) {
             curMove.mutate({ nodeId: cand.devId, rackId: cand.target.rackKey, ruStart: cand.target.ru, ruSpan: cand.span });
@@ -1944,6 +1968,7 @@ export function Rack3DElevationPanel() {
       const doorHit = hits.map((h) => doorPivotOf(h.object)).find((p) => p != null);
       if (doorHit) {
         toggleDoor(doorHit);
+        if (rendererRef.current) rendererRef.current.shadowMap.needsUpdate = true;
         return;
       }
 
@@ -2229,7 +2254,7 @@ export function Rack3DElevationPanel() {
             title="Zoom in"
             aria-label="Zoom in"
           >
-            <ZoomIn className="size-3.5" />
+            <ZoomIn className="size-3.5" /> Zoom in
           </button>
           <button
             type="button"
@@ -2238,7 +2263,7 @@ export function Rack3DElevationPanel() {
             title="Zoom out"
             aria-label="Zoom out"
           >
-            <ZoomOut className="size-3.5" />
+            <ZoomOut className="size-3.5" /> Zoom out
           </button>
           <button
             type="button"
@@ -2409,8 +2434,8 @@ export function Rack3DElevationPanel() {
               >
                 Move
               </button>
-              {keyboardMoveVerdict && !keyboardMoveVerdict.valid && (
-                <span role="status" className="min-w-0 truncate text-danger" title={keyboardMoveVerdict.reason}>
+              {keyboardMoveVerdict && keyboardMoveVerdict.reason !== 'Free' && (
+                <span role="status" className={cn('min-w-0 truncate', keyboardMoveVerdict.valid ? 'text-[var(--ng-warning)]' : 'text-danger')} title={keyboardMoveVerdict.reason}>
                   {keyboardMoveVerdict.reason}
                 </span>
               )}

@@ -84,6 +84,10 @@ def _power_first(node: Node, device: DeviceType | None) -> bool:
     return bool(device and (device.category == "power" or device.power_source or device.battery))
 
 
+def _weight_kg(device: DeviceType | None) -> float:
+    return float(((device.physical or {}) if device else {}).get("weight_kg") or 0)
+
+
 def _fits(rack: Rack, node: Node) -> bool:
     return rack.site_id is None or node.site_id is None or rack.site_id == node.site_id
 
@@ -126,7 +130,8 @@ def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], c
     for n in candidates:
         dev = devices.get(n.device_type_id or "")
         rows.append((n, dev, node_ru(n, dev)))
-    rows.sort(key=lambda t: (0 if _power_first(t[0], t[1]) else 1,
+    # Racks fill from the bottom: batteries and UPSs go in first, the heaviest lowest, so the cabinet cannot tip.
+    rows.sort(key=lambda t: (0 if _power_first(t[0], t[1]) else 1, -_weight_kg(t[1]) if _power_first(t[0], t[1]) else 0,
                              ROLE_ORDER.index(t[0].kind) if t[0].kind in ROLE_ORDER else len(ROLE_ORDER),
                              t[2] or 0, t[0].id))
 

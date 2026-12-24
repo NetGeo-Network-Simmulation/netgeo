@@ -214,3 +214,16 @@ def test_a_device_counted_by_its_maximum_is_not_called_uncounted():
     out = plan([node], [rk("r1")], {dev.id: dev}, {})
     assert out["racks"][0]["power_w"] == 25.0 and out["unknown_power"] == []
     assert [i["domain"] for i in psu_inlets(node, dev, {})] == ["ac"]  # its 24 V adapter plugs into the rack's AC PDU
+
+
+def test_batteries_go_lowest_heaviest_first():
+    from app.api import device_types as dt
+    from app.api.modules import load_catalog
+    from app.models import Node, Rack
+    from app.services.auto_rack import plan as plan_racks
+    devs = {d.id: d for d in dt._load_enabled_pack_devices()}
+    ids = {"rect": "power:delta-dps-2900b-48-3", "bat": "power:pylontech-us2000c", "ups": "power:apc-srt5krmxli", "sw": "switches:cisco-c9300-48p-access"}
+    nodes = [Node(id=k, project_id="p", name=k, device_type_id=v) for k, v in ids.items()]
+    out = plan_racks(nodes, [Rack(id="r", project_id="p", name="R")], devs, load_catalog())
+    at = {p["node_id"]: p["ru_start"] for p in out["placements"]}
+    assert at["ups"] == 1 and at["ups"] < at["bat"] < at["rect"] < at["sw"]

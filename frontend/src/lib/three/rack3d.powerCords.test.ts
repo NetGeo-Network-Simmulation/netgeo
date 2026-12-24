@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { pduOutlets } from './rackHardware';
+import { placementVerdict } from './plantAdapter';
 import { MEDIA, PDU_INSET, buildScene, disposeScene, type BuildOptions, type DeviceDef } from './rack3d';
 
 function dev(id: string, u: number, h: number, kind: DeviceDef['kind']): DeviceDef {
@@ -231,6 +232,17 @@ describe('mains plugs by country', () => {
   });
 });
 
+it('a shallow unit\'s cord never hangs into the deeper unit below it', () => {
+  const f = fixture();
+  f.racks[0]!.outletStandard = 'cee7';
+  f.racks[0]!.devices = [{ ...dev('deep', 20, 2, 'server'), powerInlets: [] }, { ...dev('shallow', 22, 1, 'switch'), bodyDepthM: 0.2 }, { ...dev('mid', 23, 1, 'switch'), bodyDepthM: 0.3 }];
+  const built = buildScene(f);
+  try {
+    const box = new THREE.Box3().setFromObject(built.registry.devices.deep!.group.getObjectByName('chassis')!);
+    for (const c of built.registry.cables) expect(c.curve.getSpacedPoints(120).some((p) => box.containsPoint(p)), c.meta.name).toBe(false);
+  } finally { disposeScene(built); }
+});
+
 describe('-48 V plant in the rack', () => {
   const unit = (id: string, u: number, h: number, chassisAsset: DeviceDef['chassisAsset'], kind: DeviceDef['kind'] = 'switch'): DeviceDef => ({ ...dev(id, u, h, kind), chassisAsset, powerInlets: [] });
   const load = (id: string, u: number): DeviceDef => ({ ...dev(id, u, 1, 'switch'), powerInlets: ['A', 'B'].map((side, i) => ({ slotId: `psu${i + 1}`, domain: 'dc' as const, inletType: 'dc-ring-lug' as const, side: side as 'A' | 'B' })) });
@@ -255,9 +267,26 @@ describe('-48 V plant in the rack', () => {
     expect(of('pwrPE')).toEqual(['bat1', 'bat2']);
   });
   it('without a distribution unit the loads go straight to the rectifier; without either, to the generic breaker panel', () => {
-    expect(wired([unit('rect', 36, 2, 'chassis-delta-dps-2900b-48-3', 'rectifier'), load('sw', 32)]).links.map((l) => l.devs)).toEqual(['sw>rect', 'sw>rect', 'sw>rect', 'sw>rect']);
+    expect(wired([unit('rect', 36, 2, 'chassis-delta-dps-2900b-48-3', 'rectifier'), load('sw', 32)]).links.map((l) => l.devs)).toEqual(['rect', 'sw>rect', 'sw>rect', 'sw>rect', 'sw>rect']); // 'rect' alone: its own mains
     const bare = wired([load('sw', 32)]);
     expect(bare.panel).toBe(true);
     expect(bare.links.map((l) => l.devs)).toEqual(['sw', 'sw', 'sw', 'sw']);
+  });
+});
+
+describe('heavy units', () => {
+  const bat: DeviceDef = { ...dev('bat', 30, 2, 'switch'), weightKg: 22.5, powerInlets: [] };
+  it('stand on support rails between the front and rear posts; light ones do not', () => {
+    const built = buildScene({ racks: [{ key: 'A', enclosure: 'apc', devices: [bat, { ...dev('sw', 20, 1, 'switch'), weightKg: 6 }] }], links: [] });
+    try {
+      const rails = built.registry.devices.bat!.group.getObjectByName('support-rails')!;
+      expect(new THREE.Box3().setFromObject(rails).getSize(new THREE.Vector3()).z).toBeGreaterThan(0.7);
+      expect(built.registry.devices.sw!.group.getObjectByName('support-rails')).toBeUndefined();
+    } finally { disposeScene(built); }
+  });
+  it('placing one high in the rack is allowed but says where it belongs', () => {
+    const bays = [{ key: 'A', enclosure: 'apc', devices: [bat] }];
+    expect(placementVerdict(bays, 'A', 34, 2, 42, 'bat')).toMatchObject({ valid: true, reason: 'Free, but 22.5 kg is safer low in the rack (U1-14)' });
+    expect(placementVerdict(bays, 'A', 3, 2, 42, 'bat').reason).toBe('Free');
   });
 });

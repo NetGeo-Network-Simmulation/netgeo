@@ -17,6 +17,7 @@ import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, t
 import { emptyModuleFor, getModuleAsset, moduleAnchor } from './moduleAssets';
 import { getRackAsset } from './rackAssets';
 import { R1_PORT_ANCHORS } from './r1Anchors';
+import { AUTO_PORT_ANCHORS } from './autoAnchors';
 import { DeviceInstancer, LARGE_SCENE, type LodView } from './deviceInstancing';
 import {
   EIA_HOLE_OFFSETS_M, EIA_HOLE_SQUARE_M, U_M, fingerComb, managerGeometry, mountHardware, pduOutlets, pickManagerSlots, OUTLET_STANDARDS, type OutletStandard,
@@ -134,7 +135,7 @@ export const MEDIA: Record<string, MediaSpec> = {
   // Cat6A patch cord, 6.0 mm OD (RC23). The installed floor is 4xOD (TIA-568.2-D),
   // not a 51mm/15xOD cable-manager allowance; the latter made a legal
   // faceplate-to-side-manager turn geometrically impossible inside a 19" bay.
-  cat6a: { label: 'Cat6A horizontal, blue', jacket: 0x28498f, boot: 0x28498f, r: 0.003, minBendM: 0.024 },
+  cat6a: { label: 'Cat6A patch cord, blue', jacket: 0x28498f, boot: 0x28498f, r: 0.003, minBendM: 0.024 },
   // Runtime refines DAC by endpoint family/stock length below. This base is
   // FS SFP-10G-AC01's maximum documented 6.0mm OD / 5xOD bend.
   dac: { label: 'DAC twinax 25/100G, black', jacket: 0x16150f, boot: 0x2a2a26, r: 0.003, minBendM: 0.03 },
@@ -306,6 +307,8 @@ export interface DeviceDef {
    *  heuristic below — never a guessed per-model number. */
   bodyWidthM?: number;
   bodyDepthM?: number;
+  /** Published weight; heavy units stand on support rails and belong low in the rack. */
+  weightKg?: number;
   /** False for a desktop/wall chassis shown on a shelf without 19-inch ears. */
   rackMounted?: boolean;
   /** Blender-authored verified case envelope. Undefined or not-yet-loaded
@@ -367,13 +370,13 @@ const PLUG_FIT: Record<Exclude<BootFamily, 'rj45-hood' | 'qsfp-pull-loop' | 'iec
   'qsfp-mpo': { seat: 0, free: 0.0335, boot: { length: 0.02, r0: 1.7, r1: 1.15, ribbed: true } },
 };
 /** Coax: a screwed-on hex nut, no strain relief to speak of. */
-const COAX_FIT: PlugFit = { seat: 0, free: 0.012, boot: { length: 0.008, r0: 1.25, r1: 1.05 } };
+const COAX_FIT: PlugFit = { seat: 0, free: 0.011, boot: { length: 0.008, r0: 1.25, r1: 1.05 } };
 const plugFit = (fam: BootFamily | undefined) => PLUG_FIT[fam as keyof typeof PLUG_FIT] ?? COAX_FIT;
 
 /** Length (m) a plugged connector needs in front of the faceplate before its cable may turn: the rigid body plus the stretch in
  *  which the boot itself starts to bend. */
 export function connectorLeadM(fam: BootFamily | undefined): number {
-  return plugFit(fam).free + (fam?.startsWith('qsfp-dac') ? 0.034 : 0.0245);
+  return plugFit(fam).free + (fam?.startsWith('qsfp-dac') ? 0.034 : fam ? 0.0245 : 0.0235);
 }
 
 export interface CableMeta {
@@ -658,6 +661,8 @@ function portOpening(ptype: PortType, pw: number, h: number): { w: number; h: nu
   return geoms[ptype] ?? { w: pw, h: h * 0.28 };
 }
 
+/** From this weight a unit needs support rails and a place near the bottom of the rack. */
+export const HEAVY_KG = 20;
 const PORT_RECESS = 0.013;
 /** Centreline of the vertical PDUs from the cabinet's side: inboard of the rear posts, whose inner edge is 50 mm in. */
 export const PDU_INSET = 0.078;
@@ -1043,7 +1048,7 @@ function relaxRuns(path: THREE.CurvePath<THREE.Vector3>, restY: number) {
     curves[i] = new SlackRun(c.v1, c.v2, level > 0.7 && front
       ? new THREE.Vector3(0, 0, Math.min(0.007, len * 0.025) * (0.3 + 0.7 * seed))
       : level > 0.7 ? new THREE.Vector3(0, -Math.min(0.009, len * 0.035) * (0.6 + 0.4 * seed), 0)
-      : new THREE.Vector3(wander, 0, Math.min(0.004, len * 0.012) * seed));
+      : new THREE.Vector3(wander * 0.12, 0, Math.min(0.0004, len * 0.012) * seed)); // a strapped bundle keeps its cords together
   });
   return path;
 }
@@ -1122,6 +1127,8 @@ const tintOver = (boot: number, jacket: number): [number, number, number] => {
 const ZIP_CORD = new Set(['os2', 'os2apc', 'om3', 'om4', 'om5']);
 
 const cordShapes = new Map<string, THREE.Vector3[]>();
+/** Cords with a national plug are sold in these lengths (m), not cut to the rack. */
+const MAINS_STOCK_M = [1, 1.8, 2.5, 3, 5];
 
 /** Tightest turn (circumradius) along evenly spaced samples. */
 function tightestBend(pts: THREE.Vector3[]): number {
@@ -1193,8 +1200,12 @@ export function powerCordCurve(
 }
 
 /** Cord to an angled plug: out of the inlet, one swing, and into the plug's side from the direction `exit` its cord leaves it. */
-function sideCordCurve(inlet: THREE.Vector3, end: THREE.Vector3, exit: THREE.Vector3, zMin: number, minBend: number, pdu: { x: number; z: number }): THREE.CatmullRomCurve3 {
-  const key = ['side', ...end.clone().sub(inlet).toArray(), exit.x, exit.y, zMin - inlet.z, minBend].map((v) => (typeof v === 'number' ? v.toFixed(4) : v)).join();
+function sideCordCurve(inlet: THREE.Vector3, end: THREE.Vector3, exit: THREE.Vector3, zMin: number, minBend: number, pdu: { x: number; z: number },
+  chassis: readonly { lo: number; hi: number; z: number; x: number }[] = []): THREE.CatmullRomCurve3 {
+  // a shallow unit's cord must not hang into the deeper unit below it
+  const near = chassis.filter((c) => c.hi > Math.min(inlet.y, end.y) - 0.5 && c.lo < Math.max(inlet.y, end.y) + 0.1);
+  const hits = (pts: readonly THREE.Vector3[]) => near.some((c) => pts.some((p) => p.y > c.lo - 0.004 && p.y < c.hi + 0.004 && p.z > c.z - 0.004 && Math.abs(p.x - c.x) < 0.226));
+  const key = [...near.flatMap((c) => [c.lo - inlet.y, c.hi - inlet.y, c.z - inlet.z, c.x - inlet.x].map((v) => v.toFixed(3))), 'side', ...end.clone().sub(inlet).toArray(), exit.x, exit.y, zMin - inlet.z, minBend].map((v) => (typeof v === 'number' ? v.toFixed(4) : v)).join();
   const at = (rel: readonly THREE.Vector3[]) => new THREE.CatmullRomCurve3(rel.map((p) => p.clone().add(inlet)), false, 'centripetal');
   const known = cordShapes.get(key);
   if (known) return at(known);
@@ -1206,14 +1217,24 @@ function sideCordCurve(inlet: THREE.Vector3, end: THREE.Vector3, exit: THREE.Vec
         end.clone().addScaledVector(exit, Math.max(0.05, span * back)), end);
       const trace = (n: number) => swing.getSpacedPoints(n).map((p, i) => p.setY(p.y - span * 0.05 * Math.sin((Math.PI * i) / n) ** 2));
       const rough = trace(24);
-      if (rough.some((p, i) => p.z < zMin || (i < 23 && Math.abs(p.x - pdu.x) < 0.03 && p.z > pdu.z))) continue;
+      if (rough.some((p, i) => p.z < zMin || (i < 23 && Math.abs(p.x - pdu.x) < 0.03 && p.z > pdu.z)) || hits(rough)) continue;
       const bend = Math.min(tightestBend(rough), 0.16); // past 16 cm a wider bend is no nicer, a shorter cord is
       const s = bend - swing.getLength() * 0.05;
       if (s > score) { best = trace(72); score = s; }
       if (bend < minBend) score -= 0.02;
     }
   }
-  const rel = [inlet, new THREE.Vector3(inlet.x, inlet.y, inlet.z - 0.012), ...best].map((p) => p.clone().sub(inlet));
+  // the cord is as long as it is sold: what the route does not use hangs lower, as far as the bend radius and 25 cm of slack allow
+  const lengthOf = (pts: THREE.Vector3[]) => pts.reduce((m, p, i) => (i ? m + p.distanceTo(pts[i - 1]!) : 0), 0);
+  const hang = (d: number) => best.map((p, i) => p.clone().setY(p.y - d * Math.sin((Math.PI * i) / (best.length - 1)) ** 2));
+  const own = lengthOf(best), goal = Math.min(own + 0.25, (MAINS_STOCK_M.find((m) => m >= own * 1.02) ?? own) - 0.02);
+  let slack = best;
+  for (let d = 0.02; d <= 0.16; d += 0.02) {
+    const next = hang(d);
+    if (lengthOf(next) > goal || tightestBend(next) < minBend * 1.02 || hits(next)) break;
+    slack = next;
+  }
+  const rel = [inlet, new THREE.Vector3(inlet.x, inlet.y, inlet.z - 0.012), ...slack].map((p) => p.clone().sub(inlet));
   if (cordShapes.size > 500) cordShapes.clear();
   cordShapes.set(key, rel);
   return at(rel);
@@ -2132,6 +2153,11 @@ export function buildScene(opts: BuildOptions): BuiltScene {
           x: 0.1335 + col * 0.015, y, w: 0.0134, h: 0.0085,
         });
       }
+      // Neither hooks nor a hand table: the sockets as the model's builder draws them (tools/blender/port_anchors.py).
+      if (anchors.length === 0 && def.chassisAsset) {
+        const drawn = AUTO_PORT_ANCHORS[def.chassisAsset];
+        if (drawn && drawn.length >= def.ports) for (const [x, y, w, h, z] of drawn) anchors.push({ x: x!, y: y!, w: w!, h: h!, ...(z !== undefined ? { z: z + body.position.z, rear: true } : {}) });
+      }
       // Pack-provided visual chassis without a hand-authored anchor table
       // still use the same catalog-driven layout as the procedural faceplate.
       // This keeps passive patch/ODF/PDU ports cableable without pretending
@@ -2181,6 +2207,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         for (let i = 0; i < 4; i++) part(0x08090a, 0.0035, ph * 0.6, 0.001, x + out * (0.022 + i * 0.006), y, 0.0045);
         part(0x9a9da3, 0.004, ph * 0.7, 0.012, x - out * 0.038, y, 0.01);
       }
+      addSupportRails(g, def, rack, h);
       g.position.y = devY;
       registry.devices[def.id] = { def, group: g, rackKey, portRefs, portSizes, faceZ };
       return g;
@@ -2472,6 +2499,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       }
     }
 
+    if (rackMounted) addSupportRails(g, def, rack, h);
     g.position.y = devY;
     registry.devices[def.id] = { def, group: g, rackKey, portRefs, portSizes, faceZ };
     // Large plants collapse far/off-screen procedural devices into one shared impostor per model (see DeviceInstancer).
@@ -2489,6 +2517,17 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       },
     });
     return g;
+  }
+
+  /** A battery or UPS is never hung on its front ears: a pair of L rails, bolted to the front and rear posts, carries it. */
+  function addSupportRails(g: THREE.Group, def: DeviceDef, rack: RackEntry, h: number) {
+    if ((def.weightKg ?? 0) < HEAVY_KG || def.rackMounted === false) return;
+    const zf = rack.d / 2 - 0.1, zr = -rack.d / 2 + 0.17, len = zf - zr, mid = (zf + zr) / 2;
+    const rails = [-1, 1].flatMap((s) => [
+      boxGeo(0.03, 0.002, len, s * 0.212, -h / 2 - 0.0014, mid), boxGeo(0.002, 0.034, len, s * 0.2265, -h / 2 + 0.0156, mid),
+      ...[zf, zr].map((z) => boxGeo(0.014, 0.038, 0.002, s * 0.2325, -h / 2 + 0.0176, z)),
+    ]);
+    g.add(mergeParts('support-rails', mats.handle, rails));
   }
 
   /* ─── Overhead ladder tray + cable runway between racks ────────────────── */
@@ -2527,13 +2566,55 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     return v;
   }
 
+  // Cables that leave their device's channel are dressed as one bundle per rack: on the side most of the ports are nearer to, strapped to
+  // the post, then along to where they go. Power leads take the other side (EN 50174-2 / TIA-942: separate pathways). At most
+  // 24 cords to a bundle (BICSI practice, Cat6A heat and crosstalk), the next bundle lies in front of it.
+  const BUNDLE_MAX = 24;
+  const hexSpots = (pitch: number) => {
+    const out: { x: number; z: number }[] = [];
+    for (let j = -6; j <= 6; j++) for (let k = -4; k <= 4; k++) {
+      const x = (k + (j & 1) / 2) * pitch, z = j * pitch * 0.866;
+      if (Math.abs(x) <= Math.max(0.0129, pitch * 0.55)) out.push({ x, z });
+    }
+    return out.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, BUNDLE_MAX);
+  };
+  const DATA_SPOTS = hexSpots(0.0064), POWER_SPOTS = hexSpots(0.019);
+  let powerRun = false; // the lead being routed belongs to the power side
+  const bundled = new Map<string, number>(); // cables already in each rack's data / power bundle
+  const bundleKey = (rack: RackEntry) => `${rack.x}:${powerRun ? 'pwr' : 'data'}`;
+  const majority = new Map<RackEntry, 1 | -1>();
+  const bundleSide = (rack: RackEntry) => {
+    let side = majority.get(rack);
+    if (side === undefined) {
+      let sum = 0;
+      for (const l of opts.links) for (const [dev, port] of [l.a, l.b]) {
+        const d = registry.devices[dev], ref = d?.portRefs[port];
+        if (d && ref && registry.racks[d.rackKey] === rack) sum += Math.sign(ref.x);
+      }
+      side = sum > 0 ? 1 : -1;
+      majority.set(rack, side);
+    }
+    return (powerRun ? -side : side) as 1 | -1;
+  };
+  const bundleSpot = (rack: RackEntry) => {
+    const n = bundled.get(bundleKey(rack)) ?? 0, spots = powerRun ? POWER_SPOTS : DATA_SPOTS, q = spots[n % spots.length]!;
+    return { x: q.x, z: q.z + Math.floor(n / spots.length) * 0.045 };
+  };
+  /** Depth of a rack's front bundle for a run from port plane `z`. */
+  const bundleZ = (rack: RackEntry, z: number) => z + 0.1 + bundleSpot(rack).z;
+  /** After a run is final: it takes its place in the bundle only if it really passes through it. */
+  const joinBundle = (rack: RackEntry, curve: THREE.Curve<THREE.Vector3>) => {
+    const front = rack.d / 2 - 0.05, edge = rack.w / 2 - 0.068;
+    if (curve.getSpacedPoints(48).some((q) => q.z > front && Math.abs(q.x - rack.x) > edge)) bundled.set(bundleKey(rack), (bundled.get(bundleKey(rack)) ?? 0) + 1);
+  };
+
   /** World-space point where a data run enters the overhead tray. Every rack
    *  uses its rear-right roof grommet; side/rear accessory cut-outs remain
    *  enclosure details but are not a path through the roof. */
   function exitPoint(rack: RackEntry) {
-    const chx = rack.x + rack.w / 2 - 0.16;
+    const { x, z } = bundleSpot(rack), chx = rack.x + bundleSide(rack) * (rack.w / 2 - 0.16);
     return {
-      p: new THREE.Vector3(chx, rack.h + 0.008, -rack.d / 2 + 0.2),
+      p: new THREE.Vector3(chx + x, rack.h + 0.008, -rack.d / 2 + 0.2 + z * 0.8),
       kind: 'top' as const, d: rack.d, rack,
     };
   }
@@ -2584,6 +2665,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   let routeLead = 0.04;
   let routeRigid = 0.01; // plug body at each end: no bend may start inside it
   let routeRadius = 0.003;
+  let routeOver = false; // the turn is so wide that the run would lie in front of its bundle instead of in it
   let routeOk = true; // the last routed curve took its full bend radius everywhere
   let routeOpen = false; // external run: its far end is a loose stub, not a plug
   /** The route without the rigid plug bodies at its ends. */
@@ -2608,7 +2690,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       for (let i = 1; i < clean.length; i++) path.add(new THREE.LineCurve3(clean[i - 1]!, clean[i]!));
       return path;
     }
-    const inner = relaxRuns(filletPath(core, easedRadii(core, radius * k, Math.max(radius, Math.min(0.07, radius * 2.4)), trayY - 0.35))!, trayY - 0.2);
+    const inner = relaxRuns(filletPath(core, easedRadii(core, radius * k, Math.max(radius, Math.min(0.055, radius * 2.4)), trayY - 0.35))!, trayY - 0.2);
     if (core[0]!.distanceToSquared(clean[0]!) > 1e-10) path.add(new THREE.LineCurve3(clean[0]!, core[0]!));
     for (const c of inner.curves) path.add(c);
     const e = clean[clean.length - 1]!, ce = core[core.length - 1]!;
@@ -2702,7 +2784,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
 
   /** The side manager (near one first) whose lane leaves room for both corners of the channel run. */
   function managerSides(rack: RackEntry, chan: number, x: number, minBend: number) {
-    const near = x < rack.x ? 2 * rack.x - chan : chan, far = 2 * rack.x - near;
+    const near = bundleSide(rack) < 0 ? 2 * rack.x - chan : chan, far = 2 * rack.x - near; // the rack's bundle side first
     const R = bendR(minBend);
     return Math.abs(near - x) >= 2.1 * R ? [near, far] : [far, near];
   }
@@ -2711,7 +2793,9 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   function channelLeg(
     p: THREE.Vector3, rack: RackEntry, managerX: number, n: number, minBend: number, up?: boolean, zMin = -Infinity,
   ) {
-    return seamLeg(p, rack, laneX(managerX, n), n, minBend, up ?? portUp(rack, p), zMin);
+    // a rear port's lead squeezes past the rails first, only front runs lie in the round bundle
+    const lane = isRearPort(rack, p) ? laneX(managerX, n) : managerX - Math.sign(managerX - rack.x) * 0.001 + bundleSpot(rack).x;
+    return seamLeg(p, rack, lane, n, minBend, up ?? portUp(rack, p), zMin);
   }
 
   /** A-side of a tray run: manager climb, grommet alignment, then a vertical
@@ -2722,9 +2806,10 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     exit: ExitRef, minBend: number, trayY: number,
   ) {
     const rad = Math.max(0.004, minBend);
-    let leg = channelLeg(p, rack, managerX, n, minBend);
+    const zb = isRearPort(rack, p) ? -Infinity : bundleZ(rack, p.z);
+    let leg = channelLeg(p, rack, managerX, n, minBend, undefined, zb);
     for (const side of managerSides(rack, managerX, p.x, minBend)) {
-      leg = channelLeg(p, rack, side, n, minBend);
+      leg = channelLeg(p, rack, side, n, minBend, undefined, zb);
       if (fits([...leg.points, new THREE.Vector3(leg.lx, rack.h - 0.04, leg.lz)], minBend)) break;
     }
     const pts = [...leg.points];
@@ -2739,8 +2824,10 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     if (exit.kind === 'top') {
       // At the manager x the lane is clear of every device ear. Move rearward
       // above the PDU top, align with the grommet centre, then climb vertically.
-      pts.push(new THREE.Vector3(leg.lx, climbY, leg.lz));
-      pts.push(new THREE.Vector3(leg.lx, climbY, exit.p.z));
+      // the bundle opens at the top: rearwards the cords pass outside the uppermost device's ears
+      const ox = laneX(leg.lx > rack.x ? Math.max(managerX, 2 * rack.x - managerX) : Math.min(managerX, 2 * rack.x - managerX), n);
+      pts.push(new THREE.Vector3(ox, climbY, leg.lz));
+      pts.push(new THREE.Vector3(ox, climbY, exit.p.z));
       pts.push(new THREE.Vector3(exit.p.x, climbY, exit.p.z));
       pts.push(new THREE.Vector3(exit.p.x, trayY - 0.04, exit.p.z));
     } else {
@@ -2804,7 +2891,10 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       for (const [ua, ub] of combos) {
         let legA = channelLeg(a, rack, side, laneA, minBend, ua);
         let legB = channelLeg(b, rack, side, laneB, minBend, ub);
-        const z = Math.max(legA.lz, legB.lz);
+        const inChannel = rearA === rearB && Math.abs(legA.y - legB.y) < 1e-4;
+        const zb = inChannel || rearA || rearB ? -Infinity : bundleZ(rack, Math.max(a.z, b.z));
+        if (zb > 0 && Math.max(legA.lz, legB.lz) > zb + 0.0005) routeOver = true;
+        const z = Math.max(legA.lz, legB.lz, zb);
         legA = channelLeg(a, rack, side, laneA, minBend, ua, z);
         legB = channelLeg(b, rack, side, laneB, minBend, ub, z);
         if (rearA === rearB && Math.abs(legA.y - legB.y) < 1e-4) {
@@ -3220,8 +3310,9 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   /** The route with the widest turns that still fit, down to the medium's own minimum bend. */
   const relaxed = (make: () => THREE.Curve<THREE.Vector3>) => {
     for (comfort of [1.6, 1.3, 1]) {
+      routeOver = false;
       const curve = make();
-      if (routeOk || comfort === 1) { comfort = 1; return curve; }
+      if ((routeOk && !routeOver) || comfort === 1) { comfort = 1; return curve; }
     }
     return make();
   };
@@ -3260,6 +3351,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         cableProfile = routedProfile;
         curve = route(cableProfile);
       }
+      joinBundle(registry.racks[key]!, curve);
       const len = addCable(curve, l.m, {
         name: end[0] + ':' + end[1] + ' → luar scene',
         devs: [end[0]], live: l.live, media: l.m,
@@ -3304,6 +3396,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       cableProfile = routedProfile;
       curve = route(cableProfile);
     }
+    joinBundle(registry.racks[ka]!, curve);
+    if (!same) joinBundle(registry.racks[kb]!, curve);
     const len = addCable(curve, l.m, {
       name: l.a[0] + ':' + l.a[1] + '→' + l.b[0] + ':' + l.b[1],
       devs: [l.a[0], l.b[0]], live: l.live, media: l.m,
@@ -3376,7 +3470,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         parts: [], serviceLoops: [], curve, mediaKey: media, length: len, profileKey: media, radiusM: r, minBendM: MEDIA[media]!.minBendM,
         serviceLoopAllowed: false, stockLengthM: stock, excessLengthM: stock - len,
         meta: { name, devs, live: false, media, stockLengthM: stock,
-          power: { domain: 'dc', side: inlet?.side ?? 'A', psuSlot: inlet?.slotId ?? '', connector: inlet?.inletType ?? 'dc-plant', sourceConnector: 'dc-breaker-load',
+          power: { domain: inlet?.domain ?? 'dc', side: inlet?.side ?? 'A', psuSlot: inlet?.slotId ?? '', connector: inlet?.inletType ?? 'dc-plant', sourceConnector: 'dc-breaker-load',
             circuitId: inlet?.circuitId, feedId: inlet?.feedId, polarity, inferred: inlet?.inferred ?? !inlet?.feedId } },
       });
     };
@@ -3385,6 +3479,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     });
     /** A -48 V / return pair between two places, dressed through the side channel like any other cable of the rack. */
     const pair = (from: (k: number) => THREE.Vector3, to: (k: number) => THREE.Vector3, media: readonly [string, string], name: string, devs: string[], inlet?: PowerInletDef, r?: number) => {
+      powerRun = true;
       const n = laneCount[b.key] ?? 0, radius = r ?? MEDIA[media[0]]!.r, exit = exitPoint(rack);
       laneCount[b.key] = n + 1;
       const mid = (at: (k: number) => THREE.Vector3) => at(0).add(at(1)).multiplyScalar(0.5);
@@ -3394,6 +3489,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       const near = !isRearPort(rack, p) && !isRearPort(rack, q) && Math.abs(p.y - q.y) < U * 4;
       const hang = Math.max(0.07, Math.min(0.11, p.distanceTo(q) * 0.45)), droop = new THREE.Vector3(0, -0.03, hang);
       const centre = near ? new THREE.CubicBezierCurve3(p, p.clone().add(droop), q.clone().add(droop), q) : cableCurve(p, q, chanOf.get(b.key)!, chanOf.get(b.key)!, trayY, true, n, n, exit, exit, 0, MEDIA[media[0]]!.minBendM! * 1.12);
+      joinBundle(rack, centre);
+      powerRun = false;
       // both leads follow one route side by side and part only for their own terminals
       const steps = Math.max(24, Math.ceil(centre.getLength() / 0.012)), line = centre.getSpacedPoints(steps), len = centre.getLength();
       const side = new THREE.Vector3(1, 0, 0), turn = new THREE.Quaternion(), dir = (i: number) => line[Math.min(steps, i + 1)]!.clone().sub(line[Math.max(0, i - 1)]!).normalize();
@@ -3470,6 +3567,23 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       lay('pwrPE', new THREE.CubicBezierCurve3(p, p.clone().add(new THREE.Vector3(0, 0, 0.03)), rail.clone().add(new THREE.Vector3(0.01, -0.02, 0.034)), rail), `earth-${u.def.id}`, [u.def.id], undefined);
       lug('pwrPE', p, new THREE.Vector3(0, 0, 1)); lug('pwrPE', rail, new THREE.Vector3(0, -0.3, 1).normalize());
     }
+    const chassis = b.devices.flatMap((o) => {
+      const e = registry.devices[o.id];
+      if (!e || o.kind === 'duct' || o.kind === 'patch') return [];
+      const y = e.group.position.y, half = (o.h * U) / 2, dp = o.bodyDepthM ?? (o.kind === 'server' ? Math.min(0.72, rack.d - 0.18) : 0.42);
+      return [{ id: o.id, lo: y - half, hi: y + half, z: rack.d / 2 - 0.09 - Math.min(dp, rack.d - 0.18), x: rack.x }];
+    });
+    const others = (id: string) => chassis.filter((c) => c.id !== id);
+    if (shelf) { // the rectifier's own mains: one black three-core cable from the roof entry
+      const d = shelf.d, dp = shelf.def.bodyDepthM ?? 0.42, n = laneCount[b.key] ?? 0;
+      laneCount[b.key] = n + 1;
+      routeOpen = true; routeRigid = 0.03; routeLead = 0.06; routeRadius = 0.0055; powerRun = true;
+      const p = new THREE.Vector3(rack.x + 0.15, d.group.position.y, rack.d / 2 - 0.09 - dp - 0.002);
+      const inlet: PowerInletDef = { slotId: 'mains', domain: 'ac', inletType: 'iec-c14', inferred: true };
+      lay('pwrA', externalCableCurve(p, chanOf.get(b.key)!, trayY - 0.03, n, exitPoint(rack), rack, crossIx++, 0.045), `mains-${shelf.def.id}`, [shelf.def.id], undefined, 0.0055, inlet,
+        [{ free: 0, boot: { length: 0.024, r0: 0.0092, r1: 0.0062, ribbed: true } }, undefined]);
+      powerRun = false;
+    }
     b.devices.forEach((def) => {
       const d = registry.devices[def.id];
       if (!d) return;
@@ -3501,7 +3615,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         const spot = MEDIA[media]!, band = { length: 0.016, tint: tintOver(spot.boot, spot.jacket) };
         const len = curve.getLength();
         const geo = cableGeometry(curve, r, 1, polarity ? undefined : [{ free: 0.016, boot: guard, band: { ...band, at: 0.075 } }, { free: plugFree, boot: { ...guard, length: 0.022 }, band: { ...band, at: plugFree + 0.045 } }], 10 + smoother);
-        const stock = POWER_STOCK_M.find((m) => m >= len) ?? Math.ceil(len);
+        const stock = (sourceConnector in OUTLET_STANDARDS ? MAINS_STOCK_M : POWER_STOCK_M).find((m) => m >= len * 1.02) ?? Math.ceil(len);
         const key = `${b.key}:${media}:${connector}`;
         const g = groups.get(key) ?? { feed: media, connector, geoms: [], cords: [] };
         groups.set(key, g);
@@ -3547,7 +3661,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
             sourcePlug = `plug-${standard}` as MainsFamily;
             mainsInstances.push({ fam: sourcePlug, pos: new THREE.Vector3(laneX, oy, faceZ), quat: mainsQuat(new THREE.Vector3(0, 0, 1), exit) });
             const tail = new THREE.Vector3(laneX, oy, faceZ - (schuko ? 0.0064 : 0.0085)).addScaledVector(exit, schuko ? 0.0305 : 0.0285);
-            curve = sideCordCurve(start, tail, exit, -rack.d / 2 + 0.01, minBend, { x: laneX, z: faceZ });
+            curve = sideCordCurve(start, tail, exit, -rack.d / 2 + 0.01, minBend, { x: laneX, z: faceZ }, others(def.id));
           } else {
             const straight = standard === 'iec' ? 0 : 0.036; // in-line plug bodies stand this far off the face
             const turn = 2.3 * minBend; // a supply in line with its PDU hooks into an outlet at least one turn above or below it
@@ -3613,6 +3727,53 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       mesh.userData.link = g.cords[0]!.meta;
       root.add(mesh);
       for (const c of g.cords) registry.cables.push({ ...c, mesh });
+    }
+  }
+  // Straps round every bundle, spaced by its thickness (Huawei site practice: 150 mm under 10 mm, 200 mm to 30 mm, 300 mm above). Data cords
+  // get soft hook-and-loop (BICSI: nylon ties deform the pairs), power leads narrow nylon ties; a stub holds each to the post.
+  if (!registry.instancer.large) {
+    const straps: { at: THREE.Vector3; size: THREE.Vector3; power: boolean; post: number }[] = [];
+    for (const rack of Object.values(registry.racks)) {
+      const front = rack.d / 2 - 0.05, edge = rack.w / 2 - 0.068, runs: { power: boolean; pts: THREE.Vector3[]; r: number }[] = [];
+      for (const c of registry.cables) {
+        const pts = c.curve.getSpacedPoints(Math.min(400, Math.ceil(c.length / 0.02)));
+        if (pts.some((q) => q.z > front && Math.abs(q.x - rack.x) > edge && Math.abs(q.x - rack.x) < rack.w / 2)) runs.push({ power: c.mediaKey.startsWith('pwr'), pts, r: c.radiusM });
+      }
+      for (const power of [false, true]) for (const side of [-1, 1]) {
+        for (let y = 0.15, step = 0.2; y < rack.h - 0.1; y += step) {
+          const box = new THREE.Box3();
+          let n = 0;
+          for (const run of runs) {
+            if (run.power !== power) continue;
+            const k = run.pts.findIndex((q, j) => {
+              const o = run.pts[j + 1];
+              return o && (q.y - y) * (o.y - y) <= 0 && q.z > front && side * (q.x - rack.x) > edge && Math.abs(o.y - q.y) > 3 * Math.hypot(o.x - q.x, o.z - q.z);
+            });
+            if (k < 0) continue;
+            n++;
+            box.expandByPoint(run.pts[k]!.clone().setY(y).addScalar(run.r)).expandByPoint(run.pts[k]!.clone().setY(y).addScalar(-run.r));
+          }
+          if (n < 2) { step = 0.05; continue; }
+          const size = box.getSize(new THREE.Vector3()), thick = Math.max(size.x, size.z);
+          step = thick < 0.01 ? 0.15 : thick < 0.03 ? 0.2 : 0.3;
+          if (thick < 0.075) straps.push({ at: box.getCenter(new THREE.Vector3()).setY(y), size, power, post: rack.x + side * (rack.w / 2 - 0.022) });
+        }
+      }
+    }
+    if (straps.length) {
+      const strapMat = track(mat('cable-strap', 0x0e0e10, { roughness: 0.85, metalness: 0, side: THREE.DoubleSide }));
+      const band = new THREE.InstancedMesh(track(new THREE.CylinderGeometry(1, 1, 1, 26, 1, true)), strapMat, straps.length);
+      const stub = new THREE.InstancedMesh(track(new THREE.BoxGeometry(1, 1, 1)), strapMat, straps.length);
+      const m4 = new THREE.Matrix4(), still = new THREE.Quaternion();
+      straps.forEach((t, k) => {
+        const hx = t.size.x / 2 * 1.08 + 0.0012, hz = t.size.z / 2 * 1.08 + 0.0012, tall = t.power ? 0.0048 : 0.012;
+        band.setMatrixAt(k, m4.compose(t.at, still, new THREE.Vector3(hx, tall, hz)));
+        const from = t.at.x + Math.sign(t.post - t.at.x) * hx, len = Math.max(0.004, Math.abs(t.post - from));
+        stub.setMatrixAt(k, m4.compose(new THREE.Vector3((from + t.post) / 2, t.at.y, t.at.z), still, new THREE.Vector3(len, tall * 0.8, 0.005)));
+      });
+      band.name = 'cable-straps-instanced'; stub.name = 'cable-strap-stubs-instanced';
+      band.raycast = stub.raycast = () => {};
+      root.add(band, stub);
     }
   }
   const mainsMat = mainsInstances.length ? track(mat('mains-hardware', 0xffffff, { roughness: 0.5, metalness: 0.08, vertexColors: true, side: THREE.DoubleSide })) : null;
@@ -3799,13 +3960,28 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   // was 2.1 — paired with the chassis lift() above, this alone was enough to
   // clip the faceplate toward white next to the frame's own near-black
   // albedo (which no amount of this light could brighten in kind).
-  const fill = new THREE.DirectionalLight(0xfff6ec, 1.35);
+  // A few racks get real contact shadows from the key light; the host redraws that map only when the scene changes, so a still or
+  // merely orbiting view pays for no second pass. Large plants keep the flat fill.
+  const shadows = bays.length <= 3 && !registry.instancer.large;
+  const fill = new THREE.DirectionalLight(0xfff6ec, shadows ? 0.6 : 1.35);
   fill.name = 'faceplate-fill';
   fill.position.set(-2.2, 2.0, 2.6);
   root.add(fill);
   const face = new THREE.DirectionalLight(0xffffff, 1.05);
   face.name = 'faceplate-key';
   face.position.set(-1.1, 1.3, 2.2);
+  if (shadows) {
+    const top = trayY + 0.1, halfW = rowWidth / 2 + 0.15;
+    face.intensity = 1.85;
+    face.position.set(-0.9, top * 0.5 + 2.2, 2.6);
+    face.target.position.set(0, top * 0.5, 0);
+    root.add(face.target);
+    face.castShadow = true;
+    face.shadow.mapSize.set(2048, 4096);
+    face.shadow.bias = -0.0004;
+    face.shadow.normalBias = 0.0008;
+    Object.assign(face.shadow.camera, { left: -halfW - 0.3, right: halfW + 0.3, top: top * 0.72, bottom: -top * 0.72, near: 0.4, far: 6 });
+  }
   root.add(face);
   const rear = new THREE.DirectionalLight(0xe8f0ff, 0.7);
   rear.name = 'rear-fill';
@@ -3861,6 +4037,15 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     m.count = 0;
     root.add(m);
     registry.rackImpostor = m;
+  }
+  if (shadows) {
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || Array.isArray(m.material)) return;
+      const see = m.material.transparent || m.material.alphaTest > 0 || m.material.alphaToCoverage; // mesh doors and glass let the light through
+      m.castShadow = !see;
+      m.receiveShadow = !see;
+    });
   }
   return { root, registry, trayY, rowWidthM: rowWidth };
 }

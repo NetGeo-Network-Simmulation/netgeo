@@ -212,7 +212,10 @@ describe('RC17 routed data-cable centerlines', () => {
     try {
       const rack = built.registry.racks.A!;
       const cable = built.registry.cables.find((c) => c.mediaKey === 'dac')!;
-      const entry = rack.group.getObjectByName('roof_entry_0')!;
+      // the bundle leaves through the grommet on its own side of the rack
+      const top = cable.curve.getSpacedPoints(400).find((p) => p.y > rack.h)!;
+      const entry = ['roof_entry_0', 'roof_entry_1'].map((name) => rack.group.getObjectByName(name)!)
+        .sort((p, q) => Math.abs(p.getWorldPosition(new THREE.Vector3()).x - top.x) - Math.abs(q.getWorldPosition(new THREE.Vector3()).x - top.x))[0]!;
       expect(entry).toBeDefined();
       const centre = entry.getWorldPosition(new THREE.Vector3());
       expect(centre.z).toBeLessThan(0);
@@ -246,5 +249,33 @@ describe('RC17 routed data-cable centerlines', () => {
     } finally {
       disposeScene(built);
     }
+  });
+});
+
+describe('dressed bundles', () => {
+  it('data cables share one tight bundle on the side most ports are on, power leads take the other side, straps hold both', () => {
+    const built = buildScene({
+      racks: [{ key: 'A', enclosure: 'apc', powerDomain: 'dc', devices: [
+        dev('top', 38, 'switch', 24, 'rj45'), dev('low', 14, 'switch', 24, 'rj45'),
+        { ...dev('rect', 30, 'rectifier', 0, 'rj45'), h: 2, chassisAsset: 'chassis-delta-dps-2900b-48-3', powerInlets: [] },
+        ...[24, 20].map((u) => ({ ...dev('sw' + u, u, 'switch', 0, 'rj45'), powerInlets: ['A', 'B'].map((side, i) => ({ slotId: 'psu' + (i + 1), domain: 'dc' as const, inletType: 'dc-ring-lug' as const, side: side as 'A' | 'B' })) })),
+      ] }],
+      links: Array.from({ length: 10 }, (_, i) => link(['top', i], ['low', i])),
+    });
+    try {
+      const rack = built.registry.racks.A!, y = 1.2, front = rack.d / 2 - 0.05;
+      const at = (power: boolean) => built.registry.cables.filter((c) => c.mediaKey.startsWith('pwr') === power).flatMap((c) => {
+        const pts = c.curve.getSpacedPoints(400), k = pts.findIndex((p, i) => pts[i + 1] && (p.y - y) * (pts[i + 1]!.y - y) <= 0 && p.z > front && Math.abs(p.x - rack.x) > 0.23);
+        return k < 0 ? [] : [pts[k]!];
+      });
+      const data = at(false), power = at(true);
+      expect(data).toHaveLength(10);
+      expect(new Set(data.map((p) => Math.sign(p.x - rack.x))).size).toBe(1);
+      for (const p of power) expect(Math.sign(p.x - rack.x)).toBe(-Math.sign(data[0]!.x - rack.x));
+      const spread = new THREE.Box3().setFromPoints(data).getSize(new THREE.Vector3());
+      expect(Math.max(spread.x, spread.z)).toBeLessThan(0.035); // ten 6 mm cords lie together...
+      for (let i = 0; i < data.length; i++) for (let j = 0; j < i; j++) expect(data[i]!.distanceTo(data[j]!)).toBeGreaterThan(0.0052); // ...without sharing space
+      expect((built.root.getObjectByName('cable-straps-instanced') as THREE.InstancedMesh).count).toBeGreaterThan(3);
+    } finally { disposeScene(built); }
   });
 });

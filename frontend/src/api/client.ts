@@ -1224,6 +1224,7 @@ export interface DeviceType {
     | { pattern?: string; count: number; type: string; speed_mbps?: number; role?: string; poe?: boolean }[]
     | null;
   physical?: {
+    weight_kg?: number;
     ru?: number;
     form_factor?: string;
     width_mm?: number;
