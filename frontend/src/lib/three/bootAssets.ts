@@ -28,7 +28,7 @@ export type BootFamily =
   | 'sfp-lc' | 'sfp-dac' | 'sfp-rj45'
   | 'qsfp-dac' | 'qsfp-lc' | 'qsfp-mpo'
   | 'rj45-hood' | 'qsfp-pull-loop' | 'iec-c13' | 'iec-c19';
-export type CageFamily = 'cage-sfp' | 'cage-qsfp' | 'cage-rj11';
+export type CageFamily = 'cage-sfp' | 'cage-qsfp' | 'cage-rj11' | 'jack-rj45' | 'jack-lc';
 export type EnclosureFamily = 'cabinet-outdoor';
 export type StructureFamily = 'tower-monopole' | 'tower-lattice4' | 'tower-lattice3';
 export type ChassisFamily =
@@ -223,6 +223,8 @@ const URLS: Record<Exclude<AssetFamily, ChassisFamily>, string> = {
   'cage-sfp': '/3d/cage-sfp.glb',
   'cage-qsfp': '/3d/cage-qsfp.glb',
   'cage-rj11': '/3d/cage-rj11.glb',
+  'jack-rj45': '/3d/jack-rj45.glb',
+  'jack-lc': '/3d/jack-lc.glb',
   'cabinet-outdoor': '/3d/cabinet-outdoor.glb',
   'tower-monopole': '/3d/tower-monopole.glb',
   'tower-lattice4': '/3d/tower-lattice4.glb',

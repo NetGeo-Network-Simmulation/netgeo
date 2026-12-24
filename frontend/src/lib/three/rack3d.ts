@@ -19,7 +19,7 @@ import { getRackAsset } from './rackAssets';
 import { R1_PORT_ANCHORS } from './r1Anchors';
 import { DeviceInstancer, LARGE_SCENE, type LodView } from './deviceInstancing';
 import {
-  EIA_HOLE_OFFSETS_M, EIA_HOLE_SQUARE_M, U_M, managerGeometry, mountHardware, pduOutlets, pickManagerSlots,
+  EIA_HOLE_OFFSETS_M, EIA_HOLE_SQUARE_M, U_M, fingerComb, managerGeometry, mountHardware, pduOutlets, pickManagerSlots,
   rackUnitYRange,
 } from './rackHardware';
 import { applyFinish } from './surfaceDetail';
@@ -604,7 +604,7 @@ function portLayout(def: DeviceDef, panelW: number) {
   for (const grp of groups) {
     const n = grp.count;
     const ptype = grp.type;
-    const twoRow = (ptype === 'rj45' && n >= 20) || (ptype === 'bay' && def.h >= 2);
+    const twoRow = ((ptype === 'rj45' || ptype === 'qsfp28') && n >= 20) || (ptype === 'sfp28' && n >= 24) || (ptype === 'bay' && def.h >= 2);
     const bankOf = ptype === 'rj45' ? 6 : ptype === 'bay' ? 0 : 4;
     const rows = twoRow ? 2 : 1;
     const perRow = Math.ceil(n / rows);
@@ -622,7 +622,7 @@ function portLayout(def: DeviceDef, panelW: number) {
         i, ptype, row: r, bank,
         x: x0 + c * pitch + pitch / 2 + bank * gap,
         y: rowY,
-        w: Math.min(pitch * 0.78, ptype === 'rj45' ? 0.0115 : 0.0135),
+        w: ptype === 'bay' ? Math.min(pitch * 0.78, 0.0135) : pitch * 0.93, // room for the opening, capped at its real size in portOpening()
       });
       i++;
     }
@@ -634,21 +634,64 @@ function portLayout(def: DeviceDef, panelW: number) {
 /** Front opening (w, h) of one port: aspect ratios follow the real connector families; `pw` is the layout pitch cap. */
 function portOpening(ptype: PortType, pw: number, h: number): { w: number; h: number } {
   const geoms: Record<string, { w: number; h: number }> = {
-    rj45: { w: Math.min(pw, 0.0125), h: h * 0.3 },
-    sfp28: { w: Math.min(pw, 0.0145), h: h * 0.2 },
-    qsfp28: { w: Math.min(pw, 0.0165), h: h * 0.23 },
+    rj45: { w: Math.min(pw, 0.0119), h: Math.min(0.0092, h * 0.3) },
+    sfp28: { w: Math.min(pw, 0.0139), h: 0.0089 },
+    qsfp28: { w: Math.min(pw, 0.0187), h: 0.0089 },
     bay: { w: pw, h: h * 0.3 },
-    lc: { w: Math.min(pw, 0.0092), h: h * 0.17 },
+    lc: { w: Math.min(pw, 0.0128), h: 0.0094 },
     pon: { w: Math.min(pw, 0.0088), h: h * 0.16 },
-    mpo: { w: Math.min(pw, 0.0135), h: h * 0.15 },
+    mpo: { w: Math.min(pw, 0.0135), h: 0.0078 },
     // RJ-11 6P voice jack — narrower/shorter than the 8P8C rj45 row
     // above by the real opening ratio (9.85/11.68 width, 6.60/8.75
     // height; see tools/blender/build_assets.py build_rj11_cage() for
     // the sourced numbers), so it reads as a visibly smaller connector
     // even in the pre-asset-load fallback box.
-    fxs: { w: Math.min(pw, 0.0105), h: h * 0.226 },
+    fxs: { w: Math.min(pw, 0.0099), h: 0.0068 },
   };
   return geoms[ptype] ?? { w: pw, h: h * 0.28 };
+}
+
+const PORT_RECESS = 0.013;
+
+/** Sheet-metal box whose front and rear faces sit back behind the face plates, so an opening in a plate has depth behind it. */
+function recessedBody(w: number, h: number, depth: number): THREE.BufferGeometry {
+  const t = 0.0012, r = Math.min(PORT_RECESS, depth * 0.2), inner = new THREE.BoxGeometry(w, h, depth - 2 * r);
+  const rims = [-1, 1].flatMap((s) => {
+    const z = s * (depth / 2 - r / 2), d = r;
+    return [
+      new THREE.BoxGeometry(w, t, d).translate(0, h / 2 - t / 2, z), new THREE.BoxGeometry(w, t, d).translate(0, -h / 2 + t / 2, z),
+      new THREE.BoxGeometry(t, h, d).translate(w / 2 - t / 2, 0, z), new THREE.BoxGeometry(t, h, d).translate(-w / 2 + t / 2, 0, z),
+    ];
+  });
+  const merged = mergeGeometries([inner, ...rims], false)!;
+  [inner, ...rims].forEach((g) => g.dispose());
+  return merged;
+}
+
+/** Face plate (facing +z) with real rectangular openings; UVs span the whole plate like a box face's. */
+function plateGeometry(w: number, h: number, holes: readonly { x: number; y: number; w: number; h: number }[]): THREE.BufferGeometry {
+  const rect = (path: THREE.Path, x: number, y: number, hw: number, hh: number) =>
+    path.moveTo(x - hw, y - hh).lineTo(x + hw, y - hh).lineTo(x + hw, y + hh).lineTo(x - hw, y + hh).closePath();
+  const shape = new THREE.Shape();
+  rect(shape, 0, 0, w / 2, h / 2);
+  for (const o of holes) {
+    const hole = new THREE.Path();
+    rect(hole, o.x, o.y, o.w / 2, o.h / 2);
+    shape.holes.push(hole);
+  }
+  const g = new THREE.ShapeGeometry(shape);
+  const p = g.getAttribute('position'), uv = g.getAttribute('uv');
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5);
+  // 3 mm folded edge back to the body
+  const edge = (ew: number, eh: number, x: number, y: number) => {
+    const e = new THREE.BoxGeometry(ew, eh, 0.003).translate(x, y, -0.0016), euv = e.getAttribute('uv');
+    for (let i = 0; i < euv.count; i++) euv.setXY(i, 0.004, 0.5);
+    return e;
+  };
+  const parts = [g, edge(w, 0.0008, 0, h / 2 - 0.0004), edge(w, 0.0008, 0, -h / 2 + 0.0004), edge(0.0008, h, w / 2 - 0.0004, 0), edge(0.0008, h, -w / 2 + 0.0004, 0)];
+  const merged = mergeGeometries(parts, false)!;
+  parts.forEach((e) => e.dispose());
+  return merged;
 }
 
 function themeRgba(cssVar: string, alpha: number, fallback = '148,163,184'): string {
@@ -800,15 +843,15 @@ function faceTexture(def: DeviceDef, rear: boolean) {
         const pw = (o.w / panelW) * W, ph = (o.h / hM) * H;
         const px = (p.x / panelW + 0.5) * W - pw / 2, py = (0.5 - p.y / hM) * H - ph / 2;
         ctx.fillStyle = 'rgba(0,0,0,0.85)';
-        ctx.fillRect(px - 3, py - 3, pw + 6, ph + 6);
-        ctx.strokeStyle = pale ? 'rgba(250,249,245,0.85)' : 'rgba(250,249,245,0.3)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(px - 4, py - 4, pw + 8, ph + 8);
+        ctx.fillRect(px - 1, py - 1, pw + 2, ph + 2);
+        ctx.strokeStyle = pale ? 'rgba(20,20,19,0.35)' : 'rgba(250,249,245,0.16)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px - 3, py - 3, pw + 6, ph + 6);
         if (!dense || p.i % 2 === 0) {
           ctx.fillStyle = ink;
           ctx.font = '600 13px monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(String(p.i + 1), px + pw / 2, p.row === 0 && p.y > 0.004 ? py - 8 : py + ph + 16); // top row labels above
+          ctx.fillText(String(p.i + 1), px + pw / 2, p.row === 0 && p.y > 0.004 ? py - 7 : py + ph + 13); // top row labels above
           ctx.textAlign = 'left';
         }
       }
@@ -1295,6 +1338,7 @@ export function assetFamiliesForScene(
         if (group.type === 'sfp28') result.add('cage-sfp');
         if (group.type === 'qsfp28') result.add('cage-qsfp');
         if (group.type === 'fxs') result.add('cage-rj11');
+        if (!device.chassisAsset && (group.type === 'rj45' || group.type === 'lc')) result.add(`jack-${group.type}`);
       }
     }
   }
@@ -1351,12 +1395,13 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   // picking (Rack3DElevationPanel's raycaster) can resolve an InstancedMesh
   // hit's `instanceId` back to a real port — see the portMap stashed on the
   // flushed mesh below.
-  const cageInstances: Record<CageFamily, { pos: THREE.Vector3; dev: string; port: number; rear?: boolean }[]> = {
-    'cage-sfp': [], 'cage-qsfp': [], 'cage-rj11': [],
+  const cageInstances: Record<CageFamily, { pos: THREE.Vector3; dev: string; port: number; rear?: boolean; scale?: THREE.Vector3 }[]> = {
+    'cage-sfp': [], 'cage-qsfp': [], 'cage-rj11': [], 'jack-rj45': [], 'jack-lc': [],
   };
-  const CAGE_FAM: Record<'sfp28' | 'qsfp28' | 'fxs', CageFamily> = {
-    sfp28: 'cage-sfp', qsfp28: 'cage-qsfp', fxs: 'cage-rj11',
+  const CAGE_FAM: Partial<Record<PortType, CageFamily>> = {
+    sfp28: 'cage-sfp', qsfp28: 'cage-qsfp', fxs: 'cage-rj11', rj45: 'jack-rj45', lc: 'jack-lc',
   };
+  const JACK_SIZE: Partial<Record<PortType, [number, number]>> = { rj45: [0.0119, 0.0092], lc: [0.0128, 0.0094] }; // as modelled
   // Every cage is authored with its length along local Y, origin at the
   // front mouth, body extending -Y into the chassis (build_assets.py header
   // comment). Devices always face +Z (portRefs sit in front of faceZ, see
@@ -1848,7 +1893,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     // A Blender SKU is never cloned per device: `body` is an empty anchor and the DeviceInstancer draws one instance
     // of the SKU's shared meshes at its world matrix (chassis, LEDs, FRU modules, far impostor).
     const body: THREE.Object3D = visualChassis ? new THREE.Group()
-      : chassisGeo ? new THREE.Mesh(chassisGeo, chassisMat) : box(bodyW, h, depth, chassisMat, 'chassis');
+      : chassisGeo ? new THREE.Mesh(chassisGeo, chassisMat) : new THREE.Mesh(track(recessedBody(bodyW, h, depth)), chassisMat);
     body.name = 'chassis';
     body.position.set(0, 0, rack.d / 2 - 0.09 - depth / 2);
     body.userData.dev = def.id;
@@ -2072,8 +2117,15 @@ export function buildScene(opts: BuildOptions): BuiltScene {
     // the printed plate stays clean: orange-peel noise on a texture-mapped face read as grain and smeared its labels (RC19 R19-02)
     const faceMat = track(mat('face-' + def.id, 0xffffff, { roughness: 0.52, metalness: 0.28 }));
     setMap(faceMat, false);
-    const plate = box(panelW - 0.006, h - 0.0018, 0.003, faceMat, 'front-plate');
-    plate.position.set(0, 0, faceZ - 0.0005);
+    // the ports are real openings in the plate: a jack or cage stands behind each one
+    const opened = (list: ReturnType<typeof portLayout>, rear: boolean) => list.filter((p) => CAGE_FAM[p.ptype]).map((p) => {
+      const [rw, rh] = GLB_PORT_HOLE[p.ptype] ?? [0.012, 0.009];
+      const o = rear ? { w: rw, h: rh } : portOpening(p.ptype, p.w, h);
+      return { x: rear ? -p.x : p.x, y: p.y, w: o.w, h: o.h };
+    });
+    const plate = new THREE.Mesh(track(plateGeometry(panelW - 0.006, h - 0.0018, hasRearIo(def) ? [] : opened(portLayout(def, panelW), false))), faceMat);
+    plate.name = 'front-plate';
+    plate.position.set(0, 0, faceZ + 0.001);
     plate.userData.dev = def.id;
     g.add(plate);
     // brand accent stripe
@@ -2116,7 +2168,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       // the procedural box+lip with a queued InstancedMesh transform — no
       // per-port mesh at all, so this branch adds nothing to `g` and skips
       // the box-cage fallback below entirely.
-      const cageFam = (p.ptype === 'sfp28' || p.ptype === 'qsfp28' || p.ptype === 'fxs') ? CAGE_FAM[p.ptype] : undefined;
+      const cageFam = CAGE_FAM[p.ptype], jack = JACK_SIZE[p.ptype];
       const cageGeo = cageFam ? getBootGeometry(cageFam) : undefined;
       let cage: THREE.Mesh | undefined;
       if (cageFam && cageGeo) {
@@ -2125,8 +2177,8 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         // position.y, computed above as `devY`) since there's no parent
         // transform to inherit it from.
         cageInstances[cageFam].push({
-          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, zAt(0.0005)),
-          dev: def.id, port: p.i, rear: rearIo,
+          pos: new THREE.Vector3(rack.x + p.x, devY + p.y, zAt(jack ? 0.0012 : 0.0005)),
+          dev: def.id, port: p.i, rear: rearIo, scale: jack ? new THREE.Vector3(pw / jack[0], 1, ph / jack[1]) : undefined,
         });
       } else if (p.ptype === 'pon' || p.ptype === 'lc') {
         // LC duplex: two bores side by side inside one bezel — queued for
@@ -2178,7 +2230,7 @@ export function buildScene(opts: BuildOptions): BuiltScene {
         g.add(cage);
         registry.fineDetail.push(cage);
       }
-      if (p.ptype === 'rj45') {
+      if (p.ptype === 'rj45' && !cageGeo) {
         portDetailInstances['keystone'].push({
           pos: new THREE.Vector3(rack.x + p.x, devY + p.y, zAt(-0.0019)), // rim only: its face sits 0.3 mm behind the dark jack opening
           quat: IDENTITY_QUAT, scale: new THREE.Vector3(pw * 1.16, ph * 1.22, 0.004),
@@ -2187,8 +2239,9 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       }
       if (p.ptype === 'rj45' || p.ptype === 'sfp28' || p.ptype === 'qsfp28') {
         portDetailInstances['port-led'].push({
-          pos: new THREE.Vector3(rack.x + p.x - pw * 0.26, devY + p.y + ph * 0.32, zAt(0.004)),
-          quat: IDENTITY_QUAT, scale: new THREE.Vector3(pw * 0.28, 0.0016, 0.002),
+          // a flush light pipe just above the opening's left corner (below it on a bottom row), not a block standing off the plate
+          pos: new THREE.Vector3(rack.x + p.x - pw * 0.32, devY + p.y + (p.row ? -1 : 1) * (ph / 2 + 0.0014), zAt(0.0011)),
+          quat: IDENTITY_QUAT, scale: new THREE.Vector3(0.0024, 0.0011, 0.0006),
           dev: def.id, port: p.i,
         });
       }
@@ -2218,17 +2271,15 @@ export function buildScene(opts: BuildOptions): BuiltScene {
       }
     }
     if (def.kind === 'duct') {
-      for (let i = 0; i < 9; i++) {
-        const finger = box(0.012, h * 0.8, 0.05, mats.frame, 'duct-finger');
-        finger.position.set(-panelW / 2 + 0.04 + i * 0.05, 0, faceZ + 0.026);
-        g.add(finger);
-      }
+      g.add(mergeParts('duct-fingers-merged', mats.frame, fingerComb(panelW - 0.03, h, 0, faceZ + 0.001, 0.055, 13)));
     }
     // ── rear detail: PSUs, IEC inlets, mgmt ports, exhaust grille ─────────
     const rearMat = track(mat('rear-face-' + def.id, 0xffffff, { roughness: 0.55, metalness: 0.3 }));
     setMap(rearMat, true);
-    const rearPlate = box(panelW - 0.006, h - 0.0018, 0.003, rearMat, 'rear-plate');
-    rearPlate.position.set(0, 0, rearZ - 0.0015);
+    const rearPlate = new THREE.Mesh(track(plateGeometry(panelW - 0.006, h - 0.0018, rearIo ? opened(ports, true) : [])), rearMat);
+    rearPlate.name = 'rear-plate';
+    rearPlate.rotation.y = Math.PI;
+    rearPlate.position.set(0, 0, rearZ - 0.003);
     rearPlate.userData.dev = def.id;
     rearPlate.visible = !visualChassis;
     g.add(rearPlate);
@@ -3414,16 +3465,17 @@ export function buildScene(opts: BuildOptions): BuiltScene {
   // QA 2026-09-01 (Slice G bug 2): was roughness 0.4/metalness 0.55 — glossy
   // enough that a packed SFP/QSFP row caught the key light as one continuous
   // hot (near-white) band instead of reading as individual metal cages.
-  const cageMat = track(mat('cage-instanced', 0x6a6d72, { roughness: 0.62, metalness: 0.35 }));
-  for (const fam of ['cage-sfp', 'cage-qsfp', 'cage-rj11'] as CageFamily[]) {
+  const cageMat = track(mat('cage-instanced', 0x45474b, { roughness: 0.62, metalness: 0.35 }));
+  const jackMat = track(mat('jack-instanced', 0xffffff, { roughness: 0.5, metalness: 0.1, vertexColors: true }));
+  for (const fam of ['cage-sfp', 'cage-qsfp', 'cage-rj11', 'jack-rj45', 'jack-lc'] as CageFamily[]) {
     const list = cageInstances[fam];
     if (!list.length) continue;
     const geo = getBootGeometry(fam)!;
-    const im = new THREE.InstancedMesh(geo, cageMat, list.length);
+    const im = new THREE.InstancedMesh(geo, fam.startsWith('jack-') ? jackMat : cageMat, list.length);
     im.name = fam + '-instanced';
     const m4 = new THREE.Matrix4();
     list.forEach((it, i) => {
-      m4.compose(it.pos, it.rear ? CAGE_QUAT_REAR : CAGE_QUAT, ONE);
+      m4.compose(it.pos, it.rear ? CAGE_QUAT_REAR : CAGE_QUAT, it.scale ?? ONE);
       im.setMatrixAt(i, m4);
     });
     im.instanceMatrix.needsUpdate = true;

@@ -600,7 +600,7 @@ def build_sfp_dac():
     clear_scene()
     parts = [bevelled('sfp-dac-shell', (0.01355, 0.00855, 0.0475), (0, 0, 0.02375), ZINC, 0.0004, 1),
              bevelled('sfp-dac-head', (0.0133, 0.0084, 0.0100), (0, 0, -0.0050), (0.10, 0.10, 0.11), 0.0014, 3),
-             bevelled('sfp-dac-label', (0.0085, 0.0003, 0.0052), (0, -0.0042, -0.0052), (0.62, 0.62, 0.60), 0)]
+             bevelled('sfp-dac-label', (0.0080, 0.0003, 0.0040), (0, -0.0042, -0.0056), (0.36, 0.36, 0.35), 0)]
     obj = join(parts, 'sfp-dac-module')
     add_material(obj, 'sfp-dac-neutral', WHITE)
     export_glb(obj, 'connector-sfp-dac.glb')
@@ -614,7 +614,7 @@ def qsfp_module_parts(nose_rgb):
     """
     return [bevelled('qsfp-shell', (0.01835, 0.0085, 0.0589), (0, 0, 0.02945), ZINC, 0.0005, 1),
             bevelled('qsfp-nose', (0.0184, 0.0135, 0.0135), (0, 0, -0.00675), nose_rgb, 0.0016, 3),
-            bevelled('qsfp-step', (0.0150, 0.0003, 0.0060), (0, -0.0067, -0.0070), (0.62, 0.62, 0.60), 0)]
+            bevelled('qsfp-step', (0.0120, 0.0003, 0.0050), (0, -0.0067, -0.0070), (0.36, 0.36, 0.35), 0)]
 
 
 def build_qsfp_dac():
@@ -655,6 +655,46 @@ def build_sfp_rj45():
     obj = join(parts, 'coherent-fclf8522p2btl-envelope')
     add_material(obj, 'copper-sfp-neutral', WHITE)
     export_glb(obj, 'connector-sfp-rj45.glb')
+
+
+def build_jack_rj45():
+    """Front opening of an RJ45 jack behind a drawn faceplate (11.9 x 9.2 mm): shield lip, latch notch at the bottom, eight sprung
+    contacts from the roof. Mouth at Z=0, body towards -Z, +Y up."""
+    clear_scene()
+    W, H, D, SHIELD, WALL, GOLD = 0.0119, 0.0092, 0.0118, (0.42, 0.43, 0.45), (0.045, 0.046, 0.05), (0.62, 0.36, 0.05)
+    parts = [bevelled('jack-back', (W, H, 0.0004), (0, 0, -D), (0.012, 0.012, 0.014), 0),
+             bevelled('jack-roof', (W, 0.0004, D), (0, H / 2 - 0.0002, -D / 2), WALL, 0),
+             bevelled('jack-floor', (W, 0.0004, D), (0, -H / 2 + 0.0002, -D / 2), (0.02, 0.02, 0.023), 0)]
+    for side in (-1, 1):
+        parts.append(bevelled('jack-wall', (0.0004, H, D), (side * (W / 2 - 0.0002), 0, -D / 2), SHIELD, 0))
+        parts.append(bevelled('jack-ledge', (0.0028, 0.0021, D - 0.0012), (side * (W / 2 - 0.0014), -H / 2 + 0.00105, -D / 2 - 0.0006), WALL, 0.0003, 1))
+        parts.append(bevelled('jack-lip', (0.0005, H + 0.0008, 0.0008), (side * (W / 2 + 0.0001), 0, 0), SHIELD, 0.0002, 1))
+        parts.append(bevelled('jack-lip', (W + 0.0006, 0.0005, 0.0008), (0, side * (H / 2 + 0.0001), 0), SHIELD, 0.0002, 1))
+    for i in range(8):
+        parts.append(sloped_bar('jack-contact', (0.0005, 0.0004, 0.0080), ((i - 3.5) * 0.00102, H / 2 - 0.0021, -0.0068), 14, GOLD, 0))
+    obj = join(parts, 'jack-rj45')
+    add_material(obj, 'jack-rj45', WHITE)
+    export_glb(obj, 'jack-rj45.glb')
+
+
+def build_jack_lc():
+    """LC duplex adapter in a patch panel (12.8 x 9.4 mm): moulded blue flange with two square ports and their ceramic sleeves."""
+    clear_scene()
+    BLUE, DEEP = (0.03, 0.13, 0.42), (0.008, 0.012, 0.03)
+    W, H, PORT_W, PORT_H, OUT = 0.0128, 0.0094, 0.0050, 0.0062, 0.0014
+    web = 0.00625 - PORT_W
+    side_w = (W - 2 * PORT_W - web) / 2
+    parts = [bevelled('adapter-back', (W, H, 0.0004), (0, 0, -0.0100), DEEP, 0)]
+    for x, w in ((0, web), (-(W - side_w) / 2, side_w), ((W - side_w) / 2, side_w)):
+        parts.append(bevelled('adapter-post', (w, H, 0.0112), (x, 0, OUT - 0.0056), BLUE, 0.0003, 1))
+    for side in (-1, 1):
+        t = (H - PORT_H) / 2
+        parts.append(bevelled('adapter-rail', (W, t, 0.0112), (0, side * (H - t) / 2, OUT - 0.0056), BLUE, 0.0003, 1))
+        parts.append(lathe('adapter-sleeve', [(-0.0100, 0.0012), (-0.0025, 0.0012), (-0.0025, 0.0007), (-0.0060, 0.0007)], (0.80, 0.80, 0.76), x=side * 0.003125, sides=12))
+        parts.append(bevelled('adapter-key', (0.0016, 0.0007, 0.0100), (side * 0.003125, PORT_H / 2 + 0.0002, -0.0045), DEEP, 0))
+    obj = join(parts, 'jack-lc')
+    add_material(obj, 'jack-lc', WHITE)
+    export_glb(obj, 'jack-lc.glb')
 
 
 def build_iec_plug(kind):
@@ -2393,6 +2433,8 @@ def build_legacy_assets():
     build_qsfp_optical('mpo')
     build_sfp_rj45()
     build_rj45_hood()
+    build_jack_rj45()
+    build_jack_lc()
     build_iec_plug('c13')
     build_iec_plug('c19')
     build_qsfp_pull_loop()
@@ -2466,7 +2508,7 @@ if __name__ == '__main__':
                      'connector-sfp-dac': build_sfp_dac, 'connector-qsfp-dac': build_qsfp_dac, 'connector-sfp-rj45': build_sfp_rj45,
                      'connector-qsfp-lc': lambda: build_qsfp_optical('lc'), 'connector-qsfp-mpo': lambda: build_qsfp_optical('mpo'),
                      'connector-iec-c13': lambda: build_iec_plug('c13'), 'connector-iec-c19': lambda: build_iec_plug('c19'),
-                     'connector-qsfp-pull-loop': build_qsfp_pull_loop})
+                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc})
         fast.update({'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,
                      'rittal-pdu-7955-255': build_rittal_pdu_7955_255})
         if EXPORT_ONLY <= set(fast):

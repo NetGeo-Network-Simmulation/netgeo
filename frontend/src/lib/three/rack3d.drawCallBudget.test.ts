@@ -118,16 +118,16 @@ describe('draw-call budget (Sesi LOD tuning, 78-device dense scenario)', () => {
   it('RJ45/LC port decoration collapses to one InstancedMesh per part, not one mesh per port', () => {
     const built = buildScene(denseScenario());
     try {
-      for (const name of ['rj45-cage-instanced', 'rj45-notch-instanced', 'keystone-instanced', 'port-led-instanced', 'lc-bore-instanced', 'lc-adapter-instanced']) {
+      for (const name of ['jack-rj45-instanced', 'jack-lc-instanced', 'port-led-instanced']) {
         const im = built.root.getObjectByName(name) as THREE.InstancedMesh | undefined;
         expect(im, `${name} should exist`).toBeTruthy();
         expect(im!.count).toBeGreaterThan(1); // actually collapsing many ports, not a coincidental single-port case
       }
       // portMap must still resolve every instance back to a real dev/port —
       // click-to-patch picking depends on this (Rack3DElevationPanel).
-      const keystoneIm = built.root.getObjectByName('keystone-instanced') as THREE.InstancedMesh;
-      const map = keystoneIm.userData.portMap as { dev: string; port: number }[];
-      expect(map.length).toBe(keystoneIm.count);
+      const jackIm = built.root.getObjectByName('jack-rj45-instanced') as THREE.InstancedMesh;
+      const map = jackIm.userData.portMap as { dev: string; port: number }[];
+      expect(map.length).toBe(jackIm.count);
       expect(map.every((p) => typeof p.dev === 'string' && typeof p.port === 'number')).toBe(true);
     } finally {
       disposeScene(built);

@@ -78,7 +78,7 @@ describe('SFP/QSFP cage instancing (NG-PH3D 3b)', () => {
     // gated on boot-asset load like the sfp/qsfp cages above), so no more
     // per-port 'port-rj45-*' meshes either.
     expect(afterNames.some((n) => n.startsWith('port-rj45-'))).toBe(false);
-    expect(afterNames).toContain('rj45-cage-instanced');
+    expect(afterNames).toContain('jack-rj45-instanced');
 
     // instancing must reduce draw-call-contributing objects (6 sfp+qsfp
     // ports collapse from 2 meshes each to 2 InstancedMesh total), not add

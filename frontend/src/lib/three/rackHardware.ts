@@ -93,16 +93,24 @@ export function mountHardware(
   return out;
 }
 
-/** One horizontal cable manager at unit `u`: back bar plus finger comb, `n`
- *  fingers of 9 mm width reaching `reach` metres toward the front. */
+/** Finger comb of a horizontal cable manager: thin fingers along the top and bottom edge, each with a turned-in tip, so the
+ *  leads lie in the open channel between them. */
+export function fingerComb(width: number, h: number, y: number, z: number, reach: number, n: number): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = -width / 2 + 0.008 + (i * (width - 0.016)) / (n - 1);
+    for (const s of [-1, 1]) {
+      out.push(place(new THREE.BoxGeometry(0.0065, 0.0024, reach), x, y + s * (h / 2 - 0.002), z + reach / 2));
+      out.push(place(new THREE.BoxGeometry(0.0095, h * 0.24, 0.0024), x, y + s * (h / 2 - 0.0008 - h * 0.12), z + reach - 0.0012));
+    }
+  }
+  return out;
+}
+
+/** One horizontal cable manager at unit `u`: back bar plus finger comb, `n` fingers reaching `reach` metres toward the front. */
 export function managerGeometry(
   u: number, width: number, faceZ: number, reach = 0.045, n = 14,
 ): THREE.BufferGeometry[] {
   const h = U_M - 0.0015, y = RAIL_BASE_M + (u - 0.5) * U_M;
-  const out = [place(new THREE.BoxGeometry(width, h, 0.004), 0, y, faceZ + 0.002)];
-  for (let i = 0; i < n; i++) {
-    const x = -width / 2 + 0.008 + (i * (width - 0.016)) / (n - 1);
-    out.push(place(new THREE.BoxGeometry(0.009, h * 0.78, reach), x, y, faceZ + 0.004 + reach / 2));
-  }
-  return out;
+  return [place(new THREE.BoxGeometry(width, h, 0.004), 0, y, faceZ + 0.002), ...fingerComb(width, h, y, faceZ + 0.004, reach, n)];
 }
