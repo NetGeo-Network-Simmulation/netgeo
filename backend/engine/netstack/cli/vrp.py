@@ -660,6 +660,38 @@ def h_cfg(s, c):
     return _undo(s, stmt) if c.neg else (_put(s, stmt) or "")
 
 
+def h_ethtrunk(s, c):
+    if not c.neg and len(c.w) < 2:
+        raise Incomplete
+    if not c.neg and not (c.w[1].isdigit() and int(c.w[1]) <= 511):
+        raise Bad(1)
+    return _undo(s, "eth-trunk") if c.neg else (_put(s, f"eth-trunk {c.w[1]}") or "")
+
+
+def h_vrrp(s, c):
+    """``vrrp vrid N virtual-ip A | priority P | preempt-mode disable|timer delay D | timer advertise T``."""
+    n, rest = c.w[2], [x.lower() for x in c.w[3:]]
+    if not (n.isdigit() and 1 <= int(n) <= 255):
+        raise Bad(2)
+    if c.neg:
+        head = " ".join(["vrrp vrid", n, *rest[:1]])
+        while _del(s, head, False):  # `undo vrrp vrid N` takes every line of the group
+            pass
+        return ""
+    if len(rest) < 2:
+        raise Incomplete
+    if rest[0] not in ("virtual-ip", "priority", "preempt-mode", "timer", "authentication-mode"):
+        raise Bad(3)
+    if (rest[0] == "virtual-ip" and _ipv4(rest[1]) is None) or (rest[0] == "priority" and not (rest[1].isdigit() and 1 <= int(rest[1]) <= 254)):
+        raise Bad(4)
+    if rest[0] != "virtual-ip" and not any(ln.strip().startswith(f"vrrp vrid {n} virtual-ip") for ln in s.runcfg.lines):
+        return "Error: The VRRP group does not exist.\n"
+    if rest[0] in ("priority", "preempt-mode"):
+        _undo(s, f"vrrp vrid {n} {rest[0]}")
+    _put(s, " ".join(["vrrp vrid", n, *rest]))
+    return ""
+
+
 def h_sysname(s, c):
     if c.neg or len(c.w) < 2:
         if not c.neg:
@@ -1719,6 +1751,7 @@ CMDS[:0] = _pats([
     ("display users", "x_users", _ANY), ("display device", "x_device", _ANY), ("display esn", "x_esn", _ANY),
     ("display logbuffer", "x_log", _ANY), ("display startup", "x_startup", _ANY),
     ("display ntp status", "x_ntp", _ANY), ("display snmp-agent sys-info", "x_snmp", _ANY),
+    ("eth-trunk <n?>", "ethtrunk", "if"), ("vrrp vrid <n> <rest...>", "vrrp", "if"),
     ("mode lacp-static", "cfg", "if"), ("mode lacp", "cfg", "if"), ("mode manual load-balance", "cfg", "if"),
     ("stp <rest...>", "cfg", "g if"),
 ])

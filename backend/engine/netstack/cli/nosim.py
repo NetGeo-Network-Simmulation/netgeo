@@ -13,7 +13,8 @@ _JPOL = ("Junos BGP import policies and attribute actions (local-preference, met
          "simulated; a BGP export policy's accept/reject is")
 _SRL = ("SR Linux OSPF/BGP is not simulated (no adjacency or session forms); use static routes, or IOS, Junos, EOS, "
         "NX-OS, IOS-XR or VRP for dynamic routing")
-_ISIS = "IS-IS is simulated from the IOS and Junos consoles only; on this NOS it forms no adjacency"
+_ISIS = "IS-IS is simulated from the IOS, EOS, NX-OS, VRP and Junos consoles only; on this NOS it forms no adjacency"
+_XR = "HSRP/VRRP and bundles are not simulated from the IOS-XR console"
 
 _DISCARD = "a static discard/reject route only serves as a BGP origin; it is not installed in the forwarding table and drops no traffic"
 _QOS = "QoS class-maps and policy-maps are not simulated; no traffic is classified, shaped or policed"
@@ -26,14 +27,14 @@ _CISCO = [
 ]
 _CISCO_GRE = (r"(tunnel mode gre|interface tunnel\S*)\b", _GRE)  # IOS and EOS run GRE (cfgsim._sync_gre)
 _RULES: dict[str, list[tuple[str, str]]] = {
-    "ios": _CISCO, "eos": [*_CISCO, (r"(router isis|ip router isis)\b", _ISIS)],
-    **{n: [*_CISCO, _CISCO_GRE, (r"(router isis|ip router isis)\b", _ISIS)] for n in ("nxos", "iosxr")},
+    "ios": _CISCO, "eos": _CISCO,
+    "nxos": [*_CISCO, _CISCO_GRE],
+    "iosxr": [*_CISCO, _CISCO_GRE, (r"(router isis|ip router isis)\b", _ISIS), (r"(router (hsrp|vrrp)|bundle id)\b", _XR)],
     "frr": [(r"(router ospf6|ipv6 ospf6)\b", _OSPF3), (r"address-family ipv6\b", _BGP6), (r"(router isis|ip router isis)\b", _ISIS)],
     "junos": [(r"set routing-options (rib \S+ )?static route \S+ (discard|reject)\b", _DISCARD), (r"set protocols ospf3\b", _OSPF3), (r"set protocols bgp .*family inet6\b", _BGP6),
               (r"set interfaces (gr|ip)-\S+", _GRE), (r"set protocols bgp .*\bimport\b", _JPOL),
               (r"set policy-options policy-statement .* then (local-preference|metric|as-path-prepend)\b", _JPOL)],
-    "vrp": [(r"(ospfv3|ospfv3 \S+ area)\b", _OSPF3), (r"ipv6-family\b", _BGP6), (r"(tunnel-protocol gre|interface tunnel\S*)\b", _GRE),
-            (r"(isis( \d+)?|isis enable( \d+)?)$", _ISIS)],
+    "vrp": [(r"(ospfv3|ospfv3 \S+ area)\b", _OSPF3), (r"ipv6-family\b", _BGP6), (r"(tunnel-protocol gre|interface tunnel\S*)\b", _GRE)],
     "routeros": [(r"/?(routing ospf instance) (add|set) .*version=3\b", _OSPF3)],
 }
 _COMPILED = {nos: [(re.compile(rx, re.IGNORECASE), msg) for rx, msg in rules] for nos, rules in _RULES.items()}

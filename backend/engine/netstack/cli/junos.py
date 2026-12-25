@@ -1843,10 +1843,22 @@ def sim_filters(dev, root: N) -> None:
                [(i, f"{d}:{i}", d) for d, t in tables for i in t])
 
 
+def sim_port(s: CliSession, name: str) -> None:
+    """Give a port that appeared during the commit (``aeN``) its addresses, admin state and VLANs."""
+    empty, full = _facts(N()), _facts(s.j.active)
+    keep = {k: {r for r in v if (r[0] if isinstance(r, tuple) else r) == name} for k, v in full.items()
+            if k in ("addr", "addr6", "down", "switch")}
+    _sim_diff(s, empty, {**empty, **keep})
+
+
 def _sim(s: CliSession, old: N, new: N) -> None:
     """Push the difference between two active configurations into the simulator."""
-    dev, a, b = s.device, _facts(old), _facts(new)
-    sim_filters(dev, new)
+    sim_filters(s.device, new)
+    _sim_diff(s, _facts(old), _facts(new))
+
+
+def _sim_diff(s: CliSession, a: dict, b: dict) -> None:
+    dev = s.device
     ifs = dev.interfaces
     for name, addr in a["addr"] - b["addr"]:
         if name in ifs:

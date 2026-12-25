@@ -94,7 +94,7 @@ from app.models.schemas import NODE_UI_ONLY_FIELDS
 from app.services.events import get_bus
 from app.services.ifnames import sim_name
 from engine.netstack import Network
-from engine.netstack.addr import cidr_error, parse_ip_interface
+from engine.netstack.addr import cidr_error, parse_ip_interface, parse_ip_interface6
 from engine.netstack.cli import CliSession
 from engine.netstack.device import Device, Host, L3Device
 from engine.netstack.l3switch import BridgeRouter, L3Switch, svi_vlan
@@ -429,13 +429,16 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
     # Link aggregation first — any device kind can bundle ports (NG-SIM-04).
     for lag in intent.get("lag") or []:
         try:
-            dev.create_lag(
+            port = dev.create_lag(
                 str(lag["name"]),
                 [str(m) for m in lag.get("members") or []],
                 mode=str(lag.get("mode", "lacp")),
                 rate=str(lag.get("rate", "fast")),
                 max_bundle=int(lag["max_bundle"]) if lag.get("max_bundle") is not None else None,
             )
+            good = _good_ips(net, dev.name, port.name, lag.get("ip"))  # a routed port-channel
+            port.ips = [parse_ip_interface(x) for x in good if ":" not in x]
+            port.ips6 = [parse_ip_interface6(x) for x in good if ":" in x]
         except (KeyError, ValueError, TypeError) as exc:
             logger.warning("%s: bad lag config %r: %s", dev.name, lag, exc)
 
@@ -801,11 +804,15 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
             from engine.netstack.cli import junos
 
             junos.sim_filters(s.device, s.j.active)
+            cfgsim._sync_stp(s)
             continue
         if nos == "ios":
             from engine.netstack.cli import cfgsim
 
             cfgsim.sync_mtu(s)  # console `mtu`/`ip mtu` bound the cable again (N-29)
+        if nos in ("ios", "eos", "nxos", "vrp"):
+            from engine.netstack.cli import cfgsim
+
             cfgsim._sync_stp(s)  # per-port STP cost / port-priority / BPDU guard (N-41)
         if nos in ("ios", "eos"):
             from engine.netstack.cli import cfgsim

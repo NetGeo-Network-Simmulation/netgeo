@@ -639,7 +639,7 @@ def _sync_ospf(s: CliSession) -> None:
         proc.from_cli = True
         proc.instance_name = inst[0].get("name")  # recorded for write-back/config-gen only
         proc.area_names = {n: name for name, n in areas.items() if name != "backbone"}  # area number -> user's name, for config-gen
-        proc.passive = passive  # recorded for write-back/config-gen only; the engine still sends hellos
+        proc.passive = passive
         if s.net._started:
             proc.start(s.net)
 

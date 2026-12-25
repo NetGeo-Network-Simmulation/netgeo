@@ -338,7 +338,7 @@ class Node(_Base):
     vm: VmConfig | None = None
     # Installed slot modules + cage transceivers. None = never touched, the
     # device's `default_module` slots apply (services/modules.py); [] = explicitly
-    # empty. Written only by the modules API, so NodeCreate/NodeUpdate omit it.
+    # empty. Written by the modules API and by an undo of a delete (NodeCreate); NodeUpdate omits it.
     installed_modules: list[InstalledModule] | None = None
     # Chassis power (C7-A). Toggled with POST /nodes/{id}/power; only the module install/remove
     # rules read it today (hot-swap check) — the simulator ignores it.
@@ -375,6 +375,9 @@ class NodeCreate(_Base):
     device_type_id: str | None = None
     mount: NodeMount | None = None
     vm: VmConfig | None = None
+    # Undo of a delete also brings back what was plugged in and the power switch.
+    installed_modules: list[InstalledModule] | None = None
+    power_state: PowerState = "on"
     seed_ports: bool = False  # palette router/switch without a device type: start with the generic 8x1G + 4xSFP+ + 2xQSFP28 port set
 
 
