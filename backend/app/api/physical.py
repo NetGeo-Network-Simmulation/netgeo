@@ -40,7 +40,7 @@ from app.services.physical import (
     unracked_nodes_by_site,
 )
 from app.services.rack_power import rack_power
-from app.services.room import room_state
+from app.services.room import room_state, runtime_min
 from app.services.room_products import products
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
@@ -88,17 +88,36 @@ async def update_site(
 BACKED_UP = frozenset({"ups", "battery", "rectifier-plant"})
 
 
+def own_runtime_min(units: list, load_w: float, report: dict) -> float | None:
+    """Minutes a rack lives on the UPS or batteries inside it; None when no datasheet figure says so."""
+    vendor = [r["power_source"]["max"]["runtime"].get("runtime_min") for r in report["nodes"]
+              if isinstance(r.get("power_source"), dict) and isinstance(r["power_source"].get("max"), dict) and r["power_source"]["max"].get("runtime")]
+    cells = [(b["nominal_v"] * b["ah"], "lfp" if "li" in str(b.get("chemistry", "")).lower() or "lfp" in str(b.get("chemistry", "")).lower() else "vrla")
+             for _n, d in units if d and (d.power_source or {}).get("kind") == "battery" and (b := d.battery or {}).get("ah") and b.get("nominal_v")]
+    known = [m for m in (*vendor, runtime_min(cells, load_w) if cells else None) if m is not None]
+    return max(known) if known else None
+
+
 async def _site_state(r: MemoryRepository, site: Site):
     """What the room does now, and the site's racked nodes with the racks that carry their own backup left out."""
     topo = await r.topology(site.project_id)
     racks = [k for k in topo.racks if k.site_id == site.id]
     here, devices = {k.id for k in racks}, device_index()
     catalog, feeds = load_catalog(), await r.list_power_feeds(site.project_id)
-    load = sum(rack_power(k, topo.nodes, devices, catalog, feeds)["totals"]["max_w"] for k in racks)
+    reports = {k.id: rack_power(k, topo.nodes, devices, catalog, feeds) for k in racks}
+    loads = {k: v["totals"]["max_w"] for k, v in reports.items()}
+    load = sum(loads.values())
     racked = [(n, devices.get(n.device_type_id or "")) for n in topo.nodes if n.rack_id in here]
     mass = sum(float((d.physical or {}).get("weight_kg") or 0) for _n, d in racked if d)
-    own = {n.rack_id for n, d in racked if d and (d.power_source or {}).get("kind") in BACKED_UP and n.power_state == "on"}
-    return {**room_state(site.room, load, mass, len(racks)), "backed_up": len(own)}, [n for n, _d in racked if n.rack_id not in own]
+    state = room_state(site.room, load, mass, len(racks))
+    dark = set(site.room.dark) if site.room else set()   # what the room took down still counts as installed backup
+    own = {n.rack_id for n, d in racked if d and (d.power_source or {}).get("kind") in BACKED_UP and (n.power_state == "on" or n.id in dark)}
+    since = state["power"]["dead_since_min"]
+    if since is not None:   # a rack's own batteries start where the room's supply ends; without a runtime figure it is left running
+        spent = site.room.outage_min - since
+        empty = {k for k in own if (m := own_runtime_min([(n, d) for n, d in racked if n.rack_id == k], loads[k], reports[k])) is not None and spent >= m}
+        own -= empty
+    return {**state, "backed_up": len(own)}, [n for n, _d in racked if n.rack_id not in own]
 
 
 async def _follow_power(r: MemoryRepository, site: Site, dark: list[str]) -> Site:

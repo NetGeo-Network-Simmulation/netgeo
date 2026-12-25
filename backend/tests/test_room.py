@@ -87,3 +87,30 @@ async def test_the_network_goes_down_with_the_room_and_comes_back(client):
     assert await play([UPS], mains=False, dark=[]) == ["off", "off", "off"]    # the client cannot make it forget them
     assert await play([UPS], mains=True) == ["on", "on", "off"]
     assert len((await client.get("/api/room-equipment")).json()) >= 7
+
+
+def test_a_generator_carries_the_coolers_until_its_tank_is_empty():
+    gen = {"kind": "genset"}
+    from app.services.room import fuel_min
+    p33 = products()["fgwilson-p33-3"]
+    assert fuel_min([p33], 24000) == pytest.approx(60 * 71 / 7.0) and fuel_min([p33], 5000) == pytest.approx(60 * 71 / 3.8)
+    assert fuel_min([p33], 30000) == 0 and fuel_min([p33, p33], 30000) > 0
+    out = state([COOLER, UPS, BATTERY, gen], mains=False, outage_min=60)
+    assert (out["power"]["source"], out["status"], out["room_c"]) == ("genset", "N", 22) and out["items"][3]["state"] == "on"
+    fuel = out["power"]["fuel_min"]
+    later = state([COOLER, UPS, BATTERY, gen], mains=False, outage_min=fuel + 1)
+    assert later["power"]["source"] == "battery" and later["status"] == "off" and later["items"][3]["state"] == "no-fuel"
+    end = state([COOLER, UPS, BATTERY, gen], mains=False, outage_min=fuel + later["power"]["runtime_min"] + 1)
+    assert end["power"]["source"] == "none" and end["power"]["dead_since_min"] == pytest.approx(fuel + later["power"]["runtime_min"], abs=0.2)
+    assert state([gen], mains=True)["items"][0]["state"] == "standby"
+    assert any("restart" in w for w in state([gen], mains=False)["warnings"])
+
+
+def test_a_rack_lives_on_its_own_batteries_only_as_long_as_they_last():
+    from types import SimpleNamespace
+
+    from app.api.physical import own_runtime_min
+    lfp = SimpleNamespace(power_source={"kind": "battery"}, battery={"chemistry": "LiFePO4", "nominal_v": 48, "ah": 50})
+    assert own_runtime_min([(None, lfp)] * 3, 1000, {"nodes": []}) == pytest.approx(runtime_min([(7200, "lfp")], 1000))
+    assert own_runtime_min([(None, None)], 1000, {"nodes": [{"power_source": {"max": {"runtime": {"runtime_min": 12.5}}}}]}) == 12.5
+    assert own_runtime_min([], 1000, {"nodes": []}) is None

@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 
 FILE = Path(__file__).resolve().parents[3] / "network" / "devices" / "room_equipment.json"
-DEFAULT = {"cooler": "vertiv-pdx-px011", "inrow": "apc-inrow-rc-acrc301s", "ups": "delta-modulon-dph-80k", "battery": "vertiv-hpl-p1"}
+DEFAULT = {"cooler": "vertiv-pdx-px011", "inrow": "apc-inrow-rc-acrc301s", "ups": "delta-modulon-dph-80k", "battery": "vertiv-hpl-p1", "genset": "fgwilson-p33-3"}
 STEEL = 7850.0
 TABLE_KW = (2, 5, 10, 20, 40)
 
@@ -31,13 +31,15 @@ def _own(p: dict) -> dict:
 
 @lru_cache(maxsize=1)
 def products() -> dict[str, dict]:
-    from app.services.room import runtime_min
+    from app.services.room import fuel_min, runtime_min
     out = {}
     for raw in json.loads(FILE.read_text(encoding="utf-8"))["products"]:
         p = {**raw, **(_own(raw) if "own_design" in raw else {})}
         derived = {"floor_load_kg_m2": round(p["weight_kg"] / (p["width_mm"] * p["depth_mm"] / 1e6))}
         if p["kind"] == "battery":
             derived["runtime_min"] = {str(kw): round(runtime_min([(p["energy_wh"], p["chemistry"])], kw * 1000)) for kw in TABLE_KW}
+        if p["kind"] == "genset":
+            derived["fuel_min"] = {str(kw): round(fuel_min([p], kw * 1000)) for kw in TABLE_KW if kw * 1000 <= p["rated_w"]}
         if p["kind"] == "ups":
             derived["loss_full_load_w"] = round(p["rated_w"] * (1 / p["efficiency"] - 1))
         out[p["id"]] = {**p, "computed": sorted(_own(raw)) if "own_design" in raw else [], "derived": derived}

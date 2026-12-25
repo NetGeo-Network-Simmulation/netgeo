@@ -9,7 +9,10 @@ Runtime is an energy balance, deliberately on the careful side:
   thumb. A vendor runtime table, where the catalog has one, is always better (``power_source.runtime``).
 * UPS loss and lights follow the usual estimate for small server rooms (0.04 of the rating plus 0.05 of the load; 21.5 W/m2).
 
-Not modelled, and said so in the report: sun and heat through the walls, people, hot spots, a generator.
+A generator runs until its tank is empty, at the vendor's fuel figures (below half load: the half-load figure). It also carries the
+coolers; where a cooler's datasheet does not state its input, a third of the heat it moves is counted (COP 3, rule of thumb).
+
+Not modelled, and said so in the report: sun and heat through the walls, people, hot spots, refuelling.
 """
 from __future__ import annotations
 
@@ -25,6 +28,7 @@ DOD = {"vrla": 0.8, "lfp": 0.9}
 VRLA_RATE = ((0.25, 0.45), (1.0, 0.6), (10.0, 1.0))   # hours of discharge -> usable share of the rated energy
 LFP_RATE = 0.95
 LIGHTS_W_M2 = 21.5
+COP = 3.0
 
 
 def _rate(hours: float, chemistry: str) -> float:
@@ -48,6 +52,22 @@ def runtime_min(energy: list[tuple[float, str]], load_w: float) -> float | None:
     return 60.0 * hours
 
 
+def fuel_min(sets: list[dict], load_w: float) -> float | None:
+    """Minutes the generators run on one tank each, sharing ``load_w`` by rating; 0 when they cannot carry it."""
+    rated = sum(g["rated_w"] for g in sets)
+    if not sets or load_w > rated:
+        return 0.0
+    out = []
+    for g in sets:
+        share, pts = load_w * g["rated_w"] / rated, g["fuel_l_h"]
+        rate = pts[0][1]
+        for (w0, f0), (w1, f1) in pairwise(pts):
+            if share > w0:
+                rate = f0 + (f1 - f0) * min(1.0, (share - w0) / (w1 - w0))
+        out.append(60.0 * g["tank_l"] / rate)
+    return min(out)
+
+
 def _redundancy(units: list[float], load_w: float) -> str:
     total = sum(units)
     return "overload" if total < load_w else "N+1" if total - max(units) >= load_w else "N"
@@ -69,20 +89,29 @@ def room_state(room: SiteRoom | None, it_load_w: float, equipment_kg: float, rac
         power = _redundancy(live, it_load_w)
     can_hold = power in ("N", "N+1") and cells
     minutes = runtime_min([(spec[i.id]["energy_wh"], spec[i.id]["chemistry"]) for i in cells], it_load_w) if can_hold else None
-    elapsed = 0.0 if mains or room is None else room.outage_min
+    outage = 0.0 if mains or room is None else room.outage_min
+    loss = 0.04 * sum(live) + 0.05 * it_load_w if live else 0.0
+    cool_items = [i for i in items if i.kind in ("cooler", "inrow") and i.on]
+    cooling_w = sum(spec[i.id].get("input_w") or 0 for i in cool_items) or ((it_load_w + loss) / COP if cool_items else 0.0)
+    sets = [spec[i.id] for i in items if i.kind == "genset" and i.on]
+    gen_load = it_load_w + loss + cooling_w
+    fuel = fuel_min(sets, gen_load)
+    genset = not mains and outage < fuel
+    # the batteries start to drain where the fuel ends
+    elapsed = max(0.0, outage - fuel)
     # is there power for the racks at this moment (no load at all: the batteries never run down)
-    held = mains or bool(can_hold and (minutes is None or elapsed < minutes))
-    source = "mains" if mains else "battery" if held else "none"
+    held = mains or genset or bool(can_hold and (minutes is None or elapsed < minutes))
+    source = "mains" if mains else "genset" if genset else "battery" if held else "none"
+    dead_since = None if held else fuel + (minutes or 0.0)
 
     left = None if minutes is None else max(0.0, minutes - elapsed)
-    loss = 0.04 * sum(live) + 0.05 * it_load_w if live else 0.0
-    lights = LIGHTS_W_M2 * room.width_m * room.depth_m if room and mains else 0.0
+    lights = LIGHTS_W_M2 * room.width_m * room.depth_m if room and (mains or genset) else 0.0
     heat = (it_load_w + loss if held else 0.0) + lights
     def capacity(i) -> float | None:
         return i.capacity_w or spec[i.id]["net_sensible_w"]
 
     coolers = [i for i in items if i.kind in ("cooler", "inrow")]
-    running = [i for i in coolers if i.on and mains]
+    running = [i for i in coolers if i.on and (mains or genset)]
     setpoint = min((i.setpoint_c for i in running), default=min((i.setpoint_c for i in coolers), default=22.0))
     volume = room.width_m * room.depth_m * room.height_m if room else 7.0 * max(1, racks)
     out = room_cooling(heat, [capacity(i) for i in running], volume, equipment_kg, supply_c=setpoint)
@@ -91,27 +120,36 @@ def room_state(room: SiteRoom | None, it_load_w: float, equipment_kg: float, rac
     warnings = []
     if coolers and not RECOMMENDED_C[0] <= setpoint <= RECOMMENDED_C[1]:
         warnings.append(f"setpoint {setpoint:g} C is outside the recommended 18-27 C inlet range")
-    if not mains and coolers:
-        warnings.append("coolers stop with the mains: no generator is assumed")
+    if not mains and coolers and not genset:
+        warnings.append("coolers stop with the mains: " + ("the generator is out of fuel" if sets and fuel else "the generator is too small" if sets else "there is no generator"))
+    if sets and power not in ("N", "N+1"):
+        warnings.append("without a UPS the racks restart in the seconds the generator needs to take over")
     cooling_known = sum(capacity(i) or 0 for i in running)
 
     def panel(i) -> dict:
         if i.kind in ("cooler", "inrow"):
-            state = "off" if not i.on else "no-power" if not mains else "setup" if not capacity(i) else "overload" if out["status"] == "insufficient" else "on"
+            state = "off" if not i.on else "no-power" if not (mains or genset) else "setup" if not capacity(i) else "overload" if out["status"] == "insufficient" else "on"
             share = heat * capacity(i) / cooling_known if state in ("on", "overload") and cooling_known else None
             return {"id": i.id, "state": state, "setpoint_c": i.setpoint_c, "load_w": round(min(share, capacity(i)), 1) if share is not None else None,
                     "load_pct": round(100 * min(1.0, share / capacity(i)), 1) if share is not None else None}
         if i.kind == "ups":
             rated = spec[i.id]["rated_w"]
             share = it_load_w * rated / sum(live) if i.on and rated and live else None
-            state = "off" if not i.on else "overload" if power == "overload" else "on" if mains else "battery" if held else "no-power"
+            state = "off" if not i.on else "overload" if power == "overload" else "on" if mains or genset else "battery" if held else "no-power"
             return {"id": i.id, "state": state, "rated_w": rated, "load_w": None if share is None else round(share, 1),
                     "load_pct": None if share is None else round(100 * share / rated, 1), "runtime_min": None if left is None else round(left, 1)}
-        state = "off" if not i.on else "on" if mains else "battery" if held else "no-power"
+        if i.kind == "genset":
+            share = gen_load * spec[i.id]["rated_w"] / sum(g["rated_w"] for g in sets) if i.on else None
+            state = "off" if not i.on else "overload" if not fuel else "standby" if mains else "on" if genset else "no-fuel"
+            return {"id": i.id, "state": state, "rated_w": spec[i.id]["rated_w"], "load_w": None if share is None else round(share, 1),
+                    "load_pct": None if share is None else round(100 * share / spec[i.id]["rated_w"], 1), "runtime_min": round(max(0.0, fuel - outage), 1)}
+        state = "off" if not i.on else "on" if mains or genset else "battery" if held else "no-power"
         return {"id": i.id, "state": state, "energy_wh": spec[i.id]["energy_wh"], "runtime_min": None if left is None else round(left, 1)}
 
     return {**out, "it_load_w": round(it_load_w, 1), "ups_loss_w": round(loss, 1), "lights_w": round(lights, 1), "mains": mains,
             "power": {"status": power, "source": source, "rated_w": round(sum(live), 1), "runtime_min": None if minutes is None else round(minutes, 1),
-                      "left_min": None if left is None else round(left, 1), "batteries": len(cells)},
+                      "left_min": None if left is None else round(left, 1), "batteries": len(cells),
+                      "fuel_min": round(fuel, 1) if sets else None, "fuel_left_min": round(max(0.0, fuel - outage), 1) if sets else None,
+                      "dead_since_min": None if dead_since is None else round(dead_since, 1)},
             "room_c": setpoint if running and out["status"] in ("N", "N+1") else None, "warnings": warnings, "items": [panel(i) for i in items],
-            "not_included": ["sun and heat through the walls", "people", "hot spots", "generator"]}
+            "not_included": ["sun and heat through the walls", "people", "hot spots", "refuelling"]}

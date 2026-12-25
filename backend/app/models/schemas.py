@@ -559,7 +559,7 @@ class RoomItem(_Base):
     """Free-standing equipment around the rack row. ``x``/``z`` is the middle of its footprint in metres, the row at 0/0 facing +z."""
 
     id: str = Field(min_length=1, max_length=64)
-    kind: Literal["cooler", "inrow", "ups", "battery"]
+    kind: Literal["cooler", "inrow", "ups", "battery", "genset"]
     x: float = Field(ge=-50, le=50)
     z: float = Field(ge=-50, le=50)
     turn: Literal[0, 90, 180, 270] = 0
