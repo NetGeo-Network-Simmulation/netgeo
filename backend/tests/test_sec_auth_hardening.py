@@ -199,6 +199,7 @@ def test_launcher_generates_persists_0600_and_reuses_key(monkeypatch, tmp_path):
 
 def test_launcher_overrides_weak_env_key_but_keeps_strong(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv("NETGEO_RUNTIME_CONFIG", str(tmp_path / "runtime.json"))
+    monkeypatch.setenv("ENVIRONMENT", "development")  # the launcher sets "production" when unset, which would outlive this test
     monkeypatch.setenv("SECRET_KEY", "change-me")
     launcher._ensure_secret_key()
     key = os.environ["SECRET_KEY"]
