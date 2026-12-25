@@ -1,6 +1,6 @@
 {
   "backend_tests": {
-    "functions": 2486
+    "functions": 2488
   },
   "categories": {
     "cell-site": {
@@ -172,7 +172,7 @@
       "placeholder": 36
     },
     "devices_with_glb": 168,
-    "glb_files": 438,
+    "glb_files": 440,
     "modules_with_glb": 234
   },
   "vendors": 104,
