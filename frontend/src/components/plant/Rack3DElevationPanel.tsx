@@ -856,7 +856,8 @@ export function Rack3DElevationPanel() {
     const aspect = host ? (host.clientWidth || 1) / (host.clientHeight || 1) : 16 / 9;
     const room = view.current.room;
     if (room && !zoomed) { // the whole room seen from a corner
-      const diagonal = (room.width_m * Math.cos(ROOM_POV.az) + room.depth_m * Math.sin(ROOM_POV.az)) / 2 + 0.3;
+      const beyond = Math.max(0, ...room.items.map((i) => Math.abs(i.x) + 0.7 - room.width_m / 2)); // a generator outside is in the picture too
+      const diagonal = beyond * 0.8 + (room.width_m * Math.cos(ROOM_POV.az) + room.depth_m * Math.sin(ROOM_POV.az)) / 2 + 0.3;
       const rise = (room.width_m * Math.sin(ROOM_POV.az) + room.depth_m * Math.cos(ROOM_POV.az)) / 2;
       return Math.max(diagonal / aspect, rise * Math.sin(ROOM_POV.elev) + (room.height_m / 2 + 0.4) * Math.cos(ROOM_POV.elev)) / (1 - bottomReserve());
     }

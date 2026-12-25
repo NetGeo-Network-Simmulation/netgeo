@@ -63,12 +63,14 @@ const FIGURES: [string, string, (v: unknown) => string][] = [
   ['net_sensible_w', 'Net sensible cooling', (v) => `${n(Number(v) / 1000)} kW`], ['airflow_m3h', 'Airflow', (v) => `${n(v)} m³/h`], ['refrigerant', 'Refrigerant', String], ['input_w', 'Electrical input', (v) => `${n(v)} W`],
   ['rated_w', 'Output', (v) => `${n(Number(v) / 1000)} kW`], ['efficiency', 'Peak efficiency', (v) => `${n(Number(v) * 100)} %`],
   ['energy_wh', 'Rated energy', (v) => `${n(Number(v) / 1000)} kWh`], ['nominal_v', 'Nominal voltage', (v) => `${n(v)} V`], ['capacity_ah', 'Capacity', (v) => `${n(v)} Ah`], ['max_power_w', 'Maximum power', (v) => `${n(Number(v) / 1000)} kW`],
+  ['prime_w', 'Prime rating', (v) => `${n(Number(v) / 1000)} kW`], ['tank_l', 'Fuel tank', (v) => `${n(v)} l`], ['radiated_w', 'Heat radiated around it', (v) => `${n(Number(v) / 1000)} kW`],
   ['float_loss_w', 'Loss on float', (v) => `${n(v)} W`], ['ventilation_m3h', 'Ventilation (IEC 62485-2)', (v) => `${n(v)} m³/h`], ['weight_kg', 'Weight', (v) => `${n(v)} kg`],
 ];
 /** Published figures of a product, and for NetGeo's own designs the computed ones, marked as such. */
 function Datasheet({ sheet }: { sheet: RoomProduct }) {
   const rows = [['Size, W x D x H', `${sheet.width_mm} x ${sheet.depth_mm} x ${sheet.height_mm} mm`, false], ...FIGURES.flatMap(([key, label, show]) => (key in sheet ? [[label, sheet[key] == null ? 'not stated' : show(sheet[key]), sheet.computed.includes(key)]] : [])),
     ['Floor load', `${n(sheet.derived.floor_load_kg_m2)} kg/m²`, true], ...(sheet.derived.loss_full_load_w ? [['Heat at full load', `${n(sheet.derived.loss_full_load_w / 1000)} kW`, true]] : []),
+    ...Object.entries(sheet.derived.fuel_min ?? {}).map(([load, m]) => [`Tank lasts at ${load} kW`, minutes(m), true] as const),
     ...Object.entries(sheet.derived.runtime_min ?? {}).map(([kw2, m]) => [`Runtime at ${kw2} kW`, `${n(m)} min`, true])] as [string, string, boolean][];
   return (
     <details className="rounded-lg border border-fg/10 bg-surface/70 p-2.5 text-xs">
@@ -97,7 +99,7 @@ function ItemControls({ item, state, problem, busy, products, onPatch, onBack, o
         <div className="mt-1 text-xl font-medium text-fg">{text.big}</div>
         <div className="text-xs text-fg-muted">{text.small}{state?.load_w != null && `, ${kw(state.load_w)}`}</div>
       </div>
-      <Switch label={kind.cools ? 'Cooling' : item.kind === 'ups' ? 'UPS output' : 'Battery breaker'} on={item.on !== false} busy={busy} onChange={(on) => onPatch({ on })} />
+      <Switch label={kind.cools ? 'Cooling' : item.kind === 'ups' ? 'UPS output' : item.kind === 'genset' ? 'Automatic start' : 'Battery breaker'} on={item.on !== false} busy={busy} onChange={(on) => onPatch({ on })} />
       {kind.cools && (
         <div className="grid grid-cols-2 gap-2">
           <Num label="Setpoint, °C" value={item.setpoint_c ?? 22} step={0.5} min={10} max={35} onCommit={(v) => v && onPatch({ setpoint_c: v })} />
@@ -172,7 +174,10 @@ export function RoomPanel({ siteName, room, row, cooling, busy, focus, products,
             {room.mains === false && (
               <div className="grid gap-1">
                 <Num label="Minutes into the power cut" value={room.outage_min ?? 0} step={5} min={0} onCommit={(v) => onChange({ ...room, outage_min: v ?? 0 })} />
-                {cooling?.power.left_min != null && cooling.power.left_min > 0 && (
+                {cooling?.power.fuel_left_min != null && cooling.power.fuel_left_min > 0 && (
+                  <button type="button" disabled={busy} onClick={() => onChange({ ...room, outage_min: Math.ceil((room.outage_min ?? 0) + cooling.power.fuel_left_min!) })} className="text-left text-xs text-fg-muted underline-offset-2 hover:text-fg hover:underline">Skip to when the fuel is gone</button>
+                )}
+                {!cooling?.power.fuel_left_min && cooling?.power.left_min != null && cooling.power.left_min > 0 && (
                   <button type="button" disabled={busy} onClick={() => onChange({ ...room, outage_min: Math.ceil((room.outage_min ?? 0) + cooling.power.left_min!) })} className="text-left text-xs text-fg-muted underline-offset-2 hover:text-fg hover:underline">Skip to when the batteries are empty</button>
                 )}
               </div>
@@ -185,11 +190,12 @@ export function RoomPanel({ siteName, room, row, cooling, busy, focus, products,
                 </div>
                 <div className={cn('mt-1.5 font-medium', POWER[cooling.power.status].tone)}>{POWER[cooling.power.status].text}</div>
                 <div className="mt-0.5 text-fg-muted">
-                  {cooling.power.source === 'none' ? 'The room has no power left' : cooling.power.source === 'battery' ? 'Racks run on battery' : 'Racks run on mains'}
+                  {cooling.power.source === 'none' ? 'The room has no power left' : cooling.power.source === 'genset' ? 'Racks run on the generator' : cooling.power.source === 'battery' ? 'Racks run on battery' : 'Racks run on mains'}
+                  {cooling.power.source === 'genset' && `, fuel for ${minutes(cooling.power.fuel_left_min)}`}
                   {cooling.power.left_min != null && cooling.power.left_min > 0 && `, about ${minutes(cooling.power.left_min)} on battery`}{cooling.down > 0 && `: ${cooling.down} devices are down`}
                   {cooling.power.source === 'none' && cooling.backed_up > 0 && `. ${cooling.backed_up} rack${cooling.backed_up === 1 ? ' runs' : 's run'} on backup of ${cooling.backed_up === 1 ? 'its' : 'their'} own`}
                 </div>
-                {cooling.hold_min && <div className="mt-0.5 text-fg-muted">{cooling.mains ? 'Without cooling the' : 'The'} air reaches {cooling.assumptions.limit_c} °C in about {cooling.hold_min[0]} to {cooling.hold_min[1]} min</div>}
+                {cooling.hold_min && <div className="mt-0.5 text-fg-muted">{cooling.status === 'off' ? 'The' : 'Without cooling the'} air reaches {cooling.assumptions.limit_c} °C in about {cooling.hold_min[0]} to {cooling.hold_min[1]} min</div>}
                 {cooling.warnings.map((w) => <div key={w} className="mt-0.5 text-[var(--ng-warning)]">{w[0]!.toUpperCase() + w.slice(1)}</div>)}
               </div>
             )}

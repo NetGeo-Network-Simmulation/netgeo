@@ -27,6 +27,11 @@ describe('room plan', () => {
     const pod = room.items.find((i) => i.kind === 'inrow')!;
     expect(Math.abs(Math.abs(pod.x) - (0.6 + 0.16))).toBeLessThan(0.02); // right beside the racks
   });
+  it('puts a generator outside, clear of the wall', () => {
+    const room = fill(['genset', 'genset']);
+    for (const g of room.items) { expect(itemProblem(room, g, row)).toBeNull(); expect(footprint(g).x0).toBeGreaterThan(room.width_m / 2 + 0.99); }
+    expect(itemProblem(room, { id: 'g', kind: 'genset', x: 1.8, z: 1.5, turn: 0 }, row)).toMatch(/outside/);
+  });
   it('names what is wrong', () => {
     const room = defaultRoom(row), at = (x: number, z: number, turn: RoomItem['turn'] = 0) => itemProblem(room, { id: 'a', kind: 'ups', x, z, turn }, row);
     expect(at(0, 0)).toMatch(/inside a rack/);

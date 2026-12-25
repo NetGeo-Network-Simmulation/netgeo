@@ -2718,6 +2718,29 @@ def build_room_assets():
             parts.append(bevelled('battery-link', (0.05, 0.004, 0.012), ((c - 3) * 0.112, -0.266, z + 0.205), (0.45, 0.2, 0.06), 0.001))
     _room_export(parts, 'room-battery')
 
+    # open diesel sets, size from the FG Wilson data sheets: alternator end with the control panel in front, radiator at the back
+    for name, (l, w, h) in (('room-genset-33', (1.570, 0.760, 1.229)), ('room-genset-50', (1.680, 0.760, 1.336))):
+        clear_scene()
+        frame, engine, grey = (0.62, 0.36, 0.05), (0.10, 0.12, 0.13), (0.34, 0.35, 0.36)
+        parts = [bevelled('set-tank', (w, l, 0.24), (0, 0, 0.17), frame, 0.008), bevelled('set-skid', (w - 0.06, l - 0.1, 0.05), (0, 0, 0.025), DARK_STEEL, 0)]
+        rear = l / 2
+        parts += [bevelled('radiator', (w - 0.08, 0.12, h - 0.42), (0, rear - 0.10, 0.31 + (h - 0.42) / 2), DARK_STEEL, 0.006)]
+        parts += [bevelled('radiator-bar', (w - 0.14, 0.006, 0.008), (0, rear - 0.036, 0.36 + k * 0.034), grey, 0) for k in range(int((h - 0.52) / 0.034))]
+        parts += [bevelled('shroud', (w - 0.2, 0.10, h - 0.56), (0, rear - 0.21, 0.36 + (h - 0.56) / 2), engine, 0.01)]
+        ey = rear - 0.26 - l * 0.20
+        parts += [bevelled('engine-block', (0.34, l * 0.38, 0.36), (0, ey, 0.55), engine, 0.012, 2), bevelled('engine-head', (0.26, l * 0.35, 0.14), (0, ey, 0.79), (0.15, 0.17, 0.18), 0.012, 2), bevelled('engine-sump', (0.28, l * 0.32, 0.12), (0, ey, 0.33), DARK_STEEL, 0.01)]
+        parts += [bevelled('manifold', (0.07, l * 0.30, 0.07), (0.19, ey, 0.74), (0.24, 0.15, 0.10), 0.01), bevelled('air-filter', (0.16, 0.24, 0.16), (-0.20, ey - 0.05, 0.86), DARK_STEEL, 0.03, 3)]
+        for dy in (-0.12, 0.0, 0.12):
+            parts.append(bevelled('injector-line', (0.012, 0.012, 0.05), (0.02, ey + dy, 0.88), grey, 0))
+        bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=0.21, depth=l * 0.26, location=(0, -l / 2 + 0.16 + l * 0.13, 0.53), rotation=(math.pi / 2, 0, 0))
+        alt = bpy.context.object
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        parts.append(paint_vc(alt, grey))
+        parts += [bevelled('terminal-box', (0.34, 0.26, 0.14), (0, -l / 2 + 0.32, 0.79), frame, 0.006), bevelled('panel-post', (0.05, 0.05, h - 0.62), (0, -l / 2 + 0.24, 0.42 + (h - 0.62) / 2), DARK_STEEL, 0),
+                  bevelled('panel-case', (0.44, 0.17, 0.30), (0, -l / 2 + 0.13, h - 0.16), DARK_STEEL, 0.008)]
+        parts += _panel(0, -l / 2 + 0.045, h - 0.15, 0.26, 0.17) + [bevelled('stop-button', (0.034, 0.02, 0.034), (0.17, -l / 2 + 0.036, h - 0.24), (0.55, 0.02, 0.02), 0.008, 3)]
+        _room_export(parts, name)
+
 
 # ─── Tower structures (Slice 7, tower-structure-taxonomy.md memory) ────────
 # NORMALIZED unit height (1.0) for every structure below — the taxonomy
