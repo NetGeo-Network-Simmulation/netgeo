@@ -106,6 +106,25 @@ def test_an_export_policy_sets_med_and_prepends(nos):
     assert got.get("10.0.99.0/24") == (77, [65001, 65001, 65001]), (got, said, s.runcfg.lines)
 
 
+def test_junos_tags_a_route_and_matches_the_tag():
+    nodes, links = _net("junos")
+    lab = _lab(nodes, links)
+    _say(lab, "x", CASES["junos"][1])
+    said, s = _say(lab, "x", ("configure", "set policy-options community RED members 65001:100", "set policy-options policy-statement IN term a then community add RED",
+                              "set policy-options policy-statement IN term a then accept", "set protocols bgp group C import IN", "commit", "exit"))
+    peer = next(q for q in next(p for p in s.device.processes if p.proto == "bgp").peers.values() if str(q.ip) == "10.0.13.2")
+    lab.net.run_for(40)
+    assert [a.communities for a in peer.rib_in.values()] == [("65001:100",)], said
+    lab.session_for("c").execute("enable\nconfigure terminal")
+    for ln in ("route-map T permit 10", "set community 65001:100", "exit", "router bgp 65003", "neighbor 10.0.13.1 send-community",
+               "neighbor 10.0.13.1 route-map T out", "end"):
+        lab.session_for("c").execute(ln)
+    said, s = _say(lab, "x", ("configure", "delete policy-options policy-statement IN", "set policy-options policy-statement IN term a from community RED",
+                              "set policy-options policy-statement IN term a then reject", "commit", "exit"))
+    lab.net.run_for(10)
+    assert not peer.rib_in, said
+
+
 def test_a_condition_the_sim_lacks_matches_nothing():
     nodes, links = _net("eos")
     lab = _lab(nodes, links)

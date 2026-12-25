@@ -294,7 +294,7 @@ async def test_n71_junos_policy_conditions_the_sim_lacks_are_marked(client):
     out = await lab.cli("j", "configure", "set policy-options policy-statement LP then local-preference 200",
                         "set protocols bgp group EXT import LP", ok=False)
     assert "NetGeo" not in out, out  # simulated: test_bgp_policy_consoles
-    out = await lab.cli("j", "set policy-options policy-statement LP term a from community C",
+    out = await lab.cli("j", "set policy-options policy-statement LP term a from as-path A",
                         "set policy-options policy-statement LP term b from interface ge-0/0/0.0", ok=False)
     assert out.count("NetGeo: this policy condition") == 1, out  # once per console session
 

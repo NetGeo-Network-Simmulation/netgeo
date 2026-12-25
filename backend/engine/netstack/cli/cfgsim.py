@@ -701,9 +701,12 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
     policies: dict[str, dict[str, dict]] = {}  # name -> term -> {"proto", "filters", "then"}
     discard: list[IPv4Network] = []
     plists: dict[str, list[IPv4Network]] = {}
+    tags: dict[str, list[str]] = {}
     for w in map(str.split, lines):
         if w[:3] == ["set", "policy-options", "prefix-list"] and len(w) == 5 and "/" in w[4] and ":" not in w[4]:
             plists.setdefault(w[3], []).append(IPv4Network(w[4], strict=False))
+        elif w[:3] == ["set", "policy-options", "community"] and w[4:5] == ["members"]:
+            tags.setdefault(w[3], []).extend(x.strip("[]") for x in w[5:] if re.fullmatch(r"\d+:\d+", x.strip("[]")))
     for raw in lines:
         w = raw.split()
         try:
@@ -717,6 +720,8 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
                 elif rest[:2] == ["from", "prefix-list"] and len(rest) == 3:
                     t["filters"] += [(n, "exact", []) for n in plists.get(rest[2], [])]
                     t["never"] |= rest[2] not in plists
+                elif rest[:2] == ["from", "community"] and tags.get(rest[2]):
+                    t["match_community"] = (*t.get("match_community", ()), *tags[rest[2]])
                 elif rest[:1] == ["from"]:
                     t["never"] = True  # a condition the simulation lacks matches nothing, never everything
                 elif rest[:1] == ["then"] and rest[1:2] in (["accept"], ["reject"]):
@@ -725,6 +730,8 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
                     t["set"]["set_local_pref"] = int(rest[2])
                 elif rest[:2] == ["then", "metric"] and len(rest) == 3:
                     t["set"]["set_med"] = int(rest[2])
+                elif rest[:2] == ["then", "community"] and rest[2] in ("add", "set") and tags.get(rest[3]):
+                    t["set"] |= {"set_community": (*t["set"].get("set_community", ()), *tags[rest[3]]), "community_additive": rest[2] == "add"}
                 elif rest[:2] == ["then", "as-path-prepend"] and len(rest) >= 3:
                     t["set"]["set_as_path_prepend"] = tuple(int(x.strip('"')) for x in rest[2:])
             elif w[:4] == ["set", "routing-options", "static", "route"] and w[5:6] in (["discard"], ["reject"]):
@@ -835,7 +842,8 @@ def junos_route_map(dev: Router, terms: list[dict], out: bool) -> RouteMap | Non
             rules = [PrefixRule("permit", r.prefix) for r in dev.routes if r.source in src
                      and (rules is None or any(q.matches(r.prefix) for q in rules))]
         entries.append(RouteMapEntry(action="deny" if t["then"] == "reject" else "permit", seq=len(entries) + 1,
-                                     match_prefix_list=None if rules is None else tuple(rules), **t["set"]))
+                                     match_prefix_list=None if rules is None else tuple(rules),
+                                     match_community=t.get("match_community"), **t["set"]))
     return RouteMap((*entries, RouteMapEntry(seq=len(entries) + 1))) if entries else None
 
 
