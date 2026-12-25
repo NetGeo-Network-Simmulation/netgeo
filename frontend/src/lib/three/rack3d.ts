@@ -4252,6 +4252,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
         if (item.kind === 'genset') { // its own concrete pad on the ground outside
           const m = itemModel(item), pad = new THREE.Mesh(track(new THREE.BoxGeometry(m.w + 0.5, 0.12, m.d + 0.5)), slabMat);
           pad.name = 'genset-pad';
+          pad.userData.padFor = item.id;
           pad.position.set(item.x, OUTSIDE_Y - 0.06, item.z);
           pad.rotation.y = (item.turn * Math.PI) / 180;
           pad.raycast = () => {};

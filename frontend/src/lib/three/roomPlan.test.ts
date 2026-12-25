@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { ROOM_MODELS, defaultRoom, footprint, freeSpot, itemProblem, type RoomItem, type RoomKind, type SiteRoom } from './roomPlan';
+import { ROOM_MODELS, defaultRoom, draggedTo, footprint, freeSpot, itemProblem, type RoomItem, type RoomKind, type SiteRoom } from './roomPlan';
 
 const row = { w: 1.2, d: 1.07 };
 const fill = (kinds: RoomKind[]): SiteRoom => kinds.reduce((room, kind, k) => {
@@ -39,5 +39,8 @@ describe('room plan', () => {
     expect(at(9, 0)).toMatch(/out of the room/);
     const f = footprint({ kind: 'cooler', x: 0, z: 0, turn: 90 });
     expect(f.z1 - f.z0).toBeCloseTo(0.876);
+  });
+  it('drags on the 0.05 m grid', () => {
+    expect(draggedTo({ x: 1.456, z: -0.5 }, 0, 0.12)).toEqual({ x: 1.45, z: -0.4 });
   });
 });

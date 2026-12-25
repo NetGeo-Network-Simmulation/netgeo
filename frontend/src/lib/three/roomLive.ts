@@ -32,7 +32,7 @@ export function screenText(kind: RoomKind, s: RoomItemState | undefined): { big:
   return { big: `${(s.setpoint_c ?? 22).toFixed(1)} °C`, small: s.state === 'overload' ? 'cannot keep up' : `cooling ${Math.round(s.load_pct ?? 0)} %`, tone };
 }
 
-export interface RoomScreens { mesh: THREE.Mesh; /** Redraws what changed; false when every display already says this. */ show: (states: readonly RoomItemState[]) => boolean; dispose: () => void }
+export interface RoomScreens { mesh: THREE.Mesh; /** Redraws what changed; false when every display already says this. */ show: (states: readonly RoomItemState[]) => boolean; /** Carries one item's display ``dx``, ``dz`` metres from where it was built. */ shift: (id: string, dx: number, dz: number) => void; dispose: () => void }
 
 /** The displays of all room equipment: one texture and one mesh, so they cost a single draw call. */
 export function roomScreens(items: readonly RoomItem[]): RoomScreens | null {
@@ -66,6 +66,13 @@ export function roomScreens(items: readonly RoomItem[]): RoomScreens | null {
   const TONE = { ok: '#59d98a', warn: '#f2b54b', bad: '#ff6b5e', off: '#7c858c' };
   return {
     mesh,
+    shift(id, dx, dz) {
+      const k = items.findIndex((i) => i.id === id), at = geometry.getAttribute('position');
+      if (k < 0) return;
+      for (let v = k * 4; v < k * 4 + 4; v++) at.setXYZ(v, pos[v * 3]! + dx, pos[v * 3 + 1]!, pos[v * 3 + 2]! + dz);
+      at.needsUpdate = true;
+      geometry.computeBoundingSphere();
+    },
     show(states) {
       let changed = false;
       items.forEach((item, k) => {

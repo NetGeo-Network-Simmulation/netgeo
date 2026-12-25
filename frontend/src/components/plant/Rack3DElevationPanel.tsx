@@ -36,7 +36,7 @@ import { FlyoutItem, PlantToolbar } from './PlantToolbar';
 import { RoomPanel } from './RoomPanel';
 import { STOCK_BY_MEDIA } from '@/lib/three/cableTidy';
 import type { ChassisFamily } from '@/lib/three/bootAssets';
-import { itemModel, type RoomItem, type SiteRoom } from '@/lib/three/roomPlan';
+import { draggedTo, itemModel, itemProblem, type RoomItem, type SiteRoom } from '@/lib/three/roomPlan';
 import { itemPose, roomScreens, roomShapeKey, type RoomScreens } from '@/lib/three/roomLive';
 import { StillRefiner } from '@/lib/three/stillRefine';
 import { studioEnvironment } from '@/lib/three/surfaceDetail';
@@ -808,8 +808,10 @@ export function Rack3DElevationPanel() {
   // once and read this every event instead of being re-subscribed whenever
   // `bays`/`viewRacks` change, so a background refetch mid-drag can never
   // tear down the listener between pointerdown and pointerup.
-  const dragCtxRef = useRef({ bays, viewRacks, moveDevice, rackLabel, deviceTypesById });
-  dragCtxRef.current = { bays, viewRacks, moveDevice, rackLabel, deviceTypesById };
+  const roomRow = () => ({ w: builtRef.current?.rowWidthM ?? 0.6 * viewRacks.length, d: Math.max(1, ...Object.values(builtRef.current?.registry.racks ?? {}).map((r) => r.d)) });
+  const roomMove = { room: roomOpen ? siteRoom : null, focus: roomFocus, siteId: roomSite?.id, saveRoom, roomRow };
+  const dragCtxRef = useRef({ bays, viewRacks, moveDevice, rackLabel, deviceTypesById, roomMove });
+  dragCtxRef.current = { bays, viewRacks, moveDevice, rackLabel, deviceTypesById, roomMove };
   const currentSelNode = useRef(selNode);
   currentSelNode.current = selNode;
   const trayDragStarterRef = useRef<((node: NodeModel, event: PointerEvent) => void) | null>(null);
@@ -833,6 +835,8 @@ export function Rack3DElevationPanel() {
     target: { rackKey: string; ru: number } | null;
   } | null>(null);
   const cableDragRef = useRef<ConnectorDragState>({ phase: 'idle' });
+  // a ref like the others: the picking effect is set up again on renders, also in the middle of a drag
+  const roomDragRef = useRef<{ item: RoomItem; room: SiteRoom; startX: number; startY: number; moved: boolean; at: { x: number; z: number }; problem: string | null } | null>(null);
   const cameraDragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -1800,6 +1804,42 @@ export function Rack3DElevationPanel() {
       autoPanFrame = requestAnimationFrame(autoPanStep);
     };
 
+    // The selected room unit is dragged over the floor. Only its meshes move; the saved room rebuilds the scene.
+    const placeRoomItem = (item: RoomItem, at: { x: number; z: number }) => {
+      const root = builtRef.current?.root;
+      if (!root) return;
+      for (const o of root.children) {
+        if (o.name === 'room-item-' + item.id || o.userData.padFor === item.id) { o.position.x = at.x; o.position.z = at.z; }
+      }
+      screensRef.current?.shift(item.id, at.x - item.x, at.z - item.z);
+      if (rendererRef.current) rendererRef.current.shadowMap.needsUpdate = true;
+      requestRender();
+    };
+    const moveRoomDrag = (e: PointerEvent) => {
+      const d = roomDragRef.current;
+      if (!d || (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 4)) return;
+      d.moved = true;
+      // Screen pixels to metres over the floor. In front of a unit the view is almost level, where a true floor
+      // projection jumps metres for a few pixels: depth is never stretched more than twice.
+      const look = cam.getWorldDirection(new THREE.Vector3()), mpp = (cam.top - cam.bottom) / cam.zoom / canvas.getBoundingClientRect().height;
+      const right = new THREE.Vector3().crossVectors(look, cam.up).setY(0).normalize(), ahead = look.clone().setY(0).normalize();
+      const by = right.multiplyScalar((e.clientX - d.startX) * mpp).addScaledVector(ahead, ((d.startY - e.clientY) * mpp) / Math.max(0.5, -look.y));
+      d.at = draggedTo(d.item, by.x, by.z);
+      d.problem = itemProblem(d.room, { ...d.item, ...d.at }, dragCtxRef.current.roomMove.roomRow());
+      placeRoomItem(d.item, d.at);
+      const r = canvas.getBoundingClientRect();
+      setDragHint({ x: e.clientX - r.left, y: e.clientY - r.top, text: d.problem ? `It ${d.problem}` : 'Drop to place · Esc cancels', tone: d.problem ? 'danger' : 'ok' });
+      canvas.style.cursor = 'grabbing';
+    };
+    const cancelRoomDrag = () => {
+      const d = roomDragRef.current;
+      if (!d) return;
+      if (d.moved) { placeRoomItem(d.item, d.item); setStatus('Cancelled — nothing was sent'); }
+      roomDragRef.current = null;
+      setDragHint(null);
+      canvas.style.cursor = '';
+    };
+
     /** Press on a device (including its ports) arms a move. Cable ends take
      *  precedence because they sit on top of a device port. */
     const onDown = (e: PointerEvent) => {
@@ -1822,6 +1862,13 @@ export function Rack3DElevationPanel() {
       }
       requestRender();
       if (e.button !== 0) return;
+      const { room, focus, saveRoom: saving } = dragCtxRef.current.roomMove;
+      const item = mode !== 'adddev' && !saving.isPending ? room?.items.find((i) => i.id === focus) : undefined;
+      if (room && item && raycastFromEvent(e)[0]?.object.userData.roomItem === item.id) {
+        roomDragRef.current = { item, room, startX: e.clientX, startY: e.clientY, moved: false, at: item, problem: null };
+        canvas.setPointerCapture?.(e.pointerId);
+        return;
+      }
       if (mode !== 'adddev') {
         const cableEnd = cableEndAtPointer(e);
         if (cableEnd) {
@@ -1898,6 +1945,7 @@ export function Rack3DElevationPanel() {
         ));
         return;
       }
+      if (roomDragRef.current) { moveRoomDrag(e); return; }
       const active = dragRef.current || cableDragRef.current.phase !== 'idle';
       if (!active && e.target !== canvas) return;
       lastPointer = e;
@@ -1930,8 +1978,9 @@ export function Rack3DElevationPanel() {
         }
       }
       hideConnector();
-      const btn = mode === null ? hitButton(raycastFromEvent(e)) : null;
-      canvas.style.cursor = btn ? 'pointer' : '';
+      const hover = mode === null ? raycastFromEvent(e) : [];
+      const btn = mode === null ? hitButton(hover) : null, focus = dragCtxRef.current.roomMove.focus;
+      canvas.style.cursor = btn ? 'pointer' : focus && hover[0]?.object.userData.roomItem === focus ? 'grab' : '';
       const r = canvas.getBoundingClientRect();
       setHoverTip(btn ? { x: e.clientX - r.left, y: e.clientY - r.top, text: BUTTON_LABEL[btn.action] ?? btn.action } : null);
     };
@@ -1939,6 +1988,7 @@ export function Rack3DElevationPanel() {
     /** Cancel an in-flight drag with zero requests sent — used for Escape
      *  and a pointercancel (e.g. a touch gesture interrupted mid-drag). */
     const cancelDrag = () => {
+      cancelRoomDrag();
       const hadDrag = !!dragRef.current;
       clearGhost();
       dragRef.current = null;
@@ -1968,6 +2018,7 @@ export function Rack3DElevationPanel() {
       const ownsPointer = !!cameraDragRef.current
         || cableDragRef.current.phase !== 'idle'
         || dragRef.current != null
+        || roomDragRef.current != null
         || e.target === canvas;
       if (!ownsPointer) return;
       stopAutoPan();
@@ -1981,6 +2032,25 @@ export function Rack3DElevationPanel() {
       }
       endInteraction('rack');
       requestRender();
+      const d = roomDragRef.current;
+      if (d) {
+        moveRoomDrag(e);
+        roomDragRef.current = null;
+        if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+        if (d.moved) {
+          setDragHint(null);
+          canvas.style.cursor = '';
+          const back = () => placeRoomItem(d.item, d.item);
+          const { siteId, saveRoom: save } = dragCtxRef.current.roomMove;
+          if (d.problem || !siteId) { back(); setStatus(`It ${d.problem}: back where it was`); }
+          else if (d.at.x !== d.item.x || d.at.z !== d.item.z) {
+            save.mutate({ siteId, room: { ...d.room, items: d.room.items.map((i) => (i.id === d.item.id ? { ...i, ...d.at } : i)) } }, { onError: back });
+            setStatus(`Moved to ${d.at.x} m left/right, ${d.at.z} m back/front`);
+          } else back();
+          return;
+        }
+        // not moved: a plain click, handled below like any other
+      }
       const cableStateBeforeDrop = cableDragRef.current;
       if (cableStateBeforeDrop.phase !== 'idle') {
         let cableState: ConnectorDragState = cableStateBeforeDrop;
@@ -2561,7 +2631,7 @@ export function Rack3DElevationPanel() {
         <RoomPanel
           siteName={roomSite.name}
           room={siteRoom}
-          row={{ w: builtRef.current?.rowWidthM ?? 0.6 * viewRacks.length, d: Math.max(1, ...Object.values(builtRef.current?.registry.racks ?? {}).map((r) => r.d)) }}
+          row={roomRow()}
           cooling={siteCoolingQ.data}
           focus={roomFocus}
           onFocus={setRoomFocus}

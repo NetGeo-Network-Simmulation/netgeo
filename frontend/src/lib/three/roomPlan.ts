@@ -39,6 +39,9 @@ export const footprint = (i: Pick<RoomItem, 'kind' | 'model' | 'x' | 'z' | 'turn
   return { x0: i.x - w / 2, x1: i.x + w / 2, z0: i.z - d / 2, z1: i.z + d / 2 };
 };
 type Box = ReturnType<typeof footprint>;
+const snap = (m: number) => +(Math.round(m / 0.05) * 0.05).toFixed(2);
+/** Where an item lands after being dragged by ``dx``, ``dz`` metres: on the 0.05 m grid. */
+export const draggedTo = (item: Pick<RoomItem, 'x' | 'z'>, dx: number, dz: number) => ({ x: snap(item.x + dx), z: snap(item.z + dz) });
 const meet = (a: Box, b: Box) => a.x0 < b.x1 - 1e-3 && b.x0 < a.x1 - 1e-3 && a.z0 < b.z1 - 1e-3 && b.z0 < a.z1 - 1e-3;
 const rowBox = (r: RowSize): Box => ({ x0: -r.w / 2, x1: r.w / 2, z0: -r.d / 2, z1: r.d / 2 });
 const aisle = (r: RowSize): Box => ({ x0: -r.w / 2, x1: r.w / 2, z0: r.d / 2, z1: r.d / 2 + FRONT_AISLE_M });
