@@ -226,7 +226,7 @@ CMDS = _pats([
     ("ipv4-family vpn-instance <name>", "af", "bgp bgp-af"), ("ipv4-family multicast", "af", "bgp bgp-af"),
     ("ipv6-family unicast", "af", "bgp bgp-af"), ("ipv6-family vpnv6", "af", "bgp bgp-af"),
     ("ipv6-family vpn-instance <name>", "af", "bgp bgp-af"),
-    ("network <a> <m>", "bgpnet", "bgp-af"),
+    ("network <a> <m>", "bgpnet", "bgp bgp-af"),
     *[(f"{k} <rest...>", "cfg", "bgp bgp-af") for k in _BGP_GEN],
     # ---- vpn-instance
     ("ipv4-family", "af", "vpn vpn-af"), ("ipv6-family", "af", "vpn vpn-af"),

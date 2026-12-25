@@ -805,6 +805,7 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
 
             junos.sim_filters(s.device, s.j.active)
             cfgsim._sync_stp(s)
+            cfgsim.sync_junos_policy(s)
             continue
         if nos == "ios":
             from engine.netstack.cli import cfgsim
@@ -819,7 +820,7 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
 
             cfgsim.replay_ospf_iface(s)  # per-interface OSPF hello/dead/cost/auth (N-65)
             cfgsim._sync_gre(s)  # GRE source/destination live only in the console text
-        if nos in ("ios", "eos", "nxos"):
+        if nos in ("ios", "eos", "nxos", "vrp"):
             from engine.netstack.cli import vshow
 
             vshow.sync_plists(s)  # BGP prefix-lists / route-maps bound to neighbors (N-71)

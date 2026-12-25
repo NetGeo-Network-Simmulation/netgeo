@@ -13,7 +13,12 @@ from ipaddress import IPv4Address, IPv4Interface, IPv4Network, ip_network
 from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
-from engine.netstack.protocols.bgp import BgpProcess
+from engine.netstack.protocols.bgp import (
+    BgpProcess,
+    PrefixRule,
+    RouteMap,
+    RouteMapEntry,
+)
 from engine.netstack.protocols.ospf import OspfProcess
 from engine.netstack.routing import Router
 
@@ -695,18 +700,33 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
     groups: dict[str, dict] = {}
     policies: dict[str, dict[str, dict]] = {}  # name -> term -> {"proto", "filters", "then"}
     discard: list[IPv4Network] = []
+    plists: dict[str, list[IPv4Network]] = {}
+    for w in map(str.split, lines):
+        if w[:3] == ["set", "policy-options", "prefix-list"] and len(w) == 5 and "/" in w[4] and ":" not in w[4]:
+            plists.setdefault(w[3], []).append(IPv4Network(w[4], strict=False))
     for raw in lines:
         w = raw.split()
         try:
             if w[:3] == ["set", "policy-options", "policy-statement"] and len(w) >= 6:
                 term, rest = (w[5], w[6:]) if w[4] == "term" else ("", w[4:])
-                t = policies.setdefault(w[3], {}).setdefault(term, {"proto": set(), "filters": [], "then": None})
+                t = policies.setdefault(w[3], {}).setdefault(term, {"proto": set(), "filters": [], "then": None, "set": {}, "never": False})
                 if rest[:2] == ["from", "protocol"] and len(rest) >= 3:
                     t["proto"].update(x.strip("[]") for x in rest[2:] if x.strip("[]"))
                 elif rest[:2] == ["from", "route-filter"] and len(rest) >= 4:
                     t["filters"].append((IPv4Network(rest[2], strict=False), rest[3], rest[4:]))
+                elif rest[:2] == ["from", "prefix-list"] and len(rest) == 3:
+                    t["filters"] += [(n, "exact", []) for n in plists.get(rest[2], [])]
+                    t["never"] |= rest[2] not in plists
+                elif rest[:1] == ["from"]:
+                    t["never"] = True  # a condition the simulation lacks matches nothing, never everything
                 elif rest[:1] == ["then"] and rest[1:2] in (["accept"], ["reject"]):
                     t["then"] = rest[1]
+                elif rest[:2] == ["then", "local-preference"] and len(rest) == 3:
+                    t["set"]["set_local_pref"] = int(rest[2])
+                elif rest[:2] == ["then", "metric"] and len(rest) == 3:
+                    t["set"]["set_med"] = int(rest[2])
+                elif rest[:2] == ["then", "as-path-prepend"] and len(rest) >= 3:
+                    t["set"]["set_as_path_prepend"] = tuple(int(x.strip('"')) for x in rest[2:])
             elif w[:4] == ["set", "routing-options", "static", "route"] and w[5:6] in (["discard"], ["reject"]):
                 discard.append(IPv4Network(w[4], strict=False))
             elif w[:3] == ["set", "routing-options", "autonomous-system"]:
@@ -714,9 +734,9 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
             elif w[:3] == ["set", "routing-options", "router-id"]:
                 out["router_id"] = str(IPv4Address(w[3]))
             elif w[:4] == ["set", "protocols", "bgp", "group"] and len(w) >= 6:
-                g = groups.setdefault(w[4], {"type": None, "peer-as": None, "nbrs": {}, "cluster": None, "export": []})
-                if w[5] == "export":
-                    g["export"] += [x.strip("[]") for x in w[6:] if x.strip("[]")]
+                g = groups.setdefault(w[4], {"type": None, "peer-as": None, "nbrs": {}, "cluster": None, "export": [], "import": [], "own": {}})
+                if w[5] in ("export", "import"):
+                    g[w[5]] += [x.strip("[]") for x in w[6:] if x.strip("[]")]
                 elif w[5] == "cluster":
                     g["cluster"] = str(IPv4Address(w[6]))
                 elif w[5] == "type":
@@ -725,6 +745,8 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
                     g["peer-as"] = int(w[6])
                 elif w[5] == "neighbor" and len(w) >= 7:
                     g["nbrs"].setdefault(IPv4Address(w[6]), None)
+                    if w[7:8] in (["import"], ["export"]):  # replaces the group's policy for this neighbor
+                        g["own"].setdefault((w[6], w[7]), []).extend(x.strip("[]") for x in w[8:] if x.strip("[]"))
                     if w[7:8] == ["peer-as"]:
                         g["nbrs"][IPv4Address(w[6])] = int(w[8])
         except (ValueError, IndexError):
@@ -738,7 +760,11 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
                     out["opts"].setdefault(ip, set()).add("rr_client")
                     out["cluster_id"] = g["cluster"]
     # shortcut: one export result for the whole speaker (the engine has one network list, not per-group Adj-RIB-Out policy)
-    out["export"] = [t for g in groups.values() for name in g["export"] for t in policies.get(name, {}).values()]
+    terms = lambda names: [t for name in names for t in policies.get(name, {}).values()]
+    used = [n for g in groups.values() for n in g["export"]] + [n for g in groups.values() for (_ip, k), v in g["own"].items() if k == "export" for n in v]
+    out["export"] = terms(dict.fromkeys(used))
+    out["policy"] = {(str(ip), d): terms(g["own"].get((str(ip), k), g[k])) for g in groups.values() for ip in g["nbrs"]
+                     for k, d in (("import", "in"), ("export", "out"))}
     out["discard"] = discard
     return out if out["asn"] and out["neighbors"] else None
 
@@ -771,7 +797,7 @@ def junos_export(dev: Router, terms: list[dict], discard: list[IPv4Network]) -> 
     out: list[IPv4Network] = []
     for prefix, src in cands:
         for t in terms:
-            if t["then"] is None:
+            if t["then"] is None or t["never"]:
                 continue
             if t["proto"] and src not in {_JUNOS_PROTO.get(x) for x in t["proto"]}:
                 continue
@@ -781,6 +807,47 @@ def junos_export(dev: Router, terms: list[dict], discard: list[IPv4Network]) -> 
                 out.append(prefix)
             break
     return out
+
+
+def _junos_rule(flt: IPv4Network, how: str, arg: list[str]) -> PrefixRule | None:
+    """A route-filter as a prefix rule (same match types as :func:`_rf_match`)."""
+    lens = {"exact": (flt.prefixlen, flt.prefixlen), "orlonger": (flt.prefixlen, 32), "longer": (flt.prefixlen + 1, 32)}.get(how)
+    if how == "upto" and arg:
+        lens = (flt.prefixlen, int(arg[0].lstrip("/")))
+    elif how == "prefix-length-range" and arg:
+        lens = tuple(int(x) for x in arg[0].lstrip("/").split("-/"))
+    return PrefixRule("permit", flt, *lens) if lens else None
+
+
+def junos_route_map(dev: Router, terms: list[dict], out: bool) -> RouteMap | None:
+    """Policy terms as an ordered route-map. Junos accepts a BGP route no term decided on, so the map ends in a permit.
+    A term for direct/static/IGP routes applies outbound to the prefixes of those routes.
+    shortcut: a term with an action but no accept/reject ends the walk (Junos would go on to the next term)."""
+    entries: list[RouteMapEntry] = []
+    for t in terms:
+        if t["never"] or (t["then"] is None and not t["set"]):
+            continue
+        rules = [r for f in t["filters"] if (r := _junos_rule(*f))] if t["filters"] else None
+        if t["proto"] and "bgp" not in t["proto"]:
+            if not out:
+                continue
+            src = {_JUNOS_PROTO.get(x) for x in t["proto"]}
+            rules = [PrefixRule("permit", r.prefix) for r in dev.routes if r.source in src
+                     and (rules is None or any(q.matches(r.prefix) for q in rules))]
+        entries.append(RouteMapEntry(action="deny" if t["then"] == "reject" else "permit", seq=len(entries) + 1,
+                                     match_prefix_list=None if rules is None else tuple(rules), **t["set"]))
+    return RouteMap((*entries, RouteMapEntry(seq=len(entries) + 1))) if entries else None
+
+
+def sync_junos_policy(s: CliSession, cfg: dict | None = None) -> None:
+    """Import/export policies of the committed config onto the live peers; Junos re-runs them at commit."""
+    from engine.netstack.cli import vshow
+
+    cfg = cfg or parse_junos_bgp(s.runcfg.lines)
+    p = next((p for p in getattr(s.device, "processes", ()) if p.proto == "bgp"), None)
+    if cfg and p is not None and (any(cfg["policy"].values()) or getattr(p, "cli_policy", False)):
+        p.cli_policy = True
+        vshow.set_policies(s, p, {(ip, d): junos_route_map(s.device, terms, d == "out") for (ip, d), terms in cfg["policy"].items()}, auto_in=True)
 
 
 def stop_bgp(proc: BgpProcess, net) -> None:
@@ -1327,6 +1394,8 @@ def apply_routing(s: CliSession, lines: list[str]) -> None:
     if bgp and dev.nos == "junos":
         bgp["networks"] = junos_export(dev, bgp.pop("export"), bgp.pop("discard"))
     apply_bgp(s, bgp)
+    if bgp and dev.nos == "junos":
+        sync_junos_policy(s, bgp)
     cfg = parse_junos(lines) if dev.nos == "junos" else parse_ospf(lines)
     cur = next((p for p in dev.processes if p.proto == "ospf"), None)
     if cfg is None:
