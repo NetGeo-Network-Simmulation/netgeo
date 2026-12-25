@@ -43,7 +43,7 @@ def _net(nos):
     links = [("x0", "b0"), ("x1", "c0")]
     lab = _lab(nodes, links)
     for k, (nid, asn) in enumerate((("b", 65002), ("c", 65003))):
-        said, s = _say(lab, nid, (*_IOS, "interface Loopback9", "ip address 9.9.9.9 255.255.255.255", "exit", f"router bgp {asn}",
+        _, s = _say(lab, nid, (*_IOS, "interface Loopback9", "ip address 9.9.9.9 255.255.255.255", "exit", f"router bgp {asn}",
                                   f"bgp router-id {k + 2}.{k + 2}.{k + 2}.{k + 2}", f"neighbor 10.0.1{k + 2}.1 remote-as 65001",
                                   "network 9.9.9.9 mask 255.255.255.255", "end"))
         _patch(nodes, nid, s)
