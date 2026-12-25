@@ -61,7 +61,7 @@ def test_every_switch_and_model_changes_the_result():
     assert state([COOLER | {"model": "vertiv-pdx-px029"}])["capacity_w"] == 26800
     assert state([UPS, UPS])["power"]["status"] == "N+1" and state([UPS], load=90000)["power"]["status"] == "overload"
     assert state([UPS | {"model": "huawei-ups5000-e-120k"}], load=90000)["power"]["status"] == "N"
-    assert state([{"kind": "inrow"}])["items"][0]["state"] == "setup" and state([{"kind": "inrow", "capacity_w": 9000}])["status"] == "N"
+    assert state([{"kind": "inrow"}])["capacity_w"] == 21600 and state([{"kind": "inrow", "capacity_w": 9000}])["capacity_w"] == 9000
     assert state([COOLER | {"setpoint_c": 30}])["warnings"] and not state([COOLER])["warnings"]
 
 
@@ -104,6 +104,13 @@ def test_a_generator_carries_the_coolers_until_its_tank_is_empty():
     assert end["power"]["source"] == "none" and end["power"]["dead_since_min"] == pytest.approx(fuel + later["power"]["runtime_min"], abs=0.2)
     assert state([gen], mains=True)["items"][0]["state"] == "standby"
     assert any("restart" in w for w in state([gen], mains=False)["warnings"])
+
+
+def test_a_cooler_without_a_stated_input_counts_its_share_by_the_rule():
+    from app.services.room import fuel_min
+    out = state([COOLER, {"kind": "inrow"}, {"kind": "genset"}], load=15000, mains=False)
+    # the in-row states 800 W; the room cooler states none, so half of the heat / COP 3 is its share
+    assert out["power"]["fuel_min"] == pytest.approx(fuel_min([products()["fgwilson-p33-3"]], 15000 + 800 + 15000 / 3 / 2), abs=0.1)
 
 
 def test_a_rack_lives_on_its_own_batteries_only_as_long_as_they_last():

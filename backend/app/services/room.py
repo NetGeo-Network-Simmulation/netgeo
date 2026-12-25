@@ -92,7 +92,8 @@ def room_state(room: SiteRoom | None, it_load_w: float, equipment_kg: float, rac
     outage = 0.0 if mains or room is None else room.outage_min
     loss = 0.04 * sum(live) + 0.05 * it_load_w if live else 0.0
     cool_items = [i for i in items if i.kind in ("cooler", "inrow") and i.on]
-    cooling_w = sum(spec[i.id].get("input_w") or 0 for i in cool_items) or ((it_load_w + loss) / COP if cool_items else 0.0)
+    rule_w = (it_load_w + loss) / COP / max(1, len(cool_items))   # one cooler's share where its input is not stated
+    cooling_w = sum(spec[i.id].get("input_w") or rule_w for i in cool_items)
     sets = [spec[i.id] for i in items if i.kind == "genset" and i.on]
     gen_load = it_load_w + loss + cooling_w
     fuel = fuel_min(sets, gen_load)
