@@ -288,12 +288,15 @@ async def test_n71_ios_bgp_route_map_sets(client):
     assert best(await lab.cli("r1", "show ip route 9.9.9.9")) == "10.0.12.2"  # Stop/Play keeps the policy
 
 
-async def test_n71_junos_policy_attribute_actions_say_not_simulated(client):
+async def test_n71_junos_policy_conditions_the_sim_lacks_are_marked(client):
     lab = await _lab(client)
     await lab.node("j", "routers:juniper-mx204-edge")
     out = await lab.cli("j", "configure", "set policy-options policy-statement LP then local-preference 200",
                         "set protocols bgp group EXT import LP", ok=False)
-    assert out.count("NetGeo: Junos BGP import policies") == 1, out  # once per console session
+    assert "NetGeo" not in out, out  # simulated: test_bgp_policy_consoles
+    out = await lab.cli("j", "set policy-options policy-statement LP term a from as-path A",
+                        "set policy-options policy-statement LP term b from interface ge-0/0/0.0", ok=False)
+    assert out.count("NetGeo: this policy condition") == 1, out  # once per console session
 
 
 # --- N-73: a RouterOS bridge switches L2 between its ports ---------------------------------------------------------

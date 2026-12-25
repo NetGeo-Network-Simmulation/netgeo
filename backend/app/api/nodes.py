@@ -118,6 +118,9 @@ async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(r
         site_id=body.site_id,
         intent=body.intent,
         vm=body.vm,
+        mount=body.mount,
+        installed_modules=body.installed_modules,
+        power_state=body.power_state,
         device_type_id=dev.id if dev else body.device_type_id,  # canonical id, not the bundle alias the picker may send
     )
     created = await r.add_node(node)

@@ -916,7 +916,14 @@ def h_cfg(s, c):
         if re.fullmatch(r"neighbor \S+", stmt):   # removes the peer from every address family too
             _del(s, stmt, deep=True)
             return ""
+        if re.fullmatch(r"passive-interface (?!default$)\S+", stmt) and any(
+                ln.strip() == "passive-interface default" for ln in s.runcfg.lines):
+            _del(s, stmt)
+            _put(s, "no " + stmt)  # the exception to `passive-interface default`
+            return ""
         return _negate(s, stmt)
+    if stmt.startswith("passive-interface "):
+        _del(s, "no " + stmt)
     if stmt in ("ip domain name", "ip domain-name", "vrf forwarding") or re.fullmatch(r"neighbor \S+", stmt):
         raise Incomplete
     if stmt == "ip domain-lookup":

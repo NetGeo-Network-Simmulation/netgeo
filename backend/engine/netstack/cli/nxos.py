@@ -1035,7 +1035,7 @@ EXEC[:0] = _pats([
     ("show route-map", "x_rmap", "u"), ("clear counters", "x_clrcnt", "u"),
     ("clear ip bgp <peer>", "x_clrbgp", "u"), ("clear ip bgp <peer> soft <rest...>", "x_clrbgp", "u"),
 ])
-CFG[:0] = _pats([("spanning-tree <rest...>", "cfg", "g")])
+CFG[:0] = _pats([("spanning-tree <rest...>", "cfg", "g if")])
 NEEDS.update({"x_nxbgp": "bgp", "x_nxbgp_pfx": "bgp", "x_nxbgp_nbr": "bgp", "x_nxbgp_adj": "bgp", "x_nxospfdb": "ospf",
               "x_nxospf": "ospf", "x_nxvrrp": "vrrp", "x_nxlacp": "lacp", "x_vpc": "vpc", "x_nxlldp": "lldp"})
 if "lldp" not in FEATURES:

@@ -853,6 +853,85 @@ def clear_bgp(s: CliSession, soft: bool) -> str:
     return ""
 
 
+def policy_as_ios(nos: str, lines: list[str]) -> list[str]:
+    """VRP ``ip ip-prefix`` / ``route-policy`` / ``peer X route-policy|ip-prefix N import|export`` as the IOS policy lines below."""
+    if nos != "vrp":
+        return lines
+    out: list[str] = []
+    way = {"import": "in", "export": "out"}
+    for raw in lines:
+        w = raw.split()
+        if w[:2] == ["ip", "ip-prefix"] and len(w) >= 6:
+            t = w[2:3] + (w[5:] if w[3] == "index" else w[3:])
+            n = f"seq {w[4]} " if w[3] == "index" else ""
+            ge = f" ge {t[t.index('greater-equal') + 1]}" if "greater-equal" in t[:-1] else ""
+            le = f" le {t[t.index('less-equal') + 1]}" if "less-equal" in t[:-1] else ""
+            if len(t) >= 4:
+                out.append(f"ip prefix-list {t[0]} {n}{t[1]} {t[2]}/{t[3]}{ge}{le}")
+        elif w[:1] == ["route-policy"] and len(w) == 5 and not raw.startswith(" "):
+            out.append(f"route-map {w[1]} {w[2]} {w[4]}")
+        elif w[:2] == ["if-match", "ip-prefix"] and len(w) == 3:
+            out.append(f" match ip address prefix-list {w[2]}")
+        elif w[:1] == ["if-match"]:
+            out.append(f" match {' '.join(w[1:])}")
+        elif w[:2] == ["apply", "local-preference"] and len(w) == 3:
+            out.append(f" set local-preference {w[2]}")
+        elif w[:2] == ["apply", "cost"] and len(w) == 3:
+            out.append(f" set metric {w[2]}")
+        elif w[:2] == ["apply", "as-path"] and w[-1] == "additive":
+            out.append(f" set as-path prepend {' '.join(w[2:-1])}")
+        elif w[:2] == ["apply", "community"] and len(w) >= 3:
+            out.append(f" set community {' '.join(w[2:])}")
+        elif w[:1] == ["peer"] and len(w) == 5 and w[2] in ("route-policy", "ip-prefix") and w[4] in way:
+            out.append(f" neighbor {w[1]} {'route-map' if w[2] == 'route-policy' else 'prefix-list'} {w[3]} {way[w[4]]}")
+        elif not raw.startswith(" "):
+            out.append(raw)  # closes the block above it
+    return out
+
+
+def _match_rules(lines: list[str], w: list[str], lists: dict, paths: dict, comms: dict) -> dict | None:
+    """One route-map ``match`` line as RouteMapEntry fields; None when the simulation has no such condition."""
+    from engine.netstack.cli import cfgsim
+    from engine.netstack.protocols.bgp import PrefixRule
+
+    if w[1:4] == ["ip", "address", "prefix-list"] and len(w) == 5:
+        return {"plist": w[4]}
+    if w[1:3] == ["ip", "address"] and len(w) == 4:  # a standard ACL on the network address
+        nets = cfgsim.acl_sources(lines, w[3])
+        return {} if nets is None else {"match_prefix_list": tuple(PrefixRule("permit", n, n.prefixlen, 32) for n in nets)}
+    if w[1] == "as-path" and len(w) == 3 and w[2] in paths:
+        return {"match_as_path": "|".join(paths[w[2]])}
+    if w[1] == "community" and len(w) == 3 and w[2] in comms:
+        return {"match_community": tuple(comms[w[2]])}
+    return None
+
+
+def set_policies(s: CliSession, p, want: dict, auto_in: bool) -> None:
+    """``{(peer ip, "in"|"out"): RouteMap | None}`` onto the live peers. Outbound applies at once; inbound with it only on a
+    vendor that re-runs its import policy by itself (``auto_in``)."""
+    changed, redo = False, []
+    for peer in p.peers.values():
+        for d in ("in", "out"):
+            rm = want.get((str(peer.ip), d))
+            if getattr(peer, f"route_map_{d}") != rm:
+                setattr(peer, f"route_map_{d}", rm)
+                changed |= d == "out"
+                if d == "in" and auto_in:
+                    redo.append(peer)
+    if p._started:
+        for peer in redo:
+            p.refresh_in(s.net, peer)
+        if changed:
+            _readvertise(s, p)
+
+
+def _readvertise(s: CliSession, p) -> None:
+    for peer in p.peers.values():
+        peer.adj_out = None
+    p._decide_and_install(s.net)
+    p._advertise_all(s.net)
+
+
 def sync_plists(s: CliSession) -> None:
     """``ip prefix-list`` + ``neighbor X prefix-list NAME in|out`` and IOS-style ``route-map`` (match ip address
     prefix-list, set local-preference / metric / as-path prepend / community) + ``neighbor X route-map NAME in|out`` from
@@ -860,17 +939,33 @@ def sync_plists(s: CliSession) -> None:
     soft [in]`` (or a session reset); outbound applies at once."""
     rc = s.runcfg
     p = proc(s, "bgp")
-    if rc is None or p is None or not any("prefix-list" in ln or "route-map" in ln for ln in rc.lines):
+    if rc is None or p is None or s.device.nos == "junos":
         return
-    from engine.netstack.protocols.bgp import PrefixRule, RouteMap, RouteMapEntry
+    lines = policy_as_ios(s.device.nos, rc.lines)
+    if not any("prefix-list" in ln or "route-map" in ln for ln in lines) and not getattr(p, "cli_policy", False):
+        return  # policies set in the inspector stay
+    p.cli_policy = True
+    from engine.netstack.protocols.bgp import (
+        PrefixRule,
+        RouteMap,
+        RouteMapEntry,
+        check_community,
+    )
 
+    paths: dict[str, list[str]] = {}
+    comms: dict[str, list[str]] = {}
+    for ln in lines:
+        if m := re.fullmatch(r"ip as-path access-list (\S+) permit (\S+)(?: any)?", ln):
+            paths.setdefault(m[1], []).append(m[2])
+        elif m := re.fullmatch(r"ip community-list (?:standard )?(\S+) (?:seq \d+ )?permit (.+)", ln):
+            comms.setdefault(m[1], []).extend(m[2].split())
     lists: dict[str, list] = {}
     binds: dict[tuple[str, str], str] = {}
     rmaps: dict[str, list[dict]] = {}
     rbinds: dict[tuple[str, str], str] = {}
     entry: dict | None = None
     ctx: list[str] = []
-    for raw in rc.lines:
+    for raw in lines:
         depth = (len(raw) - len(raw.lstrip())) // max(1, getattr(s.dialect, "step", 1))
         st = raw.strip()
         ctx = ctx[:depth] + [st]
@@ -884,7 +979,7 @@ def sync_plists(s: CliSession) -> None:
             continue
         if depth == 0:
             m = re.fullmatch(r"route-map (\S+) (permit|deny)(?: (\d+))?", st)
-            entry = {"action": m[2], "seq": int(m[3] or 10), "set": {}, "plist": None} if m else None
+            entry = {"action": m[2], "seq": int(m[3] or 10), "set": {}, "plist": None, "match": {}, "never": False} if m else None
             if m:
                 rmaps.setdefault(m[1], []).append(entry)
         elif entry is not None:
@@ -896,11 +991,19 @@ def sync_plists(s: CliSession) -> None:
                     entry["set"]["med"] = int(w[2])
                 elif w[:3] == ["set", "as-path", "prepend"] and len(w) > 3:
                     entry["set"]["as_path_prepend"] = [int(a) for a in w[3:]]
-                elif w[:4] == ["match", "ip", "address", "prefix-list"] and len(w) == 5:
-                    entry["plist"] = w[4]
+                elif w[:2] == ["set", "community"] and len(w) > 2:
+                    tags = [c for c in w[2:] if c != "additive"]
+                    entry["set"]["community"] = tuple(check_community(c) for c in tags) if tags != ["none"] else ("none",)
+                    entry["set"]["additive"] = "additive" in w
+                elif w[:1] == ["match"] and len(w) > 2:
+                    rule = _match_rules(lines, w, lists, paths, comms)
+                    entry["never"] |= rule is None  # a condition the simulation lacks matches nothing, never everything
+                    entry["plist"] = (rule or {}).pop("plist", entry["plist"])
+                    entry["match"].update(rule or {})
             except ValueError:
                 pass
-        m = re.fullmatch(r"neighbor (\S+) route-map (\S+) (in|out)", st)
+        nbr = next((c.split()[1] for c in reversed(ctx[:-1]) if re.fullmatch(r"neighbor \S+", c)), None)
+        m = re.fullmatch(r"neighbor (\S+) route-map (\S+) (in|out)", st if nbr is None else f"neighbor {nbr} {st}")  # NX-OS nests it
         if m:
             rbinds[(m[1], m[3])] = m[2]
             continue
@@ -909,21 +1012,19 @@ def sync_plists(s: CliSession) -> None:
             and re.fullmatch(r"prefix-list (\S+) (in|out)", st) and re.fullmatch(r"(\S+) (\S+) (in|out)", f"{n.split()[1]} {st.split()[1]} {st.split()[2]}"))
         if m:
             binds[(m[1], m[3])] = m[2]
-    def rmap(name: str) -> RouteMap:  # IOS: a route-map that does not exist denies everything
+    def rmap(name: str) -> RouteMap | None:  # IOS: a route-map that does not exist denies everything; VRP: permits
+        if name not in rmaps and s.device.nos == "vrp":
+            return None
         return RouteMap(tuple(RouteMapEntry(
             action=e["action"], seq=e["seq"], set_local_pref=e["set"].get("local_pref"), set_med=e["set"].get("med"),
             set_as_path_prepend=tuple(e["set"].get("as_path_prepend", ())),
-            match_prefix_list=tuple(r for _, r in sorted(lists.get(e["plist"], []), key=lambda x: x[0])) if e["plist"] else None)
-            for e in rmaps.get(name, [])))
+            set_community=e["set"].get("community"), community_additive=e["set"].get("additive", False),
+            **({"match_prefix_list": tuple(r for _, r in sorted(lists.get(e["plist"], []), key=lambda x: x[0]))} if e["plist"] else {}),
+            **e["match"]) for e in rmaps.get(name, []) if not e["never"]))
 
     changed = False
     for peer in p.peers.values():
         for d in ("in", "out"):
-            name = rbinds.get((str(peer.ip), d))
-            want_rm = rmap(name) if name else None
-            if getattr(peer, f"route_map_{d}") != want_rm:
-                setattr(peer, f"route_map_{d}", want_rm)
-                changed |= d == "out"  # inbound waits for `clear ip bgp ... soft in`, as on IOS
             name = binds.get((str(peer.ip), d))
             want = tuple(r for _, r in sorted(lists.get(name, []), key=lambda x: x[0])) if name else ()
             if name and name not in lists:
@@ -932,11 +1033,10 @@ def sync_plists(s: CliSession) -> None:
             if getattr(peer, attr) != want:
                 setattr(peer, attr, want)
                 changed = True
+    # inbound waits for `clear ip bgp ... soft in` on IOS; VRP tells BGP about a changed route-policy by itself
+    set_policies(s, p, {k: rmap(name) for k, name in rbinds.items()}, auto_in=s.device.nos == "vrp")
     if changed and p._started:
-        for peer in p.peers.values():
-            peer.adj_out = None
-        p._decide_and_install(s.net)
-        p._advertise_all(s.net)
+        _readvertise(s, p)
 
 
 def eos_bgp_table(s: CliSession, rows: list[dict] | None = None) -> str:

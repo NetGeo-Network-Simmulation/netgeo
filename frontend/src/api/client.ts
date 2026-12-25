@@ -1388,6 +1388,7 @@ export interface RackPowerReport {
 export const powerFeedsApi = {
   list: (projectId: string) =>
     http.get<PowerFeed[]>('/power-feeds', { params: { project_id: projectId } }).then((r) => r.data),
+  create: (body: Omit<PowerFeed, 'id'>) => http.post<PowerFeed>('/power-feeds', body).then((r) => r.data),
 };
 
 export interface DeviceTypeCreate {

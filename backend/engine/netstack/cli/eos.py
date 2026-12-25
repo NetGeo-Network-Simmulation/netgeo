@@ -239,7 +239,7 @@ CFG = _pats([
     *[(f"neighbor <peer> {k} <rest...>", "cfg", "bgp bgp-vrf bgp-af") for k in _NBR_OPTS],
     ("neighbor <peer>", "cfg", "bgp bgp-vrf bgp-af"),
     ("network <pfx>", "bgpnet", "bgp bgp-vrf bgp-af"), ("network <pfx> route-map <name>", "bgpnet", "bgp bgp-vrf bgp-af"),
-    *[(f"address-family {a}", "af", "bgp bgp-vrf bgp-af") for a in _AFS],
+    *[(f"address-family {a}", "af", "bgp bgp-vrf bgp-af isis") for a in (*_AFS, "ipv4 unicast", "ipv6 unicast")],
     ("rd <rd?>", "rd", "bgp-vrf vrf"),
     ("route-target import <rest...>", "rt", "bgp-vrf bgp-af vrf"), ("route-target export <rest...>", "rt", "bgp-vrf bgp-af vrf"),
     ("route-target both <rest...>", "rt", "bgp-vrf bgp-af vrf"),

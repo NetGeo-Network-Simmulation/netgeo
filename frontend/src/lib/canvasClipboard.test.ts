@@ -17,6 +17,7 @@ vi.mock('@/api/client', () => ({
     create: vi.fn(async (b: Record<string, unknown>) => { calls.push(`link+${b.a_iface}>${b.b_iface}`); return b; }),
     remove: vi.fn(async (id: string) => { calls.push(`link-${id}`); }),
   },
+  powerFeedsApi: { list: vi.fn(async () => []), create: vi.fn(async () => ({})) },
   physicalApi: { createCable: vi.fn(async () => { calls.push('cable+'); return {}; }) },
 }));
 

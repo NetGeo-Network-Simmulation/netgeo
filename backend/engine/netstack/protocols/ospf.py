@@ -365,6 +365,7 @@ class OspfProcess:
         self.iface_dead: dict[str, float] = {}
         self.costs: dict[str, int] = {}
         self.auth: dict[str, str] = {}
+        self.passive: set[str] = set()  # advertised, but no Hellos out and no adjacency on it
         self._last_hello: dict[str, float] = {}
         self.areas = {k: int(v) for k, v in (areas or {}).items()}  # iface -> area
         self.default_originate = default_originate
@@ -660,7 +661,7 @@ class OspfProcess:
     # ----- hello protocol -------------------------------------------------------
     def _send_hellos(self, net: Network) -> None:
         for iface in self._enabled_ifaces():
-            if not iface.is_up or not iface.ip:
+            if not iface.is_up or not iface.ip or iface.name in self.passive:
                 continue
             if self.iface_hello:  # a per-interface hello: this port's own pace (the loop ticks at the fastest one)
                 last = self._last_hello.get(iface.name)
@@ -705,6 +706,8 @@ class OspfProcess:
         payload = pkt.payload
         if self.iface_names is not None and iface.name not in self.iface_names:
             return  # OSPF is not enabled on this interface (N08): no Hellos in, so no neighbor on it
+        if iface.name in self.passive:
+            return
         if isinstance(payload, OspfHello):
             self._on_hello(net, iface, pkt.src, payload)
         elif isinstance(payload, OspfLsu):
@@ -787,6 +790,7 @@ class OspfProcess:
             if n.last_seen and (net.now - n.last_seen > self.dead_for(n.iface_name)
                                 # carrier lost (shutdown here or on the peer, cable pulled): the adjacency goes down at the next
                                 # tick instead of waiting out the dead interval (N-39)
+                                or n.iface_name in self.passive
                                 or not getattr(self.router.interfaces.get(n.iface_name), "is_up", True))
         ]
         if not dead:

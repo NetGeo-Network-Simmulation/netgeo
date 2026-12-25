@@ -3,18 +3,27 @@
  * store only after it succeeded, so a failed step never leaves a phantom node or link on the canvas.
  * Deleted nodes and links come back under their old ids (the API accepts `id` on create).
  */
-import { linksApi, nodesApi, physicalApi } from '@/api/client';
+import { linksApi, nodesApi, physicalApi, powerFeedsApi } from '@/api/client';
 import { queryClient } from '@/lib/queryClient';
 import { NOTIFY_ERROR_EVENT } from '@/components/ui/Toast';
 import { useTopologyStore } from '@/store/topologyStore';
 import type { HistoryEntry } from '@/store/historyStore';
-import type { Cable, LinkModel, NodeModel, Topology } from '@/api/types';
+import type { Cable, LinkModel, NodeModel, PowerFeed, Topology } from '@/api/types';
 
 /** A deleted device with what went with it: its links and their cables. */
 export interface NodeSnapshot {
   node: NodeModel;
   links: LinkModel[];
   cables: Cable[];
+  /** Power cords of the device, read from the server right before it is deleted. */
+  feeds?: PowerFeed[];
+}
+
+/** Deleting a device drops its power cords on the server too: keep them for the undo. */
+export async function withFeeds(snap: NodeSnapshot): Promise<NodeSnapshot> {
+  const id = snap.node.id;
+  const feeds = await powerFeedsApi.list(snap.node.project_id).catch(() => [] as PowerFeed[]);
+  return { ...snap, feeds: feeds.filter((f) => f.from_node_id === id || f.to_node_id === id) };
 }
 
 function cablesOf(projectId: string): Cable[] {
@@ -42,7 +51,7 @@ export function nodeSnapshot(id: string): NodeSnapshot | null {
 export function nodeEntry(label: string, first: NodeSnapshot, added: boolean): HistoryEntry {
   let snap = first;
   const remove = async () => {
-    snap = nodeSnapshot(first.node.id) ?? snap;
+    snap = await withFeeds(nodeSnapshot(first.node.id) ?? snap);
     await deleteNodeNow(first.node.id);
   };
   const add = async () => {
@@ -73,13 +82,13 @@ export async function deleteNodeNow(id: string): Promise<void> {
   useTopologyStore.getState().removeNode(id);
 }
 
-// shortcut: installed modules, power feeds and generated config artifacts are not restored (the console config,
-// IPs and intent are, they live on the node); restore them by hand if an undo of a deleted chassis needs them.
-export async function restoreNode({ node: n, links, cables }: NodeSnapshot): Promise<NodeModel> {
+// shortcut: generated config artifacts are not restored (the console config, IPs and intent are, they live on the node).
+export async function restoreNode({ node: n, links, cables, feeds = [] }: NodeSnapshot): Promise<NodeModel> {
   let node = await nodesApi.create({
     id: n.id, project_id: n.project_id, name: n.name, kind: n.kind, nos: n.nos, os: n.os,
     nos_type: (n as { nos_type?: string | null }).nos_type, mode: n.mode, x: n.x, y: n.y, lat: n.lat, lon: n.lon,
     radio: n.radio, site_id: n.site_id, intent: n.intent, device_type_id: n.device_type_id, mount: n.mount, vm: n.vm,
+    installed_modules: n.installed_modules, power_state: n.power_state,
     interfaces: n.interfaces.map((i) => ({ ...i, peer_link_id: null })),
   } as Partial<NodeModel>);
   if (n.rack_id) node = await nodesApi.update(n.id, { rack_id: n.rack_id, ru_start: n.ru_start, ru_span: n.ru_span });
@@ -89,6 +98,8 @@ export async function restoreNode({ node: n, links, cables }: NodeSnapshot): Pro
   for (const l of links) {
     await restoreLink(l, cables.find((c) => c.link_id === l.id)).catch((err: { message?: string }) => failed.push(err?.message ?? 'refused'));
   }
+  // A cord whose other end is gone as well comes back with that device.
+  for (const { id: _id, ...feed } of feeds) await powerFeedsApi.create(feed).catch(() => undefined);
   if (failed.length > 0) {
     const detail = `${n.name} is back, but ${failed.length} of its links could not be re-cabled: ${failed[0]}`;
     window.dispatchEvent(new CustomEvent(NOTIFY_ERROR_EVENT, { detail }));
@@ -110,7 +121,7 @@ export async function restoreLink(l: LinkModel, cable?: Cable | null): Promise<L
   if (cable) {
     await physicalApi.createCable({
       project_id: cable.project_id, link_id: link.id, media: cable.media, length_m: cable.length_m, label: cable.label,
-      transceivers: cable.transceivers, cable_profile: cable.cable_profile, stock_length_m: cable.stock_length_m,
+      transceivers: cable.transceivers, cable_profile: cable.cable_profile, stock_length_m: cable.stock_length_m, dressing: cable.dressing,
     });
   }
   return link;
@@ -137,7 +148,7 @@ export function nodesEntry(label: string, first: NodeSnapshot[], added: boolean)
   let snaps = first;
   const projectId = first[0]?.node.project_id ?? '';
   const remove = async () => {
-    snaps = snaps.map((s) => nodeSnapshot(s.node.id) ?? s);
+    snaps = await Promise.all(snaps.map((s) => withFeeds(nodeSnapshot(s.node.id) ?? s)));
     await deleteNodesNow(snaps.map((s) => s.node.id));
   };
   const add = async () => {

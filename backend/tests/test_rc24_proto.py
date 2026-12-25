@@ -425,8 +425,8 @@ async def test_n21_n34_unsimulated_features_are_marked(client):
                         "set interfaces gr-0/0/0 unit 0 tunnel source 1.1.1.1", ok=False)
     assert "OSPFv3" in out and "GRE" in out, out
     assert "OSPFv3" in await lab.cli("m", "/routing ospf instance add name=v3 version=3", ok=False)
-    assert "IS-IS is simulated from the IOS and Junos consoles only" in await lab.cli(
-        "e", "enable", "configure", "router isis X", ok=False)
+    # EOS runs IS-IS now (test_console_l2_redundancy.test_isis_forms_an_adjacency_with_ios)
+    assert "IS-IS" not in await lab.cli("e", "enable", "configure", "router isis X", ok=False)
 
 
 # --- GRE (RFC 2784) on IOS: LAN traffic crosses a transit router that has no route to either LAN ------------------

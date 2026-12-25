@@ -31,7 +31,7 @@ def _ospf(dev: Router, old: dict) -> dict | None:
            "hello": proc.hello_interval, "dead": proc.dead_interval}
     if (name := getattr(proc, "instance_name", None)) is not None:
         out["name"] = name
-    if (passive := getattr(proc, "passive", None)) is not None:  # only the RouterOS console records it
+    if (passive := proc.passive) or "passive" in old:
         out["passive"] = sorted(passive)
     return out
 
@@ -89,9 +89,10 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         intent["virtual_ifaces"] = virt  # console loopbacks/bridges are rebuilt from here after a restart (N04)
         if not virt:
             del intent["virtual_ifaces"]
-    lags = [{"name": i.name, "members": [m.name for m in i.members], "mode": i.mode, "rate": i.rate}
+    lags = [{"name": i.name, "members": [m.name for m in i.members], "mode": i.mode, "rate": i.rate,
+             **({"ip": ips} if (ips := [str(x) for x in (*i.ips, *getattr(i, "ips6", ()))]) else {})}
             for i in dev.interfaces.values() if isinstance(i, LagInterface)]
-    if [(x["name"], x["members"], x["mode"]) for x in lags] != [(x.get("name"), x.get("members"), x.get("mode", "lacp")) for x in intent.get("lag") or []]:
+    if [(x["name"], x["members"], x["mode"], x.get("ip") or []) for x in lags] != [(x.get("name"), x.get("members"), x.get("mode", "lacp"), x.get("ip") or []) for x in intent.get("lag") or []]:
         intent["lag"] = lags  # a console-built port-channel is rebuilt from here after a restart
         if not lags:
             del intent["lag"]
