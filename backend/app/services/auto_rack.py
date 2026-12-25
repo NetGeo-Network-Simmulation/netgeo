@@ -33,8 +33,16 @@ def is_rackable_form_factor(form_factor: str | None) -> bool:
     return not form_factor.startswith("outdoor-") and form_factor not in NON_RACK_FORM_FACTORS
 
 
+def _too_wide(device: DeviceType | None) -> float | None:
+    """The stated rack width in inches when it is over 19, the only rack width modelled."""
+    width = (device.physical or {}).get("rack_width_in") if device else None
+    return width if width and width > 19 else None
+
+
 def rack_placement_refusal(device: DeviceType | None, node_name: str) -> str | None:
     """Human-readable reason a catalog device cannot enter a rack, or None when it can."""
+    if width := _too_wide(device):
+        return f"{device.name} needs a {width}-inch rack and does not fit a 19-inch rack"
     form_factor = (device.physical or {}).get("form_factor") if device else None
     if is_rackable_form_factor(form_factor):
         return None
@@ -54,6 +62,8 @@ def node_ru(node: Node, device: DeviceType | None) -> int | None:
     if node.mount is not None:
         return None
     if device is not None and not is_rackable_form_factor((device.physical or {}).get("form_factor")):
+        return None
+    if _too_wide(device):
         return None
     if (ru := pack_ru_span(device)) is not None:
         return ru
@@ -140,7 +150,7 @@ def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], c
         base = {"node_id": n.id, "name": n.name, "kind": n.kind}
         if ru is None:
             rejected.append({**base, "reason": "not_rackmountable",
-                             "message": f"{n.name} is not rack equipment ({'tower' if getattr(n, 'intent', None) and n.intent.get('map_role') == 'tower' else n.kind}, mounted outdoors or 0 RU)"})
+                             "message": _too_wide(dev) and rack_placement_refusal(dev, n.name) or f"{n.name} is not rack equipment ({'tower' if getattr(n, 'intent', None) and n.intent.get('map_role') == 'tower' else n.kind}, mounted outdoors or 0 RU)"})
             continue
         if not targets:
             rejected.append({**base, "reason": "no_rack", "message": "the project has no rack to place into"})

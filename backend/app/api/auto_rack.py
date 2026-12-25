@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from app.api import device_types as dt
 from app.api.deps import repo, translate_not_found
 from app.api.modules import load_catalog
-from app.exceptions.base import Conflict
+from app.exceptions.base import Conflict, ValidationError
 from app.services import auto_rack, notify
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
@@ -83,6 +83,8 @@ async def confirm(project_id: str, body: ConfirmRequest, r: Annotated[MemoryRepo
         placement = p.model_dump()
         node = r._nodes.get(p.node_id)
         device = devices.get(node.device_type_id or "") if node else None
+        if node and (refusal := auto_rack.rack_placement_refusal(device, node.name)):
+            raise ValidationError(refusal, code="not_rackmountable")
         if (span := auto_rack.pack_ru_span(device)) is not None:
             placement["ru_span"] = span
         placements.append(placement)

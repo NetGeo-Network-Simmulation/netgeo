@@ -719,7 +719,8 @@ export function Rack3DElevationPanel() {
         project_id: projectId!, name, kind, x: 0, y: 0, device_type_id: v.deviceType.id,
       });
       const ruSpan = v.deviceType.physical?.ru ?? 1;
-      return nodesApi.update(created.id, { rack_id: v.rackId, ru_start: v.ruStart, ru_span: ruSpan });
+      return nodesApi.update(created.id, { rack_id: v.rackId, ru_start: v.ruStart, ru_span: ruSpan })
+        .catch(async (e: unknown) => { await nodesApi.remove(created.id); throw e; }); // refused: leave nothing behind
     },
     onSuccess: (installed) => {
       setError(null);

@@ -228,3 +228,19 @@ def test_batteries_go_lowest_heaviest_first():
     out = plan_racks(nodes, [Rack(id="r", project_id="p", name="R")], PACKS, load_catalog())
     at = {p["node_id"]: p["ru_start"] for p in out["placements"]}
     assert at["ups"] == 1 and at["ups"] < at["bat"] < at["rect"] < at["sw"]
+
+
+@pytest.mark.asyncio
+async def test_a_23_inch_shelf_is_refused_by_a_19_inch_rack(client, monkeypatch):
+    pid, rack = await _seed(client)
+    monkeypatch.setattr(dt, "device_index", lambda: PACKS)
+    wide = "power:vertiv-pss4850-23gv"
+    node = (await client.post("/api/nodes", json={"project_id": pid, "name": "shelf", "kind": "router", "device_type_id": wide})).json()
+    moved = await client.patch(f"/api/nodes/{node['id']}", json={"rack_id": rack["id"], "ru_start": 5})
+    assert moved.status_code == 422 and "23-inch rack" in moved.text
+    preview = (await client.post(f"/api/projects/{pid}/auto-rack/preview")).json()
+    assert any(r["node_id"] == node["id"] and "23-inch" in r["message"] for r in preview["rejected"])
+    forced = await client.post(f"/api/projects/{pid}/auto-rack/confirm", json={
+        "revision": preview["revision"], "placements": [{"node_id": node["id"], "rack_id": rack["id"], "ru_start": 5, "ru_span": 3}]})
+    assert forced.status_code == 422 and "23-inch rack" in forced.text
+    assert (await client.get(f"/api/nodes/{node['id']}")).json()["rack_id"] is None
