@@ -435,6 +435,21 @@ export function adaptTopology(
       },
     });
     cableIds.push(cable.id);
+    const far = aIn ? bNode : aNode;
+    if (aIn !== bIn && far.kind === 'cloud') links[links.length - 1]!.outside = far.name;
+  }
+  // A cloud is the provider's side: nothing stands in the room for it, its line leaves through the wall. It is drawn without
+  // a cable record as well, because no patch cord is ever planned to it.
+  const drawn = new Set((topology.cables ?? []).map((c) => c.link_id));
+  for (const link of linkById.values()) {
+    const ends = [nodeByIface.get(link.a_iface), nodeByIface.get(link.b_iface)];
+    const near = ends.findIndex((n) => n && devIdToKey.has(n.id)), far = ends[1 - near];
+    const ordinal = near < 0 ? undefined : ordinalsByIface.get(near ? link.b_iface : link.a_iface);
+    if (drawn.has(link.id) || far?.kind !== 'cloud' || ordinal === undefined || devIdToKey.has(far.id)) continue;
+    const here: [string, number] = [ends[near]!.id, ordinal], there: [string, number] = [far.id, 0];
+    links.push({ a: near ? there : here, b: near ? here : there, m: link.type === 'fiber' ? 'os2' : 'cat6a',
+      live: !DEAD_LINK_STATUS.has(link.status ?? 'up'), outside: far.name });
+    cableIds.push('');
   }
 
   return { racks: bays, links, ifaceByDevPort, cableIds };

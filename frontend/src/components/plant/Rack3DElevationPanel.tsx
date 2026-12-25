@@ -401,7 +401,7 @@ export function Rack3DElevationPanel() {
 
   // NG-PH3D P3: shared helpers with the old 2D panel's rollups (deleted;
   // these numbers used to need to agree between the two views).
-  const unplaced = useMemo(() => unplacedNodes(topoQ.data?.nodes ?? []), [topoQ.data]);
+  const unplaced = useMemo(() => unplacedNodes(topoQ.data?.nodes ?? []).filter((n) => n.kind !== 'cloud'), [topoQ.data]); // a cloud is a line through the wall, not a box to place
   const overLength = useMemo(
     () => overLengthCables(topoQ.data?.cables ?? [], plantQ.data?.links),
     [topoQ.data, plantQ.data],

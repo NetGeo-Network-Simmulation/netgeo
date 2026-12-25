@@ -27,6 +27,20 @@ function rack(id: string): Rack {
 }
 
 describe('adaptTopology keeps links with only one endpoint in the shown racks', () => {
+  it('a line to a cloud leaves the room, also without a cable record; two clouds draw nothing', () => {
+    const shown = node('n-shown', 'r1', 1, 'if-shown');
+    const isp = { ...node('n-isp', null, null, 'if-isp'), name: 'ISP-1', kind: 'cloud' as const };
+    const link: LinkModel = {
+      id: 'l1', project_id: 'p1', a_iface: 'if-isp', b_iface: 'if-shown',
+      type: 'fiber', bandwidth: 1000, delay: 0, loss: 0, mtu: 1500, status: 'up',
+    };
+    const topology: Topology = { nodes: [shown, isp], links: [link], racks: [rack('r1')], cables: [] };
+    const adapted = adaptTopology(topology, ['r1'])!;
+    expect(adapted.links).toEqual([{ a: ['n-isp', 0], b: ['n-shown', 0], m: 'os2', live: true, outside: 'ISP-1' }]);
+    expect(adapted.cableIds).toEqual(['']);
+    const other = { ...isp, id: 'n-isp2', interfaces: [iface('if-shown', 'n-isp2')] };
+    expect(adaptTopology({ ...topology, nodes: [node('n-x', 'r1', 1, 'if-x'), isp, other] }, ['r1'])!.links).toEqual([]);
+  });
   it('the off-scene node\'s rack is excluded from rackIds — the link survives, not dropped', () => {
     const shown = node('n-shown', 'r1', 1, 'if-shown');
     const offsite = node('n-offsite', 'r2', 1, 'if-offsite'); // real rack, just not in rackIds

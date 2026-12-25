@@ -2741,6 +2741,25 @@ def build_room_assets():
         parts += _panel(0, -l / 2 + 0.045, h - 0.15, 0.26, 0.17) + [bevelled('stop-button', (0.034, 0.02, 0.034), (0.17, -l / 2 + 0.036, h - 0.24), (0.55, 0.02, 0.02), 0.008, 3)]
         _room_export(parts, name)
 
+    # cable entry through the room wall: a flanged steel frame packed with sealing blocks, centred on the hole, depth along y
+    clear_scene()
+    parts = [bevelled('entry-block', (0.052, 0.20, 0.026), (x, 0, z), (0.05, 0.05, 0.055), 0.003) for x in (-0.108, -0.054, 0.054, 0.108) for z in (-0.028, 0.0, 0.028)]
+    parts += [bevelled('entry-side', (0.012, 0.21, 0.108), (s * 0.142, 0, 0), STEEL, 0.001) for s in (-1, 1)] + [bevelled('entry-side', (0.296, 0.21, 0.012), (0, 0, s * 0.050), STEEL, 0.001) for s in (-1, 1)]
+    for y in (-0.105, 0.105):
+        parts += [bevelled('flange', (0.36, 0.004, 0.034), (0, y, s * 0.071), STEEL, 0.001) for s in (-1, 1)] + [bevelled('flange', (0.034, 0.004, 0.108), (s * 0.163, y, 0), STEEL, 0.001) for s in (-1, 1)]
+        parts += [bevelled('flange-bolt', (0.012, 0.012, 0.012), (sx * 0.163, y * 1.04, sz * 0.071), DARK_STEEL, 0.002) for sx in (-1, 1) for sz in (-1, 1)]
+    _room_export(parts, 'wall-entry')
+
+    # the pipe outside that takes the cables down to the ground: open top at 1.0, one unit tall and scaled to its length
+    clear_scene()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=0.055, depth=1.0, end_fill_type='NOTHING', location=(0, 0, 0.5))
+    pipe = bpy.context.object
+    solid = pipe.modifiers.new('wall', 'SOLIDIFY')
+    solid.thickness = 0.005
+    bpy.ops.object.modifier_apply(modifier='wall')
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    _room_export([paint_vc(pipe, (0.30, 0.31, 0.32))], 'wall-conduit')
+
 
 # ─── Tower structures (Slice 7, tower-structure-taxonomy.md memory) ────────
 # NORMALIZED unit height (1.0) for every structure below — the taxonomy

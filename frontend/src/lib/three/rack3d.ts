@@ -344,6 +344,8 @@ export interface LinkDef {
   /** Optional per-end optic identity. Absence is intentionally generic. */
   endpoints?: [LinkEndpointOptic | undefined, LinkEndpointOptic | undefined];
   cable?: LinkCableSpec;
+  /** Name of the provider side (a cloud node) this line leaves the room for. */
+  outside?: string;
 }
 
 function connectorFamilyForEndpoint(
@@ -1048,6 +1050,9 @@ class SlackRun extends THREE.Curve<THREE.Vector3> {
 /** Long straight runs sag under their own weight (level) or wander a few mm (vertical), each cable its own way, so a dressed
  *  bundle looks laid by hand, not extruded. Geometry only: same segment count, same draw calls. Runs above `restY` lie on the
  *  tray and stay flat. */
+/** How far behind the wall the pipe that takes the provider lines down stands, metres. */
+const WALL_PIPE = 0.2;
+
 function relaxRuns(path: THREE.CurvePath<THREE.Vector3>, restY: number) {
   const curves = path.curves as THREE.Curve<THREE.Vector3>[];
   const first = (curves[0] as THREE.LineCurve3).v1 ?? curves[0]!.getPoint(0);
@@ -1438,6 +1443,7 @@ export function assetFamiliesForScene(
     const asset = itemModel(item).asset;
     if (asset.startsWith('room-')) result.add(asset as RoomFamily);
   }
+  if (opts.room && opts.links.some((l) => l.outside)) { result.add('wall-entry'); result.add('wall-conduit'); }
   const typeAt = (endpoint: [string, number]): PortType | undefined => {
     const device = devices.get(endpoint[0]);
     if (!device) return undefined;
@@ -3050,7 +3056,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
    *  continuation inside the overhead tray. */
   function externalCableCurve(
     a: THREE.Vector3, chanA: number, trayY: number, laneA: number, exitA: ExitRef, rackA: RackEntry, runIx = 0,
-    minBend = 0.02, _faceplateClearance = 0,
+    minBend = 0.02, _faceplateClearance = 0, wall?: { x: number; z: number },
   ) {
     const leg = exitLeg(a, rackA, chanA, laneA, exitA, minBend, trayY);
     const ea = leg.landing;
@@ -3062,7 +3068,10 @@ export function buildScene(input: BuildOptions): BuiltScene {
     pts.push(new THREE.Vector3(ea.x, trayY + 0.012, ea.z));
     pts.push(new THREE.Vector3(ea.x + dir * jog, trayY + 0.012, ea.z));
     pts.push(new THREE.Vector3(ea.x + dir * jog, trayY + 0.012, tz));
-    pts.push(new THREE.Vector3(ea.x + dir * jog * 1.5, trayY + 0.012, tz));
+    if (wall) { // along the row, over the branch to the wall, through the entry and down into the pipe outside
+      const x = wall.x + ((runIx % 5) - 2) * 0.012;
+      pts.push(new THREE.Vector3(x, trayY + 0.012, tz), new THREE.Vector3(x, trayY + 0.012, wall.z - WALL_PIPE), new THREE.Vector3(x, trayY - 0.35, wall.z - WALL_PIPE));
+    } else pts.push(new THREE.Vector3(ea.x + dir * jog * 1.5, trayY + 0.012, tz));
     return routedCurve(pts, minBend);
   }
 
@@ -3510,6 +3519,31 @@ export function buildScene(input: BuildOptions): BuiltScene {
       c.draw(curve, spare);
     }
   };
+  // the back wall, and where the lines to a provider go through it: behind the first rack that has one
+  const rackDepth = Math.max(...bays.map((b) => registry.racks[b.key]!.d)), rowFront = rackDepth / 2 + 0.05;
+  const wallZ = opts.room ? rowFront - Math.max(1, Math.round((opts.room.depth_m / 2 + rowFront) / 0.6)) * 0.6 : 0;
+  const leaving = opts.room && opts.links.find((l) => l.outside && (registry.devices[l.a[0]] || registry.devices[l.b[0]]));
+  const entry = leaving ? { x: registry.racks[rackOf(registry.devices[leaving.a[0]] ? leaving.a[0] : leaving.b[0])!]!.x, z: wallZ } : undefined;
+  if (entry) {
+    const from = -0.14, branch = buildTray(-(from - wallZ) / 2, (from - wallZ) / 2, 0);
+    branch.name = 'wall-branch-tray';
+    branch.rotation.y = Math.PI / 2;
+    branch.position.set(entry.x, trayY, (from + wallZ) / 2);
+    root.add(branch);
+    const steel = track(mat('wall-entry', 0xb4b8bd, { roughness: 0.5, metalness: 0.3, vertexColors: true })), pipeTop = trayY - 0.28;
+    for (const [family, y, z, tall] of [['wall-entry', trayY - 0.018, wallZ, 1], ['wall-conduit', OUTSIDE_Y, wallZ - WALL_PIPE, pipeTop - OUTSIDE_Y]] as const) {
+      const geo = getBootGeometry(family);
+      if (!geo) continue;
+      const part = new THREE.Mesh(geo, steel);
+      part.name = family;
+      part.position.set(entry.x, y, z);
+      part.scale.y = tall;
+      part.raycast = () => {};
+      root.add(part);
+    }
+    const names = [...new Set(opts.links.flatMap((l) => l.outside ?? []))];
+    root.add(makeLabel(`To ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` +${names.length - 2}` : ''}`, new THREE.Vector3(entry.x, trayY + 0.2, wallZ + 0.1)));
+  }
   const patches: Laid[] = [];
   for (const [i, l] of opts.links.entries()) {
     const free = l.cable?.dressing === 'loose';
@@ -3540,7 +3574,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
         routeLead = Math.max(leadE, profile.faceplateClearanceM ?? 0), routeRadius = profile.radiusM, relaxed(() => externalCableCurve(
         p, chanOf.get(key)!, trayY - 0.03, ln,
         exitPoint(registry.racks[key]!), registry.racks[key]!, routeIndex,
-        profile.minBendM ?? 0.02, profile.faceplateClearanceM ?? 0,
+        profile.minBendM ?? 0.02, profile.faceplateClearanceM ?? 0, l.outside ? entry : undefined,
       )));
       let curve = route(cableProfile);
       const routedProfile = resolveCableProfile(l.m, selection, curve.getLength());
@@ -3553,7 +3587,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
       else joinBundle(registry.racks[key]!, curve);
       patches.push({ curve, radiusM: cableProfile.radiusM, minBendM: cableProfile.minBendM, draw: (curve) => {
       const len = addCable(curve, l.m, {
-        name: end[0] + ':' + end[1] + ' → luar scene',
+        name: end[0] + ':' + end[1] + (l.outside ? ` to ${l.outside}` : ' to another place'),
         devs: [end[0]], live: l.live, media: l.m,
         ends: aPresent ? [{ dev: l.a[0], port: l.a[1] }, null] : [null, { dev: l.b[0], port: l.b[1] }],
         stockLengthM: l.cable?.stockLengthM,
@@ -4192,7 +4226,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
       m.map = t;
       return m;
     };
-    const room = opts.room, nx = Math.ceil((room?.width_m ?? rowWidth + 1.2) / 0.6 - 1e-6), depth = Math.max(...bays.map((b) => registry.racks[b.key]!.d)), front = depth / 2 + 0.05;
+    const room = opts.room, nx = Math.ceil((room?.width_m ?? rowWidth + 1.2) / 0.6 - 1e-6), depth = rackDepth, front = rowFront;
     const slab = (z0: number, rows: number, m: THREE.MeshStandardMaterial, name: string, wide = nx, x = 0) => {
       const g = track(new THREE.BoxGeometry(wide * 0.6, 0.035, rows * 0.6)), uv = g.getAttribute('uv');
       for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * wide, uv.getY(k) * (k >= 8 && k < 16 ? rows : 0.05));

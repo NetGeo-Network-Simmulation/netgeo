@@ -43,7 +43,7 @@ export function UnrackedDevicesPanel({
     <div className="border-b border-fg/10 px-3 py-1.5 text-xs" data-testid="unracked-devices-panel">
       <div className="mb-1 flex items-center gap-1.5 text-fg-muted">
         <RadioIcon className="size-3.5" />
-        Penempatan luar rak ({nodes.length})
+        Not in a rack ({nodes.length})
       </div>
       <div className="flex flex-col gap-1">
         {nodes.map((n) => (
@@ -65,7 +65,7 @@ export function UnrackedDevicesPanel({
             <input
               type="number"
               aria-label={`Height AGL (m) for ${n.name}`}
-              placeholder="tinggi (m)"
+              placeholder="height, m"
               disabled={!n.mount}
               className={cn(fieldCls, 'w-24 disabled:cursor-not-allowed disabled:opacity-40')}
               value={n.mount?.height_agl_m ?? ''}
