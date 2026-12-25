@@ -59,7 +59,7 @@ import { useUiStore } from '@/store/uiStore';
 import { useLabStore } from '@/store/labStore';
 import { routingOf, useTopoUiStore, type OverlayKey } from '@/store/topoUiStore';
 import { nodesApi, linksApi, physicalApi, projectsApi } from '@/api/client';
-import { copyNodes, deleteLinkNow, deleteNodeNow, deleteNodesNow, linkEntry, moveNodesNow, nodeEntry, nodesEntry, nodeSnapshot, pasteClip, type CanvasClip, type Position } from '@/lib/canvasEdits';
+import { copyNodes, deleteLinkNow, deleteNodeNow, deleteNodesNow, linkEntry, moveNodesNow, nodeEntry, nodesEntry, nodeSnapshot, pasteClip, type CanvasClip, type Position, withFeeds } from '@/lib/canvasEdits';
 import { CanvasContextMenu, type CanvasMenu } from './CanvasContextMenu';
 import { recordEdit, useHistoryStore } from '@/store/historyStore';
 import { placeDevice } from '@/lib/placeDevice';
@@ -562,8 +562,8 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         danger: true,
         onConfirm: () => {
           const label = `Delete ${node.name}`;
-          void deleteNodeNow(id)
-            .then(() => { recordEdit(projectId, nodeEntry(label, snapshot, false)); setLastDelete(label); })
+          void withFeeds(snapshot)
+            .then(async (snap) => { await deleteNodeNow(id); recordEdit(projectId, nodeEntry(label, snap, false)); setLastDelete(label); })
             .catch(() => toast.error(`Failed to delete "${node.name}". It was not removed — try again.`));
         },
       });
@@ -586,7 +586,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           void (async () => {
             const gone: typeof snaps = [];
             try {
-              for (const snap of snaps) {
+              for (const snap of await Promise.all(snaps.map(withFeeds))) {
                 await deleteNodesNow([snap.node.id]);
                 gone.push(snap);
               }

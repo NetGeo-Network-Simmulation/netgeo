@@ -17,10 +17,14 @@ vi.mock('@/api/client', () => ({
     }),
     remove: vi.fn(async (id: string) => { calls.push(`link-${id}`); }),
   },
+  powerFeedsApi: {
+    list: vi.fn(async () => [{ id: 'f1', from_node_id: 'pdu', to_node_id: 'a', side: 'A' }, { id: 'f2', from_node_id: 'pdu', to_node_id: 'z', side: 'A' }]),
+    create: vi.fn(async (b: Record<string, unknown>) => { calls.push(`feed+${b.to_node_id}`); return b; }),
+  },
   physicalApi: { createCable: vi.fn(async () => { calls.push('cable+'); return {}; }) },
 }));
 
-import { nodeEntry, nodeSnapshot } from './canvasEdits';
+import { nodeEntry, nodeSnapshot, withFeeds } from './canvasEdits';
 import { useTopologyStore } from '@/store/topologyStore';
 import type { LinkModel, NodeModel } from '@/api/types';
 
@@ -48,6 +52,17 @@ describe('canvas undo steps for devices (F-07)', () => {
     await entry.redo();
     expect(calls).toEqual(['node-a']);
     expect(useTopologyStore.getState().nodes.has('a')).toBe(false);
+  });
+
+  it('brings back the modules, the power switch and the power cords', async () => {
+    const dark = { ...node('a', []), installed_modules: [{ part: 'psu', slot_id: 'PSU1' }], power_state: 'off' } as unknown as NodeModel;
+    useTopologyStore.setState({ nodes: new Map([['a', dark]]), links: new Map() });
+    const entry = nodeEntry('Delete a', await withFeeds(nodeSnapshot('a')!), false);
+    useTopologyStore.getState().removeNode('a');
+    await entry.undo();
+    expect(lastCreated).toMatchObject({ installed_modules: [{ part: 'psu', slot_id: 'PSU1' }], power_state: 'off' });
+    expect(calls).toContain('feed+a');
+    expect(calls).not.toContain('feed+z');
   });
 
   it('a link that no longer validates does not keep the device from coming back', async () => {
