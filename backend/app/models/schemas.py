@@ -1668,3 +1668,33 @@ class WhatIfRun(_Base):
     scenario_id: str
     ran_at: datetime = Field(default_factory=_now)
     results: list[WhatIfProbeResult] = Field(default_factory=list)
+
+
+# --- digital twin: reported telemetry (NG-TW-04) ----------------------------
+
+_Ref = Annotated[str, StringConstraints(min_length=1, max_length=200)]
+_Bps = Annotated[float, Field(ge=0, le=1e15, allow_inf_nan=False)]
+
+
+class TelemetrySampleIn(_Base):
+    """One pushed reading; ``node`` is a node id or name, ``interface`` the port name."""
+
+    node: _Ref
+    interface: _Ref
+    oper_status: Literal["up", "down"]
+    in_bps: _Bps | None = None
+    out_bps: _Bps | None = None
+    ts: datetime | None = None
+
+
+class TelemetrySample(_Base):
+    """The latest reading of one interface (one per interface, newest ``ts`` wins)."""
+
+    iface_id: str
+    project_id: str
+    node_id: str
+    oper_status: Literal["up", "down"]
+    in_bps: float | None = None
+    out_bps: float | None = None
+    ts: datetime
+

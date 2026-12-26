@@ -100,6 +100,8 @@ from app.models.schemas import (  # noqa: F401
     SiteCreate,
     SiteUpdate,
     StructureType,
+    TelemetrySample,
+    TelemetrySampleIn,
     Topology,
     WhatIfMutation,
     WhatIfProbe,

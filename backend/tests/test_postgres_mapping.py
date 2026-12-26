@@ -30,6 +30,7 @@ from app.models import (
     RfStudy,
     Scenario,
     Site,
+    TelemetrySample,
 )
 from app.store import memory
 from app.store import postgres as pg
@@ -81,6 +82,7 @@ DOCS = [
                 elapsed_s=12.0, within_time=True,
                 items=[{"label": "l", "passed": True, "weight": 1.0, "reason": "r"}]),
     SNAPSHOT,
+    TelemetrySample(iface_id="i1", project_id="p", node_id="n1", oper_status="up", in_bps=1.0, ts=WHEN),
 ]
 
 
@@ -118,7 +120,7 @@ def test_document_model_round_trips(session, model):
     session.add(row)
     session.commit()
     session.expire_all()
-    key = model.node_id if isinstance(model, ImportSnapshot) else model.id
+    key = getattr(model, pg._DOCS[type(model)][1][0])
     assert pg._doc_out(type(model), session.get(type(row), key)) == model
 
 

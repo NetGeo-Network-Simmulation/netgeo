@@ -8,7 +8,9 @@
  * are derived client-side from the topology store.
  */
 import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Network } from 'lucide-react';
+import { twinApi } from '@/api/client';
 import { TopologyCanvas } from '@/components/canvas/TopologyCanvas';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useUiStore } from '@/store/uiStore';
@@ -18,6 +20,7 @@ import { LinkInferencePanel } from './LinkInferencePanel';
 import { ReachabilityBar } from './ReachabilityBar';
 import { ValidationIssues } from './ValidationIssues';
 import { WhatIfPanel } from './WhatIfPanel';
+import { TelemetryPanel } from './TelemetryPanel';
 import { ImportConfigModal } from './ImportConfigModal';
 import {
   deriveProposals,
@@ -33,6 +36,18 @@ export function TwinWorkspace() {
   const closeImport = () => useUiStore.getState().closeModal();
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [resolved, setResolved] = useState(0);
+  const projectId = useUiStore((s) => s.projectId);
+  const [showReported, setShowReported] = useState(false);
+  const telemetry = useQuery({
+    queryKey: ['telemetry', projectId],
+    queryFn: () => twinApi.telemetry(projectId!),
+    enabled: !!projectId && showReported,
+    refetchInterval: 10_000,
+  });
+  const reported = useMemo(
+    () => (showReported && telemetry.data ? new Map(telemetry.data.links.map((l) => [l.link_id, l])) : undefined),
+    [showReported, telemetry.data],
+  );
 
   const nodeList = useMemo(() => Array.from(nodes.values()), [nodes]);
   const linkList = useMemo(() => Array.from(links.values()), [links]);
@@ -55,7 +70,20 @@ export function TwinWorkspace() {
   return (
     <>
       <div className="absolute inset-0">
-        <TopologyCanvas topLeftExtra={<TwinStepper stepIndex={stepIndex} onImport={openImport} />} />
+        <TopologyCanvas
+          reported={reported}
+          topLeftExtra={
+            <>
+              <TwinStepper stepIndex={stepIndex} onImport={openImport} />
+              <TelemetryPanel
+                on={showReported}
+                onChange={setShowReported}
+                data={telemetry.data}
+                failed={telemetry.isError}
+              />
+            </>
+          }
+        />
       </div>
 
       {/* Empty-state guidance — shared WorkspaceEmptyState (design 12-UI §2.6). */}

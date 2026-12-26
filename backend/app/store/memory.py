@@ -42,6 +42,7 @@ from app.models import (
     RfStudy,
     Scenario,
     Site,
+    TelemetrySample,
     Topology,
     WhatIfScenario,
     derive_project_mode,
@@ -78,6 +79,7 @@ _PERSISTED: list[tuple[str, type, str]] = [
     ("_grade_results", GradeResult, "id"),
     ("_import_snapshots", ImportSnapshot, "node_id"),  # keyed by node, not its own id
     ("_whatif", WhatIfScenario, "id"),
+    ("_telemetry", TelemetrySample, "iface_id"),
 ]
 
 
@@ -143,6 +145,8 @@ class MemoryRepository:
         # RF study persistence (R4 cross-cutting)
         self._rf_studies: dict[str, RfStudy] = {}
         self._whatif: dict[str, WhatIfScenario] = {}
+        # Reported interface state (NG-TW-04): latest sample per interface id.
+        self._telemetry: dict[str, TelemetrySample] = {}
         # Education activities (NG-EDU-01)
         self._activities: dict[str, Activity] = {}
         # Graded attempts (NG-EDU-03), keyed by result id.
@@ -321,7 +325,7 @@ class MemoryRepository:
             await self.get_project(pid)
             node_ids = {n.id for n in self._nodes.values() if n.project_id == pid}
             for attr in ("_nodes", "_links", "_scenarios", "_sites", "_racks",
-                         "_cables", "_power_feeds", "_fiber_paths", "_rf_studies", "_import_snapshots", "_whatif"):
+                         "_cables", "_power_feeds", "_fiber_paths", "_rf_studies", "_import_snapshots", "_whatif", "_telemetry"):
                 items = getattr(self, attr)
                 for key, item in list(items.items()):
                     if item.project_id == pid:
@@ -557,6 +561,8 @@ class MemoryRepository:
                 self._configs.pop(cid, None)
             # cascade: drop import snapshot for this node (NG-TW-03) and the power feeds touching it (PWR-2a)
             self._import_snapshots.pop(nid, None)
+            for iface_id in iface_ids:
+                self._telemetry.pop(iface_id, None)
             for fid in [f.id for f in self._power_feeds.values() if nid in (f.from_node_id, f.to_node_id)]:
                 del self._power_feeds[fid]
             del self._nodes[nid]
@@ -919,6 +925,19 @@ class MemoryRepository:
                 raise NotFound(sid)
             del self._whatif[sid]
             self._save()
+
+    # --- reported telemetry (NG-TW-04) -----------------------------------------
+    async def list_telemetry(self, pid: str) -> list[TelemetrySample]:
+        return [t for t in self._telemetry.values() if t.project_id == pid]
+
+    async def save_telemetry(self, samples: list[TelemetrySample]) -> None:
+        """Upsert per interface; an older reading never replaces a newer one."""
+        async with self._lock:
+            for sample in samples:
+                old = self._telemetry.get(sample.iface_id)
+                if old is None or old.ts <= sample.ts:
+                    self._telemetry[sample.iface_id] = sample
+            self._save(lazy=True)  # pushed often: coalesce the disk writes
 
     async def list_rf_studies(self, pid: str) -> list[RfStudy]:
         return [s for s in self._rf_studies.values() if s.project_id == pid]
