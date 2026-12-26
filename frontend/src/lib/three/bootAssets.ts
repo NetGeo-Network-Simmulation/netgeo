@@ -33,7 +33,7 @@ export type MainsFamily = 'plug-battery' | 'outlet-iec-c13' | 'outlet-iec-c19' |
 export type CageFamily = 'cage-sfp' | 'cage-qsfp' | 'cage-rj11' | 'jack-rj45' | 'jack-lc';
 export type EnclosureFamily = 'cabinet-outdoor' | RoomFamily;
 /** Free-standing room equipment, front towards +z, origin on the floor. */
-export type RoomFamily = 'room-cooler' | 'room-inrow' | 'room-cabinet' | 'room-battery' | 'room-genset-33' | 'room-genset-50' | 'room-ats' | 'wall-entry' | 'wall-conduit';
+export type RoomFamily = 'room-cooler' | 'room-inrow' | 'room-cabinet' | 'room-battery' | 'room-genset-33' | 'room-genset-50' | 'room-ats' | 'tray-dropout' | 'wall-entry' | 'wall-conduit';
 export type StructureFamily = 'tower-monopole' | 'tower-lattice4' | 'tower-lattice3';
 export type ChassisFamily =
   | 'chassis-mikrotik-ccr2004'
@@ -238,7 +238,7 @@ const URLS: Record<Exclude<AssetFamily, ChassisFamily>, string> = {
   'jack-rj45': '/3d/jack-rj45.glb',
   'jack-lc': '/3d/jack-lc.glb',
   'cabinet-outdoor': '/3d/cabinet-outdoor.glb',
-  'room-cooler': '/3d/room-cooler.glb', 'room-inrow': '/3d/room-inrow.glb', 'room-cabinet': '/3d/room-cabinet.glb', 'wall-entry': '/3d/wall-entry.glb', 'wall-conduit': '/3d/wall-conduit.glb', 'room-genset-33': '/3d/room-genset-33.glb', 'room-genset-50': '/3d/room-genset-50.glb', 'room-battery': '/3d/room-battery.glb', 'room-ats': '/3d/room-ats.glb',
+  'room-cooler': '/3d/room-cooler.glb', 'room-inrow': '/3d/room-inrow.glb', 'room-cabinet': '/3d/room-cabinet.glb', 'wall-entry': '/3d/wall-entry.glb', 'wall-conduit': '/3d/wall-conduit.glb', 'room-genset-33': '/3d/room-genset-33.glb', 'room-genset-50': '/3d/room-genset-50.glb', 'room-battery': '/3d/room-battery.glb', 'room-ats': '/3d/room-ats.glb', 'tray-dropout': '/3d/tray-dropout.glb',
   'tower-monopole': '/3d/tower-monopole.glb',
   'tower-lattice4': '/3d/tower-lattice4.glb',
   'tower-lattice3': '/3d/tower-lattice3.glb',

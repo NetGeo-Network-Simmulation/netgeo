@@ -10,6 +10,9 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Network } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { CHROME_INSET } from '@/theme/shell';
+import { zc } from '@/theme/z';
 import { twinApi } from '@/api/client';
 import { TopologyCanvas } from '@/components/canvas/TopologyCanvas';
 import { useTopologyStore } from '@/store/topologyStore';
@@ -72,17 +75,7 @@ export function TwinWorkspace() {
       <div className="absolute inset-0">
         <TopologyCanvas
           reported={reported}
-          topLeftExtra={
-            <>
-              <TwinStepper stepIndex={stepIndex} onImport={openImport} />
-              <TelemetryPanel
-                on={showReported}
-                onChange={setShowReported}
-                data={telemetry.data}
-                failed={telemetry.isError}
-              />
-            </>
-          }
+          topLeftExtra={<TwinStepper stepIndex={stepIndex} onImport={openImport} />}
         />
       </div>
 
@@ -104,6 +97,10 @@ export function TwinWorkspace() {
       />
       <ReachabilityBar nodes={nodeList} />
       <ValidationIssues issues={issues} />
+      {/* under the search row, clear of the rail */}
+      <div className={cn('pointer-events-none absolute top-[142px]', CHROME_INSET, zc.workspace)}>
+        <TelemetryPanel on={showReported} onChange={setShowReported} data={telemetry.data} failed={telemetry.isError} />
+      </div>
       <WhatIfPanel nodes={nodeList} links={linkList} />
 
       {importOpen && <ImportConfigModal onClose={closeImport} />}

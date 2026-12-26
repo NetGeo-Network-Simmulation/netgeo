@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildScene, devicePortWorld, disposeScene, type DeviceDef, type LinkDef, type RackBay } from './rack3d';
-import { defaultRoom, itemProblem, rowProblem, withRow, type RowSize, type SiteRoom } from './roomPlan';
+import { defaultRoom, itemProblem, rowProblem, wideEnough, withRow, type RowSize, type SiteRoom } from './roomPlan';
 
 const sw = (id: string, u: number): DeviceDef => ({ id, u, h: 1, kind: 'switch', brand: 'x', model: id, ports: 24, ptype: 'rj45' } as unknown as DeviceDef);
 const rack = (key: string, row: string): RackBay => ({ key, enclosure: 'apc', row, devices: [sw(`${key}-1`, 10), sw(`${key}-2`, 20)] });
@@ -38,6 +38,16 @@ describe('rows of racks', () => {
     expect(runs.map((r) => r.length > 0)).toEqual([false, true, true, true, false]);
     runs.forEach((a, i) => runs.slice(i + 1).forEach((b) => { for (const p of a) for (const q of b) expect(p.distanceTo(q)).toBeGreaterThan(0.006); }));
   });
+  it('goes over the side rail of a tray and lies on its rungs, never through either', () => {
+    for (const c of built.registry.cables.slice(0, 5)) for (const m of [c.mesh, ...c.serviceLoops].filter((q) => q.name.startsWith('cable-'))) {
+      const pts = new THREE.CatmullRomCurve3(m.userData.routePoints as THREE.Vector3[], false, 'centripetal').getSpacedPoints(1500); // in the frame of its row
+      const near = pts.filter((p) => Math.abs(p.y - built.trayY) < 0.07 && Math.abs(p.x) < 0.75); // above the racks, clear of the tray across the row ends
+      for (const p of near) {
+        if (Math.abs(Math.abs(p.z) - 0.14) < 0.004) expect(p.y - c.radiusM).toBeGreaterThan(built.trayY + 0.024);
+        if (Math.abs(p.z) < 0.13) expect(p.y - c.radiusM).toBeGreaterThan(built.trayY - 0.0125);
+      }
+    }
+  });
   it('brings a row to the front and the room back', () => {
     const before = devicePortWorld(built.registry, 'r3-1', 0)!;
     built.stand!(1);
@@ -64,6 +74,15 @@ describe('row plan', () => {
     expect(r.rows!.map((q) => q.turn)).toEqual([0, 180, 0, 180]);
     s.forEach((_, i) => expect(rowProblem(r, s, i)).toBeNull());
     for (const q of r.rows!) expect(Math.abs(q.z / 0.6 - Math.round(q.z / 0.6))).toBeLessThan(1e-6);
+  });
+  it('widens the room for a longer row, and what hangs on a side wall stays on it', () => {
+    const r: SiteRoom = { ...defaultRoom(size), width_m: 4.8, items: [{ id: 'a', kind: 'ats', x: -2.3, z: 0, turn: 90 }, { id: 'g', kind: 'genset', x: 3.85, z: 0, turn: 0 }, { id: 'u', kind: 'ups', x: 0, z: -1.5, turn: 0 }] };
+    expect(wideEnough(r, 1.3)).toBe(r);
+    const wide = wideEnough(r, 5.5);
+    expect(wide.width_m).toBe(8.4);
+    expect(wide.items.map((i) => i.x)).toEqual([-4.1, 5.65, 0]);
+    expect(itemProblem(wide, wide.items[0]!, [])).toBeNull();
+    expect(itemProblem(wide, wide.items[1]!, [])).toBeNull();
   });
   it('names what is wrong with a row, and keeps equipment out of every aisle', () => {
     const r = withRow(defaultRoom(size), [size], 'b'), s = sizes(r);

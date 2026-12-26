@@ -1077,15 +1077,16 @@ function relaxRuns(path: THREE.CurvePath<THREE.Vector3>, restY: number) {
 }
 
 /** Every corner opened up as far as its legs allow (between `r` and `max`), all growing together so neighbours share the room. */
-function easedRadii(pts: THREE.Vector3[], r: number, max: number, yMax: number): number[] {
+function easedRadii(pts: THREE.Vector3[], r: number, max: number, yMax: number, over = Infinity): number[] {
   const radii = pts.map(() => r);
   const leg = pts.map((p, i) => (i ? p.distanceTo(pts[i - 1]!) : 0));
   const k = pts.map((p, i) => (i && i < pts.length - 1
     ? Math.tan(p.clone().sub(pts[i - 1]!).angleTo(pts[i + 1]!.clone().sub(p)) / 2) : 0)); // tangent length per unit radius
-  for (let round = 0; round < 7; round++) {
+  for (let round = 0; round < 12; round++) {
     for (let i = 1; i < pts.length - 1; i++) {
-      if (pts[i]!.y > yMax) continue; // the climb through the roof stays plumb
-      const wide = Math.min(max, radii[i]! * 1.15);
+      const crest = pts[i]!.y > over; // over the tray rail it lies on a drop-out plate: a wide, easy curve
+      if (pts[i]!.y > yMax && !crest) continue; // the climb through the roof stays plumb
+      const wide = Math.min(crest ? 0.1 : max, radii[i]! * 1.15);
       if (radii[i - 1]! * k[i - 1]! + wide * k[i]! <= leg[i]! && wide * k[i]! + radii[i + 1]! * k[i + 1]! <= leg[i + 1]!) radii[i] = wide;
     }
   }
@@ -1455,6 +1456,8 @@ export function assetFamiliesForScene(
     const asset = itemModel(item).asset;
     if (asset.startsWith('room-')) result.add(asset as RoomFamily);
   }
+  const home = new Map(opts.racks.flatMap((r) => r.devices.map((d) => [d.id, r.key] as const)));
+  if (opts.links.some((l) => home.get(l.a[0]) !== home.get(l.b[0]))) result.add('tray-dropout'); // something goes up to the tray
   if (opts.room && opts.links.some((l) => l.outside)) { result.add('wall-entry'); result.add('wall-conduit'); }
   const typeAt = (endpoint: [string, number]): PortType | undefined => {
     const device = devices.get(endpoint[0]);
@@ -2745,7 +2748,17 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   }
 
   type ExitRef = { p: THREE.Vector3; kind: ExitKind; d: number; rack: RackEntry };
-  const tzOf = (i: number) => ((i % 9) - 4) * 0.007;
+  /** Where cables leave the tray for a rack. */
+  const drops = new Map<string, { x: number; back: number }>();
+  /** Lane of a run in the tray: in the half away from the racks' cable entries, so it has room to come down and turn. */
+  const tzOf = (i: number) => 0.03 + ((i % 9) - 4) * 0.007;
+  /** Height of a cable on the rungs, and of one going over the side rail, above the ``trayY`` the routes are given. */
+  const ON_RUNGS = 0.024, OVER_RAIL = 0.075;
+  /** From the plumb climb behind the tray over its rail, on the drop-out plate, and down into a lane: nothing passes through the rail or a rung. */
+  const overRail = (x: number, z: number, y: number, tz: number) => {
+    const s = Math.sign(z) || -1;
+    return [new THREE.Vector3(x, y + OVER_RAIL, z), new THREE.Vector3(x, y + OVER_RAIL, s * 0.11), new THREE.Vector3(x, y + ON_RUNGS, s * 0.055), new THREE.Vector3(x, y + ON_RUNGS, tz)];
+  };
 
   // The clear corridor between device-ear outer edges and the right rack post
   // fits two closely dressed centerlines but not a full cable-diameter pitch.
@@ -2815,7 +2828,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       for (let i = 1; i < clean.length; i++) path.add(new THREE.LineCurve3(clean[i - 1]!, clean[i]!));
       return path;
     }
-    const inner = relaxRuns(filletPath(core, easedRadii(core, radius * k, Math.max(radius, Math.min(0.055, radius * 2.4)), trayY - 0.35))!, trayY - 0.2);
+    const inner = relaxRuns(filletPath(core, easedRadii(core, radius * k, Math.max(radius, Math.min(0.055, radius * 2.4)), trayY - 0.35, trayY + 0.03))!, trayY - 0.2);
     if (core[0]!.distanceToSquared(clean[0]!) > 1e-10) path.add(new THREE.LineCurve3(clean[0]!, core[0]!));
     for (const c of inner.curves) path.add(c);
     const e = clean[clean.length - 1]!, ce = core[core.length - 1]!;
@@ -2972,6 +2985,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     }
     const pts = [...leg.points];
     let landingX = exit.p.x;
+    if (exit.kind === 'top') { const s = Math.sign(exit.p.x - rack.x) || 1; drops.set(`${rack.x}:${s}`, { x: rack.x + s * (rack.w / 2 - 0.16), back: rack.d / 2 - 0.2 }); }
     const transferFloor = exit.kind === 'top' ? rack.h - 0.18 : exit.p.y;
     const transferY = Math.min(
       rack.h - 0.04,
@@ -3125,20 +3139,9 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   ) {
     const legA = exitLeg(a, exitA.rack, chanA, laneA, exitA, minBend, trayY);
     const legB = exitLeg(b, exitB.rack, chanB, laneB, exitB, minBend, trayY);
-    const ea = exitA.p, eb = exitB.p;
     const la = legA.landing, lb = legB.landing;
-    const rad = Math.max(0.004, minBend);
-    const jog = rad * 2.8;
-    const sx = Math.sign(eb.x - ea.x) || 1;
     const tz = tzOf(runIx);
-    const pts = [...legA.points];
-    pts.push(new THREE.Vector3(la.x, trayY + 0.012, la.z));
-    pts.push(new THREE.Vector3(la.x + sx * jog, trayY + 0.012, la.z));
-    pts.push(new THREE.Vector3(la.x + sx * jog, trayY + 0.012, tz));
-    pts.push(new THREE.Vector3(lb.x, trayY + 0.012, tz));
-    pts.push(new THREE.Vector3(lb.x, trayY + 0.012, lb.z));
-    pts.push(new THREE.Vector3(lb.x, trayY - 0.04, lb.z));
-    pts.push(...legB.points.slice().reverse().slice(1));
+    const pts = [...legA.points.slice(0, -1), ...overRail(la.x, la.z, trayY, tz), ...overRail(lb.x, lb.z, trayY, tz).reverse(), ...legB.points.slice(0, -1).reverse()];
     return routedCurve(pts, minBend);
   }
 
@@ -3150,21 +3153,16 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   ) {
     const leg = exitLeg(a, rackA, chanA, laneA, exitA, minBend, trayY);
     const ea = leg.landing;
-    const rad = Math.max(0.004, minBend);
-    const jog = rad * 2.8;
     const tz = tzOf(runIx);
     const dir = ea.x > rackA.x ? -1 : 1;
-    const pts = [...leg.points];
-    pts.push(new THREE.Vector3(ea.x, trayY + 0.012, ea.z));
-    pts.push(new THREE.Vector3(ea.x + dir * jog, trayY + 0.012, ea.z));
-    pts.push(new THREE.Vector3(ea.x + dir * jog, trayY + 0.012, tz));
+    const pts = [...leg.points.slice(0, -1), ...overRail(ea.x, ea.z, trayY, tz)];
     if (wall) { // along the row, over the branch to the wall, through the entry and down into the pipe outside
-      const x = wall.x + (wall.up ? 0 : ((runIx % 5) - 2) * 0.012), high = trayY + 0.012 + (wall.up ?? 0), out = wall.z + Math.sign(wall.z) * WALL_PIPE;
-      pts.push(new THREE.Vector3(x, trayY + 0.012, tz));
+      const x = wall.x + (wall.up ? 0 : ((runIx % 5) - 2) * 0.012), high = trayY + ON_RUNGS + (wall.up ?? 0), out = wall.z + Math.sign(wall.z) * WALL_PIPE;
+      pts.push(new THREE.Vector3(x, trayY + ON_RUNGS, tz));
       if (wall.up) pts.push(new THREE.Vector3(x, high, tz));
       if (wall.through === false) pts.push(new THREE.Vector3(x, high, wall.z)); // the other row's half comes to meet it
       else pts.push(new THREE.Vector3(x, high, out), new THREE.Vector3(x, high - 0.362, out));
-    } else pts.push(new THREE.Vector3(ea.x + dir * jog * 1.5, trayY + 0.012, tz));
+    } else pts.push(new THREE.Vector3(ea.x + dir * Math.max(0.12, minBend * 4.2), trayY + ON_RUNGS, tz));
     return routedCurve(pts, minBend);
   }
 
@@ -3770,6 +3768,17 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     } });
   }
   makeRoom(patches);
+  const plate = getBootGeometry('tray-dropout'); // a curved plate over the rail there, so no cable bends over an edge
+  if (plate && !registry.instancer.large) {
+    for (const { x, back } of drops.values()) {
+      const part = new THREE.Mesh(plate, mats.tray);
+      part.name = 'tray-dropout';
+      part.position.set(x, trayY + 0.025, -0.14);
+      part.scale.z = (back - 0.157) / 0.18;
+      part.raycast = () => {};
+      root.add(part);
+    }
+  }
 
   // Power cords are derived from the installed/default PSU inlets. AC cords
   // stay on the PSU's A/B side and end at the matching 0U PDU; DC PSUs get a

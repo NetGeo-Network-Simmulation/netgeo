@@ -2762,6 +2762,29 @@ def build_room_assets():
         parts += [bevelled('flange-bolt', (0.012, 0.012, 0.012), (sx * 0.163, y * 1.04, sz * 0.071), DARK_STEEL, 0.002) for sx in (-1, 1) for sz in (-1, 1)]
     _room_export(parts, 'wall-entry')
 
+    # drop-out plate: hooks over the tray's side rail, lies flat for half its reach and curves down, so cables never bend over an edge.
+    # Origin on top of the rail, width along x, reach 0.18 away from the tray, 0.09 down
+    clear_scene()
+    line = [(-0.012, -0.03), (-0.012, 0.0), (0.0, 0.002), (0.09, 0.002)] + [(0.09 + 0.09 * math.sin(a), 0.002 - 0.09 * (1 - math.cos(a))) for a in (math.radians(k * 9) for k in range(1, 11))]
+    half, thick = 0.08, 0.002
+    verts = [(sx * half, y, z) for y, z in line for sx in (-1, 1)]
+    faces = [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(len(line) - 1)]
+    mesh = bpy.data.meshes.new('dropout')
+    mesh.from_pydata(verts, [], faces)
+    sheet = bpy.data.objects.new('dropout', mesh)
+    bpy.context.collection.objects.link(sheet)
+    bpy.context.view_layer.objects.active = sheet
+    sheet.select_set(True)
+    solid = sheet.modifiers.new('sheet', 'SOLIDIFY')
+    solid.thickness = thick
+    bpy.ops.object.modifier_apply(modifier='sheet')
+    parts = [paint_vc(sheet, (0.30, 0.31, 0.32))]
+    for sx in (-1, 1):  # raised lips keep the bundle on the plate
+        for (y0, z0), (y1, z1) in zip(line[2:], line[3:]):
+            run = math.hypot(y1 - y0, z1 - z0)
+            parts.append(sloped_bar('lip', (0.003, run + 0.002, 0.012), (sx * half, (y0 + y1) / 2, (z0 + z1) / 2 + 0.005), math.degrees(math.atan2(z1 - z0, y1 - y0)), (0.30, 0.31, 0.32)))
+    _room_export(parts, 'tray-dropout')
+
     # the pipe outside that takes the cables down to the ground: open top at 1.0, one unit tall and scaled to its length
     clear_scene()
     bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=0.055, depth=1.0, end_fill_type='NOTHING', location=(0, 0, 0.5))

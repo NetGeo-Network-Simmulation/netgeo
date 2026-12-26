@@ -37,7 +37,7 @@ import { RoomPanel } from './RoomPanel';
 import { STOCK_BY_MEDIA } from '@/lib/three/cableTidy';
 import type { ChassisFamily } from '@/lib/three/bootAssets';
 import { antennaHeightM } from '@/lib/antenna';
-import { draggedTo, itemModel, itemProblem, rowName, rowsOf, type RoomItem, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
+import { draggedTo, itemModel, itemProblem, rowName, rowsOf, wideEnough, type RoomItem, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
 import { itemPose, roomScreens, roomShapeKey, type RoomScreens } from '@/lib/three/roomLive';
 import { StillRefiner } from '@/lib/three/stillRefine';
 import { studioEnvironment } from '@/lib/three/surfaceDetail';
@@ -521,6 +521,7 @@ export function Rack3DElevationPanel() {
       // view to that (now one-rack) site instead of leaving the new rack
       // invisible off in another site's row.
       setViewSiteId(v.siteId ?? '');
+      if (v.siteId && v.siteId === viewSiteId) fitRoom(rowsOf(siteRoom)[0]!.id);
       invalidate();
     },
     onError: (e) => setError((e as unknown as ApiError).message || 'Failed to create rack.'),
@@ -830,6 +831,15 @@ export function Rack3DElevationPanel() {
   const roomRow = (): RowSize[] => {
     const built = builtRef.current, whole = { w: built?.rowWidthM ?? 0.6 * viewRacks.length, d: Math.max(1, ...Object.values(built?.registry.racks ?? {}).map((r) => r.d)) };
     return rowsOf(siteRoom).map((r, i) => { const s = built?.rows ? built.rows.find((q) => q.id === r.id) : i ? undefined : whole; return { z: r.z, turn: r.turn, w: s?.w ?? 0, d: s?.d ?? 0 }; });
+  };
+  /** Widens the room when a rack that joins a row makes it too long to walk round. */
+  const fitRoom = (row: string, joins?: string) => {
+    if (!siteRoom || !roomSite) return;
+    const rows = rowsOf(siteRoom), all = builtRef.current?.registry.racks ?? {};
+    const rowOf = (r: Rack) => rows.find((q) => q.id === r.row_id)?.id ?? rows[0]!.id;
+    const others = viewRacks.filter((r) => r.id !== joins && rowOf(r) === row);
+    const room = wideEnough(siteRoom, others.reduce((m, r) => m + (all[r.id]?.w ?? 0.6) + 0.1, (joins && all[joins]?.w) || 0.6));
+    if (room !== siteRoom) saveRoom.mutate({ siteId: roomSite.id, room });
   };
   const roomMove = { room: roomOpen ? siteRoom : null, focus: roomFocus, siteId: roomSite?.id, saveRoom, roomRow };
   const dragCtxRef = useRef({ bays, viewRacks, moveDevice, rackLabel, deviceTypesById, roomMove });
@@ -2714,7 +2724,10 @@ export function Rack3DElevationPanel() {
           room={siteRoom}
           row={roomRow()}
           racks={viewRacks.map((r) => ({ id: r.id, name: rackLabel(r), row: r.row_id ?? null }))}
-          onRackRow={(rackId, row) => moveRackToRow.mutate({ rackId, row })}
+          onRackRow={(rackId, row) => {
+            moveRackToRow.mutate({ rackId, row });
+            fitRoom(row, rackId);
+          }}
           cooling={siteCoolingQ.data}
           focus={roomFocus}
           onFocus={setRoomFocus}

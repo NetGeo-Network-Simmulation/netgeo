@@ -90,6 +90,17 @@ export function withRow(room: SiteRoom, sizes: readonly RowSize[], id: string): 
     rows: [...rows, { id, z, turn }].map((r) => ({ ...r, z: shift(r.z, -grow) })) };
 }
 
+/** The room wide enough to walk round a row of `row_m`; what stands at a side wall, or outside it, moves along with that wall. */
+export function wideEnough(room: SiteRoom, row_m: number): SiteRoom {
+  const need = tiles(row_m + 2 * FRONT_AISLE_M), grow = (need - room.width_m) / 2;
+  if (grow <= 1e-3) return room;
+  const wall = room.width_m / 2;
+  return { ...room, width_m: +need.toFixed(2), items: room.items.map((i) => {
+    const f = footprint(i), side = f.x1 > wall - 0.3 ? 1 : f.x0 < -wall + 0.3 ? -1 : 0;
+    return side ? { ...i, x: +(i.x + side * grow).toFixed(2) } : i;
+  }) };
+}
+
 /** What is wrong with where one item stands, or null. */
 export function itemProblem(room: SiteRoom, item: RoomItem, row: Rows): string | null {
   const f = footprint(item), hall: Box = { x0: -room.width_m / 2, x1: room.width_m / 2, z0: -room.depth_m / 2, z1: room.depth_m / 2 };
