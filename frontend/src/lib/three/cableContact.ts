@@ -21,13 +21,15 @@ export interface SolidCable {
   /** A closed coil: no plug ends to hold. */
   coil?: boolean;
 }
+/** The box a point of a cable may be moved about in: [x0, y0, z0, x1, y1, z1]; null = nothing solid near it. */
+export type Limit = (p: THREE.Vector3, radiusM: number) => readonly number[] | null;
 
 const STEP = 0.008; // capsule length
 const HELD = 0.026; // a plug and its boot keep this much of the cable straight
 const MOST = 0.035; // a cable gives way by a few diameters; what needs more is not a crossing but two plugs in one socket
 const LIMIT = 45000; // capsules; a hall full of racks is seen from too far away to notice a crossing
 
-interface Chain { x: Float64Array; from: Float64Array; n: number; r: number; held: Uint8Array; /** 0 at a plug, 1 where the cable can give way freely. */ give: Float64Array; bend: number; /** How far (nodes) a push is passed on: the stiffer the cable, the further. */ half: number; own: Float64Array; moved: boolean; coil: boolean; fixed: boolean }
+interface Chain { /** Per node: where it may be moved to. */ walls?: Float64Array; x: Float64Array; from: Float64Array; n: number; r: number; held: Uint8Array; /** 0 at a plug, 1 where the cable can give way freely. */ give: Float64Array; bend: number; /** How far (nodes) a push is passed on: the stiffer the cable, the further. */ half: number; own: Float64Array; moved: boolean; coil: boolean; fixed: boolean }
 
 /** Closest points of segments p-q and u-v, as parameters 0..1. */
 function closest(x: Float64Array, p: number, y: Float64Array, u: number, out: { s: number; t: number }) {
@@ -53,10 +55,19 @@ function yieldTo(c: Chain, at: number, dx: number, dy: number, dz: number) {
     c.x[o]! += dx * w; c.x[o + 1]! += dy * w; c.x[o + 2]! += dz * w;
     const mx = c.x[o]! - c.from[o]!, my = c.x[o + 1]! - c.from[o + 1]!, mz = c.x[o + 2]! - z, far = Math.hypot(mx, my, mz);
     if (far > MOST) { const f = MOST / far; c.x[o] = c.from[o]! + mx * f; c.x[o + 1] = c.from[o + 1]! + my * f; c.x[o + 2] = z + mz * f; }
+    if (c.walls) for (let k = 0; k < 3; k++) c.x[o + k] = Math.min(c.walls[i * 6 + 3 + k]!, Math.max(c.walls[i * 6 + k]!, c.x[o + k]!));
     // racks stand on z = 0: a cable in front of (or behind) the units is never pushed back into them
-    if (!c.coil && Math.abs(z) > 0.2) c.x[o + 2] = z > 0 ? Math.max(c.x[o + 2]!, z - 0.001) : Math.min(c.x[o + 2]!, z + 0.001);
+    else if (!c.coil && Math.abs(z) > 0.2) c.x[o + 2] = z > 0 ? Math.max(c.x[o + 2]!, z - 0.001) : Math.min(c.x[o + 2]!, z + 0.001);
   }
   c.moved = true;
+}
+
+/** Evens out the movement along a cable, over a few nodes, plugs untouched. */
+function ease(c: Chain, u: Float64Array, rounds: number) {
+  for (let k = 0; k < rounds; k++) {
+    for (let i = 0; i < (c.n + 1) * 3; i++) u[i] = c.x[i]! - c.from[i]!;
+    for (let i = 1; i < c.n; i++) if (!c.held[i]) for (let d = i * 3; d < i * 3 + 3; d++) c.x[d] = c.from[d]! + 0.5 * u[d]! + 0.25 * (u[d - 3]! + u[d + 3]!);
+  }
 }
 
 /** Where contact has bent a cable tighter than it can take, spread that part of the movement wider. True if there was such a place. */
@@ -81,26 +92,26 @@ function unbend(c: Chain, u: Float64Array, rounds: number): boolean {
     if (!found) break;
     for (let k = 0; k < 3; k++) {
       for (let i = 0; i < (c.n + 1) * 3; i++) u[i] = c.x[i]! - c.from[i]!;
-      for (let i = 1; i < c.n; i++) if (soft[i] && !c.held[i]) for (let d = i * 3; d < i * 3 + 3; d++) c.x[d] = c.from[d]! + 0.5 * u[d]! + 0.25 * (u[d - 3]! + u[d + 3]!);
+      for (let i = 1; i < c.n; i++) if (soft[i] && !c.held[i]) for (let d = i * 3; d < i * 3 + 3; d++) { c.x[d] = c.from[d]! + 0.5 * u[d]! + 0.25 * (u[d - 3]! + u[d + 3]!); if (c.walls) c.x[d] = Math.min(c.walls[i * 6 + 3 + d - i * 3]!, Math.max(c.walls[i * 6 + d - i * 3]!, c.x[d]!)); }
     }
   }
   return any;
 }
 
 /** Returns the curves in the same order, new ones where a cable had to give way. */
-export function solidCables(cables: readonly SolidCable[], passes = 120): THREE.Curve<THREE.Vector3>[] {
+export function solidCables(cables: readonly SolidCable[], passes = 120, limit?: Limit): THREE.Curve<THREE.Vector3>[] {
   // a scene is rebuilt whenever a model arrives or a device is renamed: cables that did not move keep the answer they had
   const id = passes + '|' + cables.map((c) => [c.radiusM, c.minBendM, c.holdM, c.fixed, c.coil, ...Array.from({ length: 17 }, (_, i) => c.curve.getPoint(i / 16).toArray().map((v) => v.toFixed(5)))].join()).join('|');
   const known = answers.get(id);
   if (known) return known;
-  const answer = partCables(cables, passes);
+  const answer = partCables(cables, passes, limit);
   if (answers.size > 24) answers.delete(answers.keys().next().value!);
   answers.set(id, answer);
   return answer;
 }
 const answers = new Map<string, THREE.Curve<THREE.Vector3>[]>();
 
-function partCables(cables: readonly SolidCable[], passes: number): THREE.Curve<THREE.Vector3>[] {
+function partCables(cables: readonly SolidCable[], passes: number, limit?: Limit): THREE.Curve<THREE.Vector3>[] {
   const same = cables.map((c) => c.curve);
   const lengths = cables.map((c) => c.curve.getLength());
   if (cables.length < 1 || lengths.reduce((s, l) => s + l, 0) / STEP > LIMIT) return same;
@@ -110,7 +121,12 @@ function partCables(cables: readonly SolidCable[], passes: number): THREE.Curve<
     const held = Uint8Array.from({ length: n + 1 }, (_, i) => (c.fixed || (!c.coil && (i <= keep || i >= n - keep)) ? 1 : 0));
     const half = Math.round(8 * THREE.MathUtils.clamp((c.minBendM ?? 0.024) / 0.024, 0.8, 2.2));
     const give = Float64Array.from({ length: n + 1 }, (_, i) => (c.fixed ? 0 : c.coil ? 1 : THREE.MathUtils.smoothstep(Math.min(i, n - i), keep, keep + Math.min(half * 0.7, n / 4))));
-    return { x, from: x.slice(), n, r: c.radiusM, held, give, own: new Float64Array(0), half, bend: c.coil ? 0 : c.minBendM ?? 0, moved: false, coil: !!c.coil, fixed: !!c.fixed };
+    let walls: Float64Array | undefined;
+    if (limit && !c.fixed && !c.coil) {
+      walls = new Float64Array((n + 1) * 6);
+      pts.forEach((p, i) => { const b = limit(p, c.radiusM), at = [p.x, p.y, p.z]; for (let k = 0; k < 3; k++) { walls![i * 6 + k] = Math.min(at[k]!, b ? b[k]! : -99); walls![i * 6 + 3 + k] = Math.max(at[k]!, b ? b[k + 3]! : 99); } });
+    }
+    return { walls, x, from: x.slice(), n, r: c.radiusM, held, give, own: new Float64Array(0), half, bend: c.coil ? 0 : c.minBendM ?? 0, moved: false, coil: !!c.coil, fixed: !!c.fixed };
   });
   const first: number[] = [];
   let total = 0;
@@ -140,6 +156,7 @@ function partCables(cables: readonly SolidCable[], passes: number): THREE.Curve<
     }
   };
   const at = { s: 0, t: 0 }, u = new Float64Array((Math.max(...chains.map((c) => c.n)) + 1) * 3);
+  let walled = chains.some((c) => c.walls);
   for (let pass = 0; pass < passes; pass++) {
     if (pass % 6 === 0) near();
     let worst = 0;
@@ -167,7 +184,13 @@ function partCables(cables: readonly SolidCable[], passes: number): THREE.Curve<
       yieldTo(a, i + s, dx * k * ga, dy * k * ga, dz * k * ga);
       yieldTo(b, j + t, -dx * k * gb, -dy * k * gb, -dz * k * gb);
     }
-    if (worst < (pass < 60 ? 3e-4 : 1e-3)) break;
+    const done = worst < (pass < 60 ? 3e-4 : 1e-3);
+    if (walled && (done || pass >= passes - 17)) { // a wall stops a cable dead: ease those corners, a millimetre into the clearance at most, and settle once more
+      walled = false;
+      for (const c of chains) if (c.walls) { const w = c.walls; c.walls = undefined; if (c.moved) { ease(c, u, 10); unbend(c, u, 20); } c.walls = w.map((v, i) => v + (i % 6 < 3 ? -0.0012 : 0.0012)); }
+      continue;
+    }
+    if (done) break;
     if (pass % 4 === 3) for (const c of chains) if (c.moved) unbend(c, u, 2);
   }
   return chains.map((c, k) => {

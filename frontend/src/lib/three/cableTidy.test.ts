@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { STOCK_BY_MEDIA, coilCurve, coilSpec, splitSides, stockFor } from './cableTidy';
+import { STOCK_BY_MEDIA, coilCurve, coilSpec, lengthFor, splitSides, stockFor } from './cableTidy';
 
 describe('cable tidying', () => {
   it('buys the shortest length on sale that reaches', () => {
@@ -8,6 +8,16 @@ describe('cable tidying', () => {
     expect(stockFor('dac', 12)).toBeUndefined(); // no such DAC exists
     expect(stockFor('coax', 2)).toBeUndefined(); // cut on site
     for (const s of Object.values(STOCK_BY_MEDIA)) expect([...s].sort((a, b) => a - b)).toEqual([...s]);
+  });
+
+  it('takes a factory cord, and has odd lengths of twisted pair crimped on site', () => {
+    expect(lengthFor('cat6a', 1.1)).toEqual({ m: 1.5, onSite: false });
+    expect(lengthFor('cat6a', 12.2)).toEqual({ m: 13, onSite: false });
+    expect(lengthFor('cat6a', 0.2)).toEqual({ m: 0.25, onSite: true }); // shorter than any cord on sale
+    expect(lengthFor('cat6a', 31)).toEqual({ m: 32, onSite: true }); // a 35 m cord would leave 4 m over
+    expect(lengthFor('cat6a', 80).onSite).toBe(true);
+    expect(lengthFor('cat6a', 1.1, 1.3)).toEqual({ m: 1.3, onSite: true }); // somebody chose a length nobody sells
+    expect(lengthFor('os2', 12)).toEqual({ m: 15, onSite: false }); // fibre comes with its ends on
   });
 
   it('coils the spare in whole turns, never tighter than the bend limit, and accounts for every metre', () => {

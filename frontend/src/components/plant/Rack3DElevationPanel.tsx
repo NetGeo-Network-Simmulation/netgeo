@@ -34,7 +34,7 @@ import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { FlyoutItem, PlantToolbar } from './PlantToolbar';
 import { RoomPanel } from './RoomPanel';
-import { STOCK_BY_MEDIA } from '@/lib/three/cableTidy';
+import { STOCK_BY_MEDIA, lengthFor } from '@/lib/three/cableTidy';
 import type { ChassisFamily } from '@/lib/three/bootAssets';
 import { antennaHeightM } from '@/lib/antenna';
 import { draggedTo, itemModel, itemProblem, rowName, rowsOf, wideEnough, type RoomItem, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
@@ -2897,6 +2897,7 @@ function CableDressingBar({ cable, entry, busy, onPatch, onClose }: {
       <span className="text-fg-muted">
         route {route.toFixed(2)} m{spare > 0.02 ? `, ${spare.toFixed(2)} m spare${entry?.coil ? ` in ${entry.coil.turns} turn${entry.coil.turns === 1 ? '' : 's'}` : ''}` : ''}
       </span>
+      {stock != null && entry && <span className="text-fg-muted">{lengthFor(media, route, own ?? undefined).onSite ? 'Cut and crimped on site' : 'Factory cord'}</span>}
       {own != null && own < route && <span className="text-danger">{own} m is too short for this route</span>}
       <Select
         aria-label="Cable length"

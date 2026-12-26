@@ -264,7 +264,7 @@ describe('dressed bundles', () => {
       links: Array.from({ length: 10 }, (_, i) => link(['top', i], ['low', i])),
     });
     try {
-      const rack = built.registry.racks.A!, y = 1.2, front = rack.d / 2 - 0.082; // from the rail to the door: the vertical manager
+      const rack = built.registry.racks.A!, y = 1.2, front = rack.d / 2 - 0.23; // the vertical manager beside the rail
       const at = (power: boolean) => built.registry.cables.filter((c) => c.mediaKey.startsWith('pwr') === power).flatMap((c) => {
         const pts = c.curve.getSpacedPoints(400), k = pts.findIndex((p, i) => pts[i + 1] && (p.y - y) * (pts[i + 1]!.y - y) <= 0 && p.z > front && Math.abs(p.x - rack.x) > 0.23);
         return k < 0 ? [] : [pts[k]!];
@@ -294,8 +294,8 @@ describe('the way from the tray to a port', () => {
           expect(Math.min(...units.map((y) => Math.abs(p.y - y))), c.meta.name).toBeLessThan(0.0245); // inside the unit the manager takes
           expect(p.z - face, c.meta.name).toBeLessThan(0.076); // behind the tips of its fingers
         }
-        const down = pts.filter((p) => Math.abs(p.x - rack.x) > 0.245 && p.y > units[0]! + 0.03 && p.y < rack.h - 0.25 && p.z > rack.d / 2 - 0.082);
-        for (const p of down) expect(Math.abs(p.z - (rack.d / 2 - 0.045)), c.meta.name).toBeLessThan(0.035); // through the rings beside the rail
+        const down = pts.filter((p) => Math.abs(p.x - rack.x) > 0.25 && p.y > units[0]! + 0.12 && p.y < rack.h - 0.25 && p.z > rack.d / 2 - 0.25);
+        for (const p of down) expect(Math.abs(p.z - (rack.d / 2 - 0.139)), c.meta.name).toBeLessThan(0.075); // in the manager between rail and side panel
       }
     } finally { disposeScene(built); }
   });
@@ -317,7 +317,7 @@ describe('cables under their own weight', () => {
     const held = lowest(true, true), hanging = lowest(false, true), drawn = lowest(false, false);
     for (const c of held) expect(c.low).toBeGreaterThan(-0.004); // nothing falls back over the unit
     for (const [k, c] of drawn.entries()) expect(c.low).toBeGreaterThan(hanging[k]!.low);
-    expect(Math.min(...hanging.map((c) => c.low))).toBeLessThan(-0.008);
+    expect(Math.max(...drawn.map((c, k) => c.low - hanging[k]!.low))).toBeGreaterThan(0.012);
     for (const c of [...held, ...hanging]) expect(c.tight).toBeGreaterThan(c.bend * 0.75); // no kink where it leaves the plug or the tie
   });
 });

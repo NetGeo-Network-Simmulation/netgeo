@@ -38,11 +38,12 @@ export const eiFromDroop = (massPerM: number, lengthM: number, droopM: number) =
 /** Length over which weight wins from stiffness, (EI / w)^(1/3). Shorter free spans hardly sag, longer ones hang. */
 export const sagLength = (b: CableBody) => Math.cbrt(b.ei / (b.massPerM * G));
 
-const FIBRE = cableBody(0.002, 0, 0, 2), CORD = cableBody(0.0076, 96, 0.0002), DC = cableBody(0.0084, 510, 0.0002), PATCH = cableBody(0.006, 56, 0.00016);
-/** Constructions: 26 AWG 7x0.16 patch cord, H05VV-F 3G1.0 cord, 16 mm2 class-5 DC lead, 2 mm duplex fibre, 24 AWG twinax. */
+// a 1.7-2.0 mm simplex fibre cord measures 3-5 kgf mm2, 2.9-4.9e-5 N m2 (US 6115522): stiffer than its jacket alone, by the glass and aramid
+const FIBRE: CableBody = { ...cableBody(0.002, 0, 0, 2), ei: 2 * 3.9e-5 }, CORD = cableBody(0.0076, 96, 0.0002), DC = cableBody(0.0084, 510, 0.0002), PATCH = cableBody(0.006, 56, 0.00016), REEL = cableBody(0.0072, 8, 0.00057);
+/** Constructions: 26 AWG 7x0.16 patch cord, 23 AWG solid cable from the reel (crimped on site), H05VV-F 3G1.0 cord, 16 mm2 class-5 DC lead, 2 mm duplex fibre, 24 AWG twinax. */
 export const CABLE_BODIES: Record<string, CableBody> = {
   os2: FIBRE, os2apc: FIBRE, om3: FIBRE, om4: FIBRE, om5: FIBRE, mpo: cableBody(0.003, 0, 0), aoc: cableBody(0.003, 0, 0),
-  cat6a: PATCH, cat6a_xc: PATCH, cat6a_oob: PATCH, dac: cableBody(0.006, 4, 0.00051), coax: cableBody(0.008, 1, 0.0018),
+  cat6a: PATCH, cat6a_xc: PATCH, cat6a_oob: PATCH, cat6a_solid: REEL, cat6a_xc_solid: REEL, cat6a_oob_solid: REEL, dac: cableBody(0.006, 4, 0.00051), coax: cableBody(0.008, 1, 0.0018),
   pwrA: CORD, pwrB: CORD, pwrDC: DC, pwrDCrtn: DC, pwrBatP: DC, pwrBatN: DC, pwrPE: cableBody(0.0052, 126, 0.0002),
 };
 

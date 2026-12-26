@@ -4,11 +4,11 @@ import * as THREE from 'three';
 export type CableDressing = 'auto' | 'left' | 'right' | 'loose';
 
 /**
- * Lengths a pre-terminated cable is sold in, metres. Cat6A: Panduit TX6A. DAC/AOC: Cisco c78-455693 and c78-736282. LC fibre: Ubiquiti
+ * Lengths a pre-terminated cable is sold in, metres. Cat6A: Panduit TX6A-SD (0.5-10 m by 0.5, to 20 m by 1, to 60 m by 5). DAC/AOC: Cisco c78-455693 and c78-736282. LC fibre: Ubiquiti
  * and Corning jumpers. MPO: only 5 m is confirmed, the rest are common sizes. Coax and DC leads are cut to length on site.
  */
 const FIBRE = [0.5, 1, 2, 3, 5, 10, 15, 20, 30];
-const COPPER = [0.2, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 20];
+const COPPER = [...Array.from({ length: 20 }, (_, i) => (i + 1) / 2), ...Array.from({ length: 10 }, (_, i) => 11 + i), ...Array.from({ length: 8 }, (_, i) => 25 + i * 5)];
 export const STOCK_BY_MEDIA: Record<string, readonly number[]> = {
   cat6a: COPPER, cat6a_xc: COPPER, cat6a_oob: COPPER, os2: FIBRE, os2apc: FIBRE, om3: FIBRE, om4: FIBRE, om5: FIBRE,
   mpo: [1, 3, 5, 7, 10, 15, 20, 30], dac: [1, 1.5, 2, 2.5, 3, 5, 7, 10], aoc: [1, 2, 3, 5, 7, 10, 15, 20, 25, 30],
@@ -16,6 +16,17 @@ export const STOCK_BY_MEDIA: Record<string, readonly number[]> = {
 
 /** Shortest length on sale that reaches; undefined for cable cut on site or a run longer than any stock size. */
 export const stockFor = (media: string, routeM: number) => STOCK_BY_MEDIA[media]?.find((s) => s >= routeM * 1.01);
+
+/** Twisted pair a technician can cut from the reel and crimp; everything else comes with its ends on. */
+const CRIMPED = /^cat/;
+/** The cable for a route: a factory cord, or one crimped on site when the route is shorter than the shortest cord needs or the next
+ *  cord would leave more than a metre over. `own` is a length somebody chose: not one on sale means it was made on site too. */
+export function lengthFor(media: string, routeM: number, own?: number): { m: number | undefined; onSite: boolean } {
+  const cord = stockFor(media, routeM), crimp = CRIMPED.test(media);
+  if (own !== undefined) return { m: own, onSite: crimp && !STOCK_BY_MEDIA[media]?.includes(own) };
+  if (!crimp || (cord !== undefined && routeM >= 0.35 && cord - routeM <= 1.01)) return { m: cord, onSite: false };
+  return { m: Math.ceil((routeM * 1.03 + 0.03) * 20) / 20, onSite: true };
+}
 
 /**
  * Which side post each run of one rack is strapped to. Up to one full bundle everything goes to `prefer` (the side most ports are
