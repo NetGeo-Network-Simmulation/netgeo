@@ -101,7 +101,8 @@ function DeviceNodeImpl({ data, selected }: NodeProps) {
         ))}
         <DeviceIcon kind={d.kind} iconKind={d.iconKind} iconId={d.icon} className="h-[60px] w-[60px]" size={60} />
         <span
-          className={cn('absolute bottom-1 right-1 h-3 w-3 rounded-full ring-2 ring-[var(--ng-bg-0)]', STATUS_DOT[d.status])}
+          data-status={d.status}
+          className={cn('ng-status-dot absolute bottom-1 right-1 h-3 w-3 rounded-full ring-2 ring-[var(--ng-bg-0)]', STATUS_DOT[d.status])}
           aria-hidden
         />
       </span>

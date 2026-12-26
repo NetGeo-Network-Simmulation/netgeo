@@ -390,7 +390,7 @@ function GlobeBasemap({
       map.setGlyphs(OFFLINE_GLYPHS_URL);
       map.setProjection({ type: 'globe' });
       const s = useMapStore.getState();
-      syncRasterLayers(map, s.mapLayer, s.gisLayers, offlineRef.current, themeRef.current);
+      syncRasterLayers(map, s.mapLayer, s.gisLayers, offlineRef.current, themeRef.current === 'light' ? 'light' : 'dark');
       readyRef.current = true;
       onMapChange(map);
     });
@@ -425,7 +425,7 @@ function GlobeBasemap({
     // Also re-runs once /api/maps/status resolves after mount, switching a
     // just-opened map from online to local tiles with no user action
     // (Surya: "otomatis berpindah") — and back, if the file goes away.
-    if (map && readyRef.current) syncRasterLayers(map, mapLayer, gisLayers, offline, theme);
+    if (map && readyRef.current) syncRasterLayers(map, mapLayer, gisLayers, offline, theme === 'light' ? 'light' : 'dark');
   }, [mapLayer, gisLayers, offline, theme]);
 
   return (

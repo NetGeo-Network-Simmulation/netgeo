@@ -85,9 +85,9 @@ function rememberProject(id: string | null) {
 
 export function initialTheme(): ThemeMode {
   try {
-    if (localStorage.getItem(THEME_KEY) === 'light') return 'light';
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'high-contrast') return saved;
   } catch { /* storage unavailable: default dark */ }
-  // 'high-contrast' was removed in v1 (deferred to v2); migrate to 'dark'.
   return 'dark';
 }
 
@@ -129,7 +129,7 @@ interface UiState {
 
   setTheme: (mode: ThemeMode) => void;
   setPlantAnimate: (animate: boolean) => void;
-  /** Toggle Dark ↔ Light. */
+  /** Toggle Dark ↔ Light (from high contrast: to Light). */
   toggleTheme: () => void;
   setSimState: (s: SimState) => void;
   setSimSpeed: (n: number) => void;
@@ -186,7 +186,7 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ theme: mode });
   },
   toggleTheme: () => {
-    get().setTheme(get().theme === 'dark' ? 'light' : 'dark');
+    get().setTheme(get().theme === 'light' ? 'dark' : 'light');
   },
   setPlantAnimate: (plantAnimate) => {
     try { localStorage.setItem(PLANT_ANIMATE_KEY, String(plantAnimate)); } catch { /* not persisted */ }

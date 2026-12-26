@@ -103,6 +103,7 @@ function annotationToolKind(tool: string): AnnotationKind | null {
 }
 
 export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = {}) {
+  const theme = useUiStore((s) => s.theme);
   const rfRef = useRef<ReactFlowInstance<Node<FlowNodeData>, Edge> | null>(null);
   const queryClient = useQueryClient();
   const nodesMap = useTopologyStore((s) => s.nodes);
@@ -374,6 +375,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         const onOverlay =
           !protoActive || (memberById(nodesMap, source, overlays) && memberById(nodesMap, target, overlays));
         const end = endData(nodesMap, l, visual.statusFill);
+        const hc = theme !== 'high-contrast' ? undefined
+          : end.aFill === 'var(--ng-danger)' || end.bFill === 'var(--ng-danger)' ? (l.status === 'up' ? HC_LINK.port : HC_LINK[l.status ?? 'unknown'])
+          : HC_LINK[l.status ?? 'unknown'];
         return {
           id: l.id,
           source,
@@ -388,7 +392,7 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           style: {
             stroke: visual.stroke,
             strokeWidth: visual.strokeWidth,
-            strokeDasharray: visual.strokeDasharray,
+            strokeDasharray: hc?.dash ?? visual.strokeDasharray,
             opacity: onOverlay ? visual.opacity : 0.12,
           },
           data: {
@@ -405,13 +409,14 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             rails: visual.rails,
             ...end,
             bend: bends.get(l.id) ?? 0,
+            badge: hc?.badge,
             // Stashed for onReconnect rollback (not rendered).
             a_iface: l.a_iface,
             b_iface: l.b_iface,
           },
         } as Edge;
       });
-  }, [linksMap, nodesMap, cableByLink, pulseByLink, overlays, protoActive, routing, selectedLinkId]);
+  }, [linksMap, nodesMap, cableByLink, pulseByLink, overlays, protoActive, routing, selectedLinkId, theme]);
   const [hoverEdgeId, setHoverEdgeId] = useState<string | null>(null);
   /** Box select (Shift+drag), Ctrl/Shift+click: React Flow owns the gesture, the store follows (T-11). */
   const onSelectionChange: OnSelectionChangeFunc = useCallback(({ nodes }) => {
@@ -1473,6 +1478,15 @@ function mgmtIp(node: NodeModel): string | undefined {
  * lazy, robust check (works whatever nested shape the engine writes).
  * ponytail: highlight-only heuristic; no per-node engine/diagnostics call.
  */
+/** High-contrast theme: a link that is not up says so in words and dash pattern, not only in colour. */
+const HC_LINK: Record<string, { badge: string; dash?: string } | undefined> = {
+  down: { badge: '\u2715 DOWN', dash: '2 6' },
+  admin_down: { badge: '\u2016 OFF', dash: '8 4 2 4' },
+  errored: { badge: '! ERROR', dash: '4 4' },
+  unknown: { badge: '? UNKNOWN' },
+  port: { badge: '\u2715 PORT OFF' },
+};
+
 /** Port names + per-end status dot; an admin-disabled port reads as down. */
 function endData(nodes: Map<string, NodeModel>, l: LinkModel, linkFill: string) {
   const find = (id: string) => {

@@ -60,12 +60,12 @@ export default {
           // `bg-accent text-accent-fg`.
           fg: 'var(--ng-accent-fg)',
         },
-        success: { DEFAULT: '#27C28B', dark: '#15805C' },
-        warning: { DEFAULT: '#F5A623', dark: '#9E6300' },
-        danger: { DEFAULT: '#FF4D4F', dark: '#A01012' },
-        // DEFAULT kept in sync with theme/tokens.ts semantic.info (dark-mode
-        // value; brightened 2026-09-11 for WCAG AA text contrast, see there).
-        info: { DEFAULT: '#38BBC7', dark: '#0E7C88' },
+        // Channel variables so the high-contrast theme can swap them (theme/tokens.ts); the fallbacks and the
+        // Light/Dark values are the same colours (info = semantic.info, brightened 2026-09-11 for WCAG AA).
+        success: { DEFAULT: 'rgb(var(--ng-success-rgb, 39 194 139) / <alpha-value>)', dark: '#15805C' },
+        warning: { DEFAULT: 'rgb(var(--ng-warning-rgb, 245 166 35) / <alpha-value>)', dark: '#9E6300' },
+        danger: { DEFAULT: 'rgb(var(--ng-danger-rgb, 255 77 79) / <alpha-value>)', dark: '#A01012' },
+        info: { DEFAULT: 'rgb(var(--ng-info-rgb, 56 187 199) / <alpha-value>)', dark: '#0E7C88' },
         ink: {
           DEFAULT: '#101626',
           soft: '#566076',

@@ -46,9 +46,9 @@ export function LoginPage() {
 
   const isSetup = setupRequired === true;
 
-  // Always render in dark mode on the login screen.
+  // Always render dark on the login screen (the high-contrast theme is dark and stays).
   useEffect(() => {
-    applyTheme('dark');
+    applyTheme(useUiStore.getState().theme === 'high-contrast' ? 'high-contrast' : 'dark');
     checkSetup();
     // Restore the persisted theme: App's effect only re-runs when `theme` changes,
     // so without this a saved light theme stayed dark after login.

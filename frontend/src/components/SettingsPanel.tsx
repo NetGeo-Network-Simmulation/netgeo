@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Contrast,
   Cpu,
   KeyRound,
   LogOut,
@@ -347,11 +348,12 @@ function GeneralSection() {
     <div className="space-y-6">
       <SectionHeading>Appearance</SectionHeading>
 
-      <Row label="Theme" description="Light or Dark interface.">
+      <Row label="Theme" description="Light, Dark, or High contrast (colour-blind friendly status colours).">
         <div className="flex flex-wrap gap-2">
           {([
             { key: 'dark', label: 'Dark', icon: Moon },
             { key: 'light', label: 'Light', icon: Sun },
+            { key: 'high-contrast', label: 'High contrast', icon: Contrast },
           ] as const).map(({ key, label, icon: Icon }) => (
             <button
               key={key}
