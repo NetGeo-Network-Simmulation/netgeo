@@ -25,7 +25,7 @@ from engine.netstack.routing import Router
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.cli import CliSession
 
-_NOS = ("ios", "frr", "junos", "eos", "nxos", "iosxr", "vrp")
+_NOS = ("ios", "frr", "junos", "eos", "nxos", "iosxr", "vrp", "zxr-os")
 _HEAD = re.compile(r"router ospf(?: \d+)?")
 
 

@@ -10,8 +10,9 @@ _OSPF3 = "OSPFv3 (IPv6 OSPF) is not simulated; IPv6 runs on static routes only"
 _BGP6 = "the BGP/VRF IPv6 address family is not simulated; BGP carries IPv4 unicast (and VPNv4) only"
 _GRE = "GRE/IP tunnels are simulated from the IOS and EOS consoles only; here the tunnel carries no traffic"
 _POL = ("this policy condition or action is not simulated; a term with an unknown condition matches no route")
-_SRL = ("SR Linux OSPF/BGP is not simulated (no adjacency or session forms); use static routes, or IOS, Junos, EOS, "
-        "NX-OS, IOS-XR or VRP for dynamic routing")
+_SRL = "on SR Linux only OSPFv2 and BGP IPv4 unicast of network-instance default are simulated"
+_SROS = ("a real SR OS refuses eBGP routes until `ebgp-default-reject-policy` is false or a policy is set; "
+         "the simulation accepts them")
 _ISIS = "IS-IS is simulated from the IOS, EOS, NX-OS, VRP and Junos consoles only; on this NOS it forms no adjacency"
 
 _MTU6 = "`ipv6 mtu` is not simulated; `mtu` / `ip mtu` bound the link for IPv4 and IPv6 alike"
@@ -62,9 +63,9 @@ def note(s, line: str, out: str) -> str:
 
 
 def commit_note(s, added) -> str:
-    """SR Linux: the note comes with the commit that adds OSPF/BGP lines (typing or a paste stays quiet), once a session."""
+    """SR Linux: the note comes with the commit that adds routing the engine has no model for, once a session."""
     seen = s.__dict__.setdefault("nosim_seen", set())
-    if _SRL in seen or not any(re.search(r"\bprotocols (bgp|ospf)\b", ln) for ln in added):
+    if _SRL in seen or not any(re.search(r"\bospf-v3\b|\bprotocols (isis|ldp|bgp-vpn|bgp-ipvpn|bgp-evpn)\b|\bipv6-unicast\b|\bevpn\b", ln) for ln in added):
         return ""
     seen.add(_SRL)
     return f"% NetGeo: {_SRL}; the configuration is kept\n"

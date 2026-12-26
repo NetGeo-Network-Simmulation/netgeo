@@ -669,7 +669,10 @@ def _sync_bgp(s: CliSession) -> None:
         cfg["router_id"] = cfg["router_id"] or c.get("router-id") or base.get("router-id")
         red = (c.get("output.redistribute") or base.get("output.redistribute") or "").split(",")
         cfg["connected"] |= "connected" in red
-        cfg["networks"] += [n for n in (_norm_net(x) for x in (c.get("output.network") or "").split(",")) if n]
+        # RouterOS 7: the name of an address list whose prefixes are announced; a literal prefix is read as well
+        lists = [r.stored for r in _cfg_rows(s.runcfg, ("ip", "firewall", "address-list"), MENUS[("ip", "firewall", "address-list")]) if not r.off]
+        for x in (c.get("output.network") or base.get("output.network") or "").split(","):
+            cfg["networks"] += [n for n in map(_norm_net, [r.get("address") or "" for r in lists if r.get("list") == x] or [x]) if n]
     cfg["networks"] = [IPv4Network(n) for n in cfg["networks"]]
     cfg["router_id"] = cfg["router_id"] or (inst[0].get("router-id") if inst else None)
     cfgsim.apply_bgp(s, cfg if cfg["asn"] else None)
@@ -842,7 +845,7 @@ def _resync(s: CliSession, path: tuple[str, ...], old: dict | None, new: dict | 
         return _sync_nat_dhcp(s)
     if path[:2] == ("routing", "ospf"):
         return _sync_ospf(s)
-    if path[:2] == ("routing", "bgp"):
+    if path[:2] == ("routing", "bgp") or path == ("ip", "firewall", "address-list"):
         return _sync_bgp(s)
     if old is not None and old.get("disabled") not in _YES:
         _apply(s, path, old, False)

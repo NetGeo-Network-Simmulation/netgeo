@@ -14,7 +14,7 @@ Gambar jaringan, rusak-kan, perbaiki, lalu lihat dalam 3D dan di peta, semuanya 
 ![Python](https://img.shields.io/badge/python-3.12+-blue)
 ![React](https://img.shields.io/badge/react-18-61dafb)
 
-<sub><!-- stats:begin -->v1.3.0 | 104 vendor | 172 data perangkat | 266 modul | 168/172 perangkat bermodel | 13 target konfigurasi | 2528 fungsi uji<!-- stats:end --></sub>
+<sub><!-- stats:begin -->v1.3.0 | 104 vendor | 172 data perangkat | 266 modul | 168/172 perangkat bermodel | 13 target konfigurasi | 2533 fungsi uji<!-- stats:end --></sub>
 
 </div>
 
@@ -111,6 +111,8 @@ Batasan yang diketahui ada [di bawah](#batasan-yang-diketahui).
 
  network/devices   device pack (JSON + model GLB dari Blender), bundle .ngpack yang bisa dicopot
 ```
+
+Cheat sheet konsol per NOS, tiap perintahnya diuji: [network/cheatsheets/](network/cheatsheets/README.md).
 
 Dokumentasi pengembang: [dev-docs/](dev-docs/) ([arsitektur](dev-docs/ARCHITECTURE.md), [panduan engine](dev-docs/ENGINE-GUIDE.md),
 [panduan frontend](dev-docs/FRONTEND-GUIDE.md), [pengujian](dev-docs/TESTING.md)).

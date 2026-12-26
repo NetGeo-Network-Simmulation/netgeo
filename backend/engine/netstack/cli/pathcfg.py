@@ -398,25 +398,29 @@ def store(s: CliSession) -> Store:
     return st
 
 
-def push(s: CliSession, st: Store, new: list[str], facts: Callable[[list[str]], tuple[dict, set]]) -> None:
-    """Make ``new`` the running config; interface / route differences go into the sim."""
+def push(s: CliSession, st: Store, new: list[str], facts: Callable[[list[str]], tuple[dict, set]], routing: Callable[[list[str]], list[str]]) -> None:
+    """Make ``new`` the running config; interface / route differences and the routing protocols go into the sim."""
+    from engine.netstack.cli import cfgsim
     from engine.netstack.cli.ciscofam import apply_facts
+    from engine.netstack.routing import Router
 
     rc = s.runcfg
     apply_facts(s, facts(rc.lines), facts(new))
     rc.lines = list(new)
+    if isinstance(s.device, Router) and not getattr(s, "dry", False):
+        cfgsim.apply_routing(s, routing(new))
     st.hist.insert(0, list(new))
     del st.hist[51:]
     st.commits += 1
 
 
-def expire(s: CliSession, st: Store, facts: Callable[[list[str]], tuple[dict, set]]) -> bool:
+def expire(s: CliSession, st: Store, facts: Callable[[list[str]], tuple[dict, set]], routing: Callable[[list[str]], list[str]]) -> bool:
     """Confirmed commit whose timer ran out on the sim clock: put the old config back. Checked at the next command."""
     if st.confirm is None or s.net.now < st.confirm[0]:
         return False
     old = st.confirm[1]
     st.confirm = None
-    push(s, st, old, facts)
+    push(s, st, old, facts, routing)
     return True
 
 

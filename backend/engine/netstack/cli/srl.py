@@ -197,6 +197,59 @@ def facts(lines: list[str]) -> tuple[dict, set]:
     return ifs, routes
 
 
+def routing(lines: list[str]) -> list[str]:
+    """``network-instance default protocols ospf|bgp`` -> the statements :func:`cfgsim.apply_routing` reads. An export policy whose
+    default action accepts announces the connected networks."""
+    ospf, ifs, on, off, asn, bgp = [], [], False, set(), None, []
+    groups: dict[str, dict[str, str]] = {}
+    peers: dict[str, dict[str, str]] = {}
+    accept, export = set(), ""
+    for path, val in CFG.leaves(lines):
+        kw = [x.split(" ", 1)[0] for x in path]
+        key = [x.split(" ", 1)[1].strip('"') if " " in x else "" for x in path]
+        v = (val or "").strip('"')
+        if kw == ["routing-policy", "policy", "default-action", "policy-result"] and v == "accept":
+            accept.add(key[1])
+        if kw[:2] != ["network-instance", "protocols"] or key[0] != "default":
+            continue
+        k = kw[2:]
+        if k[:2] == ["ospf", "instance"]:
+            if k[2:] == ["version"] and v == "ospf-v3" or k[2:] == ["admin-state"] and v == "disable":
+                off.add("ospf")
+            elif k[2:] == ["router-id"]:
+                ospf.append(f" router-id {v}")
+            elif k[2:4] == ["area", "interface"]:
+                on, n = True, key[5].rsplit(".", 1)[0]
+                if k[4:] == ["admin-state"] and v == "disable":
+                    off.add(n)
+                elif k[4:] == ["passive"] and v == "true":
+                    ospf.append(f" passive-interface {n}")
+                elif k[4:] == ["metric"]:
+                    ifs += [f"interface {n}", f" ip ospf cost {v}"]
+                ifs += [f"interface {n}", f" ip ospf 1 area {key[4]}"]
+        elif k == ["bgp", "autonomous-system"]:
+            asn = v
+        elif k == ["bgp", "router-id"]:
+            bgp.append(f" bgp router-id {v}")
+        elif k == ["bgp", "admin-state"] and v == "disable":
+            off.add("bgp")
+        elif k == ["bgp", "export-policy"]:
+            export += " " + v
+        elif k[1:2] in (["group"], ["neighbor"]) and k[0] == "bgp":
+            (groups if k[1] == "group" else peers).setdefault(key[3], {})["/".join(k[2:])] = v
+    for ip, p in peers.items():
+        g = groups.get(p.get("peer-group", ""), {})
+        ras = p.get("peer-as") or g.get("peer-as")
+        if ras and "disable" not in (p.get("admin-state"), g.get("admin-state")):
+            bgp.append(f" neighbor {ip} remote-as {ras}")
+            bgp += [f" neighbor {ip} next-hop-self"] if "true" in (p.get("next-hop-self"), g.get("next-hop-self")) else []
+            export += " " + (p.get("export-policy") or g.get("export-policy") or "")
+    if accept & set(re.findall(r"[\w.-]+", export)):
+        bgp.append(" redistribute connected")
+    ifs = [x for a, b in zip(ifs[::2], ifs[1::2]) if a.split(" ", 1)[1] not in off for x in (a, b)]
+    return (["router ospf", *ospf, *ifs] if on and "ospf" not in off else []) + ([f"router bgp {asn}", *bgp] if asn and peers and "bgp" not in off else [])
+
+
 def _ifs(s) -> list[dict]:
     rows = []
     cfg, _ = facts(s.runcfg.lines)
@@ -221,7 +274,7 @@ def _perr(p: pc.Parsed) -> str:
 def run(s, line: str) -> str:
     st = pc.store(s)
     note = ""
-    if pc.expire(s, st, facts):
+    if pc.expire(s, st, facts, routing):
         if s.candidate is not None:
             s.candidate = RunningConfig(s.runcfg.text(), s.runcfg.shapes, s.runcfg.comment)
         note = "Confirmed commit timed out, the previous configuration has been restored\n"
@@ -370,7 +423,7 @@ def _commit(s, st, a: list[str]) -> str:
     if a[0] == "confirmed":
         secs = int(a[2]) if a[1:2] == ["timeout"] and a[2:3] and a[2].isdigit() else 600
     before = list(s.runcfg.lines)
-    pc.push(s, st, list(cand.lines), facts)
+    pc.push(s, st, list(cand.lines), facts, routing)
     st.confirm = (s.net.now + secs, before) if secs else None
     note = nosim.commit_note(s, set(s.runcfg.lines) - set(before))
     if a[0] == "now":
@@ -391,7 +444,7 @@ def _tools(s, st, a: list[str]) -> str:
             return "Error: no confirmed commit is in progress\n"
         old, st.confirm = st.confirm[1], None
         if a[0] == "confirmed-reject":
-            pc.push(s, st, old, facts)
+            pc.push(s, st, old, facts, routing)
             if s.candidate is not None:
                 s.candidate = RunningConfig(s.runcfg.text(), s.runcfg.shapes, s.runcfg.comment)
         return ""
@@ -416,7 +469,7 @@ def _tools(s, st, a: list[str]) -> str:
                 return "Error: loading a checkpoint requires candidate mode\n"
             s.candidate.lines = list(cp["lines"])
             return f"{head}    Loaded checkpoint '{path}'\n"
-        pc.push(s, st, list(cp["lines"]), facts)
+        pc.push(s, st, list(cp["lines"]), facts, routing)
         if s.candidate is not None:
             s.candidate = RunningConfig(s.runcfg.text(), s.runcfg.shapes, s.runcfg.comment)
         return (f"{head}    Reverting to checkpoint {i} (name '{cp['name']}'\ncomment '{cp['comment']}')\n"

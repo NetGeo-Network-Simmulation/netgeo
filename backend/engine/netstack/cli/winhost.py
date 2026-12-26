@@ -33,6 +33,9 @@ HELP = {
 }
 
 
+PS_VERBS = {"tnc", "iwr", "irm", "curl"}
+
+
 def cmd(*names: str):
     def deco(fn):
         for n in names:
@@ -57,7 +60,7 @@ def start(s: CliSession) -> None:
 
 
 def prompt(s: CliSession) -> str:
-    return s.hs.cwd + ">"
+    return ("PS " if getattr(s.hs, "ps", False) else "") + s.hs.cwd + ">"
 
 
 def _cname(s: CliSession) -> str:
@@ -67,6 +70,13 @@ def _cname(s: CliSession) -> str:
 def run(s: CliSession, line: str) -> str:
     hs = s.hs
     hs.history.append(line)
+    first = line.split()[0].lower().removesuffix(".exe") if line.split() else ""
+    if getattr(hs, "ps", False):  # inside `powershell`: cmdlets, and the console programs both shells start
+        if first == "exit":
+            hs.ps = False
+            return ""
+        if first in PS_VERBS or "-" in first or first not in CMDS:
+            return c_powershell(s, ["-c", line], None)
     stages, redir = hostsh.split_pipeline(tokenize(line, True))
     out: str | None = None
     for st in stages:
@@ -788,6 +798,7 @@ def c_powershell(s, a, inp):
     low = [x.lower() for x in a]
     k = next((n for n, x in enumerate(low) if x in ("-c", "-command")), None)
     if k is None or k + 1 >= len(a):
+        s.hs.ps = True
         return "Windows PowerShell\nCopyright (C) Microsoft Corporation. All rights reserved.\n\n"
     text = " ".join(a[k + 1:]).strip()
     verb = text.split()[0].lower() if text else ""

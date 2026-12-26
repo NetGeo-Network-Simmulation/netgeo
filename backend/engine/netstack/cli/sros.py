@@ -61,6 +61,7 @@ from __future__ import annotations
 import re
 from ipaddress import IPv4Interface
 
+from engine.netstack.cli import nosim
 from engine.netstack.cli import pathcfg as pc
 from engine.netstack.cli.ciscofam import route_rows
 from engine.netstack.cli.pathcfg import BOOL, IP4, PFX4, Cfg, E, Keyed, Leaf, N, R, S
@@ -90,9 +91,9 @@ _ROUTER = {
         "admin-state": ADM, "router-id": IP4,
         "group": Keyed((S(),), {
             "peer-as": _ASN, "local-address": S(), "description": S(), "admin-state": ADM,
-            "ebgp-default-reject-policy": {"import": BOOL, "export": BOOL},
+            "ebgp-default-reject-policy": {"import": BOOL, "export": BOOL}, "export": {"policy": R(many=True, sample="EXPORT")},
         }),
-        "neighbor": Keyed((S(),), {"group": S(), "description": S(), "peer-as": _ASN, "admin-state": ADM}),
+        "neighbor": Keyed((S(),), {"group": S(), "description": S(), "peer-as": _ASN, "admin-state": ADM, "export": {"policy": R(many=True, sample="EXPORT")}}),
     },
     "static-routes": {"route": _ROUTE},
 }
@@ -108,6 +109,8 @@ CONFIGURE = {
     "port": Keyed((_PORT,), {"admin-state": ADM, "description": S(), "ethernet": {"mode": E("access", "network", "hybrid")}}),
     "router": Keyed((S(sample="Base"),), _ROUTER),
     "service": {"vprn": _VPRN},
+    "policy-options": {"policy-statement": Keyed((S(),), {"entry": Keyed((N(1, 4294967295),), {
+        "from": {"protocol": {"name": R(many=True, sample="direct")}}, "action": {"action-type": E("accept", "reject")}})})},
 }
 CFG = Cfg({"configure": CONFIGURE}, "/")
 
@@ -203,6 +206,60 @@ def facts(lines: list[str]) -> tuple[dict, set]:
     return out, routes
 
 
+def routing(lines: list[str]) -> list[str]:
+    """Base-router ``ospf`` / ``bgp`` -> the statements :func:`cfgsim.apply_routing` reads. An export policy with an accepting
+    entry from protocol direct announces the connected networks."""
+    recs = [([x.split(" ", 1)[0] for x in p], [x.split(" ", 1)[1].strip('"') if " " in x else "" for x in p], (v or "").strip('"')) for p, v in CFG.leaves(lines)]
+    port, ospf, ifs, on = {}, [], [], False
+    asn, bgp, off, export = None, [], set(), set()
+    entries: dict[tuple, dict[str, str]] = {}
+    groups: dict[str, dict[str, str]] = {}
+    peers: dict[str, dict[str, str]] = {}
+    for kw, key, v in recs:
+        if kw[1:4] == ["router", "interface", "port"]:
+            port[key[2]] = v
+        elif kw[1:4] == ["policy-options", "policy-statement", "entry"]:
+            entries.setdefault((key[2], key[3]), {})[kw[-1]] = v
+    for kw, key, v in recs:
+        if kw[1:2] != ["router"] or key[1] != "Base":
+            continue
+        k = kw[2:]
+        if k == ["router-id"]:
+            ospf.append(f" router-id {v}")
+        elif k == ["autonomous-system"]:
+            asn = v
+        elif k[:1] == ["ospf"]:
+            on = True
+            if k == ["ospf", "admin-state"] and v == "disable":
+                off.add("ospf")
+            if k[1:3] == ["area", "interface"]:
+                n = port.get(key[4], key[4])
+                if k[3:] == ["admin-state"] and v == "disable":
+                    off.add(n)
+                elif k[3:] == ["passive"] and v == "true":
+                    ospf.append(f" passive-interface {n}")
+                elif k[3:] == ["metric"]:
+                    ifs += [f"interface {n}", f" ip ospf cost {v}"]
+                ifs += [f"interface {n}", f" ip ospf 1 area {key[3]}"]
+        elif k[:1] == ["bgp"]:
+            if k == ["bgp", "admin-state"] and v == "disable":
+                off.add("bgp")
+            elif k == ["bgp", "router-id"]:
+                bgp.append(f" bgp router-id {v}")
+            elif k[1:2] in (["group"], ["neighbor"]):
+                (groups if k[1] == "group" else peers).setdefault(key[3], {})["/".join(k[2:])] = v
+    for ip, p in peers.items():
+        g = groups.get(p.get("group", ""), {})
+        ras = p.get("peer-as") or g.get("peer-as")
+        if ras and "disable" not in (p.get("admin-state"), g.get("admin-state")):
+            bgp.append(f" neighbor {ip} remote-as {ras}")
+            export |= set(re.findall(r"[\w.-]+", p.get("export/policy") or g.get("export/policy") or ""))
+    if any(n in export and e.get("action-type") == "accept" and "direct" in e.get("name", "") for (n, _i), e in entries.items()):
+        bgp.append(" redistribute connected")
+    ifs = [x for a, b in zip(ifs[::2], ifs[1::2]) if a.split(" ", 1)[1] not in off for x in (a, b)]
+    return (["router ospf", *ospf, *ifs] if on and "ospf" not in off else []) + ([f"router bgp {asn}", *bgp] if asn and peers and "bgp" not in off else [])
+
+
 def _ifs(s) -> list[dict]:
     """Base-router interfaces: those the config declares, then sim interfaces it does not mention."""
     rows, seen = [], set()
@@ -237,7 +294,7 @@ def _rname(s, sim_name: str | None) -> str:
 def run(s, line: str) -> str:
     st = pc.store(s)
     note = ""
-    if pc.expire(s, st, facts):
+    if pc.expire(s, st, facts, routing):
         s.candidate = RunningConfig(s.runcfg.text(), s.runcfg.shapes, s.runcfg.comment) if s.candidate is not None else None
         note = "INFO: CLI: Commit confirmed - timeout expired, configuration rolled back\n"
     return note + _run(s, st, line)
@@ -433,7 +490,7 @@ def _commit(s, st, args: list[str]) -> str:
         if st.confirm is None:
             return "MINOR: MGMT_CORE: No commit confirmed in progress\n"
         old, st.confirm = st.confirm[1], None
-        pc.push(s, st, old, facts)
+        pc.push(s, st, old, facts, routing)
         cand.lines = list(old)
         return "INFO: CLI: Commit confirmed canceled - configuration rolled back\n"
     if err := _check(cand.lines):
@@ -444,11 +501,16 @@ def _commit(s, st, args: list[str]) -> str:
         if not 1 <= mins <= 65535:
             return f"MINOR: MGMT_CORE #2301: Invalid element value - {mins} out of range 1..65535\n"
     before = list(rc.lines)
-    pc.push(s, st, list(cand.lines), facts)
+    pc.push(s, st, list(cand.lines), facts, routing)
     if mins:
         st.confirm = (s.net.now + mins * 60, before)
         return f"INFO: CLI #2090: Commit confirmed - automatic rollback in {mins} minutes 0 seconds\n"
     st.confirm = None
+    seen = s.__dict__.setdefault("nosim_seen", set())
+    bgp = next((p for p in getattr(s.device, "processes", ()) if p.proto == "bgp"), None)
+    if bgp is not None and nosim._SROS not in seen and any(p.remote_asn != bgp.asn for p in bgp.peers.values()) and not re.search(r"ebgp-default-reject-policy.*import false", "\n".join(rc.lines)):
+        seen.add(nosim._SROS)
+        return f"NetGeo: {nosim._SROS}\n"
     return ""
 
 

@@ -227,7 +227,7 @@ def fg_start(s: CliSession) -> None:
 
 def fg_text(s: CliSession) -> str:
     """The whole FortiOS configuration (``show`` of every table): what cliwriteback stores and Export writes (N-55)."""
-    paths = [("system", "global"), ("system", "interface"), *(p for p, _ in s.fg_cfg)]
+    paths = [("system", "global"), ("system", "interface"), *(p[:2] if p[:2] in _FG_NESTED else p for p, _ in s.fg_cfg)]
     return "".join(_fg_show(s, p) for p in dict.fromkeys(paths))
 
 
@@ -243,6 +243,37 @@ _FG_TABLES = {("system", "interface"), ("router", "static"), ("firewall", "polic
               ("system", "dns"), ("system", "global"), ("router", "ospf"), ("router", "bgp"), ("system", "admin"),
               ("firewall", "vip"), ("system", "zone"), ("system", "dhcp", "server")}
 _FG_SINGLE = {("system", "global"), ("system", "dns"), ("router", "ospf"), ("router", "bgp")}
+# tables inside `config router ospf|bgp`
+_FG_NESTED = {("router", "ospf"): ("area", "network", "ospf-interface"), ("router", "bgp"): ("neighbor", "network", "redistribute")}
+
+
+def _fg_frr(s: CliSession) -> list[str]:
+    """``config router ospf|bgp`` -> the statements :func:`cfgsim.apply_routing` reads."""
+    rows = lambda *p: [(k, {a: v.replace('"', "") for a, v in e.items()}) for (path, k), e in s.fg_cfg.items() if path == ("router", *p)]
+    prefix = lambda e: str(IPv4Network("/".join(e["prefix"].split()), strict=False))
+    top = lambda p: dict(rows(p)).get("", {})
+    out: list[str] = []
+    try:
+        if rows("ospf") or rows("ospf", "network"):
+            o = top("ospf")
+            out += ["router ospf", *([f" router-id {o['router-id']}"] if "router-id" in o else []),
+                    *(f" network {prefix(e)} area {e.get('area', '0.0.0.0')}" for _k, e in rows("ospf", "network") if "prefix" in e),
+                    *(f" passive-interface {n}" for n in o.get("passive-interface", "").split())]
+            for _k, e in rows("ospf", "ospf-interface"):
+                if "interface" in e:
+                    out += [f"interface {e['interface']}", *(f" ip ospf {b} {e[a]}" for a, b in (("cost", "cost"), ("hello-interval", "hello-interval"), ("dead-interval", "dead-interval")) if a in e)]
+        b = top("bgp")
+        if "as" in b:
+            out += [f"router bgp {b['as']}", *([f" bgp router-id {b['router-id']}"] if "router-id" in b else [])]
+            for ip, e in rows("bgp", "neighbor"):
+                if "remote-as" in e:
+                    out.append(f" neighbor {ip} remote-as {e['remote-as']}")
+                    out += [f" neighbor {ip} {b_}" for a, b_ in (("next-hop-self", "next-hop-self"), ("route-reflector-client", "route-reflector-client")) if e.get(a) == "enable"]
+            out += [f" network {prefix(e)}" for _k, e in rows("bgp", "network") if "prefix" in e]
+            out += [" redistribute connected" for k, e in rows("bgp", "redistribute") if k == "connected" and e.get("status") == "enable"]
+    except ValueError:
+        pass  # a prefix being typed: the entry before it stays in force
+    return out
 
 
 _NOT_ENFORCED = ("NetGeo: firewall policies and zones are stored and shown but not enforced in the simulation (source NAT is); "
@@ -347,8 +378,21 @@ def _fg_cfg(s: CliSession, line: str, w: list[str]) -> str:
     path = tuple(s.fg_path)
     if w[0] == "end":
         out = _fg_cfg(s, "next", ["next"]) if s.fg_edit is not None else ""  # `end` inside an entry saves it too
-        s.fg_path, s.fg_edit = [], None
+        s.fg_path, s.fg_edit = list(path[:2]) if path[:2] in _FG_NESTED and len(path) > 2 else [], None
         return out
+    if w[0] == "config" and path in _FG_NESTED and len(w) > 1:
+        if w[1] not in _FG_NESTED[path]:
+            return f"NetGeo: 'config {' '.join(w[1:])}' of router {path[1]} is not simulated\n" + _fg_err(w[1])
+        s.fg_path = [*path, w[1]]
+        if w[1] == "redistribute":  # `config redistribute "connected"`: the source is part of the path
+            src = w[2].strip('"') if len(w) > 2 else ""
+            if src != "connected":
+                s.fg_path = list(path)
+                return "NetGeo: only 'connected' routes are redistributed in the simulation\n" + _fg_err(src or "redistribute")
+            s.fg_edit = src
+            s.fg_was = s.fg_cfg.get((tuple(s.fg_path), src))
+            s.fg_cfg.setdefault((tuple(s.fg_path), src), {})
+        return ""
     if w[0] == "abort":
         if s.fg_edit is not None:  # the unsaved entry goes back to what it was
             s.fg_cfg.pop((path, s.fg_edit), None)
@@ -397,6 +441,8 @@ def _fg_cfg(s: CliSession, line: str, w: list[str]) -> str:
             _set_static(s, w[1], None, None, None)
         if path == ("firewall", "policy"):
             _fg_nat(s)
+        if path[:2] in _FG_NESTED and isinstance(s.device, Router):
+            cfgsim.apply_routing(s, _fg_frr(s))
         return ""
     return _fg_err(w[0])
 
@@ -457,6 +503,8 @@ def _fg_apply(s: CliSession, path: tuple, key: str) -> str:
         net = dst[0] if "/" in dst[0] else f"{dst[0]}/{dst[1] if len(dst) > 1 else '0.0.0.0'}"
         if _set_static(s, key, net, ent.get("gateway"), ent.get("device", "").strip('"') or None, ent.get("distance", "10")):
             return "Command fail. Return code -651\n"
+    if path[:2] in _FG_NESTED and isinstance(s.device, Router):
+        cfgsim.apply_routing(s, _fg_frr(s))
     if path == ("system", "global") and "hostname" in ent:
         s.fw_host = ent["hostname"].strip('"')
     return ""
@@ -466,6 +514,13 @@ def _fg_show(s: CliSession, path: tuple, only: str | None = None) -> str:
     out = [f"config {' '.join(path)}"]
     if path in _FG_SINGLE:
         out += [f"    set {k} {v}" for k, v in s.fg_cfg.get((path, ""), {}).items()]
+        for sub in _FG_NESTED.get(path, ()):
+            if sub == "redistribute":
+                for (p, k), e in s.fg_cfg.items():
+                    if p == (*path, sub):
+                        out += [f'    config redistribute "{k}"', *(f"        set {a} {v}" for a, v in e.items()), "    end"]
+            elif any(p == (*path, sub) for p, _ in s.fg_cfg):
+                out += [f"    config {sub}", *("    " + ln for ln in _fg_show(s, (*path, sub)).splitlines()[1:])]
     else:
         keys = [k for (p, k) in s.fg_cfg if p == path and only in (None, k)]
         if path == ("system", "interface"):
@@ -543,7 +598,7 @@ def pa_run(s: CliSession, line: str) -> str:
             _pa_apply(s, s.pa_run, s.pa_cand)
             s.pa_run = [list(c) for c in s.pa_cand]
             return (f"Commit job {s.pa_jobs} is in progress. Use Ctrl+C to return to command prompt\n"
-                    "..........55%.....100%\nConfiguration committed successfully\n")
+                    "..........55%.....100%\nConfiguration committed successfully\n" + _pa_unsim(s.pa_run))
         if w[0] == "show":
             return _pa_tree([c for c in s.pa_cand if c[: len(w) - 1] == w[1:]])
         if w[0] == "run" and len(w) > 1:
@@ -592,6 +647,8 @@ def _pa_apply(s: CliSession, old: list[list[str]], cfg: list[list[str]]) -> None
             if dst or gw or "admin-dist" in kv:   # destination and next hop may come from separate `set` lines
                 routes.setdefault(name, {}).update({k: v for k, v in (("dst", dst), ("gw", gw), ("dev", kv.get("interface")), ("dist", kv.get("admin-dist"))) if v})
     routes = {n: r for n, r in routes.items() if r.get("dst")}
+    if isinstance(s.device, Router):
+        cfgsim.apply_routing(s, _pa_frr(cfg))
     zones = {c[1]: c[4:] for c in cfg if c[:1] == ["zone"] and c[2:4] == ["network", "layer3"]}
     rule = next((c for c in cfg if c[:3] == ["rulebase", "nat", "rules"] and "source-translation" in c and "interface" in c[:-1]), None)
     if rule is None:
@@ -606,6 +663,42 @@ def _pa_apply(s: CliSession, old: list[list[str]], cfg: list[list[str]]) -> None
         _set_static(s, name, None, None, None)
     for name, r in routes.items():
         _set_static(s, name, r["dst"], r.get("gw"), r.get("dev"), r.get("dist", "10"))
+
+
+def _pa_unsim(cfg: list[list[str]]) -> str:
+    """Routing statements the commit keeps but the simulation has no model for: said, never accepted silently."""
+    odd = sorted({c[4] for c in cfg if c[:2] == ["network", "virtual-router"] and c[3:4] == ["protocol"] and len(c) > 4} - {"ospf", "bgp", "redist-profile"})
+    return f"NetGeo: routing protocol {', '.join(odd)} is stored but not simulated\n" if odd else ""
+
+
+def _pa_frr(cfg: list[list[str]]) -> list[str]:
+    """``network virtual-router VR protocol ospf|bgp|redist-profile`` -> the statements :func:`cfgsim.apply_routing` reads."""
+    ospf, ifs, bgp, on, asn = [], [], [], {}, None
+    peers: dict[str, dict[str, str]] = {}
+    connect = {c[5] for c in cfg if c[:2] == ["network", "virtual-router"] and c[3:5] == ["protocol", "redist-profile"] and c[6:] == ["filter", "type", "connect"]}
+    for c in cfg:
+        if c[:2] != ["network", "virtual-router"] or c[3:4] != ["protocol"] or c[4:5] not in (["ospf"], ["bgp"]):
+            continue
+        kind, r = c[4], [x.strip('"') for x in c[5:]]
+        if r[:1] == ["enable"]:
+            on[kind] = r[1:] == ["yes"]
+        elif r[:1] == ["router-id"] and len(r) == 2:
+            (ospf if kind == "ospf" else bgp).append(f" {'bgp ' if kind == 'bgp' else ''}router-id {r[1]}")
+        elif kind == "ospf" and r[:1] == ["area"] and r[2:3] == ["interface"] and len(r) == 6:
+            if r[4:] == ["enable", "yes"]:
+                ifs += [f"interface {r[3]}", f" ip ospf 1 area {r[1]}"]
+            elif r[4:] == ["passive", "yes"]:
+                ospf.append(f" passive-interface {r[3]}")
+            elif r[4] == "metric":
+                ifs += [f"interface {r[3]}", f" ip ospf cost {r[5]}"]
+        elif r[:1] == ["local-as"] and len(r) == 2:
+            asn = r[1]
+        elif r[:1] == ["peer-group"] and r[2:3] == ["peer"] and len(r) > 5:
+            peers.setdefault(r[3], {})[r[4]] = r[-1]
+        elif r[:1] == ["redist-rules"] and r[-2:] == ["enable", "yes"]:
+            bgp.append(" redistribute connected" if r[1] in connect else f" network {r[1]}")
+    bgp += [f" neighbor {p['peer-address']} remote-as {p['peer-as']}" for p in peers.values() if {"peer-address", "peer-as"} <= p.keys() and p.get("enable") != "no"]
+    return (["router ospf", *ospf, *ifs] if on.get("ospf") else []) + ([f"router bgp {asn}", *bgp] if on.get("bgp") and asn else [])
 
 
 def _pa_tree(cfg: list[list[str]]) -> str:

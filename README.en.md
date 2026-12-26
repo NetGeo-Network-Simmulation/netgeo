@@ -14,7 +14,7 @@ Draw a network, break it, fix it, and see it in 3D and on a map, all in one self
 ![Python](https://img.shields.io/badge/python-3.12+-blue)
 ![React](https://img.shields.io/badge/react-18-61dafb)
 
-<sub><!-- stats:begin -->v1.3.0 | 104 vendors | 172 device records | 266 modules | 168/172 devices with a model | 13 config targets | 2528 test functions<!-- stats:end --></sub>
+<sub><!-- stats:begin -->v1.3.0 | 104 vendors | 172 device records | 266 modules | 168/172 devices with a model | 13 config targets | 2533 test functions<!-- stats:end --></sub>
 
 </div>
 
@@ -112,6 +112,8 @@ Known limits are listed [below](#known-limits).
 
  network/devices   device packs (JSON + GLB models built with Blender), removable .ngpack bundles
 ```
+
+Console cheat sheet per NOS, every command tested (in Indonesian): [network/cheatsheets/](network/cheatsheets/README.md).
 
 Developer documentation: [dev-docs/](dev-docs/) ([architecture](dev-docs/ARCHITECTURE.md), [engine guide](dev-docs/ENGINE-GUIDE.md),
 [frontend guide](dev-docs/FRONTEND-GUIDE.md), [testing](dev-docs/TESTING.md)).

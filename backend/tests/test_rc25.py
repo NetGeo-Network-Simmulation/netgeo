@@ -365,14 +365,17 @@ async def test_n63_n42_ospf_bgp_on_xr_vrp_nxos_vyos(client):
         await lab.restart()
 
 
-async def test_n63_srl_dynamic_routing_is_marked_once(client):
+async def test_n63_srl_routing_without_a_model_is_marked_once(client):
     lab = await _lab(client)
     await lab.node("sr", kind="router", nos="srl", interfaces=_ifs(("ethernet-1/1", "10.1.1.1/30")))
     out = await lab.cli("sr", "enter candidate", "set / network-instance default protocols bgp autonomous-system 65001",
                         "set / network-instance default protocols ospf instance main admin-state enable")
     assert out == "", out  # typing (or pasting) stays quiet, like the device
     out = await lab.cli("sr", "commit stay", "set / network-instance default protocols bgp router-id 1.1.1.1", "commit now")
-    assert out.count("NetGeo: SR Linux OSPF/BGP is not simulated") == 1, out
+    assert "NetGeo:" not in out, out  # OSPFv2 and BGP IPv4 run
+    v3 = "set / network-instance default protocols ospf instance six version ospf-v3"
+    out = await lab.cli("sr", "enter candidate", v3, "commit stay", "set / network-instance default protocols bgp router-id 1.1.1.2", "commit now")
+    assert out.count("NetGeo: on SR Linux only OSPFv2") == 1, out
 
 
 # --- N-36: EOS show ip route <prefix|address|protocol>, show ip ospf interface [brief], neighbor detail ------------

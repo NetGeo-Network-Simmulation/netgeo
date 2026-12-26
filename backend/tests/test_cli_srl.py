@@ -370,8 +370,9 @@ def test_pasting_the_render_from_nothing_rebuilds_a_valid_config_that_commits():
     render = configgen.render(_node(*CASES["srl"]), "srl")
     s.execute("enter candidate")
     assert s.execute(render) == ""
-    out = s.execute("commit now")  # the render carries OSPF, which the sim does not run on SR Linux (RC25 N-63)
-    assert out.startswith("All changes have been committed. Leaving candidate mode.\n") and "OSPF/BGP is not simulated" in out
+    out = s.execute("commit now")  # the render's OSPF runs in the sim
+    assert out== "All changes have been committed. Leaving candidate mode.\n"
+    assert any(p.proto == "ospf" for p in pe.processes)
     assert [str(i) for i in pe.interfaces["ethernet-1/1"].ips] == ["10.0.12.1/30"]
     assert s.prompt == "A:PE1#"
 
