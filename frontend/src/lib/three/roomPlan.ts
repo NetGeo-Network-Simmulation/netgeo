@@ -1,5 +1,5 @@
 /** Room around the racks, metres, x = z = 0 in its middle. One row stands there facing +z unless `rows` says otherwise; an item's x/z is the middle of its footprint. */
-export type RoomKind = 'cooler' | 'inrow' | 'ups' | 'battery' | 'genset';
+export type RoomKind = 'cooler' | 'inrow' | 'ups' | 'battery' | 'genset' | 'ats';
 export interface RoomItem { id: string; kind: RoomKind; x: number; z: number; turn: 0 | 90 | 180 | 270;
 /** Id in network/devices/room_equipment.json; absent = the default of its kind. */ model?: string | null;
   capacity_w?: number | null; on?: boolean; setpoint_c?: number }
@@ -10,9 +10,9 @@ export interface RoomRow { id: string; z: number; turn: 0 | 180 }
 export interface RowSize { w: number; d: number; z?: number; turn?: 0 | 180 }
 
 export const ROOM_KINDS: Record<RoomKind, { label: string; cools: boolean }> = {
-  cooler: { label: 'Room cooler', cools: true }, inrow: { label: 'In-row cooler', cools: true }, ups: { label: 'UPS', cools: false }, battery: { label: 'Batteries', cools: false }, genset: { label: 'Generator', cools: false },
+  cooler: { label: 'Room cooler', cools: true }, inrow: { label: 'In-row cooler', cools: true }, ups: { label: 'UPS', cools: false }, battery: { label: 'Batteries', cools: false }, genset: { label: 'Generator', cools: false }, ats: { label: 'Transfer switch', cools: false },
 };
-export interface RoomModel { kind: RoomKind; label: string; /** Metres. */ w: number; d: number; h: number; asset: string }
+export interface RoomModel { kind: RoomKind; label: string; /** Metres. */ w: number; d: number; h: number; asset: string; /** Hangs on a wall: height of its underside. */ up?: number }
 /** What can stand in a room: products with a datasheet (network/devices/room_equipment.json; roomPlan.test.ts keeps the sizes equal). */
 export const ROOM_MODELS: Record<string, RoomModel> = {
   'vertiv-pdx-px011': { kind: 'cooler', label: 'Vertiv Liebert PDX PX011', w: 0.876, d: 0.879, h: 1.97, asset: 'room-cooler' },
@@ -23,13 +23,16 @@ export const ROOM_MODELS: Record<string, RoomModel> = {
   'vertiv-hpl-p1': { kind: 'battery', label: 'Vertiv HPL P1 lithium', w: 0.6, d: 1.1, h: 2, asset: 'room-cabinet' },
   'fgwilson-p33-3': { kind: 'genset', label: 'FG Wilson P33-3 generator', w: 0.76, d: 1.57, h: 1.229, asset: 'room-genset-33' },
   'fgwilson-p50-3': { kind: 'genset', label: 'FG Wilson P50-3 generator', w: 0.76, d: 1.68, h: 1.336, asset: 'room-genset-50' },
+  'netgeo-ng-ats100': { kind: 'ats', label: 'NetGeo NG-ATS100 transfer switch', w: 0.5, d: 0.2, h: 0.7, asset: 'room-ats', up: 1.1 },
   'netgeo-ng-bs32': { kind: 'battery', label: 'NetGeo NG-BS32 stand', w: 1, d: 0.7, h: 1.8, asset: 'room-battery' },
 };
-const FIRST: Record<RoomKind, string> = { cooler: 'vertiv-pdx-px011', inrow: 'apc-inrow-rc-acrc301s', ups: 'delta-modulon-dph-80k', battery: 'vertiv-hpl-p1', genset: 'fgwilson-p33-3' };
+const FIRST: Record<RoomKind, string> = { cooler: 'vertiv-pdx-px011', inrow: 'apc-inrow-rc-acrc301s', ups: 'delta-modulon-dph-80k', battery: 'vertiv-hpl-p1', genset: 'fgwilson-p33-3', ats: 'netgeo-ng-ats100' };
 export const modelId = (i: Pick<RoomItem, 'kind' | 'model'>) => (i.model && ROOM_MODELS[i.model]?.kind === i.kind ? i.model : FIRST[i.kind]);
 export const itemModel = (i: Pick<RoomItem, 'kind' | 'model'>): RoomModel => ROOM_MODELS[modelId(i)]!;
 /** Ground outside, below the raised floor. */
 export const OUTSIDE_Y = -0.45;
+/** Height an item stands or hangs at. */
+export const baseY = (i: Pick<RoomItem, 'kind' | 'model'>) => (i.kind === 'genset' ? OUTSIDE_Y : itemModel(i).up ?? 0);
 const TILE = 0.6;
 /** Clear floor in front of the racks: two tiles, enough to slide out a deep server (ANSI/TIA-942: 1.2 m preferred). */
 export const FRONT_AISLE_M = 1.2;
@@ -95,6 +98,8 @@ export function itemProblem(room: SiteRoom, item: RoomItem, row: Rows): string |
     return room.items.some((o) => o.id !== item.id && meet(f, footprint(o))) ? 'overlaps another unit' : null;
   }
   if (f.x0 < -room.width_m / 2 - 1e-3 || f.x1 > room.width_m / 2 + 1e-3 || f.z0 < -room.depth_m / 2 - 1e-3 || f.z1 > room.depth_m / 2 + 1e-3) return 'sticks out of the room';
+  const toWall = { 0: f.z0 - hall.z0, 90: f.x0 - hall.x0, 180: hall.z1 - f.z1, 270: hall.x1 - f.x1 }[item.turn];
+  if (itemModel(item).up && toWall > 0.1) return 'must hang on a wall, its back against it';
   if (standing(row).some((r) => meet(f, rowBox(r)))) return 'stands inside a rack';
   const other = room.items.find((o) => o.id !== item.id && meet(f, footprint(o)));
   if (other) return `overlaps ${ROOM_KINDS[other.kind].label.toLowerCase()}`;
@@ -107,11 +112,12 @@ export function freeSpot(room: SiteRoom, kind: RoomKind, row: Rows): Pick<RoomIt
   const s = itemModel({ kind }), tries: Pick<RoomItem, 'x' | 'z' | 'turn'>[] = [];
   if (kind === 'genset') for (let k = 0; k < 8; k++) tries.push({ x: room.width_m / 2 + 1.05 + s.w / 2, z: -room.depth_m / 2 + s.d / 2 + 0.3 + k * (s.d + 0.6), turn: 0 });
   if (kind === 'inrow') for (let k = 0; k < 6; k++) for (const e of [1, -1]) for (const r of standing(row)) tries.push({ x: e * (r.w / 2 + s.w / 2 + 0.01 + k * (s.w + 0.01)), z: (r.z ?? 0) + (r.turn ? -1 : 1) * (r.d / 2 - s.d / 2), turn: r.turn ?? 0 });
+  const gap = s.up ? 0 : 0.05;
   const side = (e: 1 | -1) => {
-    for (let z = -room.depth_m / 2 + s.w / 2 + 0.05; z <= room.depth_m / 2 - s.w / 2; z += 0.1) tries.push({ x: e * (room.width_m / 2 - s.d / 2 - 0.05), z, turn: e > 0 ? 270 : 90 });
+    for (let z = -room.depth_m / 2 + s.w / 2 + 0.05; z <= room.depth_m / 2 - s.w / 2; z += 0.1) tries.push({ x: e * (room.width_m / 2 - s.d / 2 - gap), z, turn: e > 0 ? 270 : 90 });
   };
   side(-1); // the left and back walls first: from the usual corner they hide nothing
-  for (let x = -room.width_m / 2 + s.w / 2 + 0.05; x <= room.width_m / 2 - s.w / 2; x += 0.1) tries.push({ x, z: -room.depth_m / 2 + s.d / 2 + 0.05, turn: 0 });
+  for (let x = -room.width_m / 2 + s.w / 2 + 0.05; x <= room.width_m / 2 - s.w / 2; x += 0.1) tries.push({ x, z: -room.depth_m / 2 + s.d / 2 + gap, turn: 0 });
   side(1);
   const spot = tries.find((t) => !itemProblem(room, { id: '', kind, ...t }, row));
   return spot ? { x: +spot.x.toFixed(2), z: +spot.z.toFixed(2), turn: spot.turn } : null;

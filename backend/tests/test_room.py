@@ -30,7 +30,7 @@ def test_runtime_is_careful_and_falls_faster_than_the_load_rises():
 
 def test_every_product_is_sourced_and_the_own_design_is_computed():
     for p in products().values():
-        assert p["sources"] and p["vendor"] and p["weight_kg"] > 0 and p["derived"]["floor_load_kg_m2"] > 0, p["id"]
+        assert p["sources"] and p["vendor"] and p["weight_kg"] > 0 and (p.get("wall") or p["derived"]["floor_load_kg_m2"] > 0), p["id"]
     own = products()["netgeo-ng-bs32"]
     assert own["energy_wh"] == round(32 * 12 * 98.4) and own["nominal_v"] == 384 and {"energy_wh", "weight_kg", "ventilation_m3h"} <= set(own["computed"])
     assert own["weight_kg"] == pytest.approx(32 * 34.9 + 95, abs=20)
@@ -90,25 +90,41 @@ async def test_the_network_goes_down_with_the_room_and_comes_back(client):
 
 
 def test_a_generator_carries_the_coolers_until_its_tank_is_empty():
-    gen = {"kind": "genset"}
+    gen, ats = {"kind": "genset"}, {"kind": "ats"}
     from app.services.room import fuel_min
     p33 = products()["fgwilson-p33-3"]
     assert fuel_min([p33], 24000) == pytest.approx(60 * 71 / 7.0) and fuel_min([p33], 5000) == pytest.approx(60 * 71 / 3.8)
     assert fuel_min([p33], 30000) == 0 and fuel_min([p33, p33], 30000) > 0
-    out = state([COOLER, UPS, BATTERY, gen], mains=False, outage_min=60)
+    out = state([COOLER, UPS, BATTERY, gen, ats], mains=False, outage_min=60)
     assert (out["power"]["source"], out["status"], out["room_c"]) == ("genset", "N", 22) and out["items"][3]["state"] == "on"
     fuel = out["power"]["fuel_min"]
-    later = state([COOLER, UPS, BATTERY, gen], mains=False, outage_min=fuel + 1)
+    later = state([COOLER, UPS, BATTERY, gen, ats], mains=False, outage_min=fuel + 1)
     assert later["power"]["source"] == "battery" and later["status"] == "off" and later["items"][3]["state"] == "no-fuel"
-    end = state([COOLER, UPS, BATTERY, gen], mains=False, outage_min=fuel + later["power"]["runtime_min"] + 1)
+    end = state([COOLER, UPS, BATTERY, gen, ats], mains=False, outage_min=fuel + later["power"]["runtime_min"] + 1)
     assert end["power"]["source"] == "none" and end["power"]["dead_since_min"] == pytest.approx(fuel + later["power"]["runtime_min"], abs=0.2)
-    assert state([gen], mains=True)["items"][0]["state"] == "standby"
-    assert any("restart" in w for w in state([gen], mains=False)["warnings"])
+    assert state([gen, ats], mains=True)["items"][0]["state"] == "standby"
+    assert any("restart" in w for w in state([gen, ats], mains=False)["warnings"])
+
+
+def test_a_generator_reaches_the_room_through_a_transfer_switch():
+    sheet = products()["netgeo-ng-ats100"]
+    assert sheet["rated_w"] == round(3 ** 0.5 * 400 * 100 * 0.8) and sheet["weight_kg"] == pytest.approx(17.3, abs=0.1) and {"rated_w", "weight_kg"} == set(sheet["computed"])
+    base, ats = [COOLER, UPS, BATTERY, {"kind": "genset"}], {"kind": "ats"}
+    for items in (base, [*base, {**ats, "on": False}]):
+        out = state(items, mains=False)
+        assert out["power"]["source"] == "battery" and out["items"][3]["state"] == "not-connected"
+        assert any("transfer switch" in w for w in out["warnings"]) and any("not connected" in w for w in out["warnings"])
+    out = state([*base, ats], mains=False)
+    assert out["power"]["source"] == "genset" and out["items"][4]["state"] == "genset" and 0 < out["items"][4]["load_pct"] < 20
+    big = [COOLER, UPS, UPS, *[{"kind": "genset", "model": "fgwilson-p50-3"}] * 2]
+    small = state([*big, ats], load=45000, mains=False)
+    assert any("passes 55 kW" in w for w in small["warnings"]) and small["items"][5]["state"] == "overload"
+    assert state([*big, ats, ats], load=45000, mains=False)["power"]["source"] == "genset"
 
 
 def test_a_cooler_without_a_stated_input_counts_its_share_by_the_rule():
     from app.services.room import fuel_min
-    out = state([COOLER, {"kind": "inrow"}, {"kind": "genset"}], load=15000, mains=False)
+    out = state([COOLER, {"kind": "inrow"}, {"kind": "genset"}, {"kind": "ats"}], load=15000, mains=False)
     # the in-row states 800 W; the room cooler states none, so half of the heat / COP 3 is its share
     assert out["power"]["fuel_min"] == pytest.approx(fuel_min([products()["fgwilson-p33-3"]], 15000 + 800 + 15000 / 3 / 2), abs=0.1)
 

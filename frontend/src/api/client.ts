@@ -1334,7 +1334,7 @@ export interface RoomProduct {
   notes: string;
   /** Figures NetGeo worked out for its own design, as opposed to printed by a vendor. */
   computed: string[];
-  derived: { floor_load_kg_m2: number; loss_full_load_w?: number; runtime_min?: Record<string, number>; fuel_min?: Record<string, number> };
+  derived: { floor_load_kg_m2?: number; loss_full_load_w?: number; runtime_min?: Record<string, number>; fuel_min?: Record<string, number> };
   sources: { title: string; url: string }[];
   [figure: string]: unknown;
 }
@@ -1360,7 +1360,7 @@ export interface SiteCooling {
   down: number;
   /** Racks with a UPS, batteries or a rectifier of their own, which the room's power cut leaves running. */
   backed_up: number;
-  items: { id: string; state: 'on' | 'off' | 'setup' | 'overload' | 'battery' | 'no-power' | 'standby' | 'no-fuel'; setpoint_c?: number; load_w?: number | null; load_pct?: number | null; rated_w?: number | null; energy_wh?: number | null; runtime_min?: number | null }[];
+  items: { id: string; state: 'on' | 'off' | 'setup' | 'overload' | 'battery' | 'no-power' | 'standby' | 'not-connected' | 'genset' | 'no-fuel'; setpoint_c?: number; load_w?: number | null; load_pct?: number | null; rated_w?: number | null; energy_wh?: number | null; runtime_min?: number | null }[];
 }
 
 export interface RackPowerReport {

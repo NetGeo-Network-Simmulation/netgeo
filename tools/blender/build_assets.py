@@ -2741,6 +2741,18 @@ def build_room_assets():
         parts += _panel(0, -l / 2 + 0.045, h - 0.15, 0.26, 0.17) + [bevelled('stop-button', (0.034, 0.02, 0.034), (0.17, -l / 2 + 0.036, h - 0.24), (0.55, 0.02, 0.02), 0.008, 3)]
         _room_export(parts, name)
 
+    # automatic transfer switch in a steel wall enclosure (NetGeo NG-ATS100): the switch shows through the door window
+    clear_scene()
+    w, d, h = 0.5, 0.2, 0.7
+    parts = [bevelled('panel-body', (w, d - 0.012, h), (0, 0.006, h / 2), STEEL, 0.004, 2), bevelled('panel-door', (w - 0.012, 0.012, h - 0.012), (0, -d / 2 + 0.006, h / 2), (0.68, 0.70, 0.72), 0.003, 2)]
+    parts += [bevelled('window-frame', (0.35, 0.006, 0.19), (0, -d / 2 - 0.002, 0.29), DARK_STEEL, 0.003), bevelled('switch-face', (0.31, 0.003, 0.147), (0, -d / 2 - 0.0055, 0.29), (0.42, 0.44, 0.46), 0.001),
+              bevelled('switch-band', (0.31, 0.002, 0.03), (0, -d / 2 - 0.0075, 0.345), (0.10, 0.11, 0.12), 0), bevelled('switch-lever', (0.05, 0.012, 0.018), (0.02, -d / 2 - 0.012, 0.285), (0.55, 0.04, 0.02), 0.003)]
+    parts += [bevelled('source-mark', (0.016, 0.002, 0.016), (x, -d / 2 - 0.0075, 0.24), rgb, 0.002) for x, rgb in ((-0.10, (0.04, 0.45, 0.12)), (0.10, (0.6, 0.35, 0.02)))]
+    parts += _panel(0, -d / 2, 0.53, 0.2, 0.12) + [bevelled('door-lock', (0.02, 0.012, 0.05), (w / 2 - 0.035, -d / 2 - 0.006, h / 2), DARK_STEEL, 0.003)]
+    parts += [bevelled('hinge', (0.012, 0.016, 0.05), (-w / 2 + 0.002, -d / 2 + 0.006, z), DARK_STEEL, 0.002) for z in (0.12, h - 0.12)]
+    parts += [bevelled('gland', (0.05, 0.05, 0.03), (x, 0.01, -0.013), DARK_STEEL, 0.008, 2) for x in (-0.14, 0.0, 0.14)]
+    _room_export(parts, 'room-ats')
+
     # cable entry through the room wall: a flanged steel frame packed with sealing blocks, centred on the hole, depth along y
     clear_scene()
     parts = [bevelled('entry-block', (0.052, 0.20, 0.026), (x, 0, z), (0.05, 0.05, 0.055), 0.003) for x in (-0.108, -0.054, 0.054, 0.108) for z in (-0.028, 0.0, 0.028)]

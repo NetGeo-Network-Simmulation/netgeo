@@ -32,6 +32,13 @@ describe('room plan', () => {
     for (const g of room.items) { expect(itemProblem(room, g, row)).toBeNull(); expect(footprint(g).x0).toBeGreaterThan(room.width_m / 2 + 0.99); }
     expect(itemProblem(room, { id: 'g', kind: 'genset', x: 1.8, z: 1.5, turn: 0 }, row)).toMatch(/outside/);
   });
+  it('hangs a transfer switch on a wall and nowhere else', () => {
+    const room = fill(['ats']), a = room.items[0]!;
+    expect(itemProblem(room, a, row)).toBeNull();
+    expect(footprint(a).x0).toBeCloseTo(-room.width_m / 2);
+    expect(itemProblem(room, { ...a, x: a.x + 0.5 }, row)).toMatch(/wall/);
+    expect(itemProblem(room, { ...a, turn: 270 }, row)).toMatch(/wall/);
+  });
   it('names what is wrong', () => {
     const room = defaultRoom(row), at = (x: number, z: number, turn: RoomItem['turn'] = 0) => itemProblem(room, { id: 'a', kind: 'ups', x, z, turn }, row);
     expect(at(0, 0)).toMatch(/inside a rack/);

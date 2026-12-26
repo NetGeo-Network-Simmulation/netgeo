@@ -13,7 +13,7 @@
 import { cableGeometry, type CableEnd } from './cableGeometry';
 import * as THREE from 'three';
 import { CABLE_BODIES, settleCable, type Obstacle } from './cablePhysics';
-import { OUTSIDE_Y, itemModel, type RoomRow, type SiteRoom } from './roomPlan';
+import { OUTSIDE_Y, baseY, itemModel, type RoomRow, type SiteRoom } from './roomPlan';
 import { EAR_FRONT, RAIL_FACE, railFit } from './railFit';
 import { solidCables, type SolidCable } from './cableContact';
 import { coilCurve, coilSpec, coilThickness, splitSides, stockFor, type CableDressing, type CoilSpec } from './cableTidy';
@@ -4391,7 +4391,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         }
         unit.name = 'room-item-' + item.id;
         unit.userData.roomItem = item.id;
-        unit.position.set(item.x, item.kind === 'genset' ? OUTSIDE_Y : 0, item.z);
+        unit.position.set(item.x, baseY(item), item.z);
         if (item.kind === 'genset') { // its own concrete pad on the ground outside
           const m = itemModel(item), pad = new THREE.Mesh(track(new THREE.BoxGeometry(m.w + 0.5, 0.12, m.d + 0.5)), slabMat);
           pad.name = 'genset-pad';

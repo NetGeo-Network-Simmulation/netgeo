@@ -62,6 +62,7 @@ const n = (v: unknown) => Number(v).toLocaleString('en', { maximumFractionDigits
 const FIGURES: [string, string, (v: unknown) => string][] = [
   ['net_sensible_w', 'Net sensible cooling', (v) => `${n(Number(v) / 1000)} kW`], ['airflow_m3h', 'Airflow', (v) => `${n(v)} m³/h`], ['refrigerant', 'Refrigerant', String], ['input_w', 'Electrical input', (v) => `${n(v)} W`],
   ['rated_w', 'Output', (v) => `${n(Number(v) / 1000)} kW`], ['efficiency', 'Peak efficiency', (v) => `${n(Number(v) * 100)} %`],
+  ['rated_a', 'Rated current', (v) => `${n(v)} A`], ['transfer_ms', 'Transfer time, below', (v) => `${n(v)} ms`],
   ['energy_wh', 'Rated energy', (v) => `${n(Number(v) / 1000)} kWh`], ['nominal_v', 'Nominal voltage', (v) => `${n(v)} V`], ['capacity_ah', 'Capacity', (v) => `${n(v)} Ah`], ['max_power_w', 'Maximum power', (v) => `${n(Number(v) / 1000)} kW`],
   ['prime_w', 'Prime rating', (v) => `${n(Number(v) / 1000)} kW`], ['tank_l', 'Fuel tank', (v) => `${n(v)} l`], ['radiated_w', 'Heat radiated around it', (v) => `${n(Number(v) / 1000)} kW`],
   ['float_loss_w', 'Loss on float', (v) => `${n(v)} W`], ['ventilation_m3h', 'Ventilation (IEC 62485-2)', (v) => `${n(v)} m³/h`], ['weight_kg', 'Weight', (v) => `${n(v)} kg`],
@@ -69,7 +70,7 @@ const FIGURES: [string, string, (v: unknown) => string][] = [
 /** Published figures of a product, and for NetGeo's own designs the computed ones, marked as such. */
 function Datasheet({ sheet }: { sheet: RoomProduct }) {
   const rows = [['Size, W x D x H', `${sheet.width_mm} x ${sheet.depth_mm} x ${sheet.height_mm} mm`, false], ...FIGURES.flatMap(([key, label, show]) => (key in sheet ? [[label, sheet[key] == null ? 'not stated' : show(sheet[key]), sheet.computed.includes(key)]] : [])),
-    ['Floor load', `${n(sheet.derived.floor_load_kg_m2)} kg/m²`, true], ...(sheet.derived.loss_full_load_w ? [['Heat at full load', `${n(sheet.derived.loss_full_load_w / 1000)} kW`, true]] : []),
+    ...(sheet.derived.floor_load_kg_m2 ? [['Floor load', `${n(sheet.derived.floor_load_kg_m2)} kg/m²`, true]] : []), ...(sheet.derived.loss_full_load_w ? [['Heat at full load', `${n(sheet.derived.loss_full_load_w / 1000)} kW`, true]] : []),
     ...Object.entries(sheet.derived.fuel_min ?? {}).map(([load, m]) => [`Tank lasts at ${load} kW`, minutes(m), true] as const),
     ...Object.entries(sheet.derived.runtime_min ?? {}).map(([kw2, m]) => [`Runtime at ${kw2} kW`, `${n(m)} min`, true])] as [string, string, boolean][];
   return (
@@ -99,7 +100,7 @@ function ItemControls({ item, state, problem, busy, products, onPatch, onBack, o
         <div className="mt-1 text-xl font-medium text-fg">{text.big}</div>
         <div className="text-xs text-fg-muted">{text.small}{state?.load_w != null && `, ${kw(state.load_w)}`}</div>
       </div>
-      <Switch label={kind.cools ? 'Cooling' : item.kind === 'ups' ? 'UPS output' : item.kind === 'genset' ? 'Automatic start' : 'Battery breaker'} on={item.on !== false} busy={busy} onChange={(on) => onPatch({ on })} />
+      <Switch label={kind.cools ? 'Cooling' : item.kind === 'ups' ? 'UPS output' : item.kind === 'genset' ? 'Automatic start' : item.kind === 'ats' ? 'Automatic transfer' : 'Battery breaker'} on={item.on !== false} busy={busy} onChange={(on) => onPatch({ on })} />
       {kind.cools && (
         <div className="grid grid-cols-2 gap-2">
           <Num label="Setpoint, °C" value={item.setpoint_c ?? 22} step={0.5} min={10} max={35} onCommit={(v) => v && onPatch({ setpoint_c: v })} />
@@ -253,12 +254,12 @@ export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, pr
                 );
               })}
             </div>
-            <div className="grid gap-1" role="list" aria-label="Equipment in the room">
+            <div className="grid grid-cols-1 gap-1" role="list" aria-label="Equipment in the room">
               {room.items.map((item) => {
                 const text = screenText(item.kind, cooling?.items.find((c) => c.id === item.id)), problem = itemProblem(room, item, row);
                 return (
                   <button key={item.id} type="button" role="listitem" onClick={() => onFocus(item.id)} title="Go to its control panel"
-                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-fg hover:bg-fg/10">
+                    className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-fg hover:bg-fg/10">
                     <span aria-hidden className={cn('size-2 shrink-0 rounded-full', DOT[text.tone])} />
                     <span className="min-w-0 flex-1 truncate">{itemModel(item).label}</span>
                     {problem ? <AlertTriangle className="size-3.5 shrink-0 text-danger" aria-label={`It ${problem}`} /> : <span className="shrink-0 text-fg-muted">{text.big}</span>}

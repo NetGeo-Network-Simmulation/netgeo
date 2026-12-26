@@ -23,6 +23,10 @@
      "own_design": {"cell_vendor": "Yuasa", "cell_model": "FXH100-12", "count": 32, "cell_v": 12, "cells_per_block": 6, "cell_ah": 98.4, "cell_kg": 34.9, "cell_mm": [106, 508, 236], "design_life_y": 12,
                     "steel": {"posts": 4, "post_mm": [45, 45, 3], "shelves": 4, "shelf_mm": 3}},
      "notes": "NetGeo design, not a product on sale: 32 front-terminal blocks in one 384 V string on a steel stand. 98.4 Ah is the 10-hour rating to 1.8 V per cell at 20 C (101.2 Ah at 20 hours).",
-     "sources": [{"title": "Yuasa, FXH range data (actec.dk copy)", "url": "https://en.actec.dk/media/documents/248738B04858.pdf"}, {"title": "Buerklin, Yuasa FXH100-12", "url": "https://www.buerklin.com/en/p/yuasa/lead-acid-batteries-lithium-ion-batteries/fxh100-12/26A8437"}]}
+     "sources": [{"title": "Yuasa, FXH range data (actec.dk copy)", "url": "https://en.actec.dk/media/documents/248738B04858.pdf"}, {"title": "Buerklin, Yuasa FXH100-12", "url": "https://www.buerklin.com/en/p/yuasa/lead-acid-batteries-lithium-ion-batteries/fxh100-12/26A8437"}]},
+    {"id": "netgeo-ng-ats100", "kind": "ats", "vendor": "NetGeo", "model": "NG-ATS100 wall panel", "width_mm": 500, "depth_mm": 200, "height_mm": 700, "wall": true, "rated_a": 100, "nominal_v": 400, "transfer_ms": 500,
+     "own_design": {"switch_vendor": "Schneider Electric", "switch_model": "TransferPacT Active Automatic TA10D4L1004TPE", "switch_mm": [310, 94, 147], "switch_kg": 3.4, "sheet_mm": 1.5, "power_factor": 0.8},
+     "notes": "NetGeo design, not a product on sale: one four-pole 100 A automatic transfer switch (class PC, AC-32B, IEC 60947-6-1, -25 to 70 C) in a steel wall enclosure. The switching time, below 500 ms, is a claim of the product page; the datasheet does not state it. Output at 400 V three-phase and power factor 0.8. Weight without cables and terminals. The switch's own heat is not stated by its maker.",
+     "sources": [{"title": "Schneider Electric, TA10D4L1004TPE product datasheet", "url": "https://www.se.com/id/id/product/download-pdf/TA10D4L1004TPE"}]}
   ]
 }

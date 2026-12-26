@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { SiteCooling } from '@/api/client';
-import { OUTSIDE_Y, itemModel, modelId, type RoomItem, type RoomKind, type SiteRoom } from './roomPlan';
+import { baseY, itemModel, modelId, type RoomItem, type RoomKind, type SiteRoom } from './roomPlan';
 
 /** What decides how the room is built. Switches, setpoints and ratings are not in it: they only change what the screens say. */
 export const roomShapeKey = (room: SiteRoom | null) =>
@@ -10,6 +10,7 @@ export const roomShapeKey = (room: SiteRoom | null) =>
 const SCREEN: Record<string, { x: number; y: number; w: number; h: number; out: number }> = {
   'room-cooler': { x: 0.21, y: 1.533, w: 0.196, h: 0.098, out: 0.0172 }, 'room-inrow': { x: 0, y: 1.889, w: 0.13, h: 0.067, out: 0.0172 },
   'room-cabinet': { x: 0, y: 1.616, w: 0.245, h: 0.123, out: 0.0172 }, 'room-battery': { x: 0, y: 1.44, w: 0.2, h: 0.034, out: 0.003 },
+  'room-ats': { x: 0, y: 0.5396, w: 0.164, h: 0.0744, out: 0.0172 },
   'room-genset-33': { x: 0, y: 1.0926, w: 0.21, h: 0.1, out: -0.0275 }, 'room-genset-50': { x: 0, y: 1.1996, w: 0.21, h: 0.1, out: -0.0275 },
   'chassis-delta-modulon-dph-80k': { x: 0, y: 1.33, w: 0.2, h: 0.1, out: 0.012 }, 'chassis-huawei-ups5000-e-120k-fm': { x: 0, y: 1.78, w: 0.2, h: 0.1, out: 0.012 },
 };
@@ -23,9 +24,11 @@ export function screenText(kind: RoomKind, s: RoomItemState | undefined): { big:
   if (s.state === 'off') return { big: 'OFF', small: 'switched off', tone: 'off' };
   if (s.state === 'no-power') return { big: 'NO POWER', small: 'mains lost', tone: 'bad' };
   if (s.state === 'no-fuel') return { big: 'NO FUEL', small: 'tank is empty', tone: 'bad' };
+  if (s.state === 'not-connected') return { big: 'NOT WIRED', small: 'needs a transfer switch', tone: 'bad' };
   if (s.state === 'standby') return { big: 'READY', small: `tank for ${minutes(s.runtime_min)}`, tone: 'ok' };
   if (s.state === 'setup') return { big: 'SETUP', small: 'enter its capacity', tone: 'warn' };
   const tone = s.state === 'overload' ? 'bad' : s.state === 'battery' ? 'warn' : 'ok';
+  if (kind === 'ats') return { big: s.state === 'genset' ? 'GENERATOR' : 'MAINS', small: s.state === 'overload' ? 'OVERLOAD' : `${Math.round(s.load_pct ?? 0)} % of its rating`, tone: s.state === 'genset' ? 'warn' : tone };
   if (kind === 'battery') return { big: minutes(s.runtime_min) || 'READY', small: s.state === 'battery' ? 'discharging' : 'charged', tone };
   if (kind === 'genset') return { big: `${Math.round(s.load_pct ?? 0)} %`, small: s.state === 'overload' ? 'OVERLOAD' : `fuel for ${minutes(s.runtime_min)}`, tone };
   if (kind === 'ups') return { big: s.load_pct == null ? 'READY' : `${Math.round(s.load_pct)} %`, small: s.state === 'overload' ? 'OVERLOAD' : `${s.state === 'battery' ? 'battery' : 'mains'}${s.runtime_min ? `, ${minutes(s.runtime_min)}` : ''}`, tone };
@@ -47,7 +50,7 @@ export function roomScreens(items: readonly RoomItem[]): RoomScreens | null {
     const m = itemModel(item), s = SCREEN[m.asset]!, z = m.d / 2 + s.out;
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
       const p = new THREE.Vector3(s.x + (sx * s.w) / 2, s.y + (sy * s.h) / 2, z).applyAxisAngle(up, (item.turn * Math.PI) / 180);
-      pos.push(item.x + p.x, p.y + (item.kind === 'genset' ? OUTSIDE_Y : 0), item.z + p.z);
+      pos.push(item.x + p.x, p.y + baseY(item), item.z + p.z);
       uv.push((sx + 1) / 2, 1 - (k + (1 - sy) / 2) / n);
     }
     index.push(...[0, 1, 2, 0, 2, 3].map((q) => q + k * 4));
@@ -103,5 +106,5 @@ export function roomScreens(items: readonly RoomItem[]): RoomScreens | null {
 /** Camera pose straight in front of one item, a little from the side and above, with whatever stands before it cut away. */
 export function itemPose(item: RoomItem, aspect: number): { az: number; elev: number; span: number; cx: number; cy: number; cz: number; clear: number } {
   const s = itemModel(item), az = ((item.turn + 9) * Math.PI) / 180;
-  return { az, elev: (6 * Math.PI) / 180, span: Math.max(s.h / 2 + 0.22, (s.w / 2 + 0.75) / aspect), cx: item.x, cy: s.h / 2 - 0.05 + (item.kind === 'genset' ? OUTSIDE_Y : 0), cz: item.z, clear: Math.max(s.d / 2 + 0.2, 0.72) };
+  return { az, elev: (6 * Math.PI) / 180, span: Math.max(s.h / 2 + 0.22, (s.w / 2 + 0.75) / aspect), cx: item.x, cy: s.h / 2 - 0.05 + baseY(item), cz: item.z, clear: Math.max(s.d / 2 + 0.2, 0.72) };
 }

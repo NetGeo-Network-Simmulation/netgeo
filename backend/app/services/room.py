@@ -9,7 +9,8 @@ Runtime is an energy balance, deliberately on the careful side:
   thumb. A vendor runtime table, where the catalog has one, is always better (``power_source.runtime``).
 * UPS loss and lights follow the usual estimate for small server rooms (0.04 of the rating plus 0.05 of the load; 21.5 W/m2).
 
-A generator runs until its tank is empty, at the vendor's fuel figures (below half load: the half-load figure). It also carries the
+A generator needs an automatic transfer switch to reach the room; without one that is on and large enough it carries nothing.
+It runs until its tank is empty, at the vendor's fuel figures (below half load: the half-load figure). It also carries the
 coolers; where a cooler's datasheet does not state its input, a third of the heat it moves is counted (COP 3, rule of thumb).
 
 Not modelled, and said so in the report: sun and heat through the walls, people, hot spots, refuelling.
@@ -96,7 +97,9 @@ def room_state(room: SiteRoom | None, it_load_w: float, equipment_kg: float, rac
     cooling_w = sum(spec[i.id].get("input_w") or rule_w for i in cool_items)
     sets = [spec[i.id] for i in items if i.kind == "genset" and i.on]
     gen_load = it_load_w + loss + cooling_w
-    fuel = fuel_min(sets, gen_load)
+    switches = [spec[i.id]["rated_w"] for i in items if i.kind == "ats" and i.on]
+    fits = sum(switches) >= gen_load
+    fuel = fuel_min(sets, gen_load) if switches and fits else 0.0
     genset = not mains and outage < fuel
     # the batteries start to drain where the fuel ends
     elapsed = max(0.0, outage - fuel)
@@ -122,8 +125,12 @@ def room_state(room: SiteRoom | None, it_load_w: float, equipment_kg: float, rac
     if coolers and not RECOMMENDED_C[0] <= setpoint <= RECOMMENDED_C[1]:
         warnings.append(f"setpoint {setpoint:g} C is outside the recommended 18-27 C inlet range")
     if not mains and coolers and not genset:
-        warnings.append("coolers stop with the mains: " + ("the generator is out of fuel" if sets and fuel else "the generator is too small" if sets else "there is no generator"))
-    if sets and power not in ("N", "N+1"):
+        warnings.append("coolers stop with the mains: " + ("the generator is out of fuel" if sets and fuel else "the generator is not connected" if sets and not (switches and fits) else "the generator is too small" if sets else "there is no generator"))
+    if sets and not switches:
+        warnings.append("the generator needs a transfer switch that is on to take over")
+    elif sets and not fits:
+        warnings.append(f"the transfer switch passes {sum(switches) / 1000:.0f} kW, less than the {gen_load / 1000:.0f} kW needed")
+    if fuel and power not in ("N", "N+1"):
         warnings.append("without a UPS the racks restart in the seconds the generator needs to take over")
     cooling_known = sum(capacity(i) or 0 for i in running)
 
@@ -141,9 +148,14 @@ def room_state(room: SiteRoom | None, it_load_w: float, equipment_kg: float, rac
                     "load_pct": None if share is None else round(100 * share / rated, 1), "runtime_min": None if left is None else round(left, 1)}
         if i.kind == "genset":
             share = gen_load * spec[i.id]["rated_w"] / sum(g["rated_w"] for g in sets) if i.on else None
-            state = "off" if not i.on else "overload" if not fuel else "standby" if mains else "on" if genset else "no-fuel"
+            state = "off" if not i.on else "not-connected" if not (switches and fits) else "overload" if not fuel else "standby" if mains else "on" if genset else "no-fuel"
             return {"id": i.id, "state": state, "rated_w": spec[i.id]["rated_w"], "load_w": None if share is None else round(share, 1),
                     "load_pct": None if share is None else round(100 * share / spec[i.id]["rated_w"], 1), "runtime_min": round(max(0.0, fuel - outage), 1)}
+        if i.kind == "ats":
+            share = gen_load * spec[i.id]["rated_w"] / sum(switches) if i.on and (mains or genset) else None
+            state = "off" if not i.on else "overload" if not fits else "on" if mains else "genset" if genset else "no-power"
+            return {"id": i.id, "state": state, "rated_w": spec[i.id]["rated_w"], "load_w": None if share is None else round(share, 1),
+                    "load_pct": None if share is None else round(100 * share / spec[i.id]["rated_w"], 1)}
         state = "off" if not i.on else "on" if mains or genset else "battery" if held else "no-power"
         return {"id": i.id, "state": state, "energy_wh": spec[i.id]["energy_wh"], "runtime_min": None if left is None else round(left, 1)}
 
