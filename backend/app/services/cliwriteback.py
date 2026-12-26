@@ -43,8 +43,10 @@ def _bgp(dev: Router, old: dict) -> dict | None:
         return None
     prev = {str(n.get("ip")): n for n in old.get("neighbors") or [] if isinstance(n, dict)}
     return {**old, "console": True, "asn": proc.asn, "router_id": proc.router_id,  # console-owned across a rebuild (R02)
-            "neighbors": [{**prev.get(str(ip), {}), "ip": str(ip), "asn": p.remote_asn, "rr_client": p.rr_client,
-                           "next_hop_self": p.next_hop_self, "next_hop_self_all": p.next_hop_self_all} for ip, p in proc.peers.items()],
+            "neighbors": [{**{k: v for k, v in prev.get(str(ip), {}).items() if k != "send_community"}, "ip": str(ip),
+                           "asn": p.remote_asn, "rr_client": p.rr_client, "next_hop_self": p.next_hop_self,
+                           "next_hop_self_all": p.next_hop_self_all, **({} if p.send_community else {"send_community": False})}
+                          for ip, p in proc.peers.items()],
             "networks": [str(n) for n, _c, _o in proc.networks], "cluster_id": proc.cluster_id}
 
 
@@ -131,6 +133,8 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         elif (intent.get("ospf") or {}).get("enabled"):
             del intent["ospf"]
         nat = {"inside": sorted(dev.nat_inside), "outside": dev.nat_outside} if dev.nat_outside else None
+        if nat and dev.nat_outside_also:
+            nat["also"] = sorted(dev.nat_outside_also)
         if nat and dev.nat_sources is not None:
             nat["sources"] = [str(n) for n in dev.nat_sources]  # only what the ACL/rule names is translated
         if nat and dev.nat_pool:
@@ -144,7 +148,7 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             nat["port_forwards"] = [pf for pf in saved if not pf.get("cli")] + typed
         if nat and {k: v for k, v in (intent.get("nat") or {}).items() if k in nat} != nat:
             intent["nat"] = {**(intent.get("nat") or {}), **nat}  # console PAT survives a rebuild (F-05); port_forwards kept
-        for k in ("sources", "pool", "static") if nat else ():
+        for k in ("also", "sources", "pool", "static") if nat else ():
             if k not in nat and k in (intent.get("nat") or {}):  # `sources: []` too: it means "translate nobody"
                 del intent["nat"][k]
         if not nat and intent.get("nat"):

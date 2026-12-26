@@ -137,6 +137,10 @@ def as_ios(nos: str, lines: list[str]) -> list[str]:
             out.append(f" neighbor {w[1]} remote-as {w[3]}")
         elif top.startswith("router bgp") and nos == "vrp" and w[0] == "network" and len(w) == 3:
             out.append(f" network {w[1]}/{w[2]}" if w[2].isdigit() else f" network {w[1]} mask {w[2]}")
+        elif top.startswith("router bgp") and nos == "vrp" and w[0] == "peer" and w[2:] == ["advertise-community"]:
+            out.append(f" neighbor {w[1]} send-community")
+        elif top.startswith("router bgp") and nbr and w[0] == "send-community":
+            out.append(f" neighbor {nbr} {st}")
         elif top.startswith("router bgp") and w[0] == "neighbor" and len(w) == 2:
             nbr = w[1]
         elif top.startswith("router bgp") and nbr and w[0] == "remote-as" and len(w) == 2:
@@ -177,7 +181,7 @@ _LAG_NAME = {"eos": "Port-Channel", "nxos": "port-channel"}
 
 def parse_lags(lines: list[str], nos: str = "ios") -> dict[str, tuple[str, list[str]]]:
     """``{"Port-channel1": ("lacp", ["Gi1/0/5", ...])}`` from ``channel-group N mode M`` under ``interface`` blocks (IOS, EOS,
-    NX-OS), VRP ``eth-trunk N`` + the trunk's own ``mode``, Junos ``ether-options 802.3ad aeN`` + ``aggregated-ether-options lacp``."""
+    NX-OS), IOS-XR ``bundle id N mode M``, VRP ``eth-trunk N`` + the trunk's own ``mode``, Junos ``ether-options 802.3ad aeN`` + ``aggregated-ether-options lacp``."""
     out: dict[str, tuple[str, list[str]]] = {}
     port, modes = None, {}
     for raw in lines:
@@ -189,6 +193,8 @@ def parse_lags(lines: list[str], nos: str = "ios") -> dict[str, tuple[str, list[
                 modes[w[2]] = _LAG_MODE[w[5]]
         elif not raw.startswith(" "):
             port = w[1] if w[:1] == ["interface"] and len(w) > 1 else None
+        elif port and nos == "iosxr" and w[:2] == ["bundle", "id"] and w[3:4] == ["mode"] and w[4:] in (["on"], ["active"], ["passive"]):
+            out.setdefault(f"Bundle-Ether{w[2]}", (_LAG_MODE[w[4]], []))[1].append(port)
         elif port and nos == "vrp":
             if w[:1] == ["eth-trunk"] and len(w) == 2:
                 out.setdefault(f"Eth-Trunk{w[1]}", ("static", []))[1].append(port)
@@ -241,6 +247,11 @@ def _sync_lags(s: CliSession) -> None:
                 from engine.netstack.cli import junos
 
                 junos.sim_port(s, name)
+            elif dev.nos == "iosxr":  # a staged console: the committed block is read, not replayed
+                from engine.netstack.cli import ciscofam
+
+                got = ciscofam.facts(s.runcfg.lines)[0].get(name, {})
+                lag.ips, lag.enabled = list(got.get("ips", ())), not got.get("shut")
             else:
                 _replay_block(s, name)
 
@@ -450,7 +461,7 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
     static: list[tuple[str, str, int, str, int]] = []  # (outside port, proto, outside port no., inside ip, inside port no.)
     pools: dict[str, dict] = {}
     pool = None
-    outer, nat_pools, use, fixed = None, {}, None, {}  # first `ip nat outside` port, `ip nat pool`s, (pool, overload), 1:1 mappings
+    outer, outers, nat_pools, use, fixed = None, [], {}, None, {}  # first and all `ip nat outside` ports, `ip nat pool`s, (pool, overload), 1:1 mappings
     for raw in s.runcfg.lines:
         w = raw.split()
         if not raw.startswith(" "):
@@ -473,6 +484,7 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
             inside.append(port)
         elif port and w == ["ip", "nat", "outside"]:
             outer = outer or port
+            outers.append(port)
         elif pool is not None and w:
             pool[w[0]] = w[1:]
     sources = acl_sources(s.runcfg.lines, _nat_acl(s.runcfg.lines))
@@ -489,7 +501,8 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
     if out is None and one:
         out, sources = outer, []
     _apply_nat(dev, inside, out, sources, [pf[1:] for pf in static if pf[0] == out])
-    if dev.nat_outside:
+    if dev.nat_outside:  # a packet is translated to the address of the outside port it leaves by
+        dev.nat_outside_also = {p for p in outers if p in dev.interfaces and p != dev.nat_outside and p not in inside}
         dev.set_nat_globals(span, use is None or span is None or use[1], one)
     dev.dhcp_pools = [p for p in dev.dhcp_pools if not p.from_cli]
     for cfg in pools.values():
@@ -680,6 +693,8 @@ def parse_bgp(lines: list[str]) -> dict | None:
             elif w[0] == "neighbor" and len(w) >= 3 and w[2] in ("route-reflector-client", "next-hop-self"):
                 flag = "rr_client" if w[2][0] == "r" else "next_hop_self_all" if w[3:4] == ["all"] else "next_hop_self"
                 out["opts"].setdefault(IPv4Address(w[1]), set()).add(flag)
+            elif w[0] == "neighbor" and w[2:3] == ["send-community"] and (not w[3:] or {"standard", "both"} & set(w[3:])):
+                out["opts"].setdefault(IPv4Address(w[1]), set()).add("community")
             elif w[:2] == ["bgp", "cluster-id"] and len(w) == 3:
                 out["cluster_id"] = str(IPv4Address(int(w[2]) if w[2].isdigit() else w[2]))
             elif w[0] == "network" and len(w) >= 2:
@@ -712,7 +727,8 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
         try:
             if w[:3] == ["set", "policy-options", "policy-statement"] and len(w) >= 6:
                 term, rest = (w[5], w[6:]) if w[4] == "term" else ("", w[4:])
-                t = policies.setdefault(w[3], {}).setdefault(term, {"proto": set(), "filters": [], "then": None, "set": {}, "never": False})
+                t = policies.setdefault(w[3], {}).setdefault(
+                    term, {"proto": set(), "filters": [], "then": None, "set": {}, "never": False, "default": None})
                 if rest[:2] == ["from", "protocol"] and len(rest) >= 3:
                     t["proto"].update(x.strip("[]") for x in rest[2:] if x.strip("[]"))
                 elif rest[:2] == ["from", "route-filter"] and len(rest) >= 4:
@@ -726,6 +742,8 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
                     t["never"] = True  # a condition the simulation lacks matches nothing, never everything
                 elif rest[:1] == ["then"] and rest[1:2] in (["accept"], ["reject"]):
                     t["then"] = rest[1]
+                elif rest[:2] == ["then", "default-action"] and rest[2:3] in (["accept"], ["reject"]):
+                    t["default"] = rest[2]
                 elif rest[:2] == ["then", "local-preference"] and len(rest) == 3:
                     t["set"]["set_local_pref"] = int(rest[2])
                 elif rest[:2] == ["then", "metric"] and len(rest) == 3:
@@ -767,7 +785,8 @@ def parse_junos_bgp(lines: list[str]) -> dict | None:
                     out["opts"].setdefault(ip, set()).add("rr_client")
                     out["cluster_id"] = g["cluster"]
     # shortcut: one export result for the whole speaker (the engine has one network list, not per-group Adj-RIB-Out policy)
-    terms = lambda names: [t for name in names for t in policies.get(name, {}).values()]
+    # the unnamed `from`/`then` of a policy runs after all its named terms
+    terms = lambda names: [t for name in names for _n, t in sorted(policies.get(name, {}).items(), key=lambda kv: kv[0] == "")]
     used = [n for g in groups.values() for n in g["export"]] + [n for g in groups.values() for (_ip, k), v in g["own"].items() if k == "export" for n in v]
     out["export"] = terms(dict.fromkeys(used))
     out["policy"] = {(str(ip), d): terms(g["own"].get((str(ip), k), g[k])) for g in groups.values() for ip in g["nbrs"]
@@ -803,16 +822,23 @@ def junos_export(dev: Router, terms: list[dict], discard: list[IPv4Network]) -> 
     cands = [(r.prefix, r.source) for r in dev.routes if r.source in _JUNOS_PROTO.values()] + [(p, "static") for p in discard]
     out: list[IPv4Network] = []
     for prefix, src in cands:
+        default = None
         for t in terms:
-            if t["then"] is None or t["never"]:
+            if t["never"]:
                 continue
             if t["proto"] and src not in {_JUNOS_PROTO.get(x) for x in t["proto"]}:
                 continue
             if t["filters"] and not any(_rf_match(prefix, f, how, arg) for f, how, arg in t["filters"]):
                 continue
+            default = t["default"] or default
+            if t["then"] is None:  # next term
+                continue
             if t["then"] == "accept" and prefix not in out:
                 out.append(prefix)
             break
+        else:  # no term decided: these routes stay out of BGP unless a default-action accepted them
+            if default == "accept" and prefix not in out:
+                out.append(prefix)
     return out
 
 
@@ -827,12 +853,12 @@ def _junos_rule(flt: IPv4Network, how: str, arg: list[str]) -> PrefixRule | None
 
 
 def junos_route_map(dev: Router, terms: list[dict], out: bool) -> RouteMap | None:
-    """Policy terms as an ordered route-map. Junos accepts a BGP route no term decided on, so the map ends in a permit.
-    A term for direct/static/IGP routes applies outbound to the prefixes of those routes.
-    shortcut: a term with an action but no accept/reject ends the walk (Junos would go on to the next term)."""
+    """Policy terms as an ordered route-map. Junos accepts a BGP route no term decided on, so the map ends in that default
+    (``default-action reject`` turns it). A term without accept/reject goes on to the next one (``then next term``).
+    A term for direct/static/IGP routes applies outbound to the prefixes of those routes."""
     entries: list[RouteMapEntry] = []
     for t in terms:
-        if t["never"] or (t["then"] is None and not t["set"]):
+        if t["never"] or (t["then"] is None and not t["set"] and not t["default"]):
             continue
         rules = [r for f in t["filters"] if (r := _junos_rule(*f))] if t["filters"] else None
         if t["proto"] and "bgp" not in t["proto"]:
@@ -843,8 +869,9 @@ def junos_route_map(dev: Router, terms: list[dict], out: bool) -> RouteMap | Non
                      and (rules is None or any(q.matches(r.prefix) for q in rules))]
         entries.append(RouteMapEntry(action="deny" if t["then"] == "reject" else "permit", seq=len(entries) + 1,
                                      match_prefix_list=None if rules is None else tuple(rules),
-                                     match_community=t.get("match_community"), **t["set"]))
-    return RouteMap((*entries, RouteMapEntry(seq=len(entries) + 1))) if entries else None
+                                     match_community=t.get("match_community"), cont=t["then"] is None, default=t["default"],
+                                     **t["set"]))
+    return RouteMap((*entries, RouteMapEntry("default", len(entries) + 1))) if entries else None
 
 
 def sync_junos_policy(s: CliSession, cfg: dict | None = None) -> None:
@@ -906,6 +933,10 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
         if (peer.rr_client, peer.next_hop_self, peer.next_hop_self_all) != new:
             peer.rr_client, peer.next_hop_self, peer.next_hop_self_all = new
             changed = True
+        # these NOS send no standard community until told to (Junos, RouterOS, FRR and SR OS do by default)
+        if mine and dev.nos in ("ios", "nxos", "eos", "vrp") and peer.send_community != ("community" in flags):
+            peer.send_community = "community" in flags
+            changed = True
     if changed and cur._started:
         cur._advertise_all(net)
     nets = list(dict.fromkeys(cfg["networks"]))
@@ -925,6 +956,8 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
 
 def fhrp_as_ios(nos: str, lines: list[str]) -> list[str]:
     """NX-OS ``hsrp N`` blocks and VRP ``vrrp vrid N ...`` as the IOS interface lines :func:`parse_fhrp` reads."""
+    if nos == "iosxr":
+        return lines + _xr_fhrp(lines)
     if nos not in ("nxos", "vrp"):
         return lines
     out, grp = [], None
@@ -949,6 +982,33 @@ def fhrp_as_ios(nos: str, lines: list[str]) -> list[str]:
             out.append(f" standby {grp} {raw.strip()}")
         else:
             grp = None
+    return out
+
+
+def _xr_fhrp(lines: list[str]) -> list[str]:
+    """IOS-XR ``router hsrp|vrrp / interface X / address-family ipv4 / hsrp|vrrp N`` blocks as IOS interface lines."""
+    out: list[str] = []
+    kind = port = grp = ""
+    for raw in lines:
+        w = raw.split()
+        if not raw.startswith(" "):
+            kind, port, grp = w[1] if w[:1] == ["router"] and w[1:] in (["hsrp"], ["vrrp"]) else "", "", ""
+        elif not kind or not w:
+            continue
+        elif w[0] == "interface" and len(w) == 2:
+            port, grp = w[1], ""
+        elif w[0] == "address-family":
+            grp = ""
+        elif w[:2] == ["hsrp", "version"] and len(w) == 3:
+            out += [f"interface {port}", f" standby version {w[2]}"]
+        elif w[0] == kind and len(w) == 2 and port:
+            grp = w[1]
+        elif grp:
+            cmd = "standby" if kind == "hsrp" else "vrrp"
+            line = (f" {cmd} {grp} ip {w[1]}" if w[0] == "address" and len(w) == 2
+                    else f" no {cmd} {grp} preempt" if w == ["preempt", "disable"]
+                    else f" {cmd} {grp} {' '.join(w)}")
+            out += [f"interface {port}", line]
     return out
 
 
@@ -1022,7 +1082,8 @@ def apply_fhrp(s: CliSession, want: dict[tuple[str, int, str], dict]) -> None:
     from engine.netstack.protocols.vrrp import VrrpProcess
 
     dev, net = s.device, s.net
-    procs = [p for p in dev.processes if p.proto == "vrrp" and getattr(p, "from_cli", False)]
+    procs = [p for p in dev.processes if p.proto == "vrrp"   # a group from the topology intent is taken over, not doubled
+             and (getattr(p, "from_cli", False) or (p.iface_name, p.vrid, p.kind) in want)]
     have = {(p.iface_name, p.vrid, p.kind): {"vip": str(p.vip), "priority": p.configured_priority, "preempt": p.preempt,
                                              "version": p.hsrp_version} for p in procs}
     if have == {k: v for k, v in want.items() if k[0] in dev.interfaces}:
@@ -1252,7 +1313,7 @@ def _sync_isis(s: CliSession) -> None:
 
 
 def sync_mtu(s: CliSession) -> None:
-    """IOS ``mtu N`` / ``ip mtu N`` on a port bound the cable's MTU (the smaller end wins: a bigger frame is a giant at
+    """IOS / EOS ``mtu N`` / ``ip mtu N`` on a port bound the cable's MTU (the smaller end wins: a bigger frame is a giant at
     the receiver), so pings with DF set and OSPF see it (RC23 N-29). The cable's own MTU (link setting) is the ceiling.
     Junos ``set interfaces X mtu N`` is the media MTU (14-byte Ethernet header included), ``family inet mtu N`` the IP
     MTU; RouterOS ``/interface ethernet set [ find default-name=X ] mtu=N`` is the L3 MTU (N-48)."""
@@ -1364,7 +1425,7 @@ def sync(s: CliSession) -> None:
     was, s.sim_text = s.sim_text or "", rc.text()
     if isinstance(dev, Router):
         _sync_distances(s)
-    if dev.nos in ("ios", "eos", "nxos", "vrp", "junos"):
+    if dev.nos in ("ios", "eos", "nxos", "vrp", "junos", "iosxr"):
         _sync_lags(s)
     if dev.nos in ("ios", "frr", "junos", "eos", "nxos", "iosxr", "vrp", "zxr-os"):
         _sync_loopbacks(s, was)
@@ -1378,13 +1439,13 @@ def sync(s: CliSession) -> None:
         _sync_nat_dhcp_ios(s)
     elif dev.nos in ("nxos", "eos", "vrp", "junos"):
         _sync_nat(s)
-    if dev.nos in ("ios", "eos", "junos", "nxos", "vrp"):
+    if dev.nos in ("ios", "eos", "junos", "nxos", "vrp", "iosxr"):
         _sync_fhrp(s)
     if dev.nos in ("ios", "eos"):
         _sync_helpers(s)
     if dev.nos in ("ios", "eos", "nxos", "vrp", "junos"):
         _sync_stp(s, was)
-    if dev.nos in ("ios", "junos", "routeros"):
+    if dev.nos in ("ios", "eos", "junos", "routeros"):
         sync_mtu(s)
     if not isinstance(dev, Router) or dev.nos not in _NOS:
         return

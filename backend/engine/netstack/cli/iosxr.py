@@ -79,6 +79,7 @@ from engine.netstack.cli.iosxe import (
     hostname,
 )
 from engine.netstack.cli.runcfg import RunningConfig
+from engine.netstack.lag import LagInterface
 from engine.netstack.protocols.bgp import PrefixRule
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -113,6 +114,8 @@ EXEC = _pats([
     ("show ospf neighbor", "show_ospf", "u"),
     ("show bgp summary", "show_bgp", "u"), ("show bgp ipv4 unicast summary", "show_bgp", "u"),
     ("show bgp neighbors <peer>", "show_bgp_nbr", "u"),
+    ("show hsrp brief", "show_fhrp", "u"), ("show vrrp brief", "show_fhrp", "u"),
+    ("show bundle", "show_bundle", "u"), ("show bundle brief", "show_bundle", "u"),
     ("ping <dst> <rest...>", "ping", "u"), ("ping ipv4 <dst> <rest...>", "ping", "u"),
     ("traceroute <dst> <rest...>", "trace", "u"), ("traceroute ipv4 <dst> <rest...>", "trace", "u"),
     *[(f"{g} <rest...>", "ghost", "u") for g in _GHOST_EXEC],
@@ -171,6 +174,14 @@ CFG = _pats([
     ("interface <ifraw> <n?>", "ospf_if", "ospf-ar ospf-ar-if"),
     *[(f"{k} <rest...>", "cfg", "ospf-ar") for k in _AR_GEN],
     *[(f"{k} <rest...>", "cfg", "ospf-ar-if") for k in _ARIF_GEN],
+    # ---- router hsrp / vrrp: interface, address-family ipv4, group
+    ("router hsrp", "router_fh", "g"), ("router vrrp", "router_fh", "g"),
+    ("interface <ifraw> <n?>", "fh_if", "hsrp vrrp fh-if fh-af fh-grp"),
+    ("address-family ipv4", "fh_af", "fh-if fh-grp"),
+    ("hsrp version <n>", "cfg", "fh-if"),
+    ("hsrp <n>", "fh_grp", "fh-af fh-grp"), ("vrrp <n>", "fh_grp", "fh-af fh-grp"),
+    ("priority <n>", "cfg", "fh-grp"), ("preempt", "cfg", "fh-grp"), ("preempt disable", "cfg", "fh-grp"),
+    ("address <ip>", "cfg", "fh-grp"),
     # ---- router bgp (+ vrf, neighbor, address-family)
     ("bgp router-id <ip?>", "rid", "bgp bgp-vrf"),
     *[(f"bgp {k} <rest...>", "cfg", "bgp bgp-vrf") for k in _BGP_BGP],
@@ -253,10 +264,13 @@ def _kind(s: CliSession) -> str:
     h = s.stack[-1][1].split()
     up = [t.split() for _, t in s.stack[:-1]]
     p = up[-1] if up else []
+    fh = next((t[1] for t in up[:1] if t[:1] == ["router"] and t[1:] in (["hsrp"], ["vrrp"])), None)
+    if fh:
+        return {"interface": "fh-if", "address-family": "fh-af", "hsrp": "fh-grp", "vrrp": "fh-grp"}.get(h[0], "other")
     if h[0] == "interface":
         return "ospf-ar-if" if p[:1] == ["area"] else "if"
     if h[0] == "router":
-        return h[1] if len(h) > 1 and h[1] in ("ospf", "bgp", "static") else "other"
+        return h[1] if len(h) > 1 and h[1] in ("ospf", "bgp", "static", "hsrp", "vrrp") else "other"
     if h[0] == "area":
         return "ospf-ar"
     if h[0] == "vrf":
@@ -284,6 +298,10 @@ def prompt(s: CliSession) -> str:
     if s.mode == "priv":
         return f"{head}#"
     k = _kind(s)
+    if k in ("hsrp", "vrrp") or k.startswith("fh-"):
+        proto = s.stack[0][1].split()[1]
+        tail = {"fh-if": "-if", "fh-af": "-ipv4" if proto == "hsrp" else "-address-family", "fh-grp": "-virtual-router"}
+        return f"{head}(config-{proto}{tail.get(k, '')})#"
     return f"{head}(config{'-' + (_SUB.get(k) or (s.stack[-1][1].split()[0] if k == 'rt' else '')) if s.stack else ''})#".replace("-)", ")")
 
 
@@ -594,6 +612,55 @@ def h_ospf_if(s, c):
     if c.neg:
         return _negate(s, f"interface {name}")
     return _open(s, f"interface {name}")
+
+
+def h_router_fh(s, c):
+    del s.stack[:]
+    stmt = f"router {c.w[1]}"
+    return _negate(s, stmt) if c.neg else _open(s, stmt)
+
+
+def h_fh_if(s, c):
+    name = canon_if(s, c.w[1] + (c.w[2] if len(c.w) > 2 else ""))
+    if name is None:
+        raise Bad(1)
+    del s.stack[1:]
+    return _negate(s, f"interface {name}") if c.neg else _open(s, f"interface {name}")
+
+
+def h_fh_af(s, c):
+    del s.stack[2:]
+    return _negate(s, "address-family ipv4") if c.neg else _open(s, "address-family ipv4")
+
+
+def h_fh_grp(s, c):
+    if not c.w[1].isdigit() or c.w[0] != s.stack[0][1].split()[1]:
+        raise Bad(1)
+    del s.stack[3:]
+    stmt = f"{c.w[0]} {c.w[1]}"
+    return _negate(s, stmt) if c.neg else _open(s, stmt)
+
+
+def h_show_fhrp(s, c):
+    kind = c.w[1]
+    rows = [p.status_row() for p in s.device.processes if p.proto == "vrrp" and p.kind == kind]
+    out = [f"{'Interface':<28} {'Grp':>4} {'Pri':>4} P {'State':<8} Virtual IP"]
+    out += [f"{r['iface']:<28} {r['vrid']:>4} {r['priority']:>4} {'P' if r['preempt'] else ' '} {r['state']:<8} {r['vip']}" for r in rows]
+    return "\n".join(out) + "\n"
+
+
+def h_show_bundle(s, c):
+    out = []
+    for lag in s.device.interfaces.values():
+        if not isinstance(lag, LagInterface):
+            continue
+        r = lag.status_row(s.net.now)
+        n = sum(m["bundled"] for m in r["members"])
+        out += [lag.name, f"  Status: {'Up' if n else 'Down'}", f"  Active links: {n} of {len(r['members'])} configured",
+                f"  LACP: {'Not operational' if r['mode'] == 'static' else 'Operational'}",
+                f"  {'Port':<28} State"]
+        out += [f"  {m['name']:<28} {'Active' if m['bundled'] else 'Configured'}" for m in r["members"]]
+    return "\n".join(out) + "\n" if out else "% No bundle interfaces are configured\n"
 
 
 def h_area(s, c):

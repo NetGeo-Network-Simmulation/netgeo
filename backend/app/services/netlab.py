@@ -615,6 +615,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                     route_map_out=rmaps.get(rm_out, RouteMap()) if rm_out else None,
                 )
                 proc.peers[IPv4Address(nb["ip"])].next_hop_self_all = bool(nb.get("next_hop_self_all", False))
+                proc.peers[IPv4Address(nb["ip"])].send_community = bool(nb.get("send_community", True))
             except (KeyError, ValueError) as exc:
                 logger.warning("%s: bad bgp neighbor %r: %s", dev.name, nb, exc)
         # networks: "10.0.0.0/24" or {"prefix": ..., "communities": [...]}
@@ -721,6 +722,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
         )
         if typed:
             dev.enable_nat(list(nat_cfg.get("inside") or []), str(nat_cfg["outside"]), typed, from_cli=True)
+        dev.nat_outside_also = set(nat_cfg.get("also") or [])
         if nat_cfg.get("sources") is not None:
             dev.nat_sources = [IPv4Network(n) for n in nat_cfg["sources"]]
         try:
