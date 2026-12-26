@@ -13,6 +13,7 @@
 import { cableGeometry, type CableEnd } from './cableGeometry';
 import * as THREE from 'three';
 import { CABLE_BODIES, settleCable, type Obstacle } from './cablePhysics';
+import { PLENUM, RECTIFIERS, powerRuns, runLength, type PduFeed } from './powerRuns';
 import { OUTSIDE_Y, baseY, itemModel, type RoomRow, type SiteRoom } from './roomPlan';
 import { EAR_FRONT, RAIL_FACE, railFit } from './railFit';
 import { solidCables, type SolidCable } from './cableContact';
@@ -4407,6 +4408,63 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
           hall.add(wall);
         }
       }
+      // rack PDUs to the UPS and on to the transfer switch, mains and generator, below the tiles
+      const feeds = input.racks.flatMap((b): PduFeed[] => {
+        const r = registry.racks[b.key], row = plan?.[r?.row ?? 0], s = row?.turn ? -1 : 1, up = row?.z ?? 0;
+        if (!r || b.enclosure === 'outdoor-nema') return [];
+        const at = (side: 'A' | 'B', x: number, y: number, rectifier?: string, reach?: number): PduFeed => ({ rack: b.key, side, rectifier, reach, x: s * (r.x + x), y, z: up - s * (r.d / 2 - 0.1), rear: s === 1 ? -1 : 1, rearZ: up - (s * r.d) / 2 });
+        return [
+          ...(['ac', 'mixed'].includes(b.powerDomain ?? 'ac') ? (['A', 'B'] as const).map((side) => at(side, (side === 'A' ? 1 : -1) * (r.w / 2 - PDU_INSET), r.h * 0.11 + 0.01)) : []),
+          // up the rear of the rack to the height of the shelf; where its AC terminals sit is not in the datasheet
+          ...b.devices.flatMap((def) => (def.chassisAsset && RECTIFIERS[def.chassisAsset] && registry.devices[def.id] ? [at('A', 0.13 - 0.04 * (def.u % 3), registry.devices[def.id]!.group.position.y, def.chassisAsset, Math.max(0, registry.devices[def.id]!.faceZ - (def.bodyDepthM ?? 0.42) + r.d / 2 - 0.1))] : [])),
+        ];
+      });
+      const under = powerRuns(room, feeds, z0), sheath: THREE.BufferGeometry[] = [], rings: Record<'A' | 'B', THREE.BufferGeometry[]> = { A: [], B: [] }, brush: THREE.BufferGeometry[] = [];
+      for (const run of under.runs) {
+        const pts = run.pts.map((p) => new THREE.Vector3(...p)), r = run.cable.odM / 2;
+        if (run.shelf) pts.unshift(pts[0]!.clone().add(new THREE.Vector3(0, 0, -run.shelf.rear * run.shelf.reach))); // in at the back of the shelf
+        const curve = filletPath(pts, run.cable.bendM) ?? filletPath(pts, run.cable.bendM / 2);
+        if (!curve) continue;
+        const len = curve.getLength();
+        sheath.push(new THREE.TubeGeometry(curve, Math.min(400, Math.ceil(len / 0.04)), r, 8, false));
+        if (run.feed) for (let at = 0.12; at < len; at += 1.5) { // the feed's colour, repeated along the way
+          const u = Math.min(1, at / len), ring = new THREE.CylinderGeometry(r * 1.08, r * 1.08, 0.04, 10, 1, true);
+          ring.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangentAt(u))).translate(...curve.getPointAt(u).toArray());
+          rings[run.feed].push(ring);
+        }
+        for (const [x, z] of run.holes) brush.push(boxGeo(r * 2 + 0.05, 0.004, r * 2 + 0.05, x, 0.001, z));
+      }
+      const lay = (name: string, m: THREE.Material, geos: THREE.BufferGeometry[]) => {
+        if (!geos.length) return;
+        const mesh = new THREE.Mesh(track(mergeGeometries(geos, false)!), m);
+        geos.forEach((g) => g.dispose());
+        mesh.name = name;
+        mesh.raycast = () => {};
+        hall.add(mesh);
+      };
+      lay('floor-power-cables', track(mat('power-sheath', 0x17181a, { roughness: 0.8, metalness: 0 })), sheath);
+      lay('floor-power-rings-a', mats.media.pwrA!.bt, rings.A);
+      lay('floor-power-rings-b', mats.media.pwrB!.bt, rings.B);
+      lay('floor-power-brush', track(mat('floor-brush', 0x0d0e10, { roughness: 1, metalness: 0 })), brush);
+      const short = (n: string) => n.replace('Transfer switch', 'ATS').replace('Building mains', 'Mains').replace('Generator', 'Genset');
+      const leads = under.runs.filter((r) => r.feed);
+      const named = [...under.runs.filter((r) => !r.feed).map((r) => ({ r, text: `${r.rack ? 'Rectifier' : short(r.from)}-${short(r.to)} ${r.cable.size} ${Math.ceil(runLength(r))}m` })),
+        ...[...new Set(leads.map((r) => r.to))].map((to) => { const own = leads.filter((r) => r.to === to); return { r: own[own.length >> 1]!, text: `${own.length} PDU-${short(to)} ${own[0]!.cable.size}` }; })];
+      for (const { r, text } of named) {
+        // over the longest stretch of the run
+        const span = (j: number) => r.pts[j]!.reduce((m, v, q) => m + Math.abs(v - r.pts[j - 1]![q]!), 0);
+        const k = r.pts.slice(1).reduce((best, _, j) => (span(j + 1) > span(best) ? j + 1 : best), 1), a = r.pts[k - 1]!, b = r.pts[k]!;
+        const tag = makeLabel(text, new THREE.Vector3((a[0] + b[0]) / 2, PLENUM.top, (a[2] + b[2]) / 2));
+        tag.name = 'floor-power-label';
+        registry.labels.pop(); // it follows the floor, not the cable labels
+        hall.add(tag);
+      }
+      if (under.left.length) {
+        const tag = makeLabel(`No room: ${under.left.length} cable${under.left.length > 1 ? 's' : ''}`, new THREE.Vector3(0, 0.3, 0));
+        tag.name = 'floor-power-label';
+        registry.labels.pop();
+        hall.add(tag);
+      }
       const finish = track(mat('room-equipment', 0xb4b8bd, { roughness: 0.5, metalness: 0.25, vertexColors: true }));
       for (const item of room.items) {
         const asset = itemModel(item).asset, geo = asset.startsWith('room-') ? getBootGeometry(asset as RoomFamily) : undefined;
@@ -4559,6 +4617,17 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
 }
 
 /* ─── Host-facing helpers ────────────────────────────────────────────────── */
+
+/** Makes the raised floor see-through, with the name of every power run below it. */
+export function applyUnderfloor(hall: THREE.Object3D, open: boolean) {
+  hall.traverse((o) => {
+    if (o.name === 'floor-power-label') { o.visible = open; return; }
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (m?.name !== 'floor-tile' && m?.name !== 'floor-perforated') return;
+    if (m.transparent !== open) m.needsUpdate = true;
+    m.transparent = open; m.opacity = open ? 0.14 : 1; m.depthWrite = !open;
+  });
+}
 
 /** doors: closed = swung open past the cable plane (default), so no lead ever
  *  crosses the slab; the toggle shuts them flush for the enclosure look. */

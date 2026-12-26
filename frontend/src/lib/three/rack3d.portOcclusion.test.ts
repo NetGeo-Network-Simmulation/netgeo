@@ -107,7 +107,7 @@ describe('RC23 F-08 strict cable routing: sideways only in a channel, never over
       expect(portOcclusions(built)).toEqual([]);
       expect(portHeightRuns(built)).toEqual([]);
     } finally { disposeScene(built); }
-  });
+  }, 30_000); // over the 5 s default when the whole suite loads the machine
 
   it('a dense 48-port patch between stacked switches with no free U stacks its cables in front of the seam, none through another', () => {
     const sw = (id: string, u: number) => dev(id, u, [{ type: 'rj45', count: 48 }, { type: 'sfp28', count: 4 }]);

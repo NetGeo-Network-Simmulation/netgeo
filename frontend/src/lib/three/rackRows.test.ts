@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildScene, devicePortWorld, disposeScene, type DeviceDef, type LinkDef, type RackBay } from './rack3d';
+import { applyUnderfloor, buildScene, devicePortWorld, disposeScene, type DeviceDef, type LinkDef, type RackBay } from './rack3d';
 import { defaultRoom, itemProblem, rowProblem, wideEnough, withRow, type RowSize, type SiteRoom } from './roomPlan';
 
 const sw = (id: string, u: number): DeviceDef => ({ id, u, h: 1, kind: 'switch', brand: 'x', model: id, ports: 24, ptype: 'rj45' } as unknown as DeviceDef);
@@ -104,4 +104,23 @@ describe('a cable on its way to the tray', () => {
     }
     disposeScene(built);
   }, 30_000); // routes and separates every cable: over the 5 s default when the whole suite loads the machine
+});
+
+describe('power below the raised floor', () => {
+  it('leaves every rack PDU for the UPS, and shows through the tiles on request', () => {
+    const items = [{ id: 'u', kind: 'ups' as const, x: 2, z: 1.8, turn: 0 as const }, { id: 's', kind: 'ats' as const, x: 1.5, z: -2.9, turn: 0 as const }];
+    const built = buildScene({ racks: [rack('r1', 'a'), rack('r3', 'a')], links: [], floor: true, room: { width_m: 6, depth_m: 6, height_m: 2.7, walls: true, items } });
+    const cables = built.hall.getObjectByName('floor-power-cables') as THREE.Mesh, box = new THREE.Box3().setFromObject(cables), r1 = Object.values(built.registry.racks)[0]!;
+    expect(box.min.y).toBeGreaterThan(-0.486);
+    expect(box.max.y).toBeGreaterThan(r1.h * 0.11 - 0.02); // up to the underside of the PDUs
+    const names: string[] = [];
+    applyUnderfloor(built.hall, true);
+    built.hall.traverse((o) => { if (o.name === 'floor-power-label' && o.visible) names.push('x'); });
+    expect(names).toHaveLength(3); // UPS, transfer switch, and the four rack leads together
+    const tile = (built.hall.getObjectByName('floor-tiles') as THREE.Mesh).material as THREE.MeshStandardMaterial;
+    expect(tile.opacity).toBeLessThan(0.3);
+    applyUnderfloor(built.hall, false);
+    expect(tile.opacity).toBe(1);
+    disposeScene(built);
+  });
 });

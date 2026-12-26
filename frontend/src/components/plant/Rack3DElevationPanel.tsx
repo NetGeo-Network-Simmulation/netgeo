@@ -103,6 +103,7 @@ import {
 import {
   applyDoors,
   applyLabels,
+  applyUnderfloor,
   applyLod,
   lodViewFor,
   applySelection,
@@ -453,6 +454,7 @@ export function Rack3DElevationPanel() {
   const [mode, setMode] = useState<Mode>(null);
   const [doors, setDoors] = useState(false);
   const [labels, setLabels] = useState(false);
+  const [underfloor, setUnderfloor] = useState(false);
   const [selCable, setSelCable] = useState<string | null>(null);
   const [enclosuresOpen, setEnclosuresOpen] = useState(false);
   const [hardwareOpen, setHardwareOpen] = useState(false);
@@ -1288,6 +1290,11 @@ export function Rack3DElevationPanel() {
     requestRender();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, roomShape, outdoorNodeMarkers, requestRender]);
+
+  useEffect(() => {
+    if (builtRef.current) applyUnderfloor(builtRef.current.hall, underfloor);
+    requestRender();
+  }, [underfloor, adapted, links, assetsLoaded, structureSpec, roomShape, outdoorNodeMarkers, requestRender]);
 
   /* ─── toggles: mirror React state into the scene ───────────────────────── */
   useEffect(() => {
@@ -2523,6 +2530,7 @@ export function Rack3DElevationPanel() {
                 <div className="grid gap-0.5">
                   <FlyoutItem icon={DoorClosed} label="Doors" active={doors} onClick={() => setDoors((v) => !v)} title="Close the front mesh doors" />
                   <FlyoutItem icon={Tag} label="Label" active={labels} onClick={() => setLabels((v) => !v)} title="Show device names" />
+                  {roomShape && !structureSpec && <FlyoutItem icon={Cable} label="Under floor" active={underfloor} onClick={() => setUnderfloor((v) => !v)} title="See the power cables below the raised floor: racks to UPS, transfer switch, mains and generator" />}
                   <FlyoutItem icon={Zap} label="Animate" active={anim} onClick={() => setPlantAnimate(!anim)} title="Animate fans and packets at 30 fps" />
                 </div>
               </>
