@@ -1,0 +1,28 @@
+# netgeo.sh on a clean Linux: the app starts, answers, and leaves nothing behind.
+name: sandbox-ci
+on:
+  push:
+    paths: [netgeo.sh, "infra/docker/sandbox.*", packaging/sandbox_serve.py, packaging/launcher.py, backend/requirements.txt, frontend/package-lock.json, .github/workflows/sandbox.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [podman, docker]
+    env:
+      NETGEO_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: shellcheck netgeo.sh bootstrap.sh
+      - run: ./netgeo.sh app
+      - run: '[[ "$(curl -fsS http://127.0.0.1:8090/)" == *NetGeo* ]]'
+      - run: ./netgeo.sh test tests/test_cheatsheets.py
+      - name: Nothing stays behind
+        run: |
+          ./netgeo.sh remove --data
+          test -z "$($NETGEO_ENGINE volume ls -q --filter name=netgeo-sandbox)"
+          test -z "$(find . -not -user "$(id -un)" | head -1)"

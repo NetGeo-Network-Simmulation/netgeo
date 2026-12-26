@@ -30,6 +30,24 @@ The gateway port is `8090` by default — chosen to avoid conflicts with SecureO
 
 ---
 
+## Sandbox Install (`netgeo.sh`)
+
+One container, nothing installed on the system except the container engine (rootless Podman, or Docker):
+
+| Command | What it does |
+|---|---|
+| `./netgeo.sh app` | Runs NetGeo for this computer only (`127.0.0.1:8090`) and adds a menu shortcut |
+| `./netgeo.sh server` | Runs it for the network and starts it again after a reboot |
+| `./netgeo.sh dev` / `test` / `shell` | Development with the checkout mounted; dependencies stay in the container |
+| `./netgeo.sh stop` / `status` | Stop it, or show what is running |
+| `./netgeo.sh remove [--data]` | Deletes containers, images and the shortcut; `--data` deletes the projects too |
+
+To update: `git pull`, then run `app` or `server` again. Projects live in the volume `netgeo-sandbox-data`; back it up with
+`podman volume export netgeo-sandbox-data -o netgeo-backup.tar` (with Podman). The container has no privileges and a read-only system.
+Emulated routers (Podman containers) and VMs are not available inside it; use the desktop application for those.
+
+The rest of this guide describes the Docker Compose stack (`install.sh`) with PostgreSQL and in-app updates.
+
 ## Quick Install (Linux / macOS)
 
 Clone and install in one command:

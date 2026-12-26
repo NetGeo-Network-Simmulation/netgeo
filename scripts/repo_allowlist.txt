@@ -28,6 +28,7 @@ allow install.sh
 allow install.ps1
 allow uninstall.sh
 allow bootstrap.sh
+allow netgeo.sh
 allow .github/**
 allow .gitignore
 allow .gitattributes

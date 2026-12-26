@@ -8,6 +8,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/NetGeo-Network-Simmulation/netgeo/main/bootstrap.sh | bash
 #   curl -fsSL https://raw.githubusercontent.com/NetGeo-Network-Simmulation/netgeo/main/bootstrap.sh | bash -s -- --prod
+#   curl -fsSL https://raw.githubusercontent.com/NetGeo-Network-Simmulation/netgeo/main/bootstrap.sh | bash -s -- app    # sandbox, see netgeo.sh
 #
 # Env:
 #   NETGEO_DIR     where to clone (default: $HOME/netgeo)
@@ -43,6 +44,11 @@ fi
 ok "Source ready at ${TARGET_DIR}"
 
 cd "$TARGET_DIR"
+case "${1:-}" in
+  app|server|dev|test|shell|status|stop|remove)  # everything in one container, see netgeo.sh
+    [ -f netgeo.sh ] || { err "netgeo.sh not found in ${TARGET_DIR} (branch ${BRANCH})."; exit 1; }
+    exec bash ./netgeo.sh "$@" ;;
+esac
 [ -f install.sh ] || { err "install.sh not found in ${TARGET_DIR}."; exit 1; }
 info "Launching installer: ./install.sh $*"
 exec bash ./install.sh "$@"

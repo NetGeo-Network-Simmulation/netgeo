@@ -27,6 +27,7 @@
 !/install.ps1
 !/uninstall.sh
 !/bootstrap.sh
+!/netgeo.sh
 !/.github/
 !/.gitignore
 !/.gitattributes

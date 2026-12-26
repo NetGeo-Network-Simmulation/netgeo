@@ -64,24 +64,27 @@ Versi `arm64` untuk Linux dan Windows tersedia di halaman yang sama. Linux membu
 
 **Saat pertama dibuka.** Installer belum ditandatangani secara digital, sehingga sistem operasi akan meminta konfirmasi. Di Windows pilih **More info > Run anyway**; di macOS buka **System Settings > Privacy & Security > Open Anyway**. Keaslian berkas dapat dicocokkan dengan `SHA256SUMS` di halaman rilis.
 
-### Server
+### Sandbox: Linux dan server
 
-Membutuhkan Git dan Docker Compose.
+Satu skrip memasang dan menjalankan semuanya di dalam container. Python, Node, dan pustaka lain tidak menyentuh sistem Anda. Jika Podman atau Docker belum ada, skrip menawarkan untuk memasang Podman.
 
 ```bash
 git clone https://github.com/NetGeo-Network-Simmulation/netgeo.git
 cd netgeo
-./install.sh          # Windows: .\install.ps1
+./netgeo.sh app       # untuk komputer ini
+./netgeo.sh server    # untuk seluruh jaringan, menyala lagi setelah reboot
 ```
 
-Buka `http://localhost:8090` setelah selesai. Hapus dengan `./uninstall.sh`. Pengaturan port, firewall, dan pembaruan dibahas di [panduan instalasi](NetGeo/11_INSTALLATION.md); peta offline di [panduan paket](packaging/README.md).
+Buka `http://localhost:8090`. Pada pemakaian pertama, skrip menampilkan tautan untuk membuat akun administrator. `./netgeo.sh stop` menghentikannya, dan `./netgeo.sh remove` menghapus semuanya kecuali proyek Anda.
+
+Pemasangan server dengan PostgreSQL dan pembaruan dari dalam aplikasi memakai `install.sh`, dan `install.ps1` di Windows; lihat [panduan instalasi](NetGeo/11_INSTALLATION.md). Peta offline dibahas di [panduan paket](packaging/README.md).
 
 ## Batasan
 
 - IS-IS hanya level 2 dengan satu area. OSPFv3 dan BGP untuk IPv6 belum disimulasikan.
 - Aturan blokir firewall FortiOS dan PAN-OS disimpan, tetapi belum ditegakkan.
 - BGP belum tersedia di konsol ZTE.
-- Emulasi container hanya berjalan di Linux.
+- Emulasi container hanya berjalan di Linux, dan belum tersedia di mode sandbox.
 - Versi server belum memisahkan data antar-pengguna.
 
 ## Kontribusi

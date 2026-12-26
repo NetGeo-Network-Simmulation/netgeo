@@ -6,6 +6,18 @@ Thank you for wanting to contribute. This document has everything you need to se
 
 ## Dev setup
 
+The easiest way uses a container, so Python, Node and their libraries stay off your computer. All it needs is Podman or Docker.
+
+```bash
+git clone https://github.com/NetGeo-Network-Simmulation/netgeo.git
+cd netgeo
+./netgeo.sh dev      # http://localhost:5180, reloads when you save
+./netgeo.sh test     # backend tests and the frontend type check; add test file names to run only those
+./netgeo.sh shell    # a terminal with every development tool
+```
+
+### Without a container
+
 Requires Python 3.12+ and Node 22.23.4+.
 
 ```bash

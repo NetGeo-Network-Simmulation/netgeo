@@ -64,24 +64,27 @@ Download the file for your operating system from [Releases](https://github.com/N
 
 **The first launch.** The installers are not digitally signed yet, so the operating system asks for confirmation. On Windows choose **More info > Run anyway**; on macOS open **System Settings > Privacy & Security > Open Anyway**. Check a download against `SHA256SUMS` on the release page.
 
-### Server
+### Sandbox: Linux and servers
 
-Needs Git and Docker Compose.
+One script installs and runs everything inside a container. Python, Node and every other library stay off your system. If neither Podman nor Docker is present, the script offers to install Podman.
 
 ```bash
 git clone https://github.com/NetGeo-Network-Simmulation/netgeo.git
 cd netgeo
-./install.sh          # Windows: .\install.ps1
+./netgeo.sh app       # for this computer
+./netgeo.sh server    # for the whole network, back up after a reboot
 ```
 
-Open `http://localhost:8090` when it finishes. Remove it with `./uninstall.sh`. The [installation guide](NetGeo/11_INSTALLATION.md) covers ports, the firewall and updates; offline maps are in the [packaging guide](packaging/README.md).
+Open `http://localhost:8090`. On the first run the script prints a link for creating the administrator account. `./netgeo.sh stop` stops it, and `./netgeo.sh remove` deletes everything except your projects.
+
+A server with PostgreSQL and in-app updates uses `install.sh`, or `install.ps1` on Windows; see the [installation guide](NetGeo/11_INSTALLATION.md). Offline maps are in the [packaging guide](packaging/README.md).
 
 ## Known limits
 
 - IS-IS is level 2 with a single area. OSPFv3 and BGP for IPv6 are not simulated.
 - FortiOS and PAN-OS blocking rules are stored but not enforced.
 - BGP is not available in the ZTE console.
-- Container emulation runs on Linux only.
+- Container emulation runs on Linux only, and not in sandbox mode yet.
 - The server edition does not separate data between users.
 
 ## Contributing

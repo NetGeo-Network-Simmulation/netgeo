@@ -1,0 +1,15 @@
+**
+!backend
+!config-gen
+!network
+!frontend
+!packaging/launcher.py
+!packaging/shell_contract.py
+!packaging/sandbox_serve.py
+**/node_modules
+**/__pycache__
+**/.venv
+**/.pytest_cache
+backend/tests
+frontend/dist
+frontend/public/3d-local
