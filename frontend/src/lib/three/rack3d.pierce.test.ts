@@ -38,15 +38,16 @@ it('no data cable goes through a post, a rail, a ring or the fingers of a cable 
       for (let f = 0; f < n; f++) {
         [t.a, t.b, t.c].forEach((v, k) => v.fromBufferAttribute(pos, ix ? ix.getX(f * 3 + k) : f * 3 + k).applyMatrix4(m));
         const box = new THREE.Box3().setFromPoints([t.a, t.b, t.c]).expandByScalar(0.003);
-        for (const [k, list] of grid) {
-          const [x, y, z] = k.split(',').map(Number) as [number, number, number];
-          if (x < at(box.min.x) || x > at(box.max.x) || y < at(box.min.y) || y > at(box.max.y) || z < at(box.min.z) || z > at(box.max.z)) continue;
+        for (let x = at(box.min.x); x <= at(box.max.x); x++) for (let y = at(box.min.y); y <= at(box.max.y); y++) for (let z = at(box.min.z); z <= at(box.max.z); z++) {
+          const list = grid.get(`${x},${y},${z}`) ?? [];
           for (const s of list) if (box.containsPoint(s.p) && t.closestPointToPoint(s.p, near).distanceTo(s.p) < s.r * 0.35) hits.set(`${s.name} ${mesh.name}`, (hits.get(`${s.name} ${mesh.name}`) ?? 0) + 1);
         }
       }
     }
   });
+  // all of them climb on one side of the rack, through one opening in its roof
+  const sides = built.registry.cables.filter((q) => q.routePoints).map((c) => Math.sign(c.curve.getSpacedPoints(400).find((p) => p.y > rack.h && Math.abs(p.x - rack.x) < rack.w / 2)!.x - rack.x));
+  expect(new Set(sides).size).toBe(1);
   disposeScene(built);
-  expect([...hits].filter(([k]) => !/wmpfse/.test(k))).toEqual([]);
-  expect([...hits].reduce((sum, [, k]) => sum + k, 0)).toBeLessThan(20); // a few points still brush a finger, of some 1500 inside the managers
+  expect([...hits]).toEqual([]);
 }, 60_000);

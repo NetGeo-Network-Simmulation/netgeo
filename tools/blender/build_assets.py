@@ -313,7 +313,7 @@ def export_visual_glb(filename, predicate=lambda obj: True):
     os.makedirs(OUT_DIR, exist_ok=True)
     path = os.path.join(OUT_DIR, filename)
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_apply=True,
-                              export_yup=True, **({'export_extras': True} if hooks else {}))
+                              export_yup=True, **({'export_extras': True} if hooks else {}), **({'export_vertex_color': 'ACTIVE'} if any(m.type == 'MESH' and 'Col' in m.data.color_attributes for m in bpy.context.selected_objects) else {}))
     print('wrote', path)
 
 
@@ -2511,20 +2511,34 @@ def build_rittal_pdu_7955_255():
 def build_panduit_wmpfse():
     """Panduit PatchLink WMPFSE: 483 x 44 mm, 94 mm deep, 76 mm (3 in) of it in front of the rail (sheets 111759616 and RKSP154).
     Drawn with its two-way hinged cover taken off, so the leads inside show. Finger count, widths and wall thicknesses are not
-    in the sheets: proportions of the product photo."""
+    in the sheets: proportions of the product photo. The shade inside the channel is baked in as vertex colour."""
     clear_scene()
     sku, front, height = 'panduit-wmpfse', 0.076, 0.044
-    black = (0.055, 0.06, 0.065)
-    part = lambda name, dims, at: painted_box(f'{sku}-{name}', dims, at, f'{sku}-body-mat', black)
-    part('plate', (0.483, 0.003, height), (0, 0.0015, 0))
+    black = (0.021, 0.0225, 0.0245)
+
+    def part(name, dims, at, edge=0.0007):
+        obj = bevelled(f'{sku}-{name}', dims, at, black, edge, 2)
+        attr = obj.data.color_attributes['Col'].data
+        for loop in obj.data.loops:  # the deeper in the channel, the less light: from the back plate out to the tips
+            x, y, z = obj.data.vertices[loop.vertex_index].co
+            open_to = 1.0 if y > 0.0001 or abs(x) > 0.2195 else min(1.0, max(0.0, -y / front)) if abs(z) < height / 2 - 0.0003 else 0.55 + 0.45 * min(1.0, -y / front)
+            attr[loop.index].color = (*(c * (0.38 + 0.62 * open_to) for c in black), 1)
+        return paint(obj, f'{sku}-case', (1, 1, 1))
+    part('plate', (0.483, 0.003, height), (0, 0.0015, 0), 0.0011)
     part('rear', (0.43, 0.015, 0.03), (0, 0.0105, 0))
+    part('rib', (0.43, 0.0012, 0.0016), (0, -0.0004, 0), 0.0003)
     for index in range(12):
         x = -0.198 + index * 0.036
         for side in (-1, 1):
             z = side * (height / 2 - 0.0013)
-            part(f'finger-{index}-{side}', (0.012, front - 0.004, 0.0026), (x, -(front - 0.004) / 2, z))
-            part(f'tip-{index}-{side}', (0.021, 0.004, 0.0026), (x, -front + 0.002, z))
-            part(f'lip-{index}-{side}', (0.021, 0.0026, 0.007), (x, -front + 0.0013, z - side * 0.0035))
+            part(f'finger-{index}-{side}', (0.012, front - 0.003, 0.0026), (x, -(front - 0.003) / 2, z), 0.0009)
+            part(f'foot-{index}-{side}', (0.0165, 0.004, 0.0026), (x, -0.0015, z), 0.001)
+            part(f'tip-{index}-{side}', (0.021, 0.0045, 0.0026), (x, -front + 0.00225, z), 0.0011)
+            part(f'lip-{index}-{side}', (0.021, 0.0026, 0.007), (x, -front + 0.0013, z - side * 0.0035), 0.0011)
+    for side in (-1, 1):
+        for z in (-0.0159, 0.0159):
+            painted_cylinder(f'{sku}-screw-{side}-{z}', 0.0046, 0.0022, (side * 0.2325, -0.0011, z), f'{sku}-screw', (0.55, 0.56, 0.58), 0.9)
+            painted_box(f'{sku}-slot-{side}-{z}', (0.0062, 0.0003, 0.0011), (side * 0.2325, -0.0023, z), f'{sku}-screw-slot', (0.01, 0.01, 0.01))
     compact_scene_by_material(sku)
     export_visual_glb('brands/passive/panduit-wmpfse.glb')
     if '--render-passive' in sys.argv:

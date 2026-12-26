@@ -1536,13 +1536,15 @@ function buildRows(input: BuildOptions, room: SiteRoom, rows: readonly RoomRow[]
   const trayY = topOfRacks(input.racks), widest = Math.max(...size.map((s) => s.w)) / 2, wallZ = -Math.round(room.depth_m / 0.6) * 0.3;
   const crossX = Math.max(widest + 0.2, Math.min(widest + 0.4, room.width_m / 2 - 0.35));
   const lanes = { through: 0, between: 0 }, met: number[] = [];
-  // providers' lines take the middle of the tray, where the hole in the wall is; the others lie outwards from there, layer on layer
+  // providers' lines take the middle of the tray, where the hole in the wall is; the others lie right beside them as one
+  // bundle, layer on layer
+  const out = input.links.some((l) => l.outside);
   const spot = input.links.map((l) => {
     const a = rowOf.get(l.a[0]), b = rowOf.get(l.b[0]), through = !!l.outside && (a ?? b) !== undefined;
     if (!through && (a === undefined || b === undefined || a === b)) return undefined;
     const n = through ? lanes.through++ : lanes.between++, z = through ? wallZ : (size[a!]!.z + size[b!]!.z) / 2;
     met.push(z, ...[a, b].flatMap((r) => (r === undefined ? [] : size[r]!.z)));
-    return { x: crossX + (through ? ((n % 5) - 2) * 0.012 : (n % 2 ? -1 : 1) * (0.036 + Math.floor((n % 16) / 2) * 0.012)), z, up: CROSS_UP + Math.floor(n / (through ? 5 : 16)) * 0.012, through };
+    return { x: crossX + (through ? ((n % 5) - 2) * 0.012 : -(out ? 0.034 : 0.012) - (n % 11) * 0.0088), z, up: CROSS_UP + Math.floor(n / (through ? 5 : 11)) * 0.012, through };
   });
   const halves = new Map<number, CableEntry>(), cables: CableEntry[] = [], cords: CableEntry[] = [], packets: Registry['packets'] = [], built: { root: THREE.Group; registry: Registry; row: number }[] = [];
   racksOf.forEach((racks, i) => {
@@ -2879,7 +2881,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   // length of its connector, rises/drops in the y-z plane (so, seen from the front, it moves only vertically over its
   // own device) into the channel beside that device — the middle of a free U when there is one, else the seam between
   // two devices — runs sideways ONLY in that channel and turns into the side vertical manager.
-  /** `fingers`: of a horizontal manager, [x of the first, pitch, how many, half the width of a tip], from the middle of the rack. */
+  /** `fingers`: of a horizontal manager, [x of the first, pitch, how many, half the width of a finger], from the middle of the rack. */
   interface Span { lo: number; hi: number; duct: boolean; fingers?: readonly [number, number, number, number] }
   const spanCache = new Map<RackEntry, Span[]>();
   function deviceSpanAt(rack: RackEntry, y: number) {
@@ -2890,7 +2892,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       for (const d of Object.values(registry.devices)) {
         if (d.group.parent !== rack.group) continue;
         const cy = d.group.getWorldPosition(tmp).y, hh = d.def.h * U / 2;
-        spans.push({ lo: cy - hh, hi: cy + hh, duct: d.def.kind === 'duct', fingers: d.def.kind !== 'duct' ? undefined : d.def.chassisAsset ? [-0.198, 0.036, 12, 0.0105] : [-(PANEL_W - 0.03) / 2 + 0.008, (PANEL_W - 0.046) / 12, 13, 0.0048] });
+        spans.push({ lo: cy - hh, hi: cy + hh, duct: d.def.kind === 'duct', fingers: d.def.kind !== 'duct' ? undefined : d.def.chassisAsset ? [-0.198, 0.036, 12, 0.006] : [-(PANEL_W - 0.03) / 2 + 0.008, (PANEL_W - 0.046) / 12, 13, 0.0048] });
       }
       for (const u of rack.managers ?? []) spans.push({ lo: RAIL_BASE_M + (u - 1) * U, hi: RAIL_BASE_M + u * U, duct: true, fingers: [-(PANEL_W - 0.016) / 2 + 0.008, (PANEL_W - 0.032) / 13, 14, 0.0048] });
       spanCache.set(rack, spans);
@@ -2942,7 +2944,9 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     const before = leg.points.slice(0, -1);
     // a stiff cable takes the turn deeper in the manager, or from further in front
     for (const early of [false, true]) for (const back of [0, 0.025, 0.05, 0.075]) for (const run of [leg.lz, rail + 0.055, rail + 0.08]) for (const fan of [Math.floor((n % 48) / 2), Math.floor((n % 48) / 4), 0]) {
-      const y = leg.y + laneDir * fan * 0.0062;
+      let y = leg.y + laneDir * fan * 0.0062;
+      const ring = RAIL_BASE_M + Math.round((y - RAIL_BASE_M) / (2 * U)) * 2 * U; // it slips in between two rings, never through one
+      if (Math.abs(y - ring) < 0.015) y = ring + laneDir * 0.015;
       // past the units before it leaves their channel, only a stiff one starts to turn over them
       const pts = [...before, ...(early ? [] : [new THREE.Vector3(rack.x + s * 0.228, leg.y, run)]), new THREE.Vector3(slot, leg.y + (y - leg.y) * 0.4, run), new THREE.Vector3(slot, y, rail), new THREE.Vector3(leg.lx, y, z - back)];
       if (fits([...pts, new THREE.Vector3(leg.lx, y + laneDir * 0.2, z - back)], minBend)) return { ...leg, y, lz: z - back, points: pts };
@@ -2950,27 +2954,93 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     const y = leg.y;
     return { ...leg, lz: z, points: [...before, new THREE.Vector3(slot, y, leg.lz), new THREE.Vector3(slot, y, rail), new THREE.Vector3(leg.lx, y, z)] };
   }
-  /** Out of the plug and in one sweep between the fingers of the horizontal manager next to the unit, then along inside it to the side.
-   *  A 1U finger duct is 72-94 mm deep and takes 14 Cat6A at the recommended 30 % fill, 45 at most (FS CMH-SFD1U, StarTech CMDUCT1UX, Panduit WMPFSE). */
-  function managerLeg(p: THREE.Vector3, rack: RackEntry, lx: number, n: number, R: number, minBend: number, middle: number, s: number, zMin: number, toward: number): Leg | null {
-    const dir = Math.sign(toward - p.x) || 1, turn = p.z + routeRigid + R * 1.02, wish = comfort, face = rack.d / 2 - EAR_FRONT;
-    if (wish !== 1) { // it goes through the manager even when only the medium's own bend radius fits there
-      comfort = 1;
-      const narrow = managerLeg(p, rack, lx, n, bendR(minBend), minBend, middle, s, zMin, toward);
-      comfort = wish;
-      return narrow;
-    }
-    for (const row of [n, n + 1, n + 2]) {
-      const y = middle + s * (0.003 + (row % 3) * 0.0045), z = Math.max(turn + 0.001, p.z + 0.044 - (Math.floor(n / 3) % 3) * routeRadius * 2.2);
-      for (const q of portBeside(rack, p, dir, 0.05, y) ? [0.02, 0.016] : [0.05, 0.035, 0.02]) {
-        const head = [p.clone(), new THREE.Vector3(p.x, p.y, turn), new THREE.Vector3(p.x + dir * q, y, z)];
-        const end = new THREE.Vector3(toward === lx ? rack.x + Math.sign(lx - rack.x) * 0.2525 : p.x + dir * (q + R + routeRigid), y, zMin > face ? zMin : z);
-        if (!fits([...head, end], minBend)) continue;
-        end.x = lx;
-        return intoRings(rack, { y, lx, lz: end.z, head: 3, points: [...head, end] }, zMin, minBend, n);
+  /** Which leads go through a horizontal manager, and where between its fingers each of them passes. */
+  const piles = new Map<Span, { link: number; p: THREE.Vector3; x: number }[]>();
+  const pileOf = (rack: RackEntry, duct: Span) => {
+    let list = piles.get(duct);
+    if (!list) {
+      piles.set(duct, (list = []));
+      for (const [link, l] of opts.links.entries()) for (const [dev, port] of [l.a, l.b]) {
+        const p = registry.racks[registry.devices[dev]?.rackKey ?? ''] === rack ? worldPort(dev, port) : undefined, own = p && !isRearPort(rack, p) && deviceSpanAt(rack, p.y);
+        if (!p || !own) continue;
+        const up = portUp(rack, p), away = up ? duct.lo - own.hi : own.lo - duct.hi;
+        if (away > -0.001 && away < U * 1.2) list.push({ link, p, x: p.x });
+      }
+      const gaps = new Map<string, typeof list>(), pitch = 0.0065, room = pitch / 2 + 0.0006;
+      for (const q of list) { const id = `${gapAt(rack, duct, q.p.x)[0]}|${q.p.y > duct.hi}`; gaps.set(id, [...(gaps.get(id) ?? []), q]); }
+      for (const row of gaps.values()) { // side by side in their gap, in the order of their ports
+        const [g0, g1] = gapAt(rack, duct, row[0]!.p.x);
+        row.sort((q, w) => q.p.x - w.p.x || q.p.y - w.p.y);
+        row.forEach((q, k) => { q.x = Math.max(q.p.x, k ? row[k - 1]!.x + pitch : g0 + room); });
+        for (let k = row.length - 1; k >= 0; k--) row[k]!.x = Math.min(row[k]!.x, k < row.length - 1 ? row[k + 1]!.x - pitch : g1 - room);
       }
     }
-    return null;
+    return list;
+  };
+  /** How deep a lead cuts into the fingers or the back of a horizontal manager, metres. */
+  const intoFingers = (rack: RackEntry, duct: Span, curve: THREE.Curve<THREE.Vector3>) => {
+    const [first, pitch, n, half] = duct.fingers!, face = rack.d / 2 - EAR_FRONT, r = routeRadius;
+    let deep = 0;
+    for (const p of curve.getSpacedPoints(Math.ceil(curve.getLength() / 0.003))) {
+      if (p.y < duct.lo - r || p.y > duct.hi + r || p.z < face - 0.002 || p.z > face + 0.076 || Math.abs(p.x - rack.x) > 0.24) continue;
+      if (p.y > duct.lo && p.y < duct.hi) deep = Math.max(deep, face + r - p.z);
+      const k = THREE.MathUtils.clamp(Math.round((p.x - rack.x - first) / pitch), 0, n - 1), dx = Math.max(0, Math.abs(p.x - rack.x - first - k * pitch) - half);
+      for (const y of [duct.lo + 0.0015, duct.hi - 0.0015]) deep = Math.max(deep, r - Math.hypot(dx, Math.max(0, Math.abs(p.y - y) - 0.0013)));
+    }
+    return deep;
+  };
+  /** Out of the plug, between two fingers of the horizontal manager next to the unit, and along inside it to the side. The cables lie in it as
+   *  they are laid by hand: the one that comes from furthest first, on the lower fingers at the back, the next beside it, then layer on layer.
+   *  A 1U finger duct is 72-94 mm deep and takes 14 Cat6A at the recommended 30 % fill, 45 at most (FS CMH-SFD1U, StarTech CMDUCT1UX, Panduit WMPFSE). */
+  function managerLeg(p: THREE.Vector3, rack: RackEntry, lx: number, minBend: number, duct: Span, zMin: number, toward: number): Leg | null {
+    const id = [p.x, p.y, p.z, lx, zMin, toward, minBend, routeRadius, routeRigid].map((v) => v.toFixed(4)).join() + laneDir + runSide, known = managerLegs.get(id);
+    if (known !== undefined) return known && { ...known, points: known.points.map((q) => q.clone()) };
+    const leg = legThrough(p, rack, lx, minBend, duct, zMin, toward);
+    managerLegs.set(id, leg && { ...leg, points: leg.points.map((q) => q.clone()) });
+    return leg;
+  }
+  const managerLegs = new Map<string, Leg | null>(); // the side, the direction and three widths of turn are tried with the same lead
+  function legThrough(p: THREE.Vector3, rack: RackEntry, lx: number, minBend: number, duct: Span, zMin: number, toward: number): Leg | null {
+    const wish = comfort;
+    comfort = 1; // it goes through the manager even when only the medium's own bend radius fits there
+    try {
+      const R = bendR(minBend), dir = Math.sign(toward - p.x) || 1, face = rack.d / 2 - EAR_FRONT, below = p.y < duct.lo;
+      const pile = pileOf(rack, duct), mine = pile.find((q) => q.p.distanceTo(p) < 1e-4), far = (link: number) => Math.max(...pile.filter((q) => q.link === link).map((q) => Math.abs(q.p.x - lx)));
+      const own = mine ? far(mine.link) : 0, rank = mine ? new Set(pile.filter((q) => q.link !== mine.link && (sideOf.get(q.link) ?? 0) === runSide && (far(q.link) > own || (far(q.link) === own && q.link < mine.link))).map((q) => q.link)).size : 0;
+      const cell = Math.max(0.0062, routeRadius * 2.06), floor = duct.lo + 0.0029 + routeRadius, y = Math.min(floor + Math.floor(rank / 5) * cell, duct.hi - 0.0029 - routeRadius), z = face + 0.0005 + routeRadius + (rank % 5) * cell;
+      const x0 = mine?.x ?? p.x, stub = new THREE.Vector3(p.x, p.y, p.z + routeRigid + 0.002), endX = toward === lx ? rack.x + Math.sign(lx - rack.x) * 0.2525 : 0, row = below ? duct.lo : duct.hi;
+      let best = null as Leg | null, least = 0.0004;
+      // through its own gap, or slanting on through the next one on its way
+      const ways = [x0, ...[0.004, 0.009, 0.014, 0.019, 0.024, 0.03, 0.036].map((v) => p.x + dir * v).filter((v) => { const [g0, g1] = gapAt(rack, duct, v); return v > g0 + routeRadius && v < g1 - routeRadius; })];
+      /** Is this way between the fingers clear, and does the turn round the rail fit after it. */
+      const take = (head: THREE.Vector3[], end: THREE.Vector3) => {
+        if (!fits([...head, end], minBend)) return false;
+        let deep = intoFingers(rack, duct, routedCurve([...head, end], minBend));
+        if (deep >= least) return false;
+        end.x = lx;
+        const leg = intoRings(rack, { y: end.y, lx, lz: end.z, head: head.length, points: [...head, end] }, zMin, minBend, rank); // the lowest of the pile turns off first
+        const whole = [...leg.points, new THREE.Vector3(lx, leg.y + laneDir * 0.2, leg.lz)], kink = endX && !fits(whole, minBend) ? 0.0003 : 0;
+        if (endX) deep = Math.max(deep, intoFingers(rack, duct, routedCurve(whole, minBend)));
+        if (deep + kink >= least) return false;
+        least = deep + kink;
+        best = leg;
+        return least <= 0;
+      };
+      // up (or down) between two fingers while it still comes forward, then round to the side and down onto the pile
+      search: for (const down of endX ? [0.11, 0.08, 0.06, 0.045, 0] : [0.06, 0]) for (const way of ways) for (const hump of below ? [0.018, 0.024, 0.03] : [0.02, 0.012]) for (const [lift, out] of [[0.35, 1.3], [0.5, 1.6], [0.2, 1.3], [0.5, 1.3]] as const) {
+        const turn = p.z + routeRigid + R * out, from = new THREE.Vector3(p.x, p.y, p.z + routeRigid + 0.001 + R * lift), bend = new THREE.Vector3(way, Math.max(y, duct.lo + hump), turn), to = way + dir * down;
+        if (turn > face + 0.071 - routeRadius || (down && endX && dir * (endX - to) < 0.02)) continue;
+        if (take([p.clone(), from, bend, ...(down ? [new THREE.Vector3(to, y, z)] : [])], new THREE.Vector3(endX || to + dir * (R + routeRigid), down ? y : bend.y, down ? z : turn))) break search;
+      }
+      // or slanting on through a gap further along
+      if (!best) slanted: for (const down of [0.06, 0.03, 0]) for (const hump of below ? [0.018, 0.022] : [0.02, 0.006]) for (const way of ways) for (const slant of [dir * (way - p.x), 0.012, 0.005]) for (const out of [1.02, 1.3, 1.6]) {
+        const turn = p.z + routeRigid + R * out, high = Math.max(y, duct.lo + hump), part = (row - p.y) / (high - p.y), q = slant / part, x = way - dir * slant;
+        if (slant < 0.004 || q > 0.09 || turn > face + 0.071 - routeRadius || (endX && dir * (endX - x) < q + down + 0.02)) continue;
+        const head = [p.clone(), stub, new THREE.Vector3(x, p.y, turn), new THREE.Vector3(x + dir * q, high, turn), ...(down ? [new THREE.Vector3(x + dir * (q + down), y, z)] : [])], last = head[head.length - 1]!;
+        if (take(head, new THREE.Vector3(endX || last.x + dir * (R + routeRigid), last.y, last.z))) break slanted;
+      }
+      return best;
+    } finally { comfort = wish; }
   }
 
   /** Port -> connector lead -> y-z rise/drop to the channel -> channel run to the lane at `lx`. `yAt` forces the channel height. */
@@ -2982,7 +3052,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const s = up ? 1 : -1, edge = up ? span.hi : span.lo, next = deviceSpanAt(rack, edge + s * U * 0.5);
       const manager = next ?? deviceSpanAt(rack, edge + s * U * 1.5); // right beside it, or past one empty unit
       if (manager?.duct && !isRearPort(rack, p)) {
-        const inside = managerLeg(p, rack, lx, n, R, minBend, (manager.lo + manager.hi) / 2, s, zMin, toward);
+        const inside = managerLeg(p, rack, lx, minBend, manager, zMin, toward);
         if (inside) return inside;
       }
       if (next) { y = edge; tight = true; } // device seam: stack in depth, not height
@@ -3044,10 +3114,9 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   }
 
   /** The side manager (near one first) whose lane leaves room for both corners of the channel run. */
-  function managerSides(rack: RackEntry, chan: number, x: number, minBend: number) {
+  function managerSides(rack: RackEntry, chan: number) {
     const near = bundleSide(rack) < 0 ? 2 * rack.x - chan : chan, far = 2 * rack.x - near; // the rack's bundle side first
-    const R = bendR(minBend);
-    return Math.abs(near - x) >= 2.1 * R ? (runSide && !powerRun ? [near] : [near, far]) : [far, near];
+    return runSide && !powerRun ? [near] : [near, far]; // a cable never goes up the other side on its own
   }
 
   /** Port -> channel -> front vertical-manager lane. */
@@ -3069,9 +3138,10 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     const rad = Math.max(0.004, minBend);
     const zb = isRearPort(rack, p) ? -Infinity : bundleZ(rack);
     const wish = comfort;
-    let side = managerX;
+    const sides = managerSides(rack, managerX);
+    let side = sides[0]!; // a data cable climbs with the others of its rack, never up the other side on its own
     comfort = 1; // the side is chosen at the medium's own limit
-    for (side of managerSides(rack, managerX, p.x, minBend)) {
+    if (powerRun) for (side of sides) {
       laneDir = exit.kind === 'top' || exit.p.y > p.y ? 1 : -1;
       const at = channelLeg(p, rack, side, n, minBend, undefined, zb);
       if (fits([...at.points, new THREE.Vector3(at.lx, rack.h - 0.04, at.lz)], minBend)) break;
@@ -3131,10 +3201,13 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     comfort = 1;
     const tight = rackCandidates(a, b, chanA, laneA, laneB, exitA.rack, minBend);
     const pick = Math.max(0, tight.findIndex((pts) => fits(pts, minBend)));
+    const exact = fingered.has(tight[pick]!) ? routedCurve(tight[pick]!, minBend) : undefined; // checked against the fingers as it is
     comfort = wish;
+    if (exact) return exact;
     return routedCurve((wish === 1 ? tight : rackCandidates(a, b, chanA, laneA, laneB, exitA.rack, minBend))[pick] ?? tight[pick]!, minBend);
   }
 
+  const fingered = new WeakSet<THREE.Vector3[]>();
   function rackCandidates(
     a: THREE.Vector3, b: THREE.Vector3, chanA: number, laneA: number, laneB: number, rack: RackEntry, minBend: number,
   ): THREE.Vector3[][] {
@@ -3166,8 +3239,26 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         }
       }
       const face = Math.max(a.z, b.z), out = routeRigid + R * 1.02, dx = b.x - a.x, dir = Math.sign(dx) || 1;
-      for (const z of [0.044, 0.05].map((v) => face + v - (laneA % 3) * routeRadius * 2.2)) { // through the fingers and along inside the manager
+      for (const z of [0.044, 0.05, 0.038].map((v) => face + v - (laneA % 3) * routeRadius * 2.2)) { // through the fingers and along inside the manager
         const ends = [a.clone(), new THREE.Vector3(a.x, a.y, a.z + out)], home = [new THREE.Vector3(b.x, b.y, b.z + out), b.clone()];
+        const through = deviceSpanAt(rack, duct)!, clear = (x: number) => { const [g0, g1] = gapAt(rack, through, x), room = routeRadius + 0.0006; return THREE.MathUtils.clamp(x, g0 + room, Math.max(g0 + room, g1 - room)); };
+        for (const lift of Math.abs(dx) > 0.03 ? [1.12, 1, 0.7] : []) {
+          const [sa, sb] = [a, b].map((p) => new THREE.Vector3(p.x, p.y, p.z + routeRigid + 0.001 + R * lift)) as [THREE.Vector3, THREE.Vector3];
+          const at = [clear(a.x), clear(b.x)] as [number, number], way = () => [a.clone(), sa, new THREE.Vector3(at[0], duct, z), new THREE.Vector3(at[1], duct, z), sb, b.clone()];
+          let deep = 1;
+          // the turns are wide: the corner lies a little to the side of the gap the lead passes through
+          for (const end of [0, 1, 0] as const) {
+            const from = at[end];
+            let best = from;
+            for (const off of [0, 0.006, -0.006, 0.012, -0.012, 0.018, 0.024]) {
+              at[end] = from + (end ? dir : -dir) * off;
+              const now = fits(way(), minBend) ? intoFingers(rack, through, routedCurve(way(), minBend)) : 1;
+              if (now < deep) { deep = now; best = at[end]; }
+              if (deep < 0.0004) { const pts = way(); fingered.add(pts); return [pts]; }
+            }
+            at[end] = best;
+          }
+        }
         for (const q of Math.abs(dx) > 0.09 ? [0.035, 0.02] : []) {
           const pts = [...ends, new THREE.Vector3(a.x + dir * q, duct, z), new THREE.Vector3(b.x - dir * q, duct, z), ...home];
           if (fits(pts, minBend)) return [pts];
@@ -3184,7 +3275,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const pts = [square, sweep, straight].find((p) => fits(p, minBend));
       if (pts) return [pts];
     }
-    for (const side of managerSides(rack, chanA, (a.x + b.x) / 2, minBend)) {
+    for (const side of managerSides(rack, chanA)) {
       for (const [ua, ub, sweep] of combos.flatMap(([u, v]) => (rearA && rearB ? [[u, v, false]] : [[u, v, true], [u, v, false]]) as [boolean, boolean, boolean][])) {
         const aim = (to: 1 | -1) => { laneDir = to; }, down = Math.sign(b.y - a.y) || 1;
         aim(down as 1 | -1);
@@ -3629,28 +3720,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       deviceSpanAt(rack, 0);
       const spans = (spanCache.get(rack) ?? []).filter((s) => s.hi > Math.min(...part.map((p) => p.y)) - 0.25 && s.lo < Math.max(...part.map((p) => p.y)) + 0.05);
       const inside = spans.find((s) => s.duct && part.some((p, i) => i > 0 && Math.abs(p.x - rack.x) < 0.2 && p.y > s.lo && p.y < s.hi && Math.abs(p.x - part[i - 1]!.x) > step * 0.8));
-      const pins: number[] = [];
-      const obstacles = spans.flatMap((s): Obstacle[] => {
-        if (s !== inside) return [{ lo: [rack.x - 0.2415, s.lo, -rack.d / 2], hi: [rack.x + 0.2415, s.hi, s.duct ? reach : face + 0.002] }];
-        // it lies on the lower fingers, layer on layer; a lead from below comes up between two of them
-        const back: Obstacle = { lo: [rack.x - 0.2415, s.lo, -rack.d / 2], hi: [rack.x + 0.2415, s.hi, face + 0.003] }, y = s.lo + 0.003 + (Math.floor(order / 9) % 3) * profile.radiusM * 2;
-        const obst: Obstacle[] = [back, { lo: [rack.x - 0.2465, s.lo - 0.08, reach - 0.004], hi: [rack.x + 0.2465, s.hi + 0.08, reach + 0.3] }]; // and behind their turned-up tips
-        const rows = [{ below: true, lo: s.lo - 0.015, hi: y }, { below: false, lo: s.hi - 0.003, hi: s.hi + 0.015 }];
-        for (const row of rows) {
-          // a lead comes in between two fingers; everywhere else the row is closed to it
-          const gaps = [part[0]!, ...(lane < 0 ? [part[n]!] : [])].filter((p) => (row.below ? p.y < s.lo : p.y > s.hi)).map((p) => {
-            const line = p === part[0] ? part : [...part].reverse(), k = Math.max(1, line.findIndex((q) => (row.below ? q.y >= s.lo : q.y <= s.hi))), at = line[k]!;
-            const gap = gapAt(rack, s, at.x), room = profile.radiusM + 0.001, shift = THREE.MathUtils.clamp(at.x, gap[0] + room, Math.max(gap[0] + room, gap[1] - room)) - at.x;
-            for (let j = 2; j < Math.min(line.length - 2, k + 9); j++) line[j]!.x += shift * (j <= k ? THREE.MathUtils.smoothstep(j, 1, Math.max(2, k)) : 1 - THREE.MathUtils.smoothstep(j, k + 1, k + 9)); // the hand leads it there
-            pins.push(part.indexOf(at), part.indexOf(line[k - 1]!)); // the two fingers hold it there
-            return gap;
-          }).sort((q, w) => q[0] - w[0]);
-          if (!row.below && !gaps.length) continue; // from the side: nothing passes the upper row
-          let from = rack.x - 0.2465;
-          for (const [g0, g1] of [...gaps, [rack.x + 0.2465, 9]]) { if (g0! - from > 0.004) obst.push({ lo: [from, row.lo, face], hi: [g0!, row.hi, reach] }); from = Math.max(from, g1!); }
-        }
-        return obst;
-      });
+      if (inside) return pts; // it lies on the fingers all the way: nothing left to hang
+      const obstacles = spans.map((s): Obstacle => ({ lo: [rack.x - 0.2415, s.lo, -rack.d / 2], hi: [rack.x + 0.2415, s.hi, s.duct ? reach : face + 0.002] }));
       obstacles.push({ lo: [rack.x - 0.3, 0, rack.d / 2 + 0.012], hi: [rack.x + 0.3, rack.h, rack.d / 2 + 0.3] }); // the door has to close
       for (const side of [-1, 1]) obstacles.push({ lo: [side < 0 ? rack.x - 0.246 : rack.x + 0.22, 0, face - 0.03], hi: [side < 0 ? rack.x - 0.22 : rack.x + 0.246, rack.h, face] }); // the rails
       const stiff = Math.round(0.022 / step), o = part[0]!, id = [media, onSite, order % 27, Number.isFinite(stock) ? Math.min(0.03, stock - curve.getLength()) : 1, ...[part[n >> 2]!, part[n >> 1]!, part[(3 * n) >> 2]!, part[n]!].flatMap((p) => [p.x - o.x, p.y - o.y, p.z - o.z]), ...obstacles.flatMap((q) => [...q.lo, ...q.hi].map((v, i) => v - [o.x, o.y, o.z][i % 3]!))].map((v) => (typeof v === 'number' ? v.toFixed(3) : v)).join();
@@ -3658,20 +3729,19 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       if (!rel) {
         const limit = profile.minBendM ?? 0.02, laid = part.map((p) => p.y);
         let least = limit * 0.8; // a soft cord hanging free gives a little rather than stand up as an arch
-        search: for (const low of inside ? [null] : lane < 0 ? [0.06, 0.03, 0] : [0.045, 0.02, 0]) {
-          if (low !== null) { // nothing carries it: it starts out hanging between the plug and the rail
-            const a = laid[stiff + 1]!, b = laid[n - 1]!;
-            for (let k = stiff + 2; k < n - 1; k++) { const t = (k - stiff - 1) / (n - stiff - 2); part[k]!.y = a + (b - a) * t - low * n * step * Math.sin(Math.PI * t); }
-          }
+        search: for (const low of lane < 0 ? [0.06, 0.03, 0] : [0.045, 0.02, 0]) {
+          // nothing carries it: it starts out hanging between the plug and the rail
+          const a = laid[stiff + 1]!, b = laid[n - 1]!;
+          for (let k = stiff + 2; k < n - 1; k++) { const t = (k - stiff - 1) / (n - stiff - 2); part[k]!.y = a + (b - a) * t - low * n * step * Math.sin(Math.PI * t); }
           const length = part.reduce((m, p, i) => (i ? m + p.distanceTo(part[i - 1]!) : 0), 0);
-          for (const wish of inside ? [0.022, 0.01, 0.003] : [0.035, 0.015, 0.003]) {
+          for (const wish of [0.035, 0.015, 0.003]) {
             const slack = Math.min(wish, Math.max(0, (stock - 0.004 - curve.getLength()) / 2 / length));
-            const rest = settleCable({ start: part, body, obstacles, nodes: n, lengthM: length * (1 + slack), held: (k, m) => k <= stiff || pins.includes(k) || (lane < 0 ? k >= m - stiff : k >= m - 1) }, 90);
-            // no corner where the hanging part meets the tied one, nor between the fingers
+            const rest = settleCable({ start: part, body, obstacles, nodes: n, lengthM: length * (1 + slack), held: (k, m) => k <= stiff || (lane < 0 ? k >= m - stiff : k >= m - 1) }, 90);
+            // no corner where the hanging part meets the tied one
             const whole = [...rest, ...pts.slice(last + 1, last + 12).map((p) => p.clone())];
             even(whole, 3, Math.min(whole.length - 4, last + 5), 8);
             const bend = tightestBend(finely(whole).slice(4, -10));
-            if (bend < limit * 1.02 && (inside || bend <= least)) continue;
+            if (bend < limit * 1.02 && bend <= least) continue;
             rel = whole.slice(0, last + 1 + 5).map((p) => p.clone().sub(o));
             if (bend >= limit * 1.02) break search;
             least = bend;
@@ -3797,7 +3867,13 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     const across = (from: number, to: number) => { const e = [rack.x + s * (from + r), rack.x + s * (to - r)].sort((a, b) => a - b); if (e[1]! - e[0]! < 0.13) { out[0] = e[0]!; out[3] = e[1]!; } };
     if (side > 0.2465) {
       if (p.z > face - 0.019) across(0.2455, Math.max(0.2595, rack.w / 2 - 0.0405));
-      else { across(0.2475, rack.w / 2 - 0.0145); out[5] = face - 0.018 - r; }
+      else {
+        across(0.2475, rack.w / 2 - 0.0145);
+        const ring = RAIL_BASE_M + Math.round((p.y - RAIL_BASE_M) / (2 * U)) * 2 * U, beside = Math.abs(p.y - ring);
+        out[5] = face - 0.018 - r;
+        if (p.z < face - 0.024 - r * 0.7) { if (beside < 0.016) out[5] = face - 0.024 - r; } // behind the front of the ring
+        else if (beside < 0.02) out[p.y > ring ? 1 : 4] = ring + Math.sign(p.y - ring) * Math.min(beside, 0.005 + r); // slipping in beside it
+      }
       return out;
     }
     if (p.z < face - 0.004) return null;
