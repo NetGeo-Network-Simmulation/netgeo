@@ -14,10 +14,12 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Callable
 
 from app.models import (
     CoverageCircle,
     CoverageRasterRequest,
+    CoverageSite,
     Node,
     ProductSelectRequest,
     PtmpRequest,
@@ -306,7 +308,23 @@ def _study_key(req: CoverageRasterRequest) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()[:16]
 
 
-def coverage_raster(req: CoverageRasterRequest) -> dict:
+def antenna_loss_db(site: CoverageSite, bearing_deg: float, below_deg: float) -> float:
+    """dB below its peak gain that a sector antenna radiates towards a bearing and an angle below the horizon.
+
+    Element pattern of 3GPP TR 38.901 table 7.3-1: ``12 (angle / beamwidth)^2`` in each plane, capped at 30 dB, sum capped at 30 dB.
+    Real antennas have side lobes and nulls; the maker's pattern file is always better."""
+    if site.azimuth_deg is None:
+        return 0.0
+    across = min(12.0 * (_angular_diff(bearing_deg, site.azimuth_deg) / site.beamwidth_deg) ** 2, 30.0)
+    down = min(12.0 * ((below_deg - site.downtilt_deg) / site.beamwidth_v_deg) ** 2, 30.0)
+    return min(across + down, 30.0)
+
+
+_PATH_POINTS = 24   # terrain samples between a transmitter and a cell
+_NOT_WORTH_DBM = -110.0   # far below any legend step: no use working out what the hills take from it
+
+
+def coverage_raster(req: CoverageRasterRequest, height: Callable[[float, float], float] | None = None) -> dict:
     """Compute a best-server RSSI raster (dBm per cell) over the request's bbox.
 
     O(sites × cells), bounded by ``MAX_COVERAGE_CELLS``. Great-circle distance
@@ -330,6 +348,7 @@ def coverage_raster(req: CoverageRasterRequest) -> dict:
             preset["tx_power_dbm"] if s.tx_power_dbm is None else s.tx_power_dbm,
             preset["freq_mhz"] if s.freq_mhz is None else s.freq_mhz,
             preset["tx_gain_dbi"] if s.tx_gain_dbi is None else s.tx_gain_dbi,
+            s, height(s.lat, s.lon) if height else 0.0,
         )
         for s in req.sites
     ]
@@ -341,10 +360,17 @@ def coverage_raster(req: CoverageRasterRequest) -> dict:
         for c in range(cols):
             lon = min_lon + (c + 0.5) / cols * (max_lon - min_lon)
             best = -math.inf
-            for slat, slon, sh, sp, sf, sg in sites:
+            ground = height(lat, lon) if height else 0.0
+            for slat, slon, sh, sp, sf, sg, site, foot in sites:
                 dist = rf.haversine_m(slat, slon, lat, lon)
                 loss = prop.path_loss(req.model_id, dist, sf, sh, req.rx_height_m, **req.params)
                 rssi = sp + sg + req.rx_gain_dbi - loss - req.misc_loss_db
+                if site.azimuth_deg is not None:
+                    below = math.degrees(math.atan2(foot + sh - ground - req.rx_height_m, max(dist, 1.0)))
+                    rssi -= antenna_loss_db(site, _bearing_deg(slat, slon, lat, lon), below)
+                if height and req.model_id == "fspl" and rssi > max(best, _NOT_WORTH_DBM):
+                    path = [(dist * k / _PATH_POINTS, height(slat + (lat - slat) * k / _PATH_POINTS, slon + (lon - slon) * k / _PATH_POINTS)) for k in range(_PATH_POINTS + 1)]
+                    rssi -= rf.diffraction_loss_db(dist, sf * 1e6, sh, req.rx_height_m, path)
                 best = max(best, rssi)
             row_vals.append(round(best, 2))
         values.append(row_vals)

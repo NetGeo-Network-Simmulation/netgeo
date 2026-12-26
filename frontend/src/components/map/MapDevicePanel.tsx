@@ -1,231 +1,70 @@
 /**
- * MapDevicePanel — right-side properties panel for the selected map device.
- * Shows name, kind, coordinates, signal settings (txPower, frequency, range,
- * antennaHeight) and IP. Link quality info includes RSSI, rain fade, LOS status.
+ * MapDevicePanel — radio and antenna of the device selected on the map. Everything the coverage layer and the link planner read is
+ * edited here and saved on the device itself. Shows nothing for devices without a radio.
  */
-import { Radio, Smartphone, RadioTower, MapPin, Signal, X, Mountain } from 'lucide-react';
-import { useMapStore, calcRssi, rssiColor, type MapDeviceKind } from '@/store/mapStore';
-import { cn } from '@/lib/cn';
-import { Select } from '@/components/ui/Select';
+import { useState } from 'react';
+import { RadioTower, X } from 'lucide-react';
+import { nodesApi } from '@/api/client';
+import type { NodeModel, Radio } from '@/api/types';
+import { useTopologyStore } from '@/store/topologyStore';
+import { antennaHeightM } from '@/lib/antenna';
 
-const FREQ_OPTIONS = [
-  { value: '2.4', label: '2.4 GHz' },
-  { value: '5', label: '5 GHz' },
-  { value: '5.8', label: '5.8 GHz' },
-  { value: '24', label: '24 GHz (fixed wireless)' },
-  { value: '60', label: '60 GHz (mmWave)' },
-];
+const FIELD = 'w-full rounded-md border border-fg/15 bg-panel px-2 py-1.5 font-mono text-xs text-fg outline-none focus-visible:border-fg/50 focus-visible:ring-2 focus-visible:ring-fg/40';
 
-const KIND_META: Record<MapDeviceKind, { label: string; icon: typeof Radio; color: string }> = {
-  ap:    { label: 'Access Point',  icon: Radio,       color: 'rgb(var(--ng-fg-rgb))' },
-  cpe:   { label: 'CPE / Client',  icon: Smartphone,  color: 'rgb(var(--ng-fg-rgb))' },
-  tower: { label: 'Tower / Relay', icon: RadioTower,  color: 'rgb(var(--ng-fg-rgb))' },
-};
-
-const LOS_BADGE: Record<string, { label: string; color: string }> = {
-  clear:   { label: 'Clear ✓',    color: '#34C759' },
-  partial: { label: 'Partial ⚠',  color: '#FFCC00' },
-  blocked: { label: 'Blocked ✗',  color: '#FF453A' },
-  unknown: { label: 'Unknown…',   color: '#8E8E93' },
-};
-
-export function MapDevicePanel() {
-  const device = useMapStore((s) => s.selectedDevice());
-  const updateDevice = useMapStore((s) => s.updateDevice);
-  const selectDevice = useMapStore((s) => s.selectDevice);
-  const links = useMapStore((s) => s.linkList());
-
-  if (!device) return null;
-
-  const meta = KIND_META[device.kind];
-  const Icon = meta.icon;
-
-  const myLinks = links.filter((l) => l.fromId === device.id || l.toId === device.id);
-  const patch = (p: Parameters<typeof updateDevice>[1]) => updateDevice(device.id, p);
-
+function Num({ label, value, min, max, step = 1, onCommit }: { label: string; value: number; min?: number; max?: number; step?: number | 'any'; onCommit: (v: number) => void }) {
   return (
-    <div className="pointer-events-auto flex min-h-0 w-72 flex-col animate-fade-in">
-      <div className="glass-strong flex min-h-0 flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg">
-        {/* Header */}
-        <div
-          className="flex items-center gap-2.5 border-b border-fg/10 px-4 py-3"
-          style={{ background: `rgb(var(--ng-fg-rgb) / 0.15)` }}
-        >
-          <div
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg"
-            style={{ background: 'rgb(var(--ng-fg-rgb) / 0.15)', color: 'rgb(var(--ng-fg-rgb))' }}
-          >
-            <Icon className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-fg/90">{device.name}</p>
-            <p className="text-[10px] text-fg/40">{meta.label}</p>
-          </div>
-          <button
-            onClick={() => selectDevice(null)}
-            aria-label="Close panel"
-            className="grid h-6 w-6 place-items-center rounded-md text-fg/40 hover:bg-fg/10 hover:text-fg"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        <div className="ng-scroll min-h-0 space-y-3 overflow-auto p-4">
-          {/* Name */}
-          <Field label="Name">
-            <input
-              value={device.name}
-              onChange={(e) => patch({ name: e.target.value })}
-              className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 text-sm text-fg/90 outline-none transition-colors focus:border-fg/50"
-            />
-          </Field>
-
-          {/* Coordinates */}
-          <div className="flex items-center gap-1.5 rounded-md bg-fg/5 px-3 py-2">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-fg/40" />
-            <span className="font-mono text-[11px] text-fg/60">
-              {device.lat.toFixed(6)}, {device.lng.toFixed(6)}
-            </span>
-          </div>
-
-          {/* Signal Settings */}
-          <section>
-            <h4 className="mb-2 flex items-center gap-1.5 text-[10px] font-medium text-fg/40">
-              <Signal className="h-3 w-3" /> Signal Settings
-            </h4>
-            <div className="space-y-2.5">
-              <Field label="TX Power (dBm)">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="range" min={0} max={33} step={1}
-                    value={device.txPower}
-                    onChange={(e) => patch({ txPower: Number(e.target.value) })}
-                    className="flex-1 accent-accent"
-                  />
-                  <span className="w-8 text-right font-mono text-xs text-fg/70">
-                    {device.txPower}
-                  </span>
-                </div>
-              </Field>
-
-              <Field label="Frequency (GHz)">
-                <Select
-                  aria-label="Frequency (GHz)"
-                  value={String(device.frequency)}
-                  onChange={(v) => patch({ frequency: Number(v) })}
-                  options={FREQ_OPTIONS}
-                  className="w-full"
-                />
-              </Field>
-
-              <Field label="Coverage Radius (m)">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="range" min={50} max={5000} step={50}
-                    value={device.range}
-                    onChange={(e) => patch({ range: Number(e.target.value) })}
-                    className="flex-1 accent-accent"
-                  />
-                  <span className="w-14 text-right font-mono text-xs text-fg/70">
-                    {device.range}m
-                  </span>
-                </div>
-              </Field>
-            </div>
-          </section>
-
-          {/* Antenna Height */}
-          <section>
-            <h4 className="mb-2 flex items-center gap-1.5 text-[10px] font-medium text-fg/40">
-              <Mountain className="h-3 w-3" /> Antenna Height (m AGL)
-            </h4>
-            <div className="flex items-center gap-2">
-              <input
-                type="range" min={1} max={100} step={1}
-                value={device.antennaHeight}
-                onChange={(e) => patch({ antennaHeight: Number(e.target.value) })}
-                className="flex-1 accent-accent"
-              />
-              <span className="w-10 text-right font-mono text-xs text-fg/70">
-                {device.antennaHeight}m
-              </span>
-            </div>
-          </section>
-
-          {/* IP Address */}
-          <Field label="IP Address">
-            <input
-              value={device.ip}
-              onChange={(e) => patch({ ip: e.target.value })}
-              placeholder="192.168.1.1/24"
-              className="w-full rounded-md border border-fg/10 bg-recess/20 px-2.5 py-1.5 font-mono text-sm text-fg/90 outline-none transition-colors focus:border-fg/50"
-            />
-          </Field>
-
-          {/* Links & Signal Quality */}
-          {myLinks.length > 0 && (
-            <section>
-              <h4 className="mb-2 text-[10px] font-medium text-fg/40">
-                Connected Links
-              </h4>
-              <ul className="space-y-1.5">
-                {myLinks.map((l) => {
-                  const effectiveRssi = l.rssi - l.obstructionDb;
-                  const rc = rssiColor(effectiveRssi);
-                  const losBadge = LOS_BADGE[l.los] ?? LOS_BADGE['unknown']!;
-                  return (
-                    <li
-                      key={l.id}
-                      className="space-y-1 rounded-md bg-fg/5 px-2.5 py-2 text-xs"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-fg/60">{l.distance.toLocaleString()} m</span>
-                        <span className="font-semibold" style={{ color: rc }}>
-                          {effectiveRssi.toFixed(1)} dBm
-                        </span>
-                      </div>
-                      {(l.rainDb > 0 || l.obstructionDb > 0) && (
-                        <div className="text-[10px] text-fg/40 space-y-0.5">
-                          {l.rainDb > 0 && <p>Rain: −{l.rainDb.toFixed(1)} dB</p>}
-                          {l.obstructionDb > 0 && <p>Terrain: −{l.obstructionDb.toFixed(1)} dB</p>}
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between">
-                        <span className="text-fg/35">Fresnel r₁: {l.fresnelM} m</span>
-                        <span className="text-[10px] font-semibold" style={{ color: losBadge.color }}>
-                          {losBadge.label}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              {/* Quick RSSI at range edge */}
-              {device.kind !== 'cpe' && (
-                <div className="mt-2 rounded-md bg-fg/5 px-3 py-2 text-[11px] text-fg/50">
-                  Edge RSSI @ {device.range}m:{' '}
-                  <span
-                    className="font-semibold"
-                    style={{ color: rssiColor(calcRssi(device.txPower, device.range, device.frequency)) }}
-                  >
-                    {calcRssi(device.txPower, device.range, device.frequency)} dBm
-                  </span>
-                </div>
-              )}
-            </section>
-          )}
-        </div>
-      </div>
-    </div>
+    <label className="grid min-w-0 gap-0.5 text-[11px] text-fg/60">
+      {label}
+      <input key={value} type="number" defaultValue={value} min={min} max={max} step={step} className={FIELD}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+        onBlur={(e) => { const v = e.currentTarget.valueAsNumber; if (v !== value && Number.isFinite(v) && e.currentTarget.validity.valid) onCommit(v); else e.currentTarget.value = String(value); }} />
+    </label>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function MapDevicePanel() {
+  const node = useTopologyStore((s) => (s.selectedNodeId ? s.nodes.get(s.selectedNodeId) : undefined));
+  const select = useTopologyStore((s) => s.select);
+  const upsert = useTopologyStore((s) => s.upsertNode);
+  const [error, setError] = useState('');
+  const radio = node?.radio;
+  if (!node || !radio || node.lat == null || node.lon == null) return null;
+
+  const save = (patch: Partial<NodeModel>) => {
+    setError('');
+    nodesApi.update(node.id, patch).then(upsert, (e: { message?: string }) => setError(e.message || 'Could not save the radio.'));
+  };
+  const set = (patch: Partial<Radio>) => save({ radio: { ...radio, ...patch } });
+  const sector = radio.azimuth_deg != null;
   return (
-    <label className={cn('block space-y-1')}>
-      <span className="text-[10px] font-medium text-fg/40">{label}</span>
-      {children}
-    </label>
+    <section aria-label={`Radio of ${node.name}`} className="glass-strong pointer-events-auto flex min-h-0 w-64 animate-fade-in flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg">
+      <div className="flex items-center gap-2 border-b border-fg/10 px-3 py-2">
+        <RadioTower className="h-4 w-4 shrink-0 text-fg" aria-hidden />
+        <h2 className="min-w-0 flex-1 truncate text-xs font-medium text-fg" title={node.name}>{node.name}</h2>
+        <button type="button" onClick={() => select({})} aria-label="Close radio panel" className="grid h-6 w-6 place-items-center rounded text-fg/50 hover:bg-fg/10 hover:text-fg"><X className="h-3.5 w-3.5" aria-hidden /></button>
+      </div>
+      <div className="ng-scroll min-h-0 space-y-2.5 overflow-y-auto p-3">
+        <div className="grid grid-cols-2 gap-2">
+          <Num label="TX power, dBm" value={radio.tx_power_dbm} step="any" onCommit={(v) => set({ tx_power_dbm: v })} />
+          <Num label="Antenna gain, dBi" value={radio.antenna_gain_dbi} step="any" onCommit={(v) => set({ antenna_gain_dbi: v })} />
+          <Num label="Frequency, GHz" value={radio.frequency_ghz} min={0.1} max={100} step="any" onCommit={(v) => set({ frequency_ghz: v })} />
+          <Num label="Channel, MHz" value={radio.bandwidth_mhz} min={0.1} step="any" onCommit={(v) => set({ bandwidth_mhz: v })} />
+          <Num label="Height, m" value={antennaHeightM(node) ?? 6} min={0.1} step="any"
+            onCommit={(v) => save({ radio: { ...radio, height_agl_m: v }, ...(node.mount?.height_agl_m != null && { mount: { ...node.mount, height_agl_m: v } }) })} />
+        </div>
+        <label className="flex items-center gap-2 text-xs text-fg">
+          <input type="checkbox" checked={sector} onChange={(e) => set({ azimuth_deg: e.target.checked ? 0 : null })} /> Sector antenna
+        </label>
+        {sector ? (
+          <div className="grid grid-cols-2 gap-2">
+            <Num label="Azimuth, °" value={radio.azimuth_deg!} min={0} max={359} onCommit={(v) => set({ azimuth_deg: v })} />
+            <Num label="Down tilt, °" value={radio.downtilt_deg ?? 0} min={-30} max={60} step="any" onCommit={(v) => set({ downtilt_deg: v })} />
+            <Num label="Beam width, °" value={radio.beamwidth_deg ?? 65} min={1} max={360} step="any" onCommit={(v) => set({ beamwidth_deg: v })} />
+            <Num label="Beam height, °" value={radio.beamwidth_v_deg ?? 10} min={1} max={180} step="any" onCommit={(v) => set({ beamwidth_v_deg: v })} />
+          </div>
+        ) : <p className="text-[11px] text-fg/60">It radiates the same in every direction.</p>}
+        {error && <p role="alert" className="text-[11px] text-danger">{error}</p>}
+      </div>
+    </section>
   );
 }

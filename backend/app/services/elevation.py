@@ -29,6 +29,7 @@ import logging
 import math
 import struct
 import zlib
+from collections.abc import Callable
 from typing import Literal
 
 import httpx
@@ -133,12 +134,12 @@ def _pixel(lat: float, lon: float, zoom: int) -> tuple[int, int]:
     return min(max(x, 0), size - 1), min(max(y, 0), size - 1)
 
 
-async def _tile_elevations(pts: list[tuple[float, float, float]]) -> list[float]:
+async def _tile_elevations(pts: list[tuple[float, float, float]], max_tiles: int = _MAX_TILES) -> list[float]:
     """Terrain height (m) at each point from the Terrarium tiles; raises httpx.HTTPError/ValueError."""
     for zoom in range(_MAX_ZOOM, -1, -1):
         pixels = [_pixel(lat, lon, zoom) for lat, lon, _ in pts]
         keys = {(zoom, x // _TILE_PX, y // _TILE_PX) for x, y in pixels}
-        if len(keys) <= _MAX_TILES:
+        if len(keys) <= max_tiles:
             break
     tiles = {k: _tiles[k] for k in keys if k in _tiles}
     missing = [k for k in keys if k not in tiles]
@@ -221,6 +222,29 @@ async def fetch_profile(
     ], "dem"
 
 
+_GRID = 129           # heights per side of an area
+_GRID_TILES = 12
+
+
+async def height_field(min_lat: float, min_lon: float, max_lat: float, max_lon: float) -> tuple[Callable[[float, float], float], TerrainSource]:
+    """Terrain height (m) anywhere inside an area, as a function of latitude and longitude. Flat, and said so, without the tiles."""
+    d_lat, d_lon = (max_lat - min_lat) / (_GRID - 1), (max_lon - min_lon) / (_GRID - 1)
+    pts = [(min_lat + r * d_lat, min_lon + c * d_lon, 0.0) for r in range(_GRID) for c in range(_GRID)]
+    try:
+        h = await _tile_elevations(pts, _GRID_TILES)
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("terrain tiles unavailable: %s", exc)
+        return (lambda lat, lon: 0.0), "flat_fallback"
+
+    def at(lat: float, lon: float) -> float:
+        y, x = min(max((lat - min_lat) / d_lat, 0.0), _GRID - 1.001), min(max((lon - min_lon) / d_lon, 0.0), _GRID - 1.001)
+        r, c = int(y), int(x)
+        fy, fx, i = y - r, x - c, r * _GRID + c
+        return (h[i] * (1 - fx) + h[i + 1] * fx) * (1 - fy) + (h[i + _GRID] * (1 - fx) + h[i + _GRID + 1] * fx) * fy
+
+    return at, "dem"
+
+
 def analyse_los(
     distance_m: float,
     frequency_ghz: float,
@@ -255,5 +279,6 @@ __all__ = [
     "TerrainSource",
     "analyse_los",
     "fetch_profile",
+    "height_field",
     "terrain_loss_db",
 ]

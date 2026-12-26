@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 // for decoration — use a token.
 const ALLOW: Record<string, number> = {
   'components/map/MapView.tsx': 63, // MapLibre paint needs literals (RF/LoS status, node kinds)
-  'components/map/MapDevicePanel.tsx': 4, // LoS status
   'components/map/ProfileChart.tsx': 3, // LoS status
   'components/map/ElevationProfilePanel.tsx': 5, // status chips
   'components/rf/rfLogic.ts': 3, // RF quality status

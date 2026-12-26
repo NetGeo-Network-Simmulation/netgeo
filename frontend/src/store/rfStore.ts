@@ -26,6 +26,7 @@ import {
   type RfStudy,
   type RfStudyKind,
 } from '@/api/client';
+import { antennaHeightM } from '@/lib/antenna';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useUiStore } from '@/store/uiStore';
 
@@ -56,7 +57,7 @@ function rfNode(id: string): RfNode | null {
     lng: n.lon,
     txPower: n.radio?.tx_power_dbm ?? 20,
     frequency: n.radio?.frequency_ghz ?? 5.8,
-    antennaHeight: n.radio?.height_agl_m ?? 6,
+    antennaHeight: antennaHeightM(n) ?? 6,
     gain: n.radio?.antenna_gain_dbi ?? 14,
     sensitivity: n.radio?.rx_sensitivity_dbm ?? -85,
   };

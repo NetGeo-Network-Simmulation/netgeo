@@ -88,6 +88,7 @@ import {
 import { GIS_LAYERS } from '@/config/gisLayers';
 import { MapToolbar } from './MapToolbar';
 import { MapDevicePanel } from './MapDevicePanel';
+import { antennaHeightM } from '@/lib/antenna';
 import { MapOnboardingModal } from './MapOnboardingModal';
 import { MapLayerSwitcher } from './MapLayerSwitcher';
 import { MapCounterChips } from './MapCounterChips';
@@ -1552,6 +1553,7 @@ function RfCoverageLayer() {
   const opacity = useMapStore((s) => s.gisLayers['rf-coverage']?.opacity ?? 0.55);
   const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'empty' | 'error'>('idle');
   const [siteCount, setSiteCount] = useState(0);
+  const [flat, setFlat] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const safetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reqSeqRef = useRef(0);
@@ -1563,10 +1565,14 @@ function RfCoverageLayer() {
         .map((n) => ({
           lat: n.lat!,
           lon: n.lon!,
-          height_m: n.radio?.height_agl_m ?? 6,
+          height_m: antennaHeightM(n) || 6,
           tx_power_dbm: n.radio?.tx_power_dbm ?? 20,
           tx_gain_dbi: n.radio?.antenna_gain_dbi ?? 14,
           freq_mhz: (n.radio?.frequency_ghz ?? 5.8) * 1000, // GHz → MHz
+          azimuth_deg: n.radio?.azimuth_deg ?? null,
+          beamwidth_deg: n.radio?.beamwidth_deg ?? 65,
+          beamwidth_v_deg: n.radio?.beamwidth_v_deg ?? 10,
+          downtilt_deg: n.radio?.downtilt_deg ?? 0,
         })),
     [nodeMap],
   );
@@ -1625,6 +1631,7 @@ function RfCoverageLayer() {
             max_lat: north,
             max_lon: east,
             rx_height_m: 1.5,
+            terrain: true,
           })
           .then((res) => {
             if (!mounted || seq !== reqSeqRef.current) return;
@@ -1664,6 +1671,7 @@ function RfCoverageLayer() {
                 firstVectorLayerId(map),
               );
             }
+            setFlat(res.terrain_source === 'flat_fallback');
             setStatus('ok');
           })
           .catch(() => {
@@ -1730,7 +1738,7 @@ function RfCoverageLayer() {
               <span className="text-[10px] text-fg/60">−55</span>
             </div>
             <p className="mt-1 text-[9px] text-fg/35">
-              dBm, best-server, {siteCount} site{siteCount === 1 ? '' : 's'}
+              dBm, best-server, {siteCount} site{siteCount === 1 ? '' : 's'}{flat && ', flat ground: no terrain data'}
             </p>
           </>
         )}
@@ -2408,32 +2416,6 @@ function GisLayerToggle() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* UISP-style Weak↔Strong gradient legend (top-right)                          */
-/* -------------------------------------------------------------------------- */
-function GradientLegend() {
-  return (
-    <div className={cn('pointer-events-none absolute right-4 top-28', zc.workspace)}>
-      <div className="glass-strong rounded-xl border border-fg/15 px-3 py-2 shadow-glass">
-        <p className="mb-1.5 text-[9px] font-medium text-fg/60">
-          Signal Strength
-        </p>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] text-fg/60">Weak</span>
-          <span
-            className="h-2.5 w-28 rounded-full"
-            style={{
-              background:
-                'linear-gradient(90deg, #FF453A 0%, #FFCC00 40%, #A3E635 70%, #34C759 100%)',
-            }}
-          />
-          <span className="text-[10px] text-fg/60">Strong</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
 /* Main MapView                                                                */
 /* -------------------------------------------------------------------------- */
 export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
@@ -2497,6 +2479,7 @@ export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
   // popover anchor alongside deploy/site-popup/site-create.
   const [contextMenuAnchor, setContextMenuAnchor] = useState<DeployAnchor | null>(null);
   const plannerOpen = useLinkStore((s) => s.ends.length === 2 && !s.collapsed) && !rfMode;
+  const radioOpen = useTopologyStore((s) => { const n = s.selectedNodeId ? s.nodes.get(s.selectedNodeId) : undefined; return !!n?.radio && n.lat != null; });
   const showOnboarding = useMapStore((s) => s.showOnboarding);
   const activeModal = useUiStore((s) => s.activeModal);
   const openModal = useUiStore((s) => s.openModal);
@@ -2575,11 +2558,7 @@ export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
         <MapToolbar />
         {/* RF mode owns the right dock + bottom bar, so the generic map chrome
             that would collide (device panel, signal legend, tool hint,
-            center-bottom elevation panel) is suppressed below via `!rfMode`.
-            Signal-strength gradient only describes the RF coverage raster —
-            show it only when that layer is on, so it doesn't float over the
-            top bar/popovers. */}
-        {coverageVisible && <GradientLegend />}
+            center-bottom elevation panel) is suppressed below via `!rfMode`. */}
         {/* One right column from under the chips/basemap rows to above the zoom buttons: toggle, layer list, device
             panel, legend. Flexbox shares the height, so nothing here can cover its neighbour (Surya QA 19 Dec 2026;
             the old version measured the legend once and went stale when it grew). */}
@@ -2587,15 +2566,15 @@ export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
           <GisLayerToggle />
           <GisLayerPanel />
           {!rfMode && <MapDevicePanel />}
-          {!rfMode && !plannerOpen && <SignalLegend />}
+          {!rfMode && !plannerOpen && !radioOpen && <SignalLegend />}
         </div>
         {!rfMode && !plannerOpen && <ToolHint />}
         <MapNotice />
         <WeatherBar />
         {/* Top-right stack (QA D8/P3) — each item reserves a fixed slot whether
             or not it's currently visible, so nothing shifts when a conditional
-            neighbor toggles: top-3 chips, top-11 basemap switcher, top-28
-            gradient legend, top-24 the toggle/GIS-panel/device-panel column.
+            neighbor toggles: top-3 chips, top-11 basemap switcher,
+            top-24 the toggle/GIS-panel/device-panel column.
             The signal legend is NOT part of this stack (see its own doc
             comment) — it's pinned bottom-right independently. */}
         <MapCounterChips />

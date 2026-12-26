@@ -13,6 +13,7 @@ typing tx power / antenna gain / rx sensitivity by hand.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -207,10 +208,18 @@ async def compute_coverage(body: CoverageRasterRequest):
     Deterministic: identical request → identical raster + ``study_key``. 422 on
     the cell-cap overflow, bad geometry, unknown technology, or unknown model."""
     try:
-        raster = wsvc.coverage_raster(body)
+        height = source = None
+        if body.terrain and body.model_id == "fspl":
+            min_lat, min_lon, max_lat, max_lon = wsvc._resolve_bounds(body)
+            # ponytail: transmitters more than one view away stand on the height of the edge; the grid would get too coarse to include them
+            tall, wide = max_lat - min_lat, max_lon - min_lon
+            lats = [s.lat for s in body.sites if min_lat - tall <= s.lat <= max_lat + tall]
+            lons = [s.lon for s in body.sites if min_lon - wide <= s.lon <= max_lon + wide]
+            height, source = await esvc.height_field(min([min_lat, *lats]), min([min_lon, *lons]), max([max_lat, *lats]), max([max_lon, *lons]))
+        raster = await asyncio.to_thread(wsvc.coverage_raster, body, height if source == "dem" else None)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return CoverageRasterResult(**raster)
+    return CoverageRasterResult(**raster, terrain_source=source)
 
 
 @router.post("/ptmp", response_model=PtmpResult)

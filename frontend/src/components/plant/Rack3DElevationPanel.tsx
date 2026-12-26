@@ -36,6 +36,7 @@ import { FlyoutItem, PlantToolbar } from './PlantToolbar';
 import { RoomPanel } from './RoomPanel';
 import { STOCK_BY_MEDIA } from '@/lib/three/cableTidy';
 import type { ChassisFamily } from '@/lib/three/bootAssets';
+import { antennaHeightM } from '@/lib/antenna';
 import { draggedTo, itemModel, itemProblem, rowName, rowsOf, type RoomItem, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
 import { itemPose, roomScreens, roomShapeKey, type RoomScreens } from '@/lib/three/roomLive';
 import { StillRefiner } from '@/lib/three/stillRefine';
@@ -342,9 +343,9 @@ export function Rack3DElevationPanel() {
       (plantQ.data?.unracked_nodes[viewSiteId] ?? []).map((n) => ({
         id: n.id,
         name: n.name,
-        y: mountElevationM(n.mount?.height_agl_m),
+        y: mountElevationM(antennaHeightM({ mount: n.mount, radio: topoQ.data?.nodes.find((q) => q.id === n.id)?.radio })),
       })),
-    [plantQ.data, viewSiteId],
+    [plantQ.data, topoQ.data, viewSiteId],
   );
   const rackLabel = useCallback((r: Rack) => {
     const dupe = racks.filter((x) => x.name === r.name).length > 1;

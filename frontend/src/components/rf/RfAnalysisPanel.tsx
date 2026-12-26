@@ -12,6 +12,7 @@
  */
 import { useState } from 'react';
 import { RadioTower, X, Loader2, AlertTriangle, Radio, Plus } from 'lucide-react';
+import { antennaHeightM } from '@/lib/antenna';
 import { useMapStore } from '@/store/mapStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useRfStore, type RfTab, type RfMode, type PtmpCpeInput } from '@/store/rfStore';
@@ -206,8 +207,8 @@ function SummaryTab({ res }: { res: PtpResult }) {
               totalDistanceM={res.profile.total_distance_m}
               losClear={res.los_clear}
               fresnelClear={res.fresnel_clear}
-              txH={a?.radio?.height_agl_m ?? 10}
-              rxH={b?.radio?.height_agl_m ?? 5}
+              txH={(a && antennaHeightM(a)) ?? 10}
+              rxH={(b && antennaHeightM(b)) ?? 5}
               freqGhz={freqGhz}
               fresnelBand
             />
@@ -267,8 +268,8 @@ function TerrainTab({ res }: { res: PtpResult }) {
         totalDistanceM={res.profile.total_distance_m}
         losClear={res.los_clear}
         fresnelClear={res.fresnel_clear}
-        txH={a?.radio?.height_agl_m ?? 10}
-        rxH={b?.radio?.height_agl_m ?? 5}
+        txH={(a && antennaHeightM(a)) ?? 10}
+        rxH={(b && antennaHeightM(b)) ?? 5}
         freqGhz={freqGhz}
         fresnelBand
       />
@@ -307,8 +308,8 @@ function FresnelTab({ res }: { res: PtpResult }) {
             totalDistanceM={res.profile.total_distance_m}
             losClear={res.los_clear}
             fresnelClear={res.fresnel_clear}
-            txH={a?.radio?.height_agl_m ?? 10}
-            rxH={b?.radio?.height_agl_m ?? 5}
+            txH={(a && antennaHeightM(a)) ?? 10}
+            rxH={(b && antennaHeightM(b)) ?? 5}
             freqGhz={freqGhz}
             fresnelBand
           />

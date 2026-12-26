@@ -788,6 +788,11 @@ export interface CoverageSite {
   tx_power_dbm?: number;
   freq_mhz?: number;
   tx_gain_dbi?: number;
+  /** Sector antenna; without a bearing it radiates all round. */
+  azimuth_deg?: number | null;
+  beamwidth_deg?: number;
+  beamwidth_v_deg?: number;
+  downtilt_deg?: number;
 }
 export interface CoverageRasterRequest {
   sites: CoverageSite[];
@@ -802,6 +807,8 @@ export interface CoverageRasterRequest {
   rx_height_m?: number;
   rx_gain_dbi?: number;
   misc_loss_db?: number;
+  /** Let hills between transmitter and cell cost signal. */
+  terrain?: boolean;
 }
 export interface CoverageRasterResult {
   model_id: string;
@@ -813,6 +820,7 @@ export interface CoverageRasterResult {
   legend: { label: string; min_dbm: number }[];
   study_key: string;
   site_count: number;
+  terrain_source?: 'dem' | 'flat_fallback' | null;
 }
 /**
  * PtP link planning (NG-RF-03). `models` lists the propagation registry; `ptp`

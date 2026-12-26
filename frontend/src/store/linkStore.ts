@@ -5,6 +5,7 @@
  */
 import { create } from 'zustand';
 import { rfApi, type PtpResult, type RadioCatalogEntry, type RfStudy } from '@/api/client';
+import { antennaHeightM } from '@/lib/antenna';
 import type { NodeModel, Site } from '@/api/types';
 import { useMapStore } from '@/store/mapStore';
 import { useRfStore } from '@/store/rfStore';
@@ -34,7 +35,7 @@ export function endFromNode(n: NodeModel): LinkEnd {
     ...freeEnd(n.lat!, n.lon!, n.name),
     ref: n.id,
     ...(r && {
-      heightM: r.height_agl_m || DEFAULT_END.heightM,
+      heightM: antennaHeightM(n) || DEFAULT_END.heightM,
       txPowerDbm: r.tx_power_dbm,
       gainDbi: r.antenna_gain_dbi,
       sensitivityDbm: r.rx_sensitivity_dbm,

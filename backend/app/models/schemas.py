@@ -219,10 +219,13 @@ class Radio(_Base):
     rx_sensitivity_dbm: float = -85.0
     misc_loss_db: float = 2.0
     max_range_m: float | None = None
-    # Antenna height above ground level, metres (NG-N3.1). Stored only —
-    # engine.wireless still takes height as an explicit per-call parameter
-    # (tx_height_m/rx_height_m), so this field is not yet read by the engine.
+    # Antenna height above ground level, metres (NG-N3.1). ``Node.mount.height_agl_m`` wins where it is recorded.
     height_agl_m: float = 6.0
+    # Sector antenna: compass bearing of its beam; None == it radiates all round, and the widths and tilt say nothing.
+    azimuth_deg: float | None = Field(None, ge=0, lt=360)
+    beamwidth_deg: float = Field(65.0, gt=0, le=360)      # -3 dB, horizontal
+    beamwidth_v_deg: float = Field(10.0, gt=0, le=180)    # -3 dB, vertical
+    downtilt_deg: float = Field(0.0, ge=-30, le=60)       # below the horizon
 
 
 class InstalledModule(_Base):
@@ -1369,6 +1372,11 @@ class CoverageSite(_Base):
     tx_power_dbm: float | None = None
     freq_mhz: float | None = None
     tx_gain_dbi: float | None = None
+    # As on ``Radio``: without a bearing the antenna radiates all round.
+    azimuth_deg: float | None = Field(None, ge=0, lt=360)
+    beamwidth_deg: float = Field(65.0, gt=0, le=360)
+    beamwidth_v_deg: float = Field(10.0, gt=0, le=180)
+    downtilt_deg: float = Field(0.0, ge=-30, le=60)
 
 
 class CoverageLegendItem(_Base):
@@ -1407,6 +1415,8 @@ class CoverageRasterRequest(_Base):
     rx_gain_dbi: float = 0.0
     misc_loss_db: float = 0.0
     rx_height_m: float = Field(1.5, gt=0)
+    # Hills between transmitter and cell cost signal (free-space model only: the empirical ones average the ground in).
+    terrain: bool = False
 
 
 class CoverageRasterResult(_Base):
@@ -1424,6 +1434,7 @@ class CoverageRasterResult(_Base):
     legend: list[CoverageLegendItem] = Field(default_factory=list)
     study_key: str                     # deterministic cache key (same in→same out)
     site_count: int
+    terrain_source: Literal["dem", "flat_fallback"] | None = None   # None: the ground was not asked for
 
 
 # --- point-to-multipoint sector planner (NG-RF-04) -------------------------
