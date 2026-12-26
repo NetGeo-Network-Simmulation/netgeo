@@ -22,7 +22,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 APP_VERSION = "1.3.0"
 # Release channel (alpha/beta/stable). Kept out of APP_VERSION so the updater's
 # numeric version comparison against GitHub releases keeps working.
-APP_CHANNEL = "beta"
+APP_CHANNEL = "alpha"
 
 # SECRET_KEY values that ship in repo templates / docs (backend/.env.example,
 # infra/.env.prod.example, the dev default). Anyone can read them on GitHub, so

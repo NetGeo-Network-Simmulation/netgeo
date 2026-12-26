@@ -306,6 +306,16 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      # v1.3.0-alpha.1 needs APP_VERSION 1.3.0 and APP_CHANNEL alpha; v1.3.0 needs the channel stable.
+      - name: Check that the tag matches the version and channel in the code
+        run: |
+          set -euo pipefail
+          v="$(sed -n 's/^APP_VERSION = "\(.*\)"/\1/p' backend/app/core/config.py)"
+          c="$(sed -n 's/^APP_CHANNEL = "\(.*\)"/\1/p' backend/app/core/config.py)"
+          t="${GITHUB_REF_NAME#v}"
+          case "$t" in *-*) want="${t#*-}"; want="${want%%.*}" ;; *) want=stable ;; esac
+          [ "${t%%-*}" = "$v" ] && [ "$want" = "$c" ] || { echo "tag $GITHUB_REF_NAME does not match $v / $c" >&2; exit 1; }
+
       # Each leg already stages the SignPath-signed installer when signing is on.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -372,6 +382,6 @@ jobs:
           files: dist-release/*
           fail_on_unmatched_files: true
           draft: false
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
           body_path: release-notes.md

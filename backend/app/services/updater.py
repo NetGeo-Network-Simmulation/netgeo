@@ -26,7 +26,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from app.core.config import get_settings
+from app.core.config import APP_CHANNEL, get_settings
 from app.core.fileio import write_private_text
 
 _RELEASES_LATEST = "https://api.github.com/repos/{repo}/releases/latest"
@@ -45,7 +45,7 @@ def normalize(version: str) -> str:
 
 def _parts(version: str) -> tuple[int, ...]:
     out: list[int] = []
-    for chunk in normalize(version).split("."):
+    for chunk in normalize(version).split("-")[0].split("."):  # 1.3.0-alpha.2 counts as 1.3.0
         digits = ""
         for ch in chunk:
             if ch.isdigit():
@@ -182,7 +182,9 @@ def check() -> dict:
     return {
         "current": current,
         "latest": normalize(latest["version"]),
-        "update_available": is_newer(latest["version"], current),
+        # `releases/latest` never names a prerelease: the same number there is the finished build of this alpha or beta
+        "update_available": is_newer(latest["version"], current)
+        or (APP_CHANNEL != "stable" and "-" not in latest["version"] and not is_newer(current, latest["version"])),
         "notes": latest["notes"],
         "url": latest["url"],
         "published_at": latest["published_at"],

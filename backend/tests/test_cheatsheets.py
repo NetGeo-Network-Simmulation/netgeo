@@ -46,7 +46,7 @@ def _type(lab, nid, lines):
         said = s.execute(ln)
         out.append(said)
         rest = "\n".join(x for x in said.splitlines() if "NetGeo" not in x and "Codes:" not in x)
-        looks = ln.split()[0].lstrip("/") in ("show", "display", "get", "ping", "execute", "info", "cat", "ls", "ps") or "print" in ln or "export" in ln
+        looks = ln.split()[0].lstrip("/") in ("show", "display", "get", "ping", "execute", "info", "cat", "ls", "ps", "ifconfig", "ip", "history", "netstat") or "print" in ln or "export" in ln
         assert not (re.search(r"^\s*(%|\^(?!down))|not recognized|command not found|parse error|not implemented|expected end|Unrecognized", rest, re.MULTILINE)
                     if looks else REFUSED.search(rest)), f"{ln!r} -> {said[:300]}"
     return s, "\n".join(out)
@@ -126,8 +126,16 @@ def test_virtual_pc(os):
              _node("r", "ios", [("GigabitEthernet0/0", ["10.1.0.1/24"]), ("GigabitEthernet0/1", ["10.2.0.1/24"])]),
              _node("k", "frr", [("eth0", ["10.2.0.9/24"])], "host", intent={"gateway": "10.2.0.1"})]
     lab = _lab(nodes, [("pc0", "r0"), ("r1", "k0")])
-    for block in blocks.values():
-        _type(lab, "pc", block)
+    _type(lab, "r", (*IOS, "ip dhcp pool LAN", "network 10.1.0.0 255.255.255.0", "default-router 10.1.0.1", "end"))
+    s = lab.session_for("pc")
+    _type(lab, "pc", blocks["dhcp"][:-1])
+    assert s.device.interfaces["eth0"].ips and str(s.device.default_gateway) == "10.1.0.1"  # a lease, until the last line gives it back
+    _type(lab, "pc", blocks["dhcp"][-1:])
+    for name, block in blocks.items():
+        if name != "dhcp":
+            _type(lab, "pc", block)
+    if os == "linux":
+        assert lab.net.tcp_connect("K", "10.1.0.9", 80).state == "ESTABLISHED"  # nginx listens
     assert lab.net.ping("PC", "10.2.0.9", count=2).as_dict()["received"] == 2
 
 

@@ -25,8 +25,8 @@ PC 10.1.0.9 --- (LAN) R1 (WAN) --- R2 --- PC 10.2.0.9
 | [Nokia SR OS (MD-CLI)](sros.md) | ya | ya | ya | ya | – | – | – | – |
 | [Nokia SR Linux](srl.md) | ya | ya | ya | ya | – | – | – | – |
 | [ZTE ZXROS](zte.md) | ya | ya | ya | – | – | – | – | – |
-| [PC virtual Linux](pc-linux.md) | ya | – | – | – | – | – | – | – |
-| [PC virtual Windows](pc-windows.md) | ya | – | – | – | – | – | – | – |
+| [PC virtual Linux](pc-linux.md) | ya | gateway saja | – | – | – | – | – | – |
+| [PC virtual Windows](pc-windows.md) | ya | gateway saja | – | – | – | – | – | – |
 
 Contoh VLAN dan LACP ditulis untuk switch, jadi nama portnya berbeda dari contoh router di halaman yang sama.
 

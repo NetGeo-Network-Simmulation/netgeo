@@ -166,3 +166,12 @@ async def test_manual_check_still_contacts_github(client, monkeypatch):
     resp = await client.get("/api/update/check")
     assert resp.json()["update_available"] is True
     assert len(hits) == 1
+
+
+@pytest.mark.parametrize("channel, latest, offered", [
+    ("alpha", "v1.3.0", True), ("alpha", "v1.2.125.2", False), ("alpha", "v1.3.0-alpha.2", False), ("stable", "v1.3.0", False), ("stable", "v1.3.1", True)])
+def test_an_alpha_is_offered_the_finished_build_of_its_own_number(monkeypatch, channel, latest, offered):
+    monkeypatch.setattr(config_mod, "APP_VERSION", "1.3.0")
+    monkeypatch.setattr(updater, "APP_CHANNEL", channel)
+    monkeypatch.setattr(updater, "_latest_release", lambda repo: {"version": latest, "notes": "", "url": "", "published_at": ""})
+    assert updater.check()["update_available"] is offered
