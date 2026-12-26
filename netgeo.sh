@@ -109,6 +109,7 @@ dev_run() { # extra run flags..., then the command after --
   while [ "$1" != "--" ]; do flags+=("$1"); shift; done; shift
   # rootless Podman: root in the container is you, so new files are yours. Docker: be that user explicitly.
   [ "$ENGINE" = docker ] && user=(--user "$(id -u):$(id -g)")
+  mkdir -p frontend/node_modules  # the mount point of the packages volume: Docker would make it as root
   flags+=(-i); if [ -t 0 ]; then flags+=(-t); fi
   $ENGINE run --rm --init ${user[@]+"${user[@]}"} --security-opt label=disable --security-opt no-new-privileges \
     -v "$PWD:/src" -v "$NAME-node:/src/frontend/node_modules" -v "$NAME-dev-data:/data" ${flags[@]+"${flags[@]}"} "$NAME-dev" "$@"
