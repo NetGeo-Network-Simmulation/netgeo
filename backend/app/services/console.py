@@ -91,5 +91,5 @@ async def execute(repo: MemoryRepository, node_id: str, command: str) -> Console
         return lab, ConsoleReply(output=output, prompt=session.prompt), patch
 
     lab, reply, patch = await run_in_threadpool(manager.call_locked, stored.project_id, work)
-    await cliwriteback.persist(repo, stored.project_id, lab, stored, patch)
+    reply.output += await cliwriteback.persist(repo, stored.project_id, lab, stored, patch)
     return reply

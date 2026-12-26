@@ -6,6 +6,7 @@ things :func:`app.services.netlab.build_network` reads and config-gen renders. `
 """
 from __future__ import annotations
 
+import re
 from ipaddress import ip_interface
 
 from app.models import Node
@@ -15,6 +16,15 @@ from engine.netstack.l3switch import SviInterface
 from engine.netstack.lag import LagInterface
 from engine.netstack.routing import Router
 from engine.netstack.switching import Switch
+
+# `hostname X`, VRP `sysname`, Junos / SR Linux `host-name`, RouterOS `/system identity set name=X` in a config text
+_HOSTNAME = re.compile(r'^(?:hostname|sysname|set system host-name|set / system name host-name|/system identity set name=)[ \t]*'
+                       r'"?([A-Za-z0-9][A-Za-z0-9._-]*)"?[ \t\r]*$', re.MULTILINE)
+
+
+def _hostname(text: str | None) -> str | None:
+    found = _HOSTNAME.findall(text or "")
+    return found[-1] if found else None
 
 
 def _ospf(dev: Router, old: dict) -> dict | None:
@@ -190,21 +200,35 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
                 del intent["gateway"]
     rc = getattr(session, "runcfg", None)
     if rc is not None and rc.text() != session.cfg_base:
+        named = _hostname(rc.text())  # a hostname typed now renames the node; persist() checks it is free
+        if named and named != _hostname(session.cfg_base) and named != node.name:
+            patch["name"] = named
         intent["console_config"] = session.cfg_base = rc.text()
     if intent != (node.intent or {}):
         patch["intent"] = intent
     return patch or None
 
 
-async def persist(r, project_id: str, lab, stored: Node | None, patch: dict | None) -> None:
-    """Store a :func:`node_patch` (state.json), keep the live lab's session, tell the UI. Shared by REST and WS consoles."""
+async def persist(r, project_id: str, lab, stored: Node | None, patch: dict | None) -> str:
+    """Store a :func:`node_patch` (state.json), keep the live lab's session, tell the UI. Shared by REST and WS consoles.
+    Returns a note for the console when the typed hostname belongs to another node."""
     if not patch or stored is None:
-        return
+        return ""
+    note = ""
+    name = patch.get("name")
+    if name and any(n.id != stored.id and n.name.lower() == name.lower() for n in (await r.topology(project_id)).nodes):
+        del patch["name"]
+        note = f"% NetGeo: another node is already named {name}; this node keeps the name {stored.name} on the canvas\n"
+        if not patch:
+            return note
     from app.services import netlab  # local import: avoid a cycle at module load
     from app.services.events import get_bus
 
     node = await r.update_node(stored.id, patch)
+    if "name" in patch:
+        lab.rename(stored.id, node.name)
     # a multilayer switch gaining its first address becomes a router, a RouterOS bridge port makes it switch: rebuild
     if netlab.lab_shape(node) == netlab.lab_shape(stored):
         lab.fingerprint = netlab._fingerprint(await r.topology(project_id))
     get_bus().publish({"type": "node.updated", "node": node.model_dump(mode="json")}, project_id)
+    return note

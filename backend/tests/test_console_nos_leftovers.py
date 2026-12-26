@@ -105,3 +105,30 @@ def test_eos_mtu_bounds_the_link():
     lab = _lab(nodes, [("x0", "b0")])
     _say(lab, "x", (*_IOS, "interface Ethernet1", "mtu 1400", "end"))
     assert lab.session_for("x").device.interfaces["Ethernet1"].attachment.mtu == 1400
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("nos, lines", [
+    ("ios", ("enable", "configure terminal", "hostname {}")),
+    ("vrp", ("system-view", "sysname {}")),
+    ("junos", ("configure", "set system host-name {}", "commit")),
+    ("routeros", ("/system identity set name={}",)),
+])
+async def test_a_typed_hostname_renames_the_node_when_the_name_is_free(client, nos, lines):
+    pid = (await client.post("/api/projects", json={"name": "host"})).json()["id"]
+    n = (await client.post("/api/nodes", json={"project_id": pid, "name": "r1", "nos": nos})).json()
+    await client.post("/api/nodes", json={"project_id": pid, "name": "taken"})
+
+    async def say(name):
+        out = ""
+        for ln in lines:
+            body = {"node": n["id"], "command": ln.format(name)}
+            out += (await client.post(f"/api/lab/{pid}/cli", json=body)).json()["output"]
+        return out, (await client.get(f"/api/nodes/{n['id']}")).json()["name"]
+
+    out, name = await say("edge1")
+    assert name == "edge1", out
+    out, name = await say("TAKEN")
+    assert name == "edge1" and "already named" in out, out
+    out, name = await say("edge2")  # the live lab follows the new name
+    assert name == "edge2", out

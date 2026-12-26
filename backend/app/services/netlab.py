@@ -890,6 +890,15 @@ class Lab:
             self.sessions[dev.node_id] = sess
         return sess
 
+    def rename(self, node_id: str, name: str) -> None:
+        """A console ``hostname``: the live device takes the new name, sessions stay; the journal refers to it by id."""
+        dev = self.net.devices_by_id[node_id]
+        old, dev.name = dev.name, name
+        self.net.devices = {d.name: d for d in self.net.devices.values()}  # a new dict: a running iteration is not disturbed
+        for entry in self.journal:
+            args = entry["args"]
+            args.update({k: node_id for k in ("node", "src", "dst") if args.get(k) == old})
+
     # ----- journal -----------------------------------------------------------
     def _record(self, kind: str, **args) -> None:
         if self._recording:
