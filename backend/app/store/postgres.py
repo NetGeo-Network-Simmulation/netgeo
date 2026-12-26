@@ -74,6 +74,7 @@ from app.models import (
     RfStudy,
     Scenario,
     Site,
+    TelemetrySample,
     Topology,
     WhatIfScenario,
     derive_project_mode,
@@ -227,6 +228,13 @@ class WhatIfRow(Base):
     data: Mapped[dict] = mapped_column(JSON)
 
 
+class TelemetryRow(Base):
+    __tablename__ = "telemetry_samples"
+    iface_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
 class ActivityRow(Base):
     __tablename__ = "activities"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -284,6 +292,7 @@ _DOCS: dict[type, tuple[type, tuple[str, ...]]] = {
     FiberPath: (FiberPathRow, ("id", "project_id")),
     RfStudy: (RfStudyRow, ("id", "project_id")),
     WhatIfScenario: (WhatIfRow, ("id", "project_id")),
+    TelemetrySample: (TelemetryRow, ("iface_id", "project_id")),
     Activity: (ActivityRow, ("id",)),
     GradeResult: (GradeResultRow, ("id", "activity_id")),
     ImportSnapshot: (ImportSnapshotRow, ("node_id", "project_id")),
@@ -411,7 +420,7 @@ class PostgresRepository:
             if node_ids:
                 await s.execute(delete(ConfigRow).where(ConfigRow.node_id.in_(node_ids)))
             for cls in (NodeRow, LinkRow, ScenarioRow, SiteRow, RackRow, CableRow,
-                        PowerFeedRow, FiberPathRow, RfStudyRow, ImportSnapshotRow, WhatIfRow):
+                        PowerFeedRow, FiberPathRow, RfStudyRow, ImportSnapshotRow, WhatIfRow, TelemetryRow):
                 await s.execute(delete(cls).where(cls.project_id == pid))
             await s.execute(delete(ProjectRow).where(ProjectRow.id == pid))
 
@@ -502,6 +511,8 @@ class PostgresRepository:
                     await s.execute(delete(CableRow).where(CableRow.link_id.in_(dead)))
                     await s.execute(delete(LinkRow).where(LinkRow.id.in_(dead)))
             await s.execute(delete(ImportSnapshotRow).where(ImportSnapshotRow.node_id == nid))
+            if iface_ids:
+                await s.execute(delete(TelemetryRow).where(TelemetryRow.iface_id.in_(iface_ids)))
             for fid, data in (await s.execute(select(PowerFeedRow.id, PowerFeedRow.data).where(
                     PowerFeedRow.project_id == row.project_id))).all():
                 if nid in (data.get("from_node_id"), data.get("to_node_id")):
@@ -694,6 +705,17 @@ class PostgresRepository:
 
     async def delete_whatif(self, sid: str) -> None:
         await self._delete_doc(WhatIfScenario, sid)
+
+    # --- reported telemetry (NG-TW-04): latest per interface -------------------
+    async def list_telemetry(self, pid: str) -> list[TelemetrySample]:
+        return await self._list_docs(TelemetrySample, project_id=pid)
+
+    async def save_telemetry(self, samples: list[TelemetrySample]) -> None:
+        async with self._txn() as s:
+            for sample in samples:
+                row = await s.get(TelemetryRow, sample.iface_id)
+                if row is None or _doc_out(TelemetrySample, row).ts <= sample.ts:
+                    await s.merge(_doc_row(sample))
 
     async def list_rf_studies(self, pid: str) -> list[RfStudy]:
         return await self._list_docs(RfStudy, project_id=pid)

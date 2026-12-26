@@ -463,6 +463,32 @@ optgroup {
   animation: ng-cable-flow 0.6s linear infinite;
 }
 
+/* ---- High-contrast theme only ---------------------------------------------- */
+/* Faint `border-fg/NN` outlines read below 3:1 on black; pressed/selected ones stay solid so they still stand out. */
+html.hc [class*='border-fg/']:not([class*='border-transparent']) {
+  border-color: rgb(var(--ng-fg-rgb) / 0.55);
+}
+html.hc :is([aria-pressed='true'], [aria-selected='true'])[class*='border-fg/'] {
+  border-color: var(--ng-fg);
+}
+/* Faded status text drops under 4.5:1. */
+html.hc [class*='text-danger/'] { color: var(--ng-danger); }
+/* Node status is a glyph as well as a colour. */
+html.hc .ng-status-dot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: #000;
+  font: 700 11px/1 system-ui, sans-serif;
+}
+html.hc .ng-status-dot[data-status='running']::after { content: '\2713'; }
+html.hc .ng-status-dot[data-status='booting']::after { content: '\2026'; }
+html.hc .ng-status-dot[data-status='stopped'] { background: var(--ng-unknown); }
+html.hc .ng-status-dot[data-status='stopped']::after { content: '\25A0'; }
+html.hc .ng-status-dot[data-status='degraded']::after { content: '!'; }
+html.hc .ng-status-dot[data-status='error']::after { content: '\2715'; }
+
 /* Respect reduced-motion preference for all decorative animation. */
 @media (prefers-reduced-motion: reduce) {
   *,

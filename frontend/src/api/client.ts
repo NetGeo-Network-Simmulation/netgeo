@@ -28,6 +28,7 @@ import type {
   RackCreate,
   RackUpdate,
   ReachabilityResult,
+  TelemetryOverlay,
   WhatIfRun,
   WhatIfScenario,
   Scenario,
@@ -513,6 +514,8 @@ export const twinApi = {
     http.delete(`/projects/${projectId}/whatif/${id}`).then(() => undefined),
   runWhatIf: (projectId: string, id: string) =>
     http.post<WhatIfRun>(`/projects/${projectId}/whatif/${id}/run`).then((r) => r.data),
+  telemetry: (projectId: string) =>
+    http.get<TelemetryOverlay>(`/projects/${projectId}/telemetry`).then((r) => r.data),
 };
 
 export interface LintFinding {

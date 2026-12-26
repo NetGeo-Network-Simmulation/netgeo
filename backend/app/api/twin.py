@@ -8,14 +8,28 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.deps import repo, translate_not_found
-from app.exceptions.base import AppException, SimulationError
-from app.models import DriftReport, ImportSnapshot, Interface, Link, Node
-from app.services import configimport, notify, ospf_lint, reachability, twindiff
+from app.exceptions.base import AppException, SimulationError, ValidationError
+from app.models import (
+    DriftReport,
+    ImportSnapshot,
+    Interface,
+    Link,
+    Node,
+    TelemetrySampleIn,
+)
+from app.services import (
+    configimport,
+    notify,
+    ospf_lint,
+    reachability,
+    telemetry,
+    twindiff,
+)
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -194,3 +208,42 @@ async def reachability_query(
         return await run_in_threadpool(work)
     except ValueError as exc:
         raise SimulationError(str(exc)) from exc
+
+
+# --- reported telemetry (NG-TW-04) -------------------------------------------
+
+
+@router.post("/projects/{project_id}/telemetry")
+async def ingest_telemetry(
+    project_id: str,
+    body: Annotated[list[TelemetrySampleIn], Body(min_length=1, max_length=1000)],
+    r: Annotated[MemoryRepository, Depends(repo)],
+) -> dict:
+    """Push the real devices' interface state onto the twin.
+
+    Push only: NetGeo has no SNMP (or other) poller, so your own collector or script calls this.
+    Only the newest reading per interface is kept, and it counts as stale after 300 s (``ts``,
+    default now). One unknown node or interface refuses the whole batch. The topology and the
+    simulation are not changed.
+    """
+    try:
+        topo = await r.topology(project_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    try:
+        samples = telemetry.resolve(topo, body)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+    await r.save_telemetry(samples)
+    return {"accepted": len(samples)}
+
+
+@router.get("/projects/{project_id}/telemetry")
+async def telemetry_overlay(project_id: str, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
+    """Reported versus simulated state per link that has a reading (pushed by POST; no SNMP poller)."""
+    try:
+        topo = await r.topology(project_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    return telemetry.overlay(topo, await r.list_telemetry(project_id))
+

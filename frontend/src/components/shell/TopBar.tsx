@@ -130,7 +130,7 @@ function OverflowMenu({ online, conn, theme, toggleTheme, projectId, openModal }
             <Wand2 className="h-3.5 w-3.5" /> Auto-address
           </button>
           <button role="menuitem" className={item} onClick={toggleTheme}>
-            {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />} {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            {theme !== 'light' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />} {theme !== 'light' ? 'Light theme' : 'Dark theme'}
           </button>
           <p className={cn('flex items-center gap-2 px-3 py-2 text-xs', online ? 'text-success' : 'text-warning')}>
             {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />} Realtime: {conn}
@@ -264,7 +264,7 @@ export function TopBar({ projectName, conn }: TopBarProps) {
             aria-label="Toggle theme"
             className="hidden h-8 w-8 place-items-center rounded-md text-fg/60 hover:bg-fg/10 hover:text-fg lg:grid"
           >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {theme !== 'light' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
           {/* Lowest-value item in the cluster (Surya QA 2026-09-20 collapse

@@ -7,7 +7,7 @@
  */
 import { BaseEdge, useInternalNode, type EdgeProps } from '@xyflow/react';
 import type { PacketPulse } from '@/store/labStore';
-import { edgeGeometry } from './floatingEdge';
+import { edgeGeometry, linkSamples } from './floatingEdge';
 import { edgeStroke } from '@/lib/topologyEdgeStyle';
 import { zigzagPath } from './edgeRouting';
 
@@ -32,6 +32,8 @@ export interface PulseEdgeData extends Record<string, unknown> {
   mediaLabel?: string;
   /** Sideways bow in px: parallel links fan out, 0 = straight. */
   bend?: number;
+  /** Status in words on the cable (high-contrast theme, telemetry overlay): never colour alone. */
+  badge?: string;
 }
 
 export function PulseEdge(props: EdgeProps) {
@@ -47,6 +49,7 @@ export function PulseEdge(props: EdgeProps) {
   const aFill = data.aFill ?? data.statusFill ?? 'var(--ng-fg-muted)';
   const bFill = data.bFill ?? data.statusFill ?? 'var(--ng-fg-muted)';
   const pulse = data.pulse;
+  const mid = data.badge ? linkSamples(g, Infinity)[1] : undefined;
 
   return (
     <>
@@ -65,6 +68,13 @@ export function PulseEdge(props: EdgeProps) {
         <circle cx={g.sx} cy={g.sy} r={4} fill={aFill} stroke="var(--ng-bg-0)" strokeWidth={1.25} />
         <circle cx={g.tx} cy={g.ty} r={4} fill={bFill} stroke="var(--ng-bg-0)" strokeWidth={1.25} />
       </g>
+
+      {mid && data.badge && (
+        <g pointerEvents="none" transform={`translate(${mid.x} ${mid.y})`}>
+          <rect x={-(data.badge.length * 3.2 + 5)} y={-8} width={data.badge.length * 6.4 + 10} height={16} rx={4} fill="var(--ng-bg-0)" stroke="var(--ng-fg-muted)" />
+          <text textAnchor="middle" dominantBaseline="central" fontSize={10} fontWeight={600} fill="var(--ng-fg)">{data.badge}</text>
+        </g>
+      )}
 
       {pulse && (
         // Keyed by pulse so a new pulse restarts the SMIL animation.

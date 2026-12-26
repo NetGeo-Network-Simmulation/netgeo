@@ -102,7 +102,8 @@ function annotationToolKind(tool: string): AnnotationKind | null {
   return tool === 'rectangle' || tool === 'ellipse' || tool === 'text' ? tool : null;
 }
 
-export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = {}) {
+export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: ReactNode; reported?: Map<string, ReportedLink> } = {}) {
+  const theme = useUiStore((s) => s.theme);
   const rfRef = useRef<ReactFlowInstance<Node<FlowNodeData>, Edge> | null>(null);
   const queryClient = useQueryClient();
   const nodesMap = useTopologyStore((s) => s.nodes);
@@ -374,6 +375,13 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
         const onOverlay =
           !protoActive || (memberById(nodesMap, source, overlays) && memberById(nodesMap, target, overlays));
         const end = endData(nodesMap, l, visual.statusFill);
+        // Telemetry overlay (twin): the cable shows the reported state, the end lights keep the simulated one.
+        const seen = reported?.get(l.id);
+        const hc = theme !== 'high-contrast' ? undefined
+          : end.aFill === 'var(--ng-danger)' || end.bFill === 'var(--ng-danger)' ? (l.status === 'up' ? HC_LINK.port : HC_LINK[l.status ?? 'unknown'])
+          : HC_LINK[l.status ?? 'unknown'];
+        const paint = seen ? REPORTED_PAINT[seen.reported] : undefined;
+        const badge = seen ? `${paint!.badge}${seen.mismatch ? ' \u2260 sim' : ''}` : hc?.badge;
         return {
           id: l.id,
           source,
@@ -386,9 +394,9 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
           ariaLabel: `${nodesMap.get(source)?.name ?? 'Unknown'} ${end.aPort ?? ''} to ${nodesMap.get(target)?.name ?? 'Unknown'} ${end.bPort ?? ''}`.replace(/ +/g, ' ').trim(),
           animated: false,
           style: {
-            stroke: visual.stroke,
-            strokeWidth: visual.strokeWidth,
-            strokeDasharray: visual.strokeDasharray,
+            stroke: paint?.stroke ?? visual.stroke,
+            strokeWidth: paint ? Math.max(visual.strokeWidth, 3) : visual.strokeWidth,
+            strokeDasharray: paint ? paint.dash : (hc?.dash ?? visual.strokeDasharray),
             opacity: onOverlay ? visual.opacity : 0.12,
           },
           data: {
@@ -405,13 +413,14 @@ export function TopologyCanvas({ topLeftExtra }: { topLeftExtra?: ReactNode } = 
             rails: visual.rails,
             ...end,
             bend: bends.get(l.id) ?? 0,
+            badge,
             // Stashed for onReconnect rollback (not rendered).
             a_iface: l.a_iface,
             b_iface: l.b_iface,
           },
         } as Edge;
       });
-  }, [linksMap, nodesMap, cableByLink, pulseByLink, overlays, protoActive, routing, selectedLinkId]);
+  }, [linksMap, nodesMap, cableByLink, pulseByLink, overlays, protoActive, routing, selectedLinkId, theme, reported]);
   const [hoverEdgeId, setHoverEdgeId] = useState<string | null>(null);
   /** Box select (Shift+drag), Ctrl/Shift+click: React Flow owns the gesture, the store follows (T-11). */
   const onSelectionChange: OnSelectionChangeFunc = useCallback(({ nodes }) => {
@@ -1473,6 +1482,26 @@ function mgmtIp(node: NodeModel): string | undefined {
  * lazy, robust check (works whatever nested shape the engine writes).
  * ponytail: highlight-only heuristic; no per-node engine/diagnostics call.
  */
+/** High-contrast theme: a link that is not up says so in words and dash pattern, not only in colour. */
+const HC_LINK: Record<string, { badge: string; dash?: string } | undefined> = {
+  down: { badge: '\u2715 DOWN', dash: '2 6' },
+  admin_down: { badge: '\u2016 OFF', dash: '8 4 2 4' },
+  errored: { badge: '! ERROR', dash: '4 4' },
+  unknown: { badge: '? UNKNOWN' },
+  port: { badge: '\u2715 PORT OFF' },
+};
+
+export interface ReportedLink {
+  reported: 'up' | 'down' | 'stale';
+  mismatch: boolean;
+}
+
+const REPORTED_PAINT: Record<ReportedLink['reported'], { stroke: string; dash?: string; badge: string }> = {
+  up: { stroke: 'var(--ng-success)', badge: '\u25B2 up' },
+  down: { stroke: 'var(--ng-danger)', dash: '2 6', badge: '\u2715 down' },
+  stale: { stroke: 'var(--ng-fg-muted)', dash: '8 6', badge: '? stale' },
+};
+
 /** Port names + per-end status dot; an admin-disabled port reads as down. */
 function endData(nodes: Map<string, NodeModel>, l: LinkModel, linkFill: string) {
   const find = (id: string) => {

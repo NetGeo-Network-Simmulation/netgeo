@@ -8,11 +8,11 @@
  *   2. TypeScript (canvas / inline styles)  → this module
  *   3. CSS custom properties on <html>      → applyTheme(), drives theming
  *
- * Themes (03_UI_UX_GUIDELINES §Theme): Light · Dark.
+ * Themes (03_UI_UX_GUIDELINES §Theme): Light · Dark · High contrast.
  */
 import type { NodeKind } from '@/api/types';
 
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = 'light' | 'dark' | 'high-contrast';
 
 /**
  * Semantic color tokens (03_UI_UX_GUIDELINES §Color Tokens).
@@ -107,6 +107,12 @@ export const THEMES: Record<ThemeMode, ThemeVars> = {
     '--ng-warning': semantic.warning,
     '--ng-danger': semantic.danger,
     '--ng-info': semantic.info,
+    // Channels behind the Tailwind `success`/`warning`/`danger`/`info` aliases; `unknown` is the link-light colour.
+    '--ng-success-rgb': '39 194 139',
+    '--ng-warning-rgb': '245 166 35',
+    '--ng-danger-rgb': '255 77 79',
+    '--ng-info-rgb': '56 187 199',
+    '--ng-unknown': semantic.warning,
   },
   light: {
     // Full warm-clay (user pick 2026-07-13): warm ivory/cream surfaces,
@@ -153,6 +159,52 @@ export const THEMES: Record<ThemeMode, ThemeVars> = {
     '--ng-warning': '#8A4207', // 5.4:1 on sand
     '--ng-danger': '#C0392B',
     '--ng-info': '#096A74', // >=4.5:1 on every light panel/ground
+    // Channels behind the Tailwind `success`/`warning`/`danger`/`info` aliases; `unknown` is the link-light colour.
+    '--ng-success-rgb': '39 194 139',
+    '--ng-warning-rgb': '245 166 35',
+    '--ng-danger-rgb': '255 77 79',
+    '--ng-info-rgb': '56 187 199',
+    '--ng-unknown': '#8A4207',
+  },
+  'high-contrast': {
+    // Black ground, white ink, opaque surfaces. Status colours are Okabe-Ito (sky blue / orange-vermillion /
+    // yellow / grey) so they stay apart under protanopia, deuteranopia and tritanopia (contrast.test.ts).
+    '--ng-bg-0': '#000000',
+    '--ng-bg-1': '#000000',
+    '--ng-surface': 'rgba(10,10,10,0.98)',
+    '--ng-surface-2': 'rgba(20,20,20,0.98)',
+    '--ng-panel': '#0A0A0A',
+    '--ng-panel-2': '#141414',
+    '--ng-border': 'rgba(255,255,255,0.50)',
+    '--ng-border-strong': 'rgba(255,255,255,0.75)',
+    '--ng-fg': '#FFFFFF',
+    '--ng-icon-top': '#A6A6A6',
+    '--ng-icon-front': '#737373',
+    '--ng-icon-side': '#4D4D4D',
+    '--ng-icon-glyph': '#FFFFFF',
+    '--ng-icon-hi': 'rgba(255,255,255,0.45)',
+    '--ng-fg-muted': '#E0E0E0',
+    '--ng-fg-subtle': '#C8C8C8',
+    '--ng-fg-rgb': '255 255 255',
+    '--ng-recess-rgb': '0 0 0',
+    '--ng-glass-bg': 'rgba(10,10,10,0.98)',
+    '--ng-glass-border': 'rgba(255,255,255,0.50)',
+    '--ng-elevate': '0 16px 50px rgba(0,0,0,0.8)',
+    '--ng-accent-rgb': '255 255 255',
+    '--ng-accent-soft': '#D6D6D6',
+    '--ng-accent-fg': '#000000',
+    '--ng-primary': '#FFFFFF',
+    '--ng-secondary': '#E7A1C8',
+    '--ng-success': '#56B4E9',
+    '--ng-warning': '#F0E442',
+    '--ng-danger': '#F07818',
+    '--ng-info': '#E7A1C8',
+    // Channels behind the Tailwind `success`/`warning`/`danger`/`info` aliases; `unknown` is the link-light colour.
+    '--ng-success-rgb': '86 180 233',
+    '--ng-warning-rgb': '240 228 66',
+    '--ng-danger-rgb': '240 120 24',
+    '--ng-info-rgb': '231 161 200',
+    '--ng-unknown': '#B8B8B8',
   },
 };
 
@@ -162,7 +214,9 @@ export const THEMES: Record<ThemeMode, ThemeVars> = {
  */
 export function applyTheme(mode: ThemeMode): void {
   const root = document.documentElement;
-  root.classList.toggle('dark', mode === 'dark');
+  // High contrast is a dark theme (`dark:` utilities apply) with `hc` overrides on top.
+  root.classList.toggle('dark', mode !== 'light');
+  root.classList.toggle('hc', mode === 'high-contrast');
   root.dataset.theme = mode;
 
   const vars = THEMES[mode];

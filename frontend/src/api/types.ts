@@ -704,3 +704,24 @@ export interface SimulateRequest {
   seed?: number;
   horizon?: number;
 }
+
+/** Reported (pushed) telemetry against the simulated twin, per link with a reading (NG-TW-04). */
+export interface TelemetryOverlay {
+  stale_after_s: number;
+  links: {
+    link_id: string;
+    simulated: 'up' | 'down' | 'unknown';
+    reported: 'up' | 'down' | 'stale';
+    mismatch: boolean;
+    ends: {
+      node_id: string;
+      node: string;
+      interface: string;
+      oper_status: 'up' | 'down';
+      in_bps: number | null;
+      out_bps: number | null;
+      ts: string;
+      stale: boolean;
+    }[];
+  }[];
+}
