@@ -1565,6 +1565,7 @@ function RfCoverageLayer() {
           lon: n.lon!,
           height_m: n.radio?.height_agl_m ?? 6,
           tx_power_dbm: n.radio?.tx_power_dbm ?? 20,
+          tx_gain_dbi: n.radio?.antenna_gain_dbi ?? 14,
           freq_mhz: (n.radio?.frequency_ghz ?? 5.8) * 1000, // GHz → MHz
         })),
     [nodeMap],

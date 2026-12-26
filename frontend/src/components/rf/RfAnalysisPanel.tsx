@@ -14,11 +14,11 @@ import { useState } from 'react';
 import { RadioTower, X, Loader2, AlertTriangle, Radio, Plus } from 'lucide-react';
 import { useMapStore } from '@/store/mapStore';
 import { useTopologyStore } from '@/store/topologyStore';
-import { useRfStore, RF_ANT_GAIN_DBI, type RfTab, type RfMode, type PtmpCpeInput } from '@/store/rfStore';
+import { useRfStore, type RfTab, type RfMode, type PtmpCpeInput } from '@/store/rfStore';
 import { SIDE_PANEL } from '@/theme/shell';
 import { zc } from '@/theme/z';
 import { cn } from '@/lib/cn';
-import { ProfileChart, TerrainSourceNotice, type ChartPoint } from '@/components/map/ProfileChart';
+import { ProfileChart, RuleNotice, TerrainSourceNotice, type ChartPoint } from '@/components/map/ProfileChart';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import {
   marginStatus,
@@ -180,6 +180,7 @@ function SummaryTab({ res }: { res: PtpResult }) {
   return (
     <div className="space-y-4">
       <StatusChip res={res} />
+      <RuleNotice warnings={res.rule_warnings} />
 
       <div>
         <p className="mb-2 text-[11px] font-medium text-fg/50">RF Parameters</p>
@@ -187,7 +188,7 @@ function SummaryTab({ res }: { res: PtpResult }) {
           <StatCard label="Distance" value={fmtKm(res.distance_m)} />
           <StatCard label="Frequency" value={`${freqGhz} GHz`} />
           <StatCard label="TX Power" value={`${a?.radio?.tx_power_dbm ?? '—'} dBm`} />
-          <StatCard label="Antenna Gain" value={`2× ${RF_ANT_GAIN_DBI} dBi`} />
+          <StatCard label="Antenna Gain" value={`${gains(res).map((g) => g.toFixed(1)).join(' / ')} dBi`} />
           <StatCard label="Path Loss (FSPL)" value={`${res.path_loss_db.toFixed(1)} dB`} />
           <StatCard label="Received Signal" value={`${res.rssi_dbm.toFixed(1)} dBm`} highlight />
           <StatCard label="Fade Margin" value={`${res.fade_margin_db.toFixed(1)} dB`} />
@@ -218,13 +219,17 @@ function SummaryTab({ res }: { res: PtpResult }) {
   );
 }
 
+/** Antenna gain of the A and B end, as the server used them. */
+const gains = (res: PtpResult) => [res.a_to_b, res.b_to_a].map((d) => (d ? d.eirp_dbm - d.tx_power_dbm : 0)) as [number, number];
+
 function BudgetTab({ res }: { res: PtpResult }) {
+  const [txGain, rxGain] = gains(res);
   return (
     <div className="rounded-lg border border-fg/10 bg-recess/30 px-3 py-1">
-      <BudgetRow label="TX Power" value={`${(res.eirp_dbm - RF_ANT_GAIN_DBI).toFixed(1)} dBm`} />
-      <BudgetRow label="TX Antenna Gain" value={`+${RF_ANT_GAIN_DBI.toFixed(1)} dBi`} />
+      <BudgetRow label="TX Power" value={`${(res.eirp_dbm - txGain).toFixed(1)} dBm`} />
+      <BudgetRow label="TX Antenna Gain" value={`+${txGain.toFixed(1)} dBi`} />
       <BudgetRow label="EIRP" value={`${res.eirp_dbm.toFixed(1)} dBm`} strong />
-      <BudgetRow label="RX Antenna Gain" value={`+${RF_ANT_GAIN_DBI.toFixed(1)} dBi`} />
+      <BudgetRow label="RX Antenna Gain" value={`+${rxGain.toFixed(1)} dBi`} />
       <BudgetRow label={`Path Loss (${res.model_id})`} value={`−${res.path_loss_db.toFixed(1)} dB`} />
       <BudgetRow label="Received Signal" value={`${res.rssi_dbm.toFixed(1)} dBm`} strong />
       <BudgetRow label="RX Sensitivity" value={`${(res.rssi_dbm - res.fade_margin_db).toFixed(1)} dBm`} />
@@ -402,6 +407,7 @@ function CpeRow({ cpe, onRemove }: { cpe: PtmpCpeInput; onRemove: () => void }) 
 function PtmpResultView({ res }: { res: PtmpResult }) {
   return (
     <div className="space-y-3">
+      <RuleNotice warnings={res.rule_warnings} />
       <div>
         <p className="mb-2 text-[11px] font-medium text-fg/50">Sector Roll-up</p>
         <div className="grid grid-cols-3 gap-2">

@@ -13,7 +13,7 @@ import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
 import type { PtpDirection, PtpResult } from '@/api/client';
-import { ProfileChart, TerrainSourceNotice, fmtKm, verdictOf } from './ProfileChart';
+import { ProfileChart, RuleNotice, TerrainSourceNotice, fmtKm, verdictOf } from './ProfileChart';
 
 const FIELD = 'ng-field w-full min-w-0 rounded-md border border-fg/15 bg-fg/5 px-2 py-1 text-xs text-fg focus:border-fg/40 focus:outline-none';
 const WIDTHS = [10, 20, 40, 80, 100, 160, 2160].map((w) => ({ value: String(w), label: `${w} MHz` }));
@@ -226,6 +226,7 @@ export function LinkPlannerPanel() {
               </div>
             ) : result ? (
               <>
+                <RuleNotice warnings={result.rule_warnings} />
                 {result.profile && <TerrainSourceNotice source={result.profile.terrain_source} />}
                 <ProfileChart points={points} totalDistanceM={result.distance_m} losClear={result.los_clear} fresnelClear={result.fresnel_clear} txH={a.heightM} rxH={b.heightM} freqGhz={freqGhz} fresnelBand ends={['A', 'B']} />
                 <p className="text-[10px] text-fg/60">

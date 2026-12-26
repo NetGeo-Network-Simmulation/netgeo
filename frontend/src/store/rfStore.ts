@@ -41,6 +41,8 @@ interface RfNode {
   txPower: number;
   frequency: number;
   antennaHeight: number;
+  gain: number;
+  sensitivity: number;
 }
 
 function rfNode(id: string): RfNode | null {
@@ -55,16 +57,10 @@ function rfNode(id: string): RfNode | null {
     txPower: n.radio?.tx_power_dbm ?? 20,
     frequency: n.radio?.frequency_ghz ?? 5.8,
     antennaHeight: n.radio?.height_agl_m ?? 6,
+    gain: n.radio?.antenna_gain_dbi ?? 14,
+    sensitivity: n.radio?.rx_sensitivity_dbm ?? -85,
   };
 }
-
-/** Fixed dish gain applied to both ends of the link budget (dBi). The map
- *  device model carries no antenna-gain field, so PtP uses one sensible default
- *  (a typical 5 GHz dish) for TX and RX. Surfaced in the panel as "2× N dBi". */
-export const RF_ANT_GAIN_DBI = 23;
-
-/** RX sensitivity floor used for fade margin (matches PtpRequest default). */
-const RF_RX_SENSITIVITY_DBM = -85;
 
 export type RfTab = 'summary' | 'budget' | 'terrain' | 'fresnel';
 export type RfMode = 'ptp' | 'ptmp' | 'product_select';
@@ -219,7 +215,7 @@ export const useRfStore = create<RfState>((set, get) => ({
   swap: () => set((s) => ({ aId: s.bId, bId: s.aId, result: null, error: null })),
   clear: () => set({ aId: null, bId: null, result: null, error: null }),
   setFreq: (freqGhz) => set({ freqGhz, result: null }),
-  setBw: (bwMhz) => set({ bwMhz }), // capacity-only — recomputed live, no refetch
+  setBw: (bwMhz) => { set({ bwMhz }); if (get().result) void get().calculate(); }, // noise and the channel rules depend on it
   setModel: (modelId) => set({ modelId, result: null }),
   setTab: (tab) => set({ tab }),
 
@@ -248,7 +244,7 @@ export const useRfStore = create<RfState>((set, get) => ({
   },
 
   calculate: async () => {
-    const { aId, bId, freqGhz, modelId } = get();
+    const { aId, bId, freqGhz, bwMhz, modelId } = get();
     const a = aId ? rfNode(aId) : null;
     const b = bId ? rfNode(bId) : null;
     if (!a || !b) return;
@@ -259,9 +255,11 @@ export const useRfStore = create<RfState>((set, get) => ({
         b_lat: b.lat, b_lon: b.lng,
         freq_mhz: freqGhz * 1000,
         tx_power_dbm: a.txPower,
-        tx_gain_dbi: RF_ANT_GAIN_DBI,
-        rx_gain_dbi: RF_ANT_GAIN_DBI,
-        rx_sensitivity_dbm: RF_RX_SENSITIVITY_DBM,
+        tx_gain_dbi: a.gain,
+        rx_gain_dbi: b.gain,
+        rx_sensitivity_dbm: b.sensitivity,
+        radio_a: { tx_power_dbm: a.txPower, gain_dbi: a.gain, bandwidth_mhz: bwMhz, sensitivity_dbm: a.sensitivity },
+        radio_b: { tx_power_dbm: b.txPower, gain_dbi: b.gain, bandwidth_mhz: bwMhz, sensitivity_dbm: b.sensitivity },
         tx_height_m: Math.max(a.antennaHeight, 0.1), // schema requires > 0
         rx_height_m: Math.max(b.antennaHeight, 0.1),
         model_id: modelId,

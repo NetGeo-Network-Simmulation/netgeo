@@ -41,6 +41,7 @@ from app.models import (
 )
 from app.services import elevation as esvc
 from app.services import wireless as wsvc
+from app.services.radio_rules import outdoor_warnings
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -181,7 +182,10 @@ async def plan_ptp(body: PtpRequest):
         budget[key] = round(budget[key] - terrain_db, 2)
     link_ok = budget["rssi_dbm"] >= body.rx_sensitivity_dbm and los.fresnel_clear
     directions = wsvc.ptp_directions(body, budget["path_loss_db"] + budget["rain_fade_db"] + terrain_db)
+    widths = [r.bandwidth_mhz if r else 20.0 for r in (body.radio_a, body.radio_b)]
+    ends = [("End A", directions["a_to_b"]["eirp_dbm"], widths[0]), ("End B", directions["b_to_a"]["eirp_dbm"], widths[1])]
     return PtpResult(
+        rule_warnings=outdoor_warnings(body.a_lat, body.a_lon, body.freq_mhz, ends),
         model_id=body.model_id,
         distance_m=round(distance_m, 2),
         los_clear=los.los_clear,
@@ -218,7 +222,8 @@ async def plan_ptmp(body: PtmpRequest):
         result = wsvc.ptmp_plan(body)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return PtmpResult(**result)
+    sector = [("The sector", body.tx_power_dbm + body.tx_gain_dbi, body.bandwidth_mhz)]
+    return PtmpResult(**result, rule_warnings=outdoor_warnings(body.lat, body.lon, body.freq_mhz, sector))
 
 
 @router.post("/product-select", response_model=ProductSelectResult)

@@ -1354,6 +1354,8 @@ class PtpResult(_Base):
     b_to_a: PtpDirectionResult | None = None
     bearing_a_to_b: float | None = None
     bearing_b_to_a: float | None = None
+    # What the radio rules of the country say about it (services/radio_rules.py); empty = nothing to report.
+    rule_warnings: list[str] = Field(default_factory=list)
 
 
 # --- coverage raster (NG-RF-02) --------------------------------------------
@@ -1496,6 +1498,8 @@ class PtmpResult(_Base):
     # = mean served rate (equal-airtime share of one shared sector medium).
     sum_phy_mbps: float
     airtime_fair_mbps: float
+    # What the radio rules of the country say about it (services/radio_rules.py); empty = nothing to report.
+    rule_warnings: list[str] = Field(default_factory=list)
 
 
 # --- auto product selection (NG-RF-05) -------------------------------------

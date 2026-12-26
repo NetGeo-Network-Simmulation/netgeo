@@ -59,6 +59,17 @@ export function TerrainSourceNotice({ source }: { source: 'dem' | 'flat_fallback
   );
 }
 
+/** What the radio rules of the country say about a link. It is a warning: the plan still stands. */
+export function RuleNotice({ warnings }: { warnings?: readonly string[] }) {
+  if (!warnings?.length) return null;
+  return (
+    <div role="status" className="flex items-start gap-1.5 rounded-lg border border-warning/25 bg-warning/10 px-2.5 py-1.5 text-[11px] text-fg/70">
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
+      <ul className="min-w-0 space-y-1">{warnings.map((w) => <li key={w}>{w[0]!.toUpperCase() + w.slice(1)}</li>)}</ul>
+    </div>
+  );
+}
+
 export function ProfileChart({
   points,
   totalDistanceM,

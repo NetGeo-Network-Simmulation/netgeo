@@ -868,6 +868,8 @@ export interface PtpRadio {
   sensitivity_dbm?: number;
 }
 export interface PtpDirection {
+  tx_power_dbm: number;
+  eirp_dbm: number;
   rssi_dbm: number;
   snr_db: number;
   mcs: number | null;
@@ -895,6 +897,8 @@ export interface PtpResult {
   b_to_a?: PtpDirection | null;
   bearing_a_to_b?: number | null;
   bearing_b_to_a?: number | null;
+  /** What the radio rules of the country say about this link; empty or absent = nothing to report. */
+  rule_warnings?: string[];
 }
 /**
  * PtMP sector planning (NG-RF-04) and auto product-select (NG-RF-05) — both
@@ -949,6 +953,7 @@ export interface PtmpResult {
   bandwidth_mhz: number;
   cpes: PtmpCpeResult[];
   served_count: number;
+  rule_warnings?: string[];
   sum_phy_mbps: number;
   airtime_fair_mbps: number;
 }
