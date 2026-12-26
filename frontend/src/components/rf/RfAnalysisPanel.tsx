@@ -498,7 +498,7 @@ function PtmpBody() {
             options={
               models.length === 0
                 ? [{ value: ptmpModelId, label: ptmpModelId }]
-                : models.map((m) => ({ value: m.id, label: m.id }))
+                : models.map((m) => ({ value: m.id, label: m.name || m.id }))
             }
             className="mt-0.5 w-full"
           />
@@ -718,7 +718,7 @@ function ProductSelectBody() {
             options={
               models.length === 0
                 ? [{ value: psModelId, label: psModelId }]
-                : models.map((m) => ({ value: m.id, label: m.id }))
+                : models.map((m) => ({ value: m.id, label: m.name || m.id }))
             }
             className="mt-0.5 w-full"
           />

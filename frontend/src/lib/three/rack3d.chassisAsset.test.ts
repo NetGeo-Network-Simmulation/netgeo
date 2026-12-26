@@ -4,8 +4,8 @@ import path from 'node:path';
 import * as THREE from 'three';
 import { devicePacksApi, type DeviceType as CatalogEntry } from '@/api/client';
 import { resolveDeviceType } from '@/components/rack/deviceTypes';
-import { chassisFamilyForDeviceSlug, loadBrandAssets } from './bootAssets';
-import { loadModuleAssets } from './moduleAssets';
+import { chassisFamilyForDeviceSlug, getVisualChassis, loadBrandAssets } from './bootAssets';
+import { loadModuleAssets, moduleSocket } from './moduleAssets';
 import { buildScene, disposeScene, type DeviceDef } from './rack3d';
 import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
 import { chassisOf } from './perfFixture';
@@ -750,5 +750,19 @@ describe('rack3d Blender chassis envelope', () => {
     } finally {
       disposeScene(built);
     }
+  });
+});
+
+describe('power cord of a slide-in supply', () => {
+  it('ends in the socket of the module, not in the middle of its bay', () => {
+    const def = { id: 'sw', u: 10, h: 1, kind: 'switch', brand: 'Cisco', model: 'C9300-48P', ports: 48, accent: 0, chassis: 0, chassisAsset: 'chassis-cisco-c9300-48p-nm8x',
+      powerInlets: [{ slotId: 'psu1', domain: 'ac', side: 'A', inletType: 'iec-c14' }], moduleMounts: [{ slotId: 'psu1', part: 'PWR-C1-715WAC-P' }] } as unknown as DeviceDef;
+    const built = buildScene({ racks: [{ key: 'A', enclosure: 'apc', devices: [def] }], links: [] });
+    const bay = getVisualChassis('chassis-cisco-c9300-48p-nm8x')!.getObjectByName('psu_bay_1')!.getWorldPosition(new THREE.Vector3());
+    const start = built.registry.cables.find((c) => c.mediaKey.startsWith('pwr'))!.curve.getPointAt(0);
+    expect(moduleSocket('PWR-C1-715WAC-P')).toEqual([17, 2]);
+    expect(start.x - built.registry.racks.A!.x).toBeCloseTo(bay.x + 0.017, 3);
+    disposeScene(built);
+    for (const part of ['PWR-C1-715WDC', 'OS6560-BP-PX', 'JPSU-1600-C-AC-AFO']) expect(moduleSocket(part)).not.toEqual([9.5, 0]);
   });
 });

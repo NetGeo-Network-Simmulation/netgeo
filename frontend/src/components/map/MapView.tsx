@@ -55,6 +55,8 @@ import {
   linkColor,
   haversineM,
   rssiRampCss,
+  signalColors,
+  signalGradient,
   coverageGrid,
   type GisLayerState,
   type MapDevice,
@@ -591,10 +593,10 @@ function useLabelMarkers(map: MapLibreMap | null, items: LabelItem[]) {
 /* Legacy mapStore devices — coverage rings + dots + labels + popup            */
 /* -------------------------------------------------------------------------- */
 const COVERAGE_RINGS = [
-  { pct: 0.25, color: '#34C759', opacity: 0.2 }, // strong core
-  { pct: 0.5, color: '#A3E635', opacity: 0.13 },
-  { pct: 0.75, color: '#FFCC00', opacity: 0.09 },
-  { pct: 1.0, color: '#FF453A', opacity: 0.05 }, // weak edge
+  { pct: 0.25, band: 3, opacity: 0.2 }, // strong core
+  { pct: 0.5, band: 2, opacity: 0.13 },
+  { pct: 0.75, band: 1, opacity: 0.09 },
+  { pct: 1.0, band: 0, opacity: 0.05 }, // weak edge
 ] as const;
 
 const KIND_COLOR: Record<MapDeviceKind, string> = {
@@ -617,7 +619,7 @@ function devicesRingsFC(devices: MapDevice[]): GeoJSON.FeatureCollection {
       features.push({
         type: 'Feature',
         geometry: { type: 'Polygon', coordinates: [circleRingCoords(d.lat, d.lng, d.range * ring.pct)] },
-        properties: { color: ring.color, opacity: ring.opacity },
+        properties: { color: signalColors()[ring.band], opacity: ring.opacity },
       });
     }
   }
@@ -757,7 +759,7 @@ function legacyLinksFC(links: MapLink[], devById: Map<string, MapDevice>): GeoJS
             ? 'LOS blocked'
             : 'LOS unknown (checking…)';
     const losColor =
-      link.los === 'clear' ? '#34C759' : link.los === 'partial' ? '#FFCC00' : link.los === 'blocked' ? '#FF453A' : '#8E8E93';
+      link.los === 'clear' ? signalColors()[3] : link.los === 'partial' ? signalColors()[1] : link.los === 'blocked' ? signalColors()[0] : '#8E8E93';
     features.push({
       type: 'Feature',
       geometry: {
@@ -1554,6 +1556,7 @@ function RfCoverageLayer() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'empty' | 'error'>('idle');
   const [siteCount, setSiteCount] = useState(0);
   const [flat, setFlat] = useState(false);
+  const theme = useUiStore((s) => s.theme); // the high-contrast theme has signal colours of its own
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const safetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reqSeqRef = useRef(0);
@@ -1700,7 +1703,7 @@ function RfCoverageLayer() {
     };
     // opacity intentionally excluded — handled by the setPaintProperty effect below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, sites]);
+  }, [map, sites, theme]);
 
   // Opacity is a cheap live update — never trigger a recompute for it.
   useEffect(() => {
@@ -1732,7 +1735,7 @@ function RfCoverageLayer() {
               <span
                 className="h-2.5 w-24 rounded-full"
                 style={{
-                  background: 'linear-gradient(90deg, #FF453A 0%, #FFCC00 40%, #A3E635 70%, #34C759 100%)',
+                  background: signalGradient(),
                 }}
               />
               <span className="text-[10px] text-fg/60">−55</span>
@@ -2276,10 +2279,10 @@ function SignalLegend() {
         </p>
         <div className="flex flex-col gap-0.5">
           {[
-            { label: 'Strong', color: '#34C759', range: '> −55 dBm' },
-            { label: 'Good',   color: '#A3E635', range: '−55 to −70' },
-            { label: 'Fair',   color: '#FFCC00', range: '−70 to −80' },
-            { label: 'Weak',   color: '#FF453A', range: '< −80 dBm' },
+            { label: 'Strong', color: signalColors()[3], range: '> −55 dBm' },
+            { label: 'Good',   color: signalColors()[2], range: '−55 to −70' },
+            { label: 'Fair',   color: signalColors()[1], range: '−70 to −80' },
+            { label: 'Weak',   color: signalColors()[0], range: '< −80 dBm' },
           ].map(({ label, color, range }) => (
             <div key={label} className="flex items-center gap-2">
               <span className="h-2 w-5 rounded-sm" style={{ background: color }} />
@@ -2296,9 +2299,9 @@ function SignalLegend() {
         </p>
         <div className="flex flex-col gap-0.5">
           {[
-            { label: 'Clear', dash: 'solid', color: '#34C759' },
-            { label: 'Partial', dash: 'dashed', color: '#FFCC00' },
-            { label: 'Blocked', dash: 'dotted', color: '#FF453A' },
+            { label: 'Clear', dash: 'solid', color: signalColors()[3] },
+            { label: 'Partial', dash: 'dashed', color: signalColors()[1] },
+            { label: 'Blocked', dash: 'dotted', color: signalColors()[0] },
           ].map(({ label, dash, color }) => (
             <div key={label} className="flex items-center gap-2">
               <span

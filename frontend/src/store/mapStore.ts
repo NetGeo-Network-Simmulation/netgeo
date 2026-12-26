@@ -109,11 +109,18 @@ function fresnelAtMid(distanceM: number, freqGhz: number): number {
 }
 
 /** Link quality color from RSSI. */
+/** Weak, fair, good, strong. The high-contrast theme takes colours that differ in lightness too: red against green is what most colour-blind people miss. */
+export const signalColors = (): readonly [string, string, string, string] =>
+  (document.documentElement.classList.contains('hc') ? ['#B2182B', '#D99A00', '#FFF59D', '#56B4E9'] : ['#FF453A', '#FFCC00', '#A3E635', '#34C759']);
+/** The same as a CSS gradient, placed as on the -95 to -55 dBm scale. */
+export const signalGradient = () => { const [weak, fair, good, strong] = signalColors(); return `linear-gradient(90deg, ${weak} 0%, ${fair} 40%, ${good} 70%, ${strong} 100%)`; };
+
 export function rssiColor(rssi: number): string {
-  if (rssi >= -55) return '#34C759'; // strong
-  if (rssi >= -70) return '#A3E635'; // good
-  if (rssi >= -80) return '#FFCC00'; // fair
-  return '#FF453A';                   // weak
+  const [weak, fair, good, strong] = signalColors();
+  if (rssi >= -55) return strong;
+  if (rssi >= -70) return good;
+  if (rssi >= -80) return fair;
+  return weak;
 }
 
 /**
@@ -122,13 +129,9 @@ export function rssiColor(rssi: number): string {
  * but linearly interpolated in RGB so a raster reads as a smooth heat surface.
  * Clamped at both ends: ≥ −55 dBm is fully green, ≤ −95 dBm fully red.
  */
-const RSSI_STOPS: [number, number, number, number][] = [
-  [-95, 255, 69, 58], // weak — red    (#FF453A)
-  [-80, 255, 204, 0], // fair — yellow (#FFCC00)
-  [-70, 163, 230, 53], // good — lime   (#A3E635)
-  [-55, 52, 199, 89], // strong — green (#34C759)
-];
+const RSSI_DBM = [-95, -80, -70, -55] as const;
 export function rssiRampCss(dbm: number): string {
+  const RSSI_STOPS = signalColors().map((c, i) => [RSSI_DBM[i]!, ...[1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16))] as [number, number, number, number]);
   if (dbm <= RSSI_STOPS[0]![0]) {
     const s = RSSI_STOPS[0]!;
     return `rgb(${s[1]},${s[2]},${s[3]})`;
@@ -173,8 +176,8 @@ export function coverageGrid(
 
 /** Link color accounting for LOS status. */
 export function linkColor(link: MapLink): string {
-  if (link.los === 'blocked') return '#FF453A';
-  if (link.los === 'partial') return '#FFCC00';
+  if (link.los === 'blocked') return signalColors()[0];
+  if (link.los === 'partial') return signalColors()[1];
   return rssiColor(link.rssi - link.rainDb - link.obstructionDb);
 }
 

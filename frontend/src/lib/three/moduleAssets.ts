@@ -295,6 +295,27 @@ export function moduleAnchor(slotId: string): string | undefined {
   return match ? `${match[1]}_bay_${match[2]}` : `slot_${slotId}`;
 }
 
+/** Where the power socket sits on a supply's face, mm right and up of its middle as modelled: read from the Blender builders
+ *  (tools/blender/fidelity_devices.py), which draw it 14 % of the width off the middle unless listed here. */
+const SOCKET_AT: Readonly<Record<string, readonly [number, number]>> = {
+  'pwr-c1-715wac-p': [17.0, 2], 'pwr-c1-715wac': [17.0, 2], 'pwr-c1-1100wac-p': [17.0, 2], 'pwr-c1-1900wac-p': [17.0, 2],
+  'pwr-c1-1100wac': [11.1, 0],
+  'jpsu-650w-ac-ao': [10.4, 0],
+  'rps19-e': [8.4, 0], 'rps19-i': [8.4, 0],
+  'pwr-c1-715wdc': [-16.0, -3],
+  'os6560-bp-px': [-17.0, -6],
+  'jpsu-1600-c-ac-afo': [-14.5, -1],
+  '9900acpwa': [22.0, -1],
+  '9900dcpwa': [-14.0, -1],
+  'bp72v60art2u': [93.0, 19], 'bpe72v60art2u': [93.0, 19],
+  'xn-acpwr-1600w-f': [-21.5, -1.5], 'xn-acpwr-1600w-r': [-21.5, -1.5],
+  'xn-dcpwr-1600w-f': [-22.5, -1],
+};
+export function moduleSocket(part: string): readonly [number, number] {
+  const file = /([^/]+)\.glb$/.exec(MODULE_ASSET_URLS[part] ?? '')?.[1] ?? part.toLowerCase();
+  return SOCKET_AT[file] ?? [9.5, 0];
+}
+
 export async function loadModuleAssets(
   parts: Iterable<string>,
   fetchArrayBuffer: (url: string) => Promise<ArrayBuffer> = defaultFetch,

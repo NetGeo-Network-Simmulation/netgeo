@@ -93,3 +93,15 @@ describe('row plan', () => {
     expect(itemProblem(r, { id: 'u', kind: 'ups', x: 0, z: (s[0]!.z! + s[1]!.z!) / 2, turn: 0 }, s)).toMatch(/aisle/);
   });
 });
+
+describe('a cable on its way to the tray', () => {
+  it('never crosses the back of the rack in mid-air: it goes up on the side it climbed', () => {
+    const many = Array.from({ length: 4 }, (_, i) => L('r1-1', i, 'r3-1', i)).concat(Array.from({ length: 4 }, (_, i) => L('r1-2', 6 + i, 'r3-2', 6 + i)));
+    const built = buildScene({ racks: [rack('r1', 'a'), rack('r3', 'a')], links: many, room: null });
+    for (const c of built.registry.cables) for (const p of c.curve.getSpacedPoints(300)) {
+      const r = Object.values(built.registry.racks).find((q) => Math.abs(p.x - q.x) < q.w / 2);
+      if (r && p.y < r.h && p.z < 0) expect(Math.abs(p.x - r.x), c.meta.name).toBeGreaterThan(0.1);
+    }
+    disposeScene(built);
+  }, 30_000); // routes and separates every cable: over the 5 s default when the whole suite loads the machine
+});

@@ -19,7 +19,7 @@ import { solidCables, type SolidCable } from './cableContact';
 import { coilCurve, coilSpec, coilThickness, splitSides, stockFor, type CableDressing, type CoilSpec } from './cableTidy';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type MainsFamily, type RoomFamily, type StructureFamily } from './bootAssets';
-import { emptyModuleFor, getModuleAsset, moduleAnchor } from './moduleAssets';
+import { emptyModuleFor, getModuleAsset, moduleAnchor, moduleSocket } from './moduleAssets';
 import { getRackAsset } from './rackAssets';
 import { R1_PORT_ANCHORS } from './r1Anchors';
 import { AUTO_PORT_ANCHORS } from './autoAnchors';
@@ -2985,7 +2985,11 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     }
     const pts = [...leg.points];
     let landingX = exit.p.x;
-    if (exit.kind === 'top') { const s = Math.sign(exit.p.x - rack.x) || 1; drops.set(`${rack.x}:${s}`, { x: rack.x + s * (rack.w / 2 - 0.16), back: rack.d / 2 - 0.2 }); }
+    if (exit.kind === 'top') { // up through the roof opening on the side it climbed, never across the back of the rack in mid-air
+      const s = Math.sign(leg.lx - rack.x) || 1, middle = rack.w / 2 - 0.16;
+      landingX = rack.x + s * middle + (exit.p.x - rack.x - Math.sign(exit.p.x - rack.x) * middle);
+      drops.set(`${rack.x}:${s}`, { x: rack.x + s * (rack.w / 2 - 0.16), back: rack.d / 2 - 0.2 });
+    }
     const transferFloor = exit.kind === 'top' ? rack.h - 0.18 : exit.p.y;
     const transferY = Math.min(
       rack.h - 0.04,
@@ -3000,8 +3004,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const ox = laneX(leg.lx > rack.x ? Math.max(managerX, 2 * rack.x - managerX) : Math.min(managerX, 2 * rack.x - managerX), n);
       pts.push(new THREE.Vector3(ox, climbY, leg.lz));
       pts.push(new THREE.Vector3(ox, climbY, exit.p.z));
-      pts.push(new THREE.Vector3(exit.p.x, climbY, exit.p.z));
-      pts.push(new THREE.Vector3(exit.p.x, trayY - 0.04, exit.p.z));
+      pts.push(new THREE.Vector3(landingX, climbY, exit.p.z));
+      pts.push(new THREE.Vector3(landingX, trayY - 0.04, exit.p.z));
     } else {
       const out = Math.sign(exit.p.x - rack.x) || 1;
       const sideRunX = exit.kind === 'side'
@@ -3970,8 +3974,11 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const socket = (name?: string) => (name && visual?.getObjectByName(name)?.getWorldPosition(new THREE.Vector3())) || undefined;
       const ownInlets = !!socket('inlet_1');
       const slots = powerInletSlots(def, panelW, h).flatMap((s, i) => {
-        const p = ownInlets ? socket(`inlet_${i + 1}`) : socket(moduleAnchor(s.inlet.slotId));
-        if (p && p.z < 0) return [{ inlet: s.inlet, x: p.x, y: p.y }]; // rear sockets only: cords run at the back
+        // a supply that slides into a bay has its socket off the middle of that bay
+        const bay = ownInlets ? undefined : visual?.getObjectByName(moduleAnchor(s.inlet.slotId) ?? ''), part = def.moduleMounts?.find((m) => m.slotId === s.inlet.slotId)?.part;
+        const [mx, my] = bay && part && getModuleAsset(part) ? moduleSocket(part) : [0, 0];
+        const p = ownInlets ? socket(`inlet_${i + 1}`) : bay?.localToWorld(new THREE.Vector3(mx / 1000, my / 1000, 0));
+        if (p && p.z < 0) return [{ inlet: s.inlet, x: p.x, y: p.y, z: p.z + (d.group.getObjectByName('chassis')?.position.z ?? 0) }]; // rear sockets only: cords run at the back
         return ownInlets ? [] : [{ inlet: s.inlet, x: s.x, y: s.y - (s.inlet.domain === 'ac' ? h * 0.1 : h * 0.08) }];
       });
       // DC-panel lane, just inboard of the 50 mm rear accessory upright; an AC cord ends on the outlet's own centreline.
@@ -4006,10 +4013,10 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         });
         } });
       };
-      for (const { inlet, x, y } of slots) {
+      for (const { inlet, x, y, z } of slots as { inlet: PowerInletDef; x: number; y: number; z?: number }[]) {
         if (rackDomain !== 'mixed' && rackDomain !== inlet.domain) continue; // no silent cross-domain cord
         const side = inlet.side ?? 'A';
-        const start = new THREE.Vector3(rack.x + x, d.group.position.y + y, rearZ - 0.014);
+        const start = new THREE.Vector3(rack.x + x, d.group.position.y + y, (z ?? rearZ) - 0.014);
         if (inlet.domain === 'ac') {
           const feed = side === 'B' ? 'pwrB' : 'pwrA';
           const c19 = inlet.inletType === 'iec-c20';
@@ -4106,7 +4113,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   // get soft hook-and-loop (BICSI: nylon ties deform the pairs), power leads narrow nylon ties; a stub holds each to the post.
   runSide = 0;
   if (!registry.instancer.large) {
-    const straps: { at: THREE.Vector3; size: THREE.Vector3; power: boolean; post: number }[] = [];
+    const straps: { at: THREE.Vector3; size: THREE.Vector3; power: boolean; post: number; /** Round a run that goes from the front to the back of the rack. */ along?: boolean }[] = [];
     for (const rack of lines ? [] : Object.values(registry.racks)) {
       const front = rack.d / 2 - 0.05, edge = rack.w / 2 - 0.068, runs: { power: boolean; pts: THREE.Vector3[]; r: number }[] = [];
       for (const c of registry.cables) {
@@ -4128,10 +4135,20 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             n++;
             box.expandByPoint(run.pts[k]!.clone().setY(y).addScalar(run.r)).expandByPoint(run.pts[k]!.clone().setY(y).addScalar(-run.r));
           }
-          if (n < 2) { step = 0.05; continue; }
+          if (n < (power ? 2 : 1)) { step = 0.05; continue; }
           const size = box.getSize(new THREE.Vector3()), thick = Math.max(size.x, size.z);
           step = thick < 0.01 ? 0.15 : thick < 0.03 ? 0.2 : 0.3;
           if (thick < 0.075) straps.push({ at: box.getCenter(new THREE.Vector3()).setY(y), size, power, post: rack.x + side * (rack.w / 2 - 0.022) });
+        }
+        // under the roof the bundle runs to the back along the side frame, tied to it
+        if (!power) for (let z = front - 0.12; z > -rack.d / 2 + 0.26; z -= 0.2) {
+          const box = new THREE.Box3();
+          for (const run of runs) {
+            const k = run.power ? -1 : run.pts.findIndex((q, j) => { const o = run.pts[j + 1]; return o && (q.z - z) * (o.z - z) <= 0 && q.y > rack.h - 0.2 && q.y < rack.h && side * (q.x - rack.x) > edge && Math.abs(o.z - q.z) > 3 * Math.hypot(o.x - q.x, o.y - q.y); });
+            if (k >= 0) box.expandByPoint(run.pts[k]!.clone().setZ(z).addScalar(run.r)).expandByPoint(run.pts[k]!.clone().setZ(z).addScalar(-run.r));
+          }
+          const size = box.getSize(new THREE.Vector3());
+          if (!box.isEmpty() && Math.max(size.x, size.y) < 0.075) straps.push({ at: box.getCenter(new THREE.Vector3()).setZ(z), size, power, post: rack.x + side * (rack.w / 2 - 0.022), along: true });
         }
       }
     }
@@ -4139,12 +4156,12 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const strapMat = track(mat('cable-strap', 0x0e0e10, { roughness: 0.85, metalness: 0, side: THREE.DoubleSide }));
       const band = new THREE.InstancedMesh(track(new THREE.CylinderGeometry(1, 1, 1, 26, 1, true)), strapMat, straps.length);
       const stub = new THREE.InstancedMesh(track(new THREE.BoxGeometry(1, 1, 1)), strapMat, straps.length);
-      const m4 = new THREE.Matrix4(), still = new THREE.Quaternion();
+      const m4 = new THREE.Matrix4(), still = new THREE.Quaternion(), onSide = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
       straps.forEach((t, k) => {
-        const hx = t.size.x / 2 * 1.08 + 0.0012, hz = t.size.z / 2 * 1.08 + 0.0012, tall = t.power ? 0.0048 : 0.012;
-        band.setMatrixAt(k, m4.compose(t.at, still, new THREE.Vector3(hx, tall, hz)));
+        const hx = t.size.x / 2 * 1.08 + 0.0012, hz = (t.along ? t.size.y : t.size.z) / 2 * 1.08 + 0.0012, tall = t.power ? 0.0048 : 0.012;
+        band.setMatrixAt(k, m4.compose(t.at, t.along ? onSide : still, new THREE.Vector3(hx, tall, hz)));
         const from = t.at.x + Math.sign(t.post - t.at.x) * hx, len = Math.max(0.004, Math.abs(t.post - from));
-        stub.setMatrixAt(k, m4.compose(new THREE.Vector3((from + t.post) / 2, t.at.y, t.at.z), still, new THREE.Vector3(len, tall * 0.8, 0.005)));
+        stub.setMatrixAt(k, m4.compose(new THREE.Vector3((from + t.post) / 2, t.at.y, t.at.z), still, t.along ? new THREE.Vector3(len, 0.005, tall * 0.8) : new THREE.Vector3(len, tall * 0.8, 0.005)));
       });
       band.name = 'cable-straps-instanced'; stub.name = 'cable-strap-stubs-instanced';
       band.raycast = stub.raycast = () => {};

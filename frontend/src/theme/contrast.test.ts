@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { signalColors } from '@/store/mapStore';
 import { THEMES } from './tokens';
 
 const lum = (rgb: number[]) => {
@@ -114,6 +115,13 @@ describe('high-contrast theme', () => {
     const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
     return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
   };
+  it.each(Object.keys(CVD))('the four signal strengths on the map stay apart under %s', (kind) => {
+    document.documentElement.classList.add('hc');
+    const colors = signalColors().map((c) => lab(hex(c), CVD[kind]!));
+    document.documentElement.classList.remove('hc');
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) expect(Math.hypot(...colors[i]!.map((v, n) => v - (colors[j]![n] ?? 0)))).toBeGreaterThanOrEqual(20);
+    expect(signalColors()[0]).toBe('#FF453A'); // the other themes keep theirs
+  });
   it.each(Object.keys(CVD))('up/down/warning/unknown stay apart under %s (CIE76 >= 20)', (kind) => {
     const colors = ['--ng-success', '--ng-danger', '--ng-warning', '--ng-unknown'].map((k) => lab(hex(t[k]), CVD[kind]!));
     for (let i = 0; i < colors.length; i++) {
