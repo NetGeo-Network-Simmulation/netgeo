@@ -704,6 +704,7 @@ def ios_nat_stats(s: CliSession) -> str:
     inside = sorted(getattr(dev, "nat_inside", set()) or [])
     outside = getattr(dev, "nat_outside", None)
     stat = sum(1 for r in rows if r["static"])
+    outside = ", ".join([outside, *sorted(getattr(dev, "nat_outside_also", ()))]) if outside else None
     return "\n".join([
         f"Total active translations: {len(rows)} ({stat} static, {len(rows) - stat} dynamic; {len(rows) - stat} extended)",
         "Outside interfaces:", f"  {outside}" if outside else "", "Inside interfaces: ", "  " + ", ".join(inside),

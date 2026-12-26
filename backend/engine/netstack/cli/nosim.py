@@ -13,8 +13,8 @@ _POL = ("this policy condition or action is not simulated; a term with an unknow
 _SRL = ("SR Linux OSPF/BGP is not simulated (no adjacency or session forms); use static routes, or IOS, Junos, EOS, "
         "NX-OS, IOS-XR or VRP for dynamic routing")
 _ISIS = "IS-IS is simulated from the IOS, EOS, NX-OS, VRP and Junos consoles only; on this NOS it forms no adjacency"
-_XR = "HSRP/VRRP and bundles are not simulated from the IOS-XR console"
 
+_MTU6 = "`ipv6 mtu` is not simulated; `mtu` / `ip mtu` bound the link for IPv4 and IPv6 alike"
 _DISCARD = "a static discard/reject route only serves as a BGP origin; it is not installed in the forwarding table and drops no traffic"
 _QOS = "QoS class-maps and policy-maps are not simulated; no traffic is classified, shaped or policed"
 _SPEED = "interface speed/duplex do not change the simulated link, which always runs at its native rate and never mismatches"
@@ -23,6 +23,7 @@ _CISCO = [
     (r"(ipv6 router ospf|router ospfv3|ipv6 ospf \S+ area|ospfv3 \S+ ipv6 area)\b", _OSPF3),
     (r"address-family ipv6\b", _BGP6),
     (r"(class-map|policy-map)\b", _QOS),
+    (r"ipv6 mtu \d+", _MTU6),
     (r"match (?!ip address|as-path|community|access-group|protocol|dscp|ip dscp|precedence|cos|any)\S+", _POL),
     (r"set (?!local-preference|metric \d|as-path prepend|community|dscp|ip dscp|precedence|cos)\S+ \S+", _POL),
 ]
@@ -30,12 +31,12 @@ _CISCO_GRE = (r"(tunnel mode gre|interface tunnel\S*)\b", _GRE)  # IOS and EOS r
 _RULES: dict[str, list[tuple[str, str]]] = {
     "ios": _CISCO, "eos": _CISCO,
     "nxos": [*_CISCO, _CISCO_GRE],
-    "iosxr": [*_CISCO, _CISCO_GRE, (r"(router isis|ip router isis)\b", _ISIS), (r"(router (hsrp|vrrp)|bundle id)\b", _XR)],
+    "iosxr": [*_CISCO, _CISCO_GRE, (r"(router isis|ip router isis)\b", _ISIS)],
     "frr": [(r"(router ospf6|ipv6 ospf6)\b", _OSPF3), (r"address-family ipv6\b", _BGP6), (r"(router isis|ip router isis)\b", _ISIS)],
     "junos": [(r"set routing-options (rib \S+ )?static route \S+ (discard|reject)\b", _DISCARD), (r"set protocols ospf3\b", _OSPF3), (r"set protocols bgp .*family inet6\b", _BGP6),
               (r"set interfaces (gr|ip)-\S+", _GRE), 
               (r"set policy-options policy-statement .* from (?!protocol|route-filter|prefix-list|community)\S+", _POL),
-              (r"set policy-options policy-statement .* then (?!accept|reject|local-preference \d|metric \d|as-path-prepend|community (add|set))\S+", _POL)],
+              (r"set policy-options policy-statement .* then (?!accept|reject|next term|default-action (accept|reject)|local-preference \d|metric \d|as-path-prepend|community (add|set))\S+", _POL)],
     "vrp": [(r"if-match (?!ip-prefix)\S+", _POL), (r"apply (?!local-preference|cost \d|as-path .* additive|community)\S+", _POL),
             (r"(ospfv3|ospfv3 \S+ area)\b", _OSPF3), (r"ipv6-family\b", _BGP6), (r"(tunnel-protocol gre|interface tunnel\S*)\b", _GRE)],
     "routeros": [(r"/?(routing ospf instance) (add|set) .*version=3\b", _OSPF3)],

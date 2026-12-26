@@ -127,8 +127,8 @@ async def test_n43_n56_firewall_dialects_help_pipes_and_model(client):
     lab = await _lab(client)
     await lab.node("f", FG)
     await lab.node("pa", PA)
-    await lab.node("vy", kind="router", nos="vyos")
-    for n, first in (("f", "get"), ("pa", "show"), ("vy", "show")):
+    await lab.node("vyx", kind="router", nos="vyos")
+    for n, first in (("f", "get"), ("pa", "show"), ("vyx", "show")):
         out = await lab.cli(n, "?")
         assert first in out.split() and "Unknown" not in out and "Invalid" not in out, (n, out)
     assert "set" not in (await lab.cli("f", "get ?")).split() and "system" in (await lab.cli("f", "get ?")).split()
@@ -137,18 +137,18 @@ async def test_n43_n56_firewall_dialects_help_pipes_and_model(client):
     out = await lab.cli("f", "get system interface | grep port1")
     assert out.strip() and all("port1" in ln for ln in out.splitlines()), out
     assert "port1" not in await lab.cli("f", "get system interface | grep -v port1")
-    await lab.cli("vy", "configure", "set protocols static route 10.8.0.0/16 next-hop 10.0.0.9", "set system host-name vyx", "commit", "exit")
-    out = await lab.cli("vy", "show configuration commands | match static")
+    await lab.cli("vyx", "configure", "set protocols static route 10.8.0.0/16 next-hop 10.0.0.9", "set system host-name vyx", "commit", "exit")
+    out = await lab.cli("vyx", "show configuration commands | match static")
     assert out.strip() == "set protocols static route 10.8.0.0/16 next-hop 10.0.0.9", out
-    assert "static" not in await lab.cli("vy", "show configuration commands | no-match static")
+    assert "static" not in await lab.cli("vyx", "show configuration commands | no-match static")
     assert (await lab.cli("pa", "show system info | match model")).strip() == "model: PA-560"
     # the N-52 gaps: answered, or marked not simulated; never "parse error"
     for n, cmd in (("f", "get system arp"), ("f", "diagnose ip arp list"), ("f", "get hardware status"), ("f", "get system session list"),
                    ("f", "get system ha status"), ("f", "diagnose sys top"), ("pa", "show running security-policy"),
-                   ("vy", "show nat source translations"), ("vy", "show system memory")):
+                   ("vyx", "show nat source translations"), ("vyx", "show system memory")):
         out = await lab.cli(n, cmd)
         assert "parse error" not in out and "Unknown command" not in out and "Invalid command" not in out, (cmd, out)
-    for n, cmd in (("f", "execute reboot"), ("pa", "request restart system"), ("vy", "reboot")):
+    for n, cmd in (("f", "execute reboot"), ("pa", "request restart system"), ("vyx", "reboot")):
         assert "NetGeo: " in await lab.cli(n, cmd, ok=False), cmd
 
 

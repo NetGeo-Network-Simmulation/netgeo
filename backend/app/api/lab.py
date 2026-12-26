@@ -325,7 +325,7 @@ async def lab_cli(
         raise
     except ValueError as exc:
         raise SimulationError(str(exc)) from exc
-    await cliwriteback.persist(r, project_id, lab, stored, patch)  # console edits survive restart + feed config-gen
+    out["output"] += await cliwriteback.persist(r, project_id, lab, stored, patch)  # edits survive restart + feed config-gen
     return out
 
 

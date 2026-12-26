@@ -7,7 +7,7 @@ from mutating the same state through subtly different paths.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from fastapi.concurrency import run_in_threadpool
 
@@ -91,5 +91,5 @@ async def execute(repo: MemoryRepository, node_id: str, command: str) -> Console
         return lab, ConsoleReply(output=output, prompt=session.prompt), patch
 
     lab, reply, patch = await run_in_threadpool(manager.call_locked, stored.project_id, work)
-    await cliwriteback.persist(repo, stored.project_id, lab, stored, patch)
-    return reply
+    note = await cliwriteback.persist(repo, stored.project_id, lab, stored, patch)
+    return replace(reply, output=reply.output + note)

@@ -749,6 +749,8 @@ class Router(L3Device):
         # NAT
         self.nat_inside: set[str] = set()             # iface names
         self.nat_outside: str | None = None
+        self.nat_outside_also: set[str] = set()       # further `ip nat outside` ports
+        self.nat_own_ip: set[str] = set()             # those a statement of their own names: they translate to their own address
         self.nat_sources: list[IPv4Network] | None = None  # the ACL/rule's source prefixes; None = every inside address
         self.nat_pool: tuple[IPv4Address, IPv4Address] | None = None  # `ip nat pool` first/last address; None = the port's own
         self.nat_overload = True  # False: every inside host takes a pool address of its own and keeps its ports
@@ -1031,14 +1033,13 @@ class Router(L3Device):
         # NAT precedes local delivery: traffic arriving on the outside iface
         # addressed to the NAT address may belong to an inside binding.
         if (
-            self.nat_outside
-            and iface.name == self.nat_outside
-            and (iface.has_ip(pkt.dst) or self._nat_global(pkt.dst))
+            self._nat_is_outside(iface.name)
+            and (self._nat_address(pkt.dst) or self._nat_global(pkt.dst))
         ):
             if self._nat_inbound(net, pkt):
                 self._forward(net, iface, pkt)
                 return
-            if not iface.has_ip(pkt.dst):
+            if not self.owns_ip(pkt.dst):
                 net.record_drop("nat_no_translation")
                 return
 
@@ -1055,7 +1056,7 @@ class Router(L3Device):
         super()._handle_arp(net, iface, arp)
         if arp.op == "request":
             # Pool and static NAT addresses live on this router: it answers for them on the outside port.
-            if iface.name == self.nat_outside and self._nat_global(arp.target_ip) and not iface.has_ip(arp.target_ip):
+            if self._nat_is_outside(iface.name) and self._nat_global(arp.target_ip) and not iface.has_ip(arp.target_ip):
                 iface.transmit(net, EthernetFrame(
                     src_mac=iface.mac, dst_mac=arp.sender_mac, ethertype=ETH_ARP,
                     payload=ArpPacket(op="reply", sender_mac=iface.mac, sender_ip=arp.target_ip,
@@ -1102,10 +1103,10 @@ class Router(L3Device):
 
         # NAT: source-translate inside -> outside, restore outside -> inside.
         if self.nat_outside:
-            if in_iface.name in self.nat_inside and out.name == self.nat_outside and self._nat_applies(pkt):
+            if in_iface.name in self.nat_inside and self._nat_is_outside(out.name) and self._nat_applies(pkt):
                 if not self._nat_outbound(net, out, pkt):
                     return
-            elif in_iface.name == self.nat_outside:
+            elif self._nat_is_outside(in_iface.name):
                 self._nat_inbound(net, pkt)
                 # Destination (and possibly port) may have changed; re-route
                 # with a freshly computed flow key.
@@ -1159,7 +1160,7 @@ class Router(L3Device):
             net.record_drop("no_route")
             return
         # Source NAT between two ports of the VRF; the way back is translated on arrival, before the VRF lookup.
-        if in_name in self.nat_inside and out.name == self.nat_outside and self._nat_applies(pkt) \
+        if in_name in self.nat_inside and self._nat_is_outside(out.name) and self._nat_applies(pkt) \
                 and not self._nat_outbound(net, out, pkt):
             return
         self.forwarded += 1
@@ -1721,6 +1722,8 @@ class Router(L3Device):
                               if (b.static or outside == self.nat_outside) and not (from_cli and b.from_cli)]
         self.nat_inside = set(inside)
         self.nat_outside = outside
+        self.nat_outside_also = set()
+        self.nat_own_ip = set()
         out_iface = self.interfaces.get(outside)
         outside_ip = out_iface.ip.ip if out_iface and out_iface.ip else None
         for proto, out_port, inside_ip, in_port in port_forwards or []:
@@ -1749,8 +1752,17 @@ class Router(L3Device):
     def disable_nat(self) -> None:
         """The console removed NAT: no translation is left to come back to life when it is configured again."""
         self.nat_inside, self.nat_outside, self.nat_sources = set(), None, None
+        self.nat_outside_also = set()
+        self.nat_own_ip = set()
         self.nat_pool, self.nat_overload, self.nat_static = None, True, {}
         self._nat_bindings = [b for b in self._nat_bindings if b.static and not b.from_cli]
+
+    def _nat_address(self, ip: IPv4Address) -> bool:
+        """An address of any outside port: the one translated to need not be the one the reply comes in by."""
+        return any(self._nat_is_outside(n) and i.has_ip(ip) for n, i in self.interfaces.items())
+
+    def _nat_is_outside(self, name: str) -> bool:
+        return self.nat_outside is not None and (name == self.nat_outside or name in self.nat_outside_also)
 
     def set_nat_globals(self, pool: tuple[IPv4Address, IPv4Address] | None, overload: bool,
                         static: dict[IPv4Address, IPv4Address]) -> None:
@@ -1805,6 +1817,9 @@ class Router(L3Device):
 
     def _nat_outbound(self, net: Network, out: Interface, pkt: Ipv4Packet) -> bool:
         self._nat_expire(net.now)
+        # the address belongs to the interface the statement names, whichever outside port the packet leaves by
+        if out.name in self.nat_outside_also - self.nat_own_ip:
+            out = self.interfaces.get(self.nat_outside or "", out)
         outside_ip = out.ip.ip if out.ip else None
         if outside_ip is None:
             net.record_drop("nat_no_outside_ip")
@@ -1819,7 +1834,8 @@ class Router(L3Device):
         # A static mapping owns its inside endpoint (endpoint-independent mapping, RFC 4787 REQ-1):
         # a forwarded server's replies leave from the published port, not a fresh dynamic one.
         proto = pkt.proto_name
-        mine = [b for b in self._nat_bindings if b.inside_key == key and b.inside_ip == pkt.src and b.proto == proto]
+        mine = [b for b in self._nat_bindings if b.inside_key == key and b.inside_ip == pkt.src and b.proto == proto
+                and (b.static or self.nat_pool is not None or not self.nat_outside_also or b.outside_ip == outside_ip)]
         binding = next((b for b in mine if b.static), mine[0] if mine else None)
         if binding is None:
             if self.nat_pool is not None:
@@ -1851,8 +1867,7 @@ class Router(L3Device):
     def _nat_inbound(self, net: Network, pkt: Ipv4Packet) -> bool:
         """Restore the inside destination for a reply. True if translated."""
         l4 = pkt.payload
-        out = self.interfaces.get(self.nat_outside) if self.nat_outside else None
-        if not (out is not None and out.has_ip(pkt.dst)) and not self._nat_global(pkt.dst):
+        if not self._nat_address(pkt.dst) and not self._nat_global(pkt.dst):
             return False  # not one of our outside addresses, or already translated
         self._nat_expire(net.now)
         fixed = next((i for i, o in self.nat_static.items() if o == pkt.dst), None)

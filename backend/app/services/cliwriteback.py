@@ -6,6 +6,7 @@ things :func:`app.services.netlab.build_network` reads and config-gen renders. `
 """
 from __future__ import annotations
 
+import re
 from ipaddress import ip_interface
 
 from app.models import Node
@@ -15,6 +16,15 @@ from engine.netstack.l3switch import SviInterface
 from engine.netstack.lag import LagInterface
 from engine.netstack.routing import Router
 from engine.netstack.switching import Switch
+
+# `hostname X`, VRP `sysname`, Junos / SR Linux `host-name`, RouterOS `/system identity set name=X` in a config text
+_HOSTNAME = re.compile(r'^(?:hostname|sysname|set system host-name|set / system name host-name|/system identity set name=)[ \t]*'
+                       r'"?([A-Za-z0-9][A-Za-z0-9._-]*)"?[ \t\r]*$', re.MULTILINE)
+
+
+def _hostname(text: str | None) -> str | None:
+    found = _HOSTNAME.findall(text or "")
+    return found[-1] if found else None
 
 
 def _ospf(dev: Router, old: dict) -> dict | None:
@@ -43,8 +53,10 @@ def _bgp(dev: Router, old: dict) -> dict | None:
         return None
     prev = {str(n.get("ip")): n for n in old.get("neighbors") or [] if isinstance(n, dict)}
     return {**old, "console": True, "asn": proc.asn, "router_id": proc.router_id,  # console-owned across a rebuild (R02)
-            "neighbors": [{**prev.get(str(ip), {}), "ip": str(ip), "asn": p.remote_asn, "rr_client": p.rr_client,
-                           "next_hop_self": p.next_hop_self, "next_hop_self_all": p.next_hop_self_all} for ip, p in proc.peers.items()],
+            "neighbors": [{**{k: v for k, v in prev.get(str(ip), {}).items() if k != "send_community"}, "ip": str(ip),
+                           "asn": p.remote_asn, "rr_client": p.rr_client, "next_hop_self": p.next_hop_self,
+                           "next_hop_self_all": p.next_hop_self_all, **({} if p.send_community else {"send_community": False})}
+                          for ip, p in proc.peers.items()],
             "networks": [str(n) for n, _c, _o in proc.networks], "cluster_id": proc.cluster_id}
 
 
@@ -131,6 +143,9 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         elif (intent.get("ospf") or {}).get("enabled"):
             del intent["ospf"]
         nat = {"inside": sorted(dev.nat_inside), "outside": dev.nat_outside} if dev.nat_outside else None
+        if nat and dev.nat_outside_also:
+            nat["also"] = sorted(dev.nat_outside_also)
+            nat["own"] = sorted(dev.nat_own_ip)
         if nat and dev.nat_sources is not None:
             nat["sources"] = [str(n) for n in dev.nat_sources]  # only what the ACL/rule names is translated
         if nat and dev.nat_pool:
@@ -144,7 +159,7 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             nat["port_forwards"] = [pf for pf in saved if not pf.get("cli")] + typed
         if nat and {k: v for k, v in (intent.get("nat") or {}).items() if k in nat} != nat:
             intent["nat"] = {**(intent.get("nat") or {}), **nat}  # console PAT survives a rebuild (F-05); port_forwards kept
-        for k in ("sources", "pool", "static") if nat else ():
+        for k in ("also", "own", "sources", "pool", "static") if nat else ():
             if k not in nat and k in (intent.get("nat") or {}):  # `sources: []` too: it means "translate nobody"
                 del intent["nat"][k]
         if not nat and intent.get("nat"):
@@ -186,21 +201,35 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
                 del intent["gateway"]
     rc = getattr(session, "runcfg", None)
     if rc is not None and rc.text() != session.cfg_base:
+        named = _hostname(rc.text())  # a hostname typed now renames the node; persist() checks it is free
+        if named and named != _hostname(session.cfg_base) and named != node.name:
+            patch["name"] = named
         intent["console_config"] = session.cfg_base = rc.text()
     if intent != (node.intent or {}):
         patch["intent"] = intent
     return patch or None
 
 
-async def persist(r, project_id: str, lab, stored: Node | None, patch: dict | None) -> None:
-    """Store a :func:`node_patch` (state.json), keep the live lab's session, tell the UI. Shared by REST and WS consoles."""
+async def persist(r, project_id: str, lab, stored: Node | None, patch: dict | None) -> str:
+    """Store a :func:`node_patch` (state.json), keep the live lab's session, tell the UI. Shared by REST and WS consoles.
+    Returns a note for the console when the typed hostname belongs to another node."""
     if not patch or stored is None:
-        return
+        return ""
+    note = ""
+    name = patch.get("name")
+    if name and any(n.id != stored.id and n.name.lower() == name.lower() for n in (await r.topology(project_id)).nodes):
+        del patch["name"]
+        note = f"% NetGeo: another node is already named {name}; this node keeps the name {stored.name} on the canvas\n"
+        if not patch:
+            return note
     from app.services import netlab  # local import: avoid a cycle at module load
     from app.services.events import get_bus
 
     node = await r.update_node(stored.id, patch)
+    if "name" in patch:
+        lab.rename(stored.id, node.name)
     # a multilayer switch gaining its first address becomes a router, a RouterOS bridge port makes it switch: rebuild
     if netlab.lab_shape(node) == netlab.lab_shape(stored):
         lab.fingerprint = netlab._fingerprint(await r.topology(project_id))
     get_bus().publish({"type": "node.updated", "node": node.model_dump(mode="json")}, project_id)
+    return note

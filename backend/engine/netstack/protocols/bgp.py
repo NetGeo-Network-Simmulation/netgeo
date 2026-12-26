@@ -251,6 +251,8 @@ class RouteMapEntry:
     set_community: tuple[str, ...] | None = None   # ("none",) clears
     community_additive: bool = False
     set_as_path_prepend: tuple[int, ...] = ()
+    cont: bool = False                        # Junos ``then next term``: apply the sets and keep walking
+    default: str | None = None                # Junos ``default-action accept|reject``
 
     def matches(self, prefix: IPv4Network, attrs: BgpAttrs) -> bool:
         if self.match_prefix_list is not None and not _plist_permits(self.match_prefix_list, prefix):
@@ -271,22 +273,28 @@ class RouteMap:
     entries: tuple[RouteMapEntry, ...] = ()
 
     def apply(self, prefix: IPv4Network, attrs: BgpAttrs) -> BgpAttrs | None:
+        default = None
         for e in sorted(self.entries, key=lambda e: e.seq):
             if not e.matches(prefix, attrs):
                 continue
+            default = e.default or default
+            if e.action == "default":          # end of a Junos policy chain: accepted unless a default-action rejects
+                return None if default == "reject" else attrs
             if e.action != "permit":
                 return None
             comms = attrs.communities
             if e.set_community is not None:
                 new = () if e.set_community == ("none",) else e.set_community
                 comms = tuple(dict.fromkeys((*comms, *new))) if e.community_additive else new
-            return replace(
+            attrs = replace(
                 attrs,
                 local_pref=attrs.local_pref if e.set_local_pref is None else e.set_local_pref,
                 med=attrs.med if e.set_med is None else e.set_med,
                 communities=comms,
                 as_path=(*e.set_as_path_prepend, *attrs.as_path),
             )
+            if not e.cont:
+                return attrs
         return None
 
     @classmethod
@@ -421,6 +429,7 @@ class _Peer:
     # peers unless this is set (vendor "neighbor X next-hop-self").
     next_hop_self: bool = False
     next_hop_self_all: bool = False      # IOS-XE ``next-hop-self all``: reflected iBGP routes too
+    send_community: bool = True          # IOS/NX-OS/EOS/VRP consoles turn it off until configured
     route_map_in: RouteMap | None = None
     route_map_out: RouteMap | None = None
     rib_in: dict[IPv4Network, BgpAttrs] = field(default_factory=dict)
@@ -1016,6 +1025,8 @@ class BgpProcess:
                     return
                 if not is_ibgp_peer:
                     attrs = replace(attrs, local_pref=100)   # §5.1.5: never sent to eBGP
+            if not peer.send_community and attrs.communities:
+                attrs = replace(attrs, communities=())
             out[str(prefix)] = attrs
 
         # Locally-originated networks; a connected subnet only on uncabled ports has no route to originate (R07).
