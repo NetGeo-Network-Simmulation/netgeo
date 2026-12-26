@@ -130,7 +130,7 @@ describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
         return localInsertion.clone().applyQuaternion(q).normalize();
       };
       expect(readAxis(sfp).dot(cable.curve.getTangentAt(0.004).normalize().negate())).toBeGreaterThan(0.999);
-      expect(readAxis(qsfp).dot(cable.curve.getTangentAt(0.996).normalize())).toBeGreaterThan(0.999);
+      expect(readAxis(qsfp).dot(cable.curve.getTangentAt(1).normalize())).toBeGreaterThan(0.999);
       const pullLoop = built.root.getObjectByName('boot-instanced-qsfp-pull-loop') as THREE.InstancedMesh;
       expect(pullLoop.count).toBe(1);
       expect(built.registry.fineDetail).toContain(pullLoop);

@@ -1514,7 +1514,7 @@ def _rear_labels(entries, material_name, color=(.78, .80, .78, 1), y_mm=.18):
     return labels[0]
 
 
-def _board_module(out, label, width, height, depth, ports, skin='cisco'):
+def _board_module(out, label, width, height, depth, ports, skin='cisco', columns=None):
     """Front-inserted board/NIM FRU. Origin is the host slot's exterior face."""
     sku = spec.c9300()
     prefix = label.lower().replace('+', 'p').replace(' ', '-')
@@ -1529,15 +1529,19 @@ def _board_module(out, label, width, height, depth, ports, skin='cisco'):
     total = sum(count for _, count in ports)
     max_w = max((17.2 if kind == 'qsfp' else 13.4 if kind in ('sfp', 'sfp+') else 11.9
                  for kind, _ in ports), default=11.9)
-    columns = max(1, min(total, max(1, int((width - 18) // (max_w + 2)))))
+    room = width - (10 if columns else 18)
+    columns = columns or max(1, min(total, max(1, int(room // (max_w + 2)))))
     rows = max(1, math.ceil(total / columns))
-    pitch_x = min(max_w + 2.2, (width - 18) / max(1, columns))
+    pitch_x = min(max_w + 2.2, room / max(1, columns))
     pitch_z = min(13.5, (height - 18) / max(1, rows))
     points = []
     for i in range(total):
         col, row = i % columns, i // columns
         points.append(((col - (columns - 1) / 2) * pitch_x, (rows - 1) * pitch_z / 2 - row * pitch_z - 2))
     cursor = 0
+    for i, (x, z) in enumerate(points):  # where the viewer plugs a cable into the module's own ports
+        kind = [k for k, count in ports for _ in range(count)][i]
+        m.empty(f'port_{i + 1:03d}', x, -.1 + rec, z, plane='front', type={'sfp+': 'sfp'}.get(kind, kind), ordinal=i + 1)
     for kind, count in ports:
         for x, z in points[cursor:cursor + count]:
             if kind in ('sfp', 'sfp+'):
@@ -1647,7 +1651,7 @@ MODULE_BUILDERS = {
     'nim-4t': ('board', {'label': 'NIM-4T', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('serial', 4)]}),
     'c-nim-1x': ('board', {'label': 'C-NIM-1X', 'width': 100, 'height': 34, 'depth': 100, 'ports': [('sfp', 1)]}),
     'c9300-nm-4g': ('board', {'label': 'C9300-NM-4G', 'width': 69, 'height': 36, 'depth': 40, 'ports': [('sfp', 4)]}),
-    'c9300-nm-8x': ('board', {'label': 'C9300-NM-8X', 'width': 69, 'height': 36, 'depth': 40, 'ports': [('sfp', 8)]}),
+    'c9300-nm-8x': ('board', {'label': 'C9300-NM-8X', 'width': 69, 'height': 36, 'depth': 40, 'ports': [('sfp', 8)], 'columns': 4}),
     'c9300-nm-2q': ('board', {'label': 'C9300-NM-2Q', 'width': 69, 'height': 36, 'depth': 40, 'ports': [('qsfp', 2)]}),
     'c9300-nm-2y': ('board', {'label': 'C9300-NM-2Y', 'width': 69, 'height': 36, 'depth': 40, 'ports': [('sfp', 2)]}),
     'c9300-nm-blank': ('board', {'label': 'C9300-NM-BLANK', 'width': 69, 'height': 36, 'depth': 5, 'ports': []}),

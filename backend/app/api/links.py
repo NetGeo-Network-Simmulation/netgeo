@@ -74,6 +74,11 @@ def _check_media(nodes, refs, link_type: str) -> None:
     a, b = ends
     if "wifi" not in (a.type, b.type) and not _MEDIA_BY_PORT[a.type] & _MEDIA_BY_PORT[b.type]:
         raise ValidationError(f"{a.name} ({a.type}) and {b.name} ({b.type}) share no cable medium", code="media_port_mismatch")
+    if link_type == "fiber":  # a named port of a real device: a fibre does not plug into an RJ45 jack
+        real = {i.id for n in nodes if n.device_type_id for i in n.interfaces}
+        for end in ends:
+            if end.id in real and end.type == "eth":
+                raise ValidationError(f"{end.name} is an RJ45 port and takes no fibre; use an SFP port or a media converter", code="media_port_mismatch")
 
 
 @router.post("/links", response_model=Link, status_code=201)
@@ -162,6 +167,7 @@ async def update_link(
         moved = (a_id, b_id) != (link.a_iface, link.b_iface)
         if moved:
             _check_report(r, link, a_id, b_id)
+            _check_media((await r.topology(link.project_id)).nodes, (a_id, b_id), str(link.type))
             updated = await r.relink(link_id, a_id, b_id, body)
         else:
             updated = await r.update_link(link_id, body)

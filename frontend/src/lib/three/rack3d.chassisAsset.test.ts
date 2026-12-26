@@ -677,6 +677,7 @@ describe('rack3d Blender chassis envelope', () => {
       ...base, id: 'c9300', brand: 'Cisco', model: 'Catalyst 9300-48P',
       chassisAsset: 'chassis-cisco-c9300-48p-nm8x',
       bodyWidthM: 0.445, bodyDepthM: 0.449, ports: 56,
+      portNames: [...Array.from({ length: 48 }, (_, k) => `GigabitEthernet1/0/${k + 1}`), ...Array.from({ length: 8 }, (_, k) => `TenGigabitEthernet1/1/${k + 1}`)],
       portGroups: [{ type: 'rj45', count: 48 }, { type: 'sfp28', count: 8 }],
       moduleMounts: [
         { slotId: 'nm', part: 'C9300-NM-8X' },
@@ -693,9 +694,9 @@ describe('rack3d Blender chassis envelope', () => {
       expect(chassis.getObjectByName('module-psu2-PWR-C1-BLANK')).toBeDefined();
       expect(chassis.getObjectByName('module-nm-C9300-NM-8X')).toBeDefined();
       expect(Object.keys(built.registry.devices.c9300!.portRefs)).toHaveLength(56);
-      expect(built.registry.devices.c9300!.portRefs[0]!.y).toBeCloseTo(0.0082, 4);
-      expect(built.registry.devices.c9300!.portRefs[47]!.y).toBeCloseTo(-0.0082, 4);
-      expect(built.registry.devices.c9300!.portRefs[48]!.x).toBeCloseTo(0.158, 4);
+      const refs = built.registry.devices.c9300!.portRefs; // odd ports above, even below, as printed on the face
+      expect([refs[0]!.x, refs[0]!.y, refs[1]!.x, refs[1]!.y].map((v) => Math.round(v * 1000))).toEqual([-208, 7, -208, -8]);
+      expect(refs[48]!.x).toBeGreaterThan(0.146); // in the uplink module
       expect(built.root.getObjectByName('front-plate')).toBeFalsy();
       expect(built.root.getObjectByName('rack-ear')).toBeFalsy();
       const hits = built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh;

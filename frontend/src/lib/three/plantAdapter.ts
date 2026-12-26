@@ -123,14 +123,14 @@ const IFACE_PTYPE: Partial<Record<Interface['type'], PortType>> = { eth: 'rj45',
 
 /** A device's cableable ports in rack3d ordinal order. A drive-bay bezel has no front ports, so such a server's NICs (on its
  *  rear I/O panel) come straight from the node's interfaces; without this it could never be cabled in the plant. */
-function cablePorts(node: NodeModel, deviceTypesById?: Map<string, CatalogEntry>): { ifaceId: string; type: PortType }[] {
+function cablePorts(node: NodeModel, deviceTypesById?: Map<string, CatalogEntry>): { ifaceId: string; name: string; type: PortType }[] {
   const front = frontPortList(node, deviceTypesById);
   if (front.length || node.kind !== 'server') {
-    return front.flatMap((port) => port.iface ? [{ ifaceId: port.iface.id, type: PTYPE_MAP[port.type] ?? 'rj45' }] : []);
+    return front.flatMap((port) => port.iface ? [{ ifaceId: port.iface.id, name: port.iface.name, type: PTYPE_MAP[port.type] ?? 'rj45' }] : []);
   }
   return (node.interfaces ?? []).flatMap((iface) => {
     const type = IFACE_PTYPE[iface.type];
-    return type && !/^(lo|vlan|br|bond|docker|tun)/i.test(iface.name) ? [{ ifaceId: iface.id, type }] : [];
+    return type && !/^(lo|vlan|br|bond|docker|tun)/i.test(iface.name) ? [{ ifaceId: iface.id, name: iface.name, type }] : [];
   });
 }
 
@@ -300,6 +300,7 @@ function adaptRackDevices(
       accent: hexNum(dt.brand.accent, 0x847e75),
       chassis: hexNum(dt.brand.chassis, 0x1c1c1a),
       ports: orderedIfaceIds.length,
+      portNames: devicePorts.map((port) => port.name),
       portGroups: orderedIfaceIds.length ? devicePortGroups(devicePorts) : undefined,
       // dt.slug is 'generic-*' when resolveDeviceType() couldn't match a
       // real curated model (see genericFor() there); isUnverifiedCuratedSeed
@@ -447,7 +448,7 @@ export function adaptTopology(
     const ordinal = near < 0 ? undefined : ordinalsByIface.get(near ? link.b_iface : link.a_iface);
     if (drawn.has(link.id) || far?.kind !== 'cloud' || ordinal === undefined || devIdToKey.has(far.id)) continue;
     const here: [string, number] = [ends[near]!.id, ordinal], there: [string, number] = [far.id, 0];
-    links.push({ a: near ? there : here, b: near ? here : there, m: link.type === 'fiber' ? 'os2' : 'cat6a',
+    links.push({ a: near ? there : here, b: near ? here : there, m: link.type === 'fiber' && ends[near]!.interfaces?.find((i) => i.id === (near ? link.b_iface : link.a_iface))?.type !== 'eth' ? 'os2' : 'cat6a', // an RJ45 jack never shows a fibre plug
       live: !DEAD_LINK_STATUS.has(link.status ?? 'up'), outside: far.name });
     cableIds.push('');
   }

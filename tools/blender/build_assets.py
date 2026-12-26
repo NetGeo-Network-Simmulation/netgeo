@@ -2537,8 +2537,10 @@ def build_panduit_wmpfse():
             part(f'lip-{index}-{side}', (0.021, 0.0026, 0.007), (x, -front + 0.0013, z - side * 0.0035), 0.0011)
     for side in (-1, 1):
         for z in (-0.0159, 0.0159):
-            painted_cylinder(f'{sku}-screw-{side}-{z}', 0.0046, 0.0022, (side * 0.2325, -0.0011, z), f'{sku}-screw', (0.55, 0.56, 0.58), 0.9)
-            painted_box(f'{sku}-slot-{side}-{z}', (0.0062, 0.0003, 0.0011), (side * 0.2325, -0.0023, z), f'{sku}-screw-slot', (0.01, 0.01, 0.01))
+            painted_cylinder(f'{sku}-washer-{side}-{z}', 0.0046, 0.0008, (side * 0.2325, -0.0004, z), f'{sku}-screw-slot', (0.02, 0.02, 0.022))
+            painted_cylinder(f'{sku}-screw-{side}-{z}', 0.0036, 0.0022, (side * 0.2325, -0.0015, z), f'{sku}-screw', (0.30, 0.31, 0.32), 0.9)
+            for w, h in ((0.0036, 0.0009), (0.0009, 0.0036)):  # cross recess
+                painted_box(f'{sku}-slot-{side}-{z}-{w}', (w, 0.0003, h), (side * 0.2325, -0.0027, z), f'{sku}-screw-slot', (0.02, 0.02, 0.022))
     compact_scene_by_material(sku)
     export_visual_glb('brands/passive/panduit-wmpfse.glb')
     if '--render-passive' in sys.argv:

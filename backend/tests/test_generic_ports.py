@@ -56,3 +56,14 @@ def test_show_ip_interface_brief_hides_the_unused_combo_sfp_twin():
     s.execute("enable")
     brief = s.execute("show ip interface brief")
     assert "GigabitEthernet0/0/1 " in brief and "-sfp" not in brief
+
+
+async def test_a_fibre_never_goes_into_an_rj45_jack(client):
+    pid = (await client.post("/api/projects", json={"name": "fibre"})).json()["id"]
+    sw, ro = [(await client.post("/api/nodes", json={"project_id": pid, "name": n, "kind": "switch", "device_type_id": "switches:cisco-c9300-48p-access"})).json() for n in ("s1", "s2")]
+    port = lambda node, name: next(i["id"] for i in node["interfaces"] if i["name"] == name)
+    wire = lambda a, b: {"project_id": pid, "a_iface": port(sw, a), "b_iface": port(ro, b), "type": "fiber"}
+    refused = await client.post("/api/links", json=wire("GigabitEthernet1/0/1", "GigabitEthernet1/0/1"))
+    assert refused.status_code == 422 and "takes no fibre" in refused.text
+    made = await client.post("/api/links", json=wire("TenGigabitEthernet1/1/1", "TenGigabitEthernet1/1/1"))
+    assert made.status_code == 201, made.text

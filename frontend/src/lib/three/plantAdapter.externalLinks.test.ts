@@ -29,6 +29,7 @@ function rack(id: string): Rack {
 describe('adaptTopology keeps links with only one endpoint in the shown racks', () => {
   it('a line to a cloud leaves the room, also without a cable record; two clouds draw nothing', () => {
     const shown = node('n-shown', 'r1', 1, 'if-shown');
+    shown.interfaces[0]!.type = 'sfp';
     const isp = { ...node('n-isp', null, null, 'if-isp'), name: 'ISP-1', kind: 'cloud' as const };
     const link: LinkModel = {
       id: 'l1', project_id: 'p1', a_iface: 'if-isp', b_iface: 'if-shown',
@@ -38,6 +39,8 @@ describe('adaptTopology keeps links with only one endpoint in the shown racks', 
     const adapted = adaptTopology(topology, ['r1'])!;
     expect(adapted.links).toEqual([{ a: ['n-isp', 0], b: ['n-shown', 0], m: 'os2', live: true, outside: 'ISP-1' }]);
     expect(adapted.cableIds).toEqual(['']);
+    const copper = { ...shown, interfaces: [iface('if-shown', 'n-shown')] }; // an RJ45 jack never shows a fibre plug
+    expect(adaptTopology({ ...topology, nodes: [copper, isp] }, ['r1'])!.links[0]!.m).toBe('cat6a');
     const other = { ...isp, id: 'n-isp2', interfaces: [iface('if-shown', 'n-isp2')] };
     expect(adaptTopology({ ...topology, nodes: [node('n-x', 'r1', 1, 'if-x'), isp, other] }, ['r1'])!.links).toEqual([]);
   });

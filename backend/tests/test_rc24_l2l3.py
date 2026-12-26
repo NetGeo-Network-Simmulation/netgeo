@@ -50,7 +50,7 @@ class Lab:
     async def cli(self, node, *lines, ok=True):
         out = ""
         for line in lines:
-            resp = await self.c.post(f"/api/lab/{self.pid}/cli", json={"node": node, "command": line})
+            resp = await self.c.post(f"/api/lab/{self.pid}/cli", json={"node": self.nodes.get(node, {}).get("id", node), "command": line})
             assert resp.status_code == 200, resp.text
             o = resp.json()["output"]
             if ok:

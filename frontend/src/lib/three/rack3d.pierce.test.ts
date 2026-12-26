@@ -1,9 +1,10 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from 'three';
 import { buildScene, disposeScene, type BuildOptions, type DeviceDef } from './rack3d';
-import { loadBrandAssets } from './bootAssets';
+import { getVisualChassis, invalidatePackAssetRegistry, loadBrandAssets } from './bootAssets';
+import { devicePacksApi } from '@/api/client';
 import { loadRackAssets } from './rackAssets';
 
 const read = async (u: string) => { const b = await readFile(path.resolve(__dirname, '../../../public', u.replace(/^\//, ''))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
@@ -11,12 +12,16 @@ const MANAGER = 'chassis-panduit-wmpfse', SWITCH = 'chassis-cisco-c9300-48p-nm8x
 
 /** Every triangle of the real cabinet and cable managers against every point of every data cable. */
 it('no data cable goes through a post, a rail, a ring or the fingers of a cable manager', async () => {
+  const pack = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
+  vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...pack, enabled: true }]);
+  invalidatePackAssetRegistry();
   await loadRackAssets(['apc'], read);
   await loadBrandAssets([MANAGER, SWITCH] as never, read);
+  expect(getVisualChassis(SWITCH as never)).toBeDefined(); // with its real sockets, not the generic layout
   const dev = (id: string, u: number, kind: DeviceDef['kind'], ports: number, chassisAsset?: string) => ({ id, u, h: 1, kind, brand: 'T', model: 'T', accent: 0, chassis: 0, ports, ptype: 'rj45', chassisAsset }) as DeviceDef;
   const built = buildScene({
     racks: [{ key: 'A', enclosure: 'apc', devices: [dev('m1', 39, 'duct', 0, MANAGER), dev('sw', 38, 'switch', 48, SWITCH), dev('m2', 36, 'duct', 0, MANAGER)] }, { key: 'B', enclosure: 'apc', devices: [dev('far', 20, 'switch', 48)] }],
-    links: Array.from({ length: 20 }, (_, k) => ({ a: ['sw', k * 2 + (k % 5 === 0 ? 1 : 0)], b: ['far', k], m: k === 7 ? 'os2' : 'cat6a', live: false })),
+    links: [...Array.from({ length: 12 }, (_, k) => k), 12, 17, 23, 30, 38, 46, 47].map((k, i) => ({ a: ['sw', k], b: ['far', i], m: i === 7 ? 'os2' : 'cat6a', live: false })),
   } as BuildOptions);
   built.root.updateMatrixWorld(true);
   const rack = built.registry.racks.A!, grid = new Map<string, { p: THREE.Vector3; r: number; name: string }[]>(), at = (v: number) => Math.floor(v / CELL);

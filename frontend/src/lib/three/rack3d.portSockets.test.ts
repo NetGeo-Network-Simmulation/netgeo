@@ -1,0 +1,63 @@
+import { expect, it, vi } from 'vitest';
+import { readdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { buildScene, disposeScene, type BuildOptions, type DeviceDef } from './rack3d';
+import * as THREE from 'three';
+import { getVisualChassis, invalidatePackAssetRegistry, loadBootAssets, loadBrandAssets } from './bootAssets';
+import { AUTO_PORT_ANCHORS } from './autoAnchors';
+import { loadModuleAssets } from './moduleAssets';
+import { devicePacksApi } from '@/api/client';
+import { glbFile } from './testGlbPath';
+
+const read = async (url: string) => { const b = await readFile(glbFile(url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
+
+/** A plug goes into the socket with the number of its interface: never between two sockets, never into a neighbour. */
+it('puts every port of every vendor model in the socket the model draws for it', async () => {
+  const packs = path.resolve(__dirname, '../../../../network/devices/packs');
+  const manifests = await Promise.all((await readdir(packs)).map((d) => readFile(path.join(packs, d, 'manifest.json'), 'utf8').then((t) => ({ ...JSON.parse(t), enabled: true }), () => null)));
+  const list = vi.spyOn(devicePacksApi, 'list').mockResolvedValue(manifests.filter(Boolean));
+  invalidatePackAssetRegistry();
+  await loadBrandAssets(Object.keys(AUTO_PORT_ANCHORS) as never, read);
+  list.mockRestore();
+  const wrong: string[] = [];
+  let seen = 0;
+  for (const [asset, sockets] of Object.entries(AUTO_PORT_ANCHORS)) {
+    if (!getVisualChassis(asset as never)) continue;
+    seen += 1;
+    const built = buildScene({ racks: [{ key: 'A', enclosure: 'apc', devices: [{ id: 'd', u: 20, h: 2, kind: 'switch', brand: 'T', model: 'T', accent: 0, chassis: 0, ports: sockets.length, ptype: 'rj45', chassisAsset: asset } as DeviceDef] }], links: [] } as BuildOptions);
+    const refs = built.registry.devices.d!.portRefs;
+    const near = sockets.map((_, k) => sockets.map(([x, y]) => (refs[k] ? Math.hypot(refs[k]!.x - x!, refs[k]!.y - y!) : 1)).reduce((m, d, i) => (d < m.d ? { d, i } : m), { d: 1, i: -1 }));
+    const off = Math.max(...near.map((q) => q.d)), used = new Set(near.map((q) => q.i)).size;
+    if (off > 0.0015 || used < sockets.length) wrong.push(`${asset} ${(off * 1000).toFixed(1)} mm, ${used} of ${sockets.length} sockets`);
+    disposeScene(built);
+  }
+  expect(seen).toBeGreaterThan(80);
+  // the table takes the first cages of a kind it sees; these three carry marks of their own, which name the right one (SFP+ beside combo cages, management beside console, a jack in the underside)
+  expect(wrong.map((w) => w.split(' ')[0])).toEqual(['chassis-dlink-dgs-3630-52pc', 'chassis-celestica-es1500-48', 'chassis-ubiquiti-u7-pro']);
+}, 60_000);
+
+it('keeps the 48 jacks of a C9300 on their own numbers when an uplink module adds ports', async () => {
+  const asset = 'chassis-cisco-c9300-48p-nm8x', jacks = AUTO_PORT_ANCHORS[asset]!;
+  await loadModuleAssets(['C9300-NM-8X'], read);
+  const names = [...jacks.map((_, k) => `GigabitEthernet1/0/${k + 1}`), ...Array.from({ length: 8 }, (_, k) => `TenGigabitEthernet1/1/${k + 1}`)];
+  const built = buildScene({ racks: [{ key: 'A', enclosure: 'apc', devices: [{ id: 'd', u: 20, h: 1, kind: 'switch', brand: 'T', model: 'T', accent: 0, chassis: 0, ports: 56, portNames: names, ptype: 'rj45', chassisAsset: asset, moduleMounts: [{ slotId: 'nm', part: 'C9300-NM-8X' }] } as DeviceDef] }], links: [] } as BuildOptions);
+  const refs = built.registry.devices.d!.portRefs;
+  jacks.forEach(([x, y], k) => expect(Math.hypot(refs[k]!.x - x!, refs[k]!.y - y!), names[k]).toBeLessThan(0.0015));
+  const uplinks = Array.from({ length: 8 }, (_, k) => refs[48 + k]!);
+  for (const p of uplinks) expect(p.x).toBeGreaterThan(0.146); // inside the module, 69 mm wide around x = 181 mm
+  expect(new Set(uplinks.map((p) => `${p.x.toFixed(4)},${p.y.toFixed(4)}`)).size).toBe(8);
+  expect(new Set(uplinks.map((p) => p.y.toFixed(4))).size).toBe(2);
+  disposeScene(built);
+}, 30_000);
+
+it('holds a plug straight in its socket at the end of a long cable', async () => {
+  await loadBootAssets(read);
+  const dev = (id: string) => ({ id, u: 38, h: 1, kind: 'switch', brand: 'T', model: 'T', accent: 0, chassis: 0, ports: 48, ptype: 'rj45' }) as DeviceDef;
+  const racks = Array.from({ length: 9 }, (_, k) => ({ key: `R${k}`, enclosure: 'apc', devices: [dev(`d${k}`)] }));
+  const built = buildScene({ racks, links: [0, 5, 13, 24].map((k) => ({ a: ['d0', k], b: ['d8', k], m: 'cat6a', live: false })) } as BuildOptions);
+  const plugs = built.root.getObjectByName('boot-instanced-rj45') as THREE.InstancedMesh, m = new THREE.Matrix4(), axis = new THREE.Vector3();
+  expect(Math.min(...built.registry.cables.filter((c) => c.routePoints).map((c) => c.length))).toBeGreaterThan(7);
+  expect(plugs.count).toBe(8);
+  for (let k = 0; k < plugs.count; k++) { plugs.getMatrixAt(k, m); axis.setFromMatrixColumn(m, 1).normalize(); expect(Math.abs(axis.z)).toBeGreaterThan(Math.cos((5 * Math.PI) / 180)); }
+  disposeScene(built);
+}, 30_000);

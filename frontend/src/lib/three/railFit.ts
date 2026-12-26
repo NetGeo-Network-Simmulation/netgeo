@@ -33,7 +33,7 @@ export function railFit(family: string | undefined, publishedDepthM?: number): R
     for (let i = 0; i < a.count; i++) {
       p.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld);
       all.expandByPoint(p);
-      if (Math.abs(p.x) > OPENING) ear.expandByPoint(p);
+      if (Math.abs(p.x) > OPENING && !/-screw/.test((m.material as THREE.Material).name)) ear.expandByPoint(p); // the ear itself, not the screw head on it
     }
   });
   let fit: RailFit | null = null;

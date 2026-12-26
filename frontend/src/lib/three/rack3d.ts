@@ -304,6 +304,8 @@ export interface DeviceDef {
    *  family — the generic/legacy fallback path (manual DeviceDef literals,
    *  or a node that resolved to a `generic-*` device type). */
   portGroups?: { type: PortType; count: number }[];
+  /** Interface names in the same order: a model's sockets carry them too. */
+  portNames?: string[];
   /** True when this device resolved to deviceTypes.ts's `generic-*` fallback
    *  (no real model matched) rather than a curated real SKU — surfaced as an
    *  "approximate shape" marker, never used to fake real geometry. */
@@ -2228,19 +2230,39 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       // `z`: the socket face (group frame) of a GLB-authored port; `rear`: it faces -Z (server/storage rear I/O)
       const anchors: { x: number; y: number; w: number; h: number; z?: number; rear?: boolean }[] = [];
       // The Blender model's own `port_NNN` sockets (extras: 1-based catalog ordinal, plane) say where its ports are, so a plug
-      // always lands in the socket that is drawn. The hand tables below serve models without those hooks.
+      // always lands in the socket that is drawn.
       {
-        const found: { o: number; a: (typeof anchors)[number] }[] = [];
+        const found: { o: number; name?: string; a: (typeof anchors)[number] }[] = [];
         visualChassis.updateMatrixWorld(true);
-        visualChassis.traverse((o) => {
+        const drawn = (o: THREE.Object3D, seat?: THREE.Object3D) => {
           const u = o.userData;
           if (!/^port_\d+$/.test(o.name) || typeof u.ordinal !== 'number' || NON_NETWORK_SOCKET.has(u.type)) return;
-          const p = o.getWorldPosition(new THREE.Vector3()).add(body.position);
+          const p = o.getWorldPosition(new THREE.Vector3());
+          if (seat) p.applyMatrix4(seat.matrixWorld);
+          p.add(body.position);
           const [w, hh] = GLB_PORT_HOLE[u.type as string] ?? [0.012, 0.009];
-          found.push({ o: u.ordinal, a: { x: p.x, y: p.y, w, h: hh, z: p.z, rear: u.plane === 'rear' } });
-        });
-        // all-or-nothing: a model that draws fewer sockets than the catalog lists keeps the catalog layout
+          found.push({ o: u.ordinal, name: u.ifname, a: { x: p.x, y: p.y, w, h: hh, z: p.z, rear: u.plane === 'rear' } });
+        };
+        visualChassis.traverse((o) => drawn(o));
         if (def.ports > 0 && found.length >= def.ports) found.sort((a, b) => a.o - b.o).forEach(({ a }) => anchors.push(a));
+        else if (found.length && def.portNames) {
+          // the rest sit in the modules it carries (an uplink module): every port by its own name, theirs in their order
+          const byName = new Map(found.splice(0).map((f) => [f.name, f.a]));
+          for (const m of instModules) {
+            const seat = visualChassis.getObjectByName(m.anchorName);
+            const from = found.length;
+            m.asset.updateMatrixWorld(true);
+            if (seat) m.asset.traverse((o) => drawn(o, seat));
+            found.push(...found.splice(from).sort((a, b) => a.o - b.o));
+          }
+          const layout = portLayout(def, panelW); // for a port neither the chassis nor a module draws
+          def.portNames.slice(0, def.ports).forEach((n, i) => anchors.push(byName.get(n) ?? found.shift()?.a ?? { x: layout[i]!.x, y: layout[i]!.y, w: layout[i]!.w, h: h * 0.3 }));
+        }
+      }
+      // No hooks: the sockets as the model's builder draws them (tools/blender/port_anchors.py), before any table written by hand.
+      if (anchors.length === 0 && def.chassisAsset) {
+        const sockets = AUTO_PORT_ANCHORS[def.chassisAsset];
+        if (sockets && sockets.length >= def.ports) for (const [x, y, w, h, z] of sockets) anchors.push({ x: x!, y: y!, w: w!, h: h!, ...(z !== undefined ? { z: z + body.position.z, rear: true } : {}) });
       }
       if (anchors.length) { /* taken from the model */ } else if (def.chassisAsset && R1_PORT_ANCHORS[def.chassisAsset]) {
         for (const [x, y, w, h] of R1_PORT_ANCHORS[def.chassisAsset]!) anchors.push({ x, y, w, h });
@@ -2302,17 +2324,6 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       } else if (def.chassisAsset === 'chassis-baicells-neutrino430') {
         anchors.push({ x: 0.018, y: 0, w: 0.012, h: 0.009 });
         anchors.push({ x: 0.050, y: 0, w: 0.014, h: 0.0085 });
-      } else if (def.chassisAsset === 'chassis-cisco-c9300-48p-nm8x') {
-        for (const y of [0.0082, -0.0082]) {
-          for (let col = 0; col < 24; col++) anchors.push({
-            x: -0.172 + col * 0.0129, y, w: 0.0119, h: 0.0091,
-          });
-        }
-        for (const y of [0.008, -0.008]) {
-          for (let col = 0; col < 4; col++) anchors.push({
-            x: 0.158 + col * 0.0152, y, w: 0.014, h: 0.00895,
-          });
-        }
       } else if (def.chassisAsset === 'chassis-huawei-s5735-l48t4s-a-v2') {
         // Huawei numbers top to bottom, then left to right, from 1/0/1; the
         // 4 SFP (2x2 block) continue that walk. Mirrors the Blender builder.
@@ -2322,11 +2333,6 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         for (let col = 0; col < 2; col++) for (const y of [0.0082, -0.0082]) anchors.push({
           x: 0.1335 + col * 0.015, y, w: 0.0134, h: 0.0085,
         });
-      }
-      // Neither hooks nor a hand table: the sockets as the model's builder draws them (tools/blender/port_anchors.py).
-      if (anchors.length === 0 && def.chassisAsset) {
-        const drawn = AUTO_PORT_ANCHORS[def.chassisAsset];
-        if (drawn && drawn.length >= def.ports) for (const [x, y, w, h, z] of drawn) anchors.push({ x: x!, y: y!, w: w!, h: h!, ...(z !== undefined ? { z: z + body.position.z, rear: true } : {}) });
       }
       // Pack-provided visual chassis without a hand-authored anchor table
       // still use the same catalog-driven layout as the procedural faceplate.
@@ -2994,11 +3000,12 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
    *  A 1U finger duct is 72-94 mm deep and takes 14 Cat6A at the recommended 30 % fill, 45 at most (FS CMH-SFD1U, StarTech CMDUCT1UX, Panduit WMPFSE). */
   function managerLeg(p: THREE.Vector3, rack: RackEntry, lx: number, minBend: number, duct: Span, zMin: number, toward: number): Leg | null {
     const id = [p.x, p.y, p.z, lx, zMin, toward, minBend, routeRadius, routeRigid].map((v) => v.toFixed(4)).join() + laneDir + runSide, known = managerLegs.get(id);
-    if (known !== undefined) return known && { ...known, points: known.points.map((q) => q.clone()) };
-    const leg = legThrough(p, rack, lx, minBend, duct, zMin, toward);
-    managerLegs.set(id, leg && { ...leg, points: leg.points.map((q) => q.clone()) });
-    return leg;
+    const leg = known !== undefined ? known : legThrough(p, rack, lx, minBend, duct, zMin, toward);
+    if (leg) fingersUsed.set(duct, rack);
+    managerLegs.set(id, leg);
+    return leg && { ...leg, points: leg.points.map((q) => q.clone()) };
   }
+  const fingersUsed = new Map<Span, RackEntry>(); // managers the route being tried goes through
   const managerLegs = new Map<string, Leg | null>(); // the side, the direction and three widths of turn are tried with the same lead
   function legThrough(p: THREE.Vector3, rack: RackEntry, lx: number, minBend: number, duct: Span, zMin: number, toward: number): Leg | null {
     const wish = comfort;
@@ -3038,6 +3045,13 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         if (slant < 0.004 || q > 0.09 || turn > face + 0.071 - routeRadius || (endX && dir * (endX - x) < q + down + 0.02)) continue;
         const head = [p.clone(), stub, new THREE.Vector3(x, p.y, turn), new THREE.Vector3(x + dir * q, high, turn), ...(down ? [new THREE.Vector3(x + dir * (q + down), y, z)] : [])], last = head[head.length - 1]!;
         if (take(head, new THREE.Vector3(endX || last.x + dir * (R + routeRigid), last.y, last.z))) break slanted;
+      }
+      // a port right beside the rail: round the first finger, into the open end of the manager
+      if (!best && endX && dir * (endX - p.x) < 0.09) {
+        beside: for (const hump of [0.03, 0.022, 0.015]) for (const x of [p.x, x0, ...ways]) for (const [lift, out] of [[0.35, 1.3], [0.5, 1.6], [0.35, 1.9], [0.6, 2.1]] as const) {
+          const turn = p.z + routeRigid + R * out;
+          if (turn < face + 0.071 - routeRadius && take([p.clone(), new THREE.Vector3(p.x, p.y, p.z + routeRigid + 0.001 + R * lift), new THREE.Vector3(x, p.y, turn)], new THREE.Vector3(endX, duct.lo + hump, turn))) break beside;
+        }
       }
       return best;
     } finally { comfort = wish; }
@@ -3216,6 +3230,13 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     const combos = [[pa, pb], [pa, !pb], [!pa, pb], [!pa, !pb]] as const;
     const candidates: THREE.Vector3[][] = [];
     const rearA = isRearPort(rack, a), rearB = isRearPort(rack, b);
+    const dxAB = Math.abs(a.x - b.x), sideways = Math.sign(b.x - a.x) || 1;
+    if (!rearA && !rearB && !viaPost && Math.abs(a.y - b.y) < 0.004 && dxAB < 0.09) { // a jumper to a port close by: one open loop in front of the unit
+      for (const [wide, z] of [[0, 0.045], [0.008, 0.05], [0.012, 0.06], [0.018, 0.07], [0.022, 0.08]] as const) {
+        const y = a.y + (pa ? 1 : -1) * 0.012, stub = routeRigid + 0.004;
+        candidates.push([a.clone(), new THREE.Vector3(a.x, a.y, a.z + stub), new THREE.Vector3(a.x - sideways * wide, y, a.z + z), new THREE.Vector3(b.x + sideways * wide, y, b.z + z), new THREE.Vector3(b.x, b.y, b.z + stub), b.clone()]);
+      }
+    }
     const duct = rearA || rearB || viaPost ? null : managerBetween(rack, a, b);
     if (duct !== null) {
       // switch <-> patch panel across a horizontal manager: out of the port, down/up into the manager, along it, out again
@@ -3494,7 +3515,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     // Connector family is resolved per endpoint, not just per cable media:
     // the same optical run can terminate at an LC panel on one side and an
     // SFP-family transceiver on the other; DAC picks SFP or QSFP by port.
-    for (const [endIndex, t] of [[0, 0.004], [1, 0.996]] as const) {
+    const inPlug = Math.min(0.004, 0.003 / Math.max(0.1, curve.getLength())); // the plug lies the way the cable runs inside it, however long the cable is
+    for (const [endIndex, t] of [[0, inPlug], [1, 1 - inPlug]] as const) {
       if (stubEnd && t > 0.5) continue; // capped above, no connector boot at the open end
       const tan = curve.getTangentAt(t).normalize();
       const inwardAxis = t < 0.5 ? tan.clone().negate() : tan.clone();
@@ -3701,7 +3723,9 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   const relaxed = (make: () => THREE.Curve<THREE.Vector3>) => {
     for (comfort of [1.6, 1.3, 1]) {
       routeOver = false;
+      fingersUsed.clear();
       const curve = make();
+      if (comfort !== 1 && [...fingersUsed].some(([duct, rack]) => intoFingers(rack, duct, curve) > 0.0004)) continue; // wider turns would cut through the manager
       if ((routeOk && !routeOver) || comfort === 1) { comfort = 1; return curve; }
     }
     return make();
@@ -3719,7 +3743,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const part = pts.slice(0, last + 1).map((p) => p.clone()), n = part.length - 1, face = rack.d / 2 - EAR_FRONT, reach = face + 0.076;
       deviceSpanAt(rack, 0);
       const spans = (spanCache.get(rack) ?? []).filter((s) => s.hi > Math.min(...part.map((p) => p.y)) - 0.25 && s.lo < Math.max(...part.map((p) => p.y)) + 0.05);
-      const inside = spans.find((s) => s.duct && part.some((p, i) => i > 0 && Math.abs(p.x - rack.x) < 0.2 && p.y > s.lo && p.y < s.hi && Math.abs(p.x - part[i - 1]!.x) > step * 0.8));
+      const inside = spans.some((s) => s.duct && part.some((p) => Math.abs(p.x - rack.x) < 0.2415 && p.y > s.lo && p.y < s.hi && p.z < reach));
       if (inside) return pts; // it lies on the fingers all the way: nothing left to hang
       const obstacles = spans.map((s): Obstacle => ({ lo: [rack.x - 0.2415, s.lo, -rack.d / 2], hi: [rack.x + 0.2415, s.hi, s.duct ? reach : face + 0.002] }));
       obstacles.push({ lo: [rack.x - 0.3, 0, rack.d / 2 + 0.012], hi: [rack.x + 0.3, rack.h, rack.d / 2 + 0.3] }); // the door has to close

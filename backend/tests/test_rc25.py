@@ -53,8 +53,9 @@ async def test_n54_fortios_panos_vyos_config_survives_stop_play(client):
     await check()  # twice: replaying the stored text must not grow it
 
     cfg = (await lab.c.get(f"/api/projects/{lab.pid}/configs/export")).json()["configs"]
-    assert cfg["f"].startswith("config system global") and "set alias WAN" in cfg["f"] and "config firewall policy" in cfg["f"]
-    assert "set deviceconfig system hostname PA-X" in cfg["pa"] and "ForgeOS" not in cfg["pa"]
+    # the typed hostnames renamed the nodes
+    assert cfg["FGX"].startswith("config system global") and "set alias WAN" in cfg["FGX"] and "config firewall policy" in cfg["FGX"]
+    assert "set deviceconfig system hostname PA-X" in cfg["PA-X"] and "ForgeOS" not in cfg["PA-X"]
     assert "set system host-name vyx" in cfg["vyx"]
 
 
