@@ -723,6 +723,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
         if typed:
             dev.enable_nat(list(nat_cfg.get("inside") or []), str(nat_cfg["outside"]), typed, from_cli=True)
         dev.nat_outside_also = set(nat_cfg.get("also") or [])
+        dev.nat_own_ip = set(nat_cfg.get("own") or [])
         if nat_cfg.get("sources") is not None:
             dev.nat_sources = [IPv4Network(n) for n in nat_cfg["sources"]]
         try:

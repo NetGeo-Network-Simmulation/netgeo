@@ -461,6 +461,7 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
     static: list[tuple[str, str, int, str, int]] = []  # (outside port, proto, outside port no., inside ip, inside port no.)
     pools: dict[str, dict] = {}
     pool = None
+    named: set[str] = set()  # interfaces an overload statement names
     outer, outers, nat_pools, use, fixed = None, [], {}, None, {}  # first and all `ip nat outside` ports, `ip nat pool`s, (pool, overload), 1:1 mappings
     for raw in s.runcfg.lines:
         w = raw.split()
@@ -469,6 +470,7 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
             pool = pools.setdefault(w[3], {}) if w[:3] == ["ip", "dhcp", "pool"] and len(w) == 4 else None
             if w[:4] == ["ip", "nat", "inside", "source"] and "interface" in w[4:] and w[-1] == "overload":
                 out = w[w.index("interface", 4) + 1]
+                named.add(out)
             elif w[:5] == ["ip", "nat", "inside", "source", "list"] and w[6:7] == ["pool"] and len(w) in (8, 9):
                 use = (w[7], w[-1] == "overload")
             elif w[:3] == ["ip", "nat", "pool"] and len(w) >= 6:
@@ -501,8 +503,9 @@ def _sync_nat_dhcp_ios(s: CliSession) -> None:
     if out is None and one:
         out, sources = outer, []
     _apply_nat(dev, inside, out, sources, [pf[1:] for pf in static if pf[0] == out])
-    if dev.nat_outside:  # a packet is translated to the address of the outside port it leaves by
+    if dev.nat_outside:
         dev.nat_outside_also = {p for p in outers if p in dev.interfaces and p != dev.nat_outside and p not in inside}
+        dev.nat_own_ip = dev.nat_outside_also & named
         dev.set_nat_globals(span, use is None or span is None or use[1], one)
     dev.dhcp_pools = [p for p in dev.dhcp_pools if not p.from_cli]
     for cfg in pools.values():

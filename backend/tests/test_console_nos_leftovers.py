@@ -73,20 +73,28 @@ def test_ios_sends_communities_only_when_told(extra, sent):
     assert a and a.communities == sent
 
 
-def test_a_second_nat_outside_port_translates_with_its_own_address():
+@pytest.mark.parametrize(("statements", "seen_by_b"), [
+    # IOS translates to the interface the statement names, whichever outside port the packet leaves by
+    (["ip nat inside source list 1 interface GigabitEthernet0/1 overload"], "100.0.1.1"),
+    (["route-map ISP1 permit 10", "match interface GigabitEthernet0/1", "route-map ISP2 permit 10", "match interface GigabitEthernet0/2", "exit",
+      "ip nat inside source route-map ISP2 interface GigabitEthernet0/2 overload",
+      "ip nat inside source route-map ISP1 interface GigabitEthernet0/1 overload"], "100.0.2.1")])
+def test_a_second_nat_outside_port(statements, seen_by_b):
     nodes = [_n("r", "ios", [("GigabitEthernet0/0", ["192.168.1.1/24"]), ("GigabitEthernet0/1", ["100.0.1.1/24"]),
                              ("GigabitEthernet0/2", ["100.0.2.1/24"])]),
              _n("h", "frr", [("eth0", ["192.168.1.10/24"])], "host", intent={"gateway": "192.168.1.1"}),
-             _n("a", "frr", [("eth0", ["100.0.1.2/24"])], "host"), _n("b", "frr", [("eth0", ["100.0.2.2/24"])], "host")]
+             _n("a", "frr", [("eth0", ["100.0.1.2/24"])], "host"),
+             _n("b", "frr", [("eth0", ["100.0.2.2/24"])], "host", intent={"gateway": "100.0.2.1"})]
     links = [("r0", "h0"), ("r1", "a0"), ("r2", "b0")]
     lab = _lab(nodes, links)
     said, s = _say(lab, "r", (
         *_IOS, "access-list 1 permit 192.168.1.0 0.0.0.255", "interface GigabitEthernet0/0", "ip nat inside",
-        "interface GigabitEthernet0/1", "ip nat outside", "interface GigabitEthernet0/2", "ip nat outside", "exit",
-        "ip nat inside source list 1 interface GigabitEthernet0/1 overload", "end"))
+        "interface GigabitEthernet0/1", "ip nat outside", "interface GigabitEthernet0/2", "ip nat outside", "exit", *statements, "end"))
     for live in (lab, _again(nodes, links, "r", s)):
-        for dst in ("100.0.1.2", "100.0.2.2"):  # `a` and `b` have no route back: a reply means the source was translated
+        for dst in ("100.0.1.2", "100.0.2.2"):
             assert live.net.ping("H", dst, count=2).as_dict()["received"] == 2, said
+        used = {str(b.outside_ip) for b in live.net.devices["R"]._nat_bindings}
+        assert used == {"100.0.1.1", seen_by_b}
     assert "GigabitEthernet0/2" in live.session_for("r").execute("show ip nat statistics")
 
 

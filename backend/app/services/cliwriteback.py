@@ -145,6 +145,7 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         nat = {"inside": sorted(dev.nat_inside), "outside": dev.nat_outside} if dev.nat_outside else None
         if nat and dev.nat_outside_also:
             nat["also"] = sorted(dev.nat_outside_also)
+            nat["own"] = sorted(dev.nat_own_ip)
         if nat and dev.nat_sources is not None:
             nat["sources"] = [str(n) for n in dev.nat_sources]  # only what the ACL/rule names is translated
         if nat and dev.nat_pool:
@@ -158,7 +159,7 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             nat["port_forwards"] = [pf for pf in saved if not pf.get("cli")] + typed
         if nat and {k: v for k, v in (intent.get("nat") or {}).items() if k in nat} != nat:
             intent["nat"] = {**(intent.get("nat") or {}), **nat}  # console PAT survives a rebuild (F-05); port_forwards kept
-        for k in ("also", "sources", "pool", "static") if nat else ():
+        for k in ("also", "own", "sources", "pool", "static") if nat else ():
             if k not in nat and k in (intent.get("nat") or {}):  # `sources: []` too: it means "translate nobody"
                 del intent["nat"][k]
         if not nat and intent.get("nat"):
