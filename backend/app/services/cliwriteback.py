@@ -18,7 +18,7 @@ from engine.netstack.routing import Router
 from engine.netstack.switching import Switch
 
 # `hostname X`, VRP `sysname`, Junos / SR Linux `host-name`, RouterOS `/system identity set name=X` in a config text
-_HOSTNAME = re.compile(r'^(?:hostname|sysname|set system host-name|set / system name host-name|/system identity set name=)[ \t]*'
+_HOSTNAME = re.compile(r'^(?:hostname|sysname|set system host-name|set / system name host-name|/system identity set name=|/configure system name )[ \t]*'
                        r'"?([A-Za-z0-9][A-Za-z0-9._-]*)"?[ \t\r]*$', re.MULTILINE)
 
 
@@ -205,6 +205,11 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         if named and named != _hostname(session.cfg_base) and named != node.name:
             patch["name"] = named
         intent["console_config"] = session.cfg_base = rc.text()
+    host = getattr(session, "fw_host", None)  # FortiOS / PAN-OS / VyOS keep their configuration outside `runcfg`
+    if host and host not in (node.name, getattr(session, "host_seen", None)) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", host):
+        patch["name"] = host
+    if session is not None:
+        session.host_seen = host
     if intent != (node.intent or {}):
         patch["intent"] = intent
     return patch or None

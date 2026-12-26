@@ -121,10 +121,15 @@ def test_eos_mtu_bounds_the_link():
     ("vrp", ("system-view", "sysname {}")),
     ("junos", ("configure", "set system host-name {}", "commit")),
     ("routeros", ("/system identity set name={}",)),
+    ("firewalls:fortinet-fortigate-120g-utm", ("config system global", "set hostname {}", "end")),
+    ("firewalls:paloalto-pa560-ngfw", ("configure", "set deviceconfig system hostname {}", "commit")),
+    ("vyos", ("configure", "set system host-name {}", "commit")),
+    ("sros", ("edit-config global", "/configure system name {}", "commit")),
 ])
 async def test_a_typed_hostname_renames_the_node_when_the_name_is_free(client, nos, lines):
     pid = (await client.post("/api/projects", json={"name": "host"})).json()["id"]
-    n = (await client.post("/api/nodes", json={"project_id": pid, "name": "r1", "nos": nos})).json()
+    kind = {"nos": "forgeos", "kind": "firewall", "device_type_id": nos} if ":" in nos else {"nos": nos}
+    n = (await client.post("/api/nodes", json={"project_id": pid, "name": "r1", **kind})).json()
     await client.post("/api/nodes", json={"project_id": pid, "name": "taken"})
 
     async def say(name):
