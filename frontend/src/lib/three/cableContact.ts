@@ -89,6 +89,18 @@ function unbend(c: Chain, u: Float64Array, rounds: number): boolean {
 
 /** Returns the curves in the same order, new ones where a cable had to give way. */
 export function solidCables(cables: readonly SolidCable[], passes = 120): THREE.Curve<THREE.Vector3>[] {
+  // a scene is rebuilt whenever a model arrives or a device is renamed: cables that did not move keep the answer they had
+  const id = passes + '|' + cables.map((c) => [c.radiusM, c.minBendM, c.holdM, c.fixed, c.coil, ...Array.from({ length: 17 }, (_, i) => c.curve.getPoint(i / 16).toArray().map((v) => v.toFixed(5)))].join()).join('|');
+  const known = answers.get(id);
+  if (known) return known;
+  const answer = partCables(cables, passes);
+  if (answers.size > 24) answers.delete(answers.keys().next().value!);
+  answers.set(id, answer);
+  return answer;
+}
+const answers = new Map<string, THREE.Curve<THREE.Vector3>[]>();
+
+function partCables(cables: readonly SolidCable[], passes: number): THREE.Curve<THREE.Vector3>[] {
   const same = cables.map((c) => c.curve);
   const lengths = cables.map((c) => c.curve.getLength());
   if (cables.length < 1 || lengths.reduce((s, l) => s + l, 0) / STEP > LIMIT) return same;
@@ -120,7 +132,7 @@ export function solidCables(cables: readonly SolidCable[], passes = 120): THREE.
           if (o.fixed && c.fixed) continue;
           if (o === c && (c.coil || g - h < 14)) continue; // neighbours along one cable always touch; a coil is wound without overlap
           const j = (h - first[owner[h]!]!) * 3, far = a2(c.x, i, o.x, j);
-          if (far < (c.r + o.r + STEP + 0.006) ** 2) pairs.push(h, g);
+          if (far < (Math.hypot(c.r + o.r, STEP) + 0.005) ** 2) pairs.push(h, g);
         }
       }
       const own = key(cx, cy, cz), list = grid.get(own);
@@ -133,6 +145,7 @@ export function solidCables(cables: readonly SolidCable[], passes = 120): THREE.
     let worst = 0;
     for (let q = 0; q < pairs.length; q += 2) {
       const ka = owner[pairs[q]!]!, kb = owner[pairs[q + 1]!]!, a = chains[ka]!, b = chains[kb]!, i = pairs[q]! - first[ka]!, j = pairs[q + 1]! - first[kb]!, p = i * 3, v = j * 3;
+      if (a2(a.x, p, b.x, v) > (a.r + b.r) ** 2 + STEP * STEP * 1.2) continue; // the shortest line between two touching pieces is square to both: their middles are no further apart than this
       closest(a.x, p, b.x, v, at);
       const { s, t } = at;
       let dx = a.x[p]! + s * (a.x[p + 3]! - a.x[p]!) - b.x[v]! - t * (b.x[v + 3]! - b.x[v]!);
@@ -154,7 +167,7 @@ export function solidCables(cables: readonly SolidCable[], passes = 120): THREE.
       yieldTo(a, i + s, dx * k * ga, dy * k * ga, dz * k * ga);
       yieldTo(b, j + t, -dx * k * gb, -dy * k * gb, -dz * k * gb);
     }
-    if (worst < 3e-4) break;
+    if (worst < (pass < 60 ? 3e-4 : 1e-3)) break;
     if (pass % 4 === 3) for (const c of chains) if (c.moved) unbend(c, u, 2);
   }
   return chains.map((c, k) => {

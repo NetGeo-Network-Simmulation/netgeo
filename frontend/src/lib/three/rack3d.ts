@@ -26,7 +26,7 @@ import { R1_PORT_ANCHORS } from './r1Anchors';
 import { AUTO_PORT_ANCHORS } from './autoAnchors';
 import { DeviceInstancer, LARGE_SCENE, type LodView } from './deviceInstancing';
 import {
-  EIA_HOLE_OFFSETS_M, EIA_HOLE_SQUARE_M, U_M, fingerComb, managerGeometry, mountHardware, pduOutlets, pickManagerSlots, OUTLET_STANDARDS, type OutletStandard,
+  EIA_HOLE_OFFSETS_M, EIA_HOLE_SQUARE_M, RAIL_BASE_M, U_M, fingerComb, managerGeometry, mountHardware, pduOutlets, pickManagerSlots, OUTLET_STANDARDS, type OutletStandard,
   rackUnitYRange,
 } from './rackHardware';
 import { applyFinish } from './surfaceDetail';
@@ -432,6 +432,8 @@ export interface RackEntry {
   x: number;
   /** Which row of the room it stands in; ``x`` is measured in that row. */
   row?: number;
+  /** Units with a horizontal cable manager of the rack's own. */
+  managers?: number[];
 }
 
 export interface DeviceEntry {
@@ -1151,6 +1153,8 @@ const tintOver = (boot: number, jacket: number): [number, number, number] => {
 };
 const ZIP_CORD = new Set(['os2', 'os2apc', 'om3', 'om4', 'om5']);
 
+/** Rest shapes of hanging leads by everything that shapes them, measured from the plug. */
+const hungShapes = new Map<string, THREE.Vector3[]>();
 const cordShapes = new Map<string, THREE.Vector3[]>();
 /** Cords with a national plug are sold in these lengths (m), not cut to the rack. */
 const MAINS_STOCK_M = [1, 1.8, 2.5, 3, 5];
@@ -1402,6 +1406,8 @@ export interface BuildOptions {
   /** Side panels on doored racks are solid by default; 'perforated' swaps in
    *  an alpha-tested hole pattern (20 mm pitch, 5 mm holes, authored). */
   sidePanels?: 'solid' | 'perforated';
+  /** false: cables keep the line they were routed on instead of hanging by their weight. */
+  gravity?: boolean;
   /** Room round the row: size, walls and free-standing equipment. */
   room?: SiteRoom | null;
   /** Raised floor of 600 mm tiles under the row, perforated ones in the cold aisle. */
@@ -1787,6 +1793,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     // A front vertical manager sits just proud of the faceplates, behind the
     // closed front door. The old 115mm setback put it between the front rail
     // and device bodies, where there is no usable cable lane.
+    let managers: number[] = [];
     const mgX = w / 2 - 0.037, mgZ = d / 2 - 0.045;
     const ex = { x: w / 2 - 0.16, z: -d / 2 + 0.2, w: 0.24, d: 0.13 };
     const railTop = 0.055 + s.u * U;
@@ -1847,7 +1854,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       // horizontal cable managers in free U
       frameGeos.push(boxGeo(0.16, 0.02, 0.004, 0, h + 0.03, d / 2 - 0.02));
       const faceZ0 = d / 2 - 0.088;
-      for (const u of pickManagerSlots(devices, s.u)) frameGeos.push(...managerGeometry(u, PANEL_W - 0.016, faceZ0));
+      managers = pickManagerSlots(devices, s.u);
+      for (const u of managers) frameGeos.push(...managerGeometry(u, PANEL_W - 0.016, faceZ0));
       g.add(mergeParts('rack-frame-merged', frameMat, frameGeos));
       g.add(mergeParts('rack-rails-merged', railMat, railGeos));
       // M6 screws (front) and cage nuts (behind the front rail), one merged draw
@@ -2075,7 +2083,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       g.add(mergeParts('d-ring-posts-merged', frameMat, postGeos));
     }
 
-    registry.racks[key] = { group: g, spec: s, specKey, w, d, h, x };
+    registry.racks[key] = { group: g, spec: s, specKey, w, d, h, x, managers };
     return g;
   }
 
@@ -2709,6 +2717,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   let viaPost = false; // spare length to stow: go round by the side post instead of straight through a horizontal manager
   let ductSlack = 0; // spare length to fold into the horizontal manager: along it, a U-turn, and back
   let runSide: 1 | -1 | 0 = 0; // post this data run is meant for; 0 = the rack's majority side
+  const SIDE_FRONT = 0.082; // what lies beside the units forward of this line runs in the vertical cable manager
   const bundleKey = (rack: RackEntry) => `${rack.x}:${powerRun ? 'pwr' : 'data'}:${powerRun ? 0 : bundleSide(rack)}`;
   const majority = new Map<RackEntry, 1 | -1>();
   const bundleSide = (rack: RackEntry): 1 | -1 => {
@@ -2729,11 +2738,11 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     const n = bundled.get(bundleKey(rack)) ?? 0, spots = powerRun ? POWER_SPOTS : DATA_SPOTS, q = spots[n % spots.length]!;
     return { x: q.x, z: q.z + Math.floor(n / spots.length) * 0.045 };
   };
-  /** Depth of a rack's front bundle for a run from port plane `z`. */
-  const bundleZ = (rack: RackEntry, z: number) => z + 0.1 + bundleSpot(rack).z;
+  /** Depth of a rack's front bundle: through the rings of the vertical cable manager. */
+  const bundleZ = (rack: RackEntry) => rack.d / 2 - 0.045 + bundleSpot(rack).z;
   /** After a run is final: it takes its place in the bundle only if it really passes through it. */
   const joinBundle = (rack: RackEntry, curve: THREE.Curve<THREE.Vector3>) => {
-    const front = rack.d / 2 - 0.05, edge = rack.w / 2 - 0.068;
+    const front = rack.d / 2 - SIDE_FRONT, edge = rack.w / 2 - 0.068;
     if (curve.getSpacedPoints(48).some((q) => q.z > front && Math.abs(q.x - rack.x) > edge)) bundled.set(bundleKey(rack), (bundled.get(bundleKey(rack)) ?? 0) + 1);
   };
 
@@ -2854,6 +2863,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         const cy = d.group.getWorldPosition(tmp).y, hh = d.def.h * U / 2;
         spans.push({ lo: cy - hh, hi: cy + hh, duct: d.def.kind === 'duct' });
       }
+      for (const u of rack.managers ?? []) spans.push({ lo: RAIL_BASE_M + (u - 1) * U, hi: RAIL_BASE_M + u * U, duct: true });
       spanCache.set(rack, spans);
     }
     return spans.find((s) => y >= s.lo - 1e-4 && y <= s.hi + 1e-4);
@@ -2889,14 +2899,50 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     return (duct.lo + duct.hi) / 2;
   }
 
+  interface Leg { y: number; lx: number; lz: number; /** Points before the run turns into the side lane. */ head: number; points: THREE.Vector3[] }
+  /** Past the units a run goes back into the rings of the vertical manager, which sit closer to the rail than the plugs reach. */
+  function intoRings(rack: RackEntry, leg: Leg, z: number, minBend: number): Leg {
+    if (z <= 0 || leg.lz <= z + 1e-4) return leg;
+    const end = new THREE.Vector3(leg.lx, leg.y, z), ear = rack.x + Math.sign(leg.lx - rack.x) * 0.232, before = leg.points.slice(0, -1);
+    const pts = [[...before, new THREE.Vector3(ear, leg.y, leg.lz), end], [...before, end]].find((q) => fits([...q, new THREE.Vector3(leg.lx, leg.y + 0.2, z)], minBend));
+    return pts ? { ...leg, lz: z, points: pts } : leg;
+  }
+  /** Out of the plug and in one sweep between the fingers of the horizontal manager next to the unit, then along inside it to the side.
+   *  A 1U finger duct is 72-94 mm deep and takes 14 Cat6A at the recommended 30 % fill, 45 at most (FS CMH-SFD1U, StarTech CMDUCT1UX, Panduit WMPFSE). */
+  function managerLeg(p: THREE.Vector3, rack: RackEntry, lx: number, n: number, R: number, minBend: number, middle: number, s: number, zMin: number, toward: number): Leg | null {
+    const dir = Math.sign(toward - p.x) || 1, turn = p.z + routeRigid + R * 1.02, wish = comfort;
+    if (wish !== 1) { // it goes through the manager even when only the medium's own bend radius fits there
+      comfort = 1;
+      const narrow = managerLeg(p, rack, lx, n, bendR(minBend), minBend, middle, s, zMin, toward);
+      comfort = wish;
+      return narrow;
+    }
+    for (const row of [n, n + 1, n + 2]) {
+      const y = middle + s * (0.003 + (row % 3) * 0.0045), z = Math.max(turn + 0.001, p.z + 0.044 - (Math.floor(n / 3) % 3) * routeRadius * 2.2);
+      for (const q of portBeside(rack, p, dir, 0.05, y) ? [0.02, 0.016] : [0.05, 0.035, 0.02]) {
+        const head = [p.clone(), new THREE.Vector3(p.x, p.y, turn), new THREE.Vector3(p.x + dir * q, y, z)];
+        const end = new THREE.Vector3(toward === lx ? lx : p.x + dir * (q + R + routeRigid), y, toward === lx && zMin > 0 ? zMin : z);
+        if (!fits(toward === lx ? [...head, end, new THREE.Vector3(lx, y + 0.2, end.z)] : [...head, end], minBend)) continue;
+        end.x = lx;
+        return { y, lx, lz: end.z, head: 3, points: [...head, end] };
+      }
+    }
+    return null;
+  }
+
   /** Port -> connector lead -> y-z rise/drop to the channel -> channel run to the lane at `lx`. `yAt` forces the channel height. */
   function seamLeg(p: THREE.Vector3, rack: RackEntry, lx: number, n: number, minBend: number, up: boolean, zMin = -Infinity, yAt?: number, sweep = true, toward = lx) {
     const R = bendR(minBend);
     const span = yAt === undefined ? deviceSpanAt(rack, p.y) : undefined;
     let y = yAt ?? p.y, tight = false;
     if (span) {
-      const s = up ? 1 : -1, edge = up ? span.hi : span.lo;
-      if (deviceSpanAt(rack, edge + s * U * 0.5)) { y = edge; tight = true; } // device seam: stack in depth, not height
+      const s = up ? 1 : -1, edge = up ? span.hi : span.lo, next = deviceSpanAt(rack, edge + s * U * 0.5);
+      const manager = next ?? deviceSpanAt(rack, edge + s * U * 1.5); // right beside it, or past one empty unit
+      if (manager?.duct && !isRearPort(rack, p)) {
+        const inside = managerLeg(p, rack, lx, n, R, minBend, (manager.lo + manager.hi) / 2, s, zMin, toward);
+        if (inside) return inside;
+      }
+      if (next) { y = edge; tight = true; } // device seam: stack in depth, not height
       else y = edge + s * (routeRadius * 1.6 + 0.0015 + (n % 3) * routeRadius * 2.3); // free U: hug the device edge, stack in height
     }
     if (isRearPort(rack, p)) {
@@ -2939,19 +2985,19 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             const pts = legs(merged ? k + 0.2 : k, q, w, !merged);
             if (!fits(pts, minBend)) continue;
             pts[pts.length - 1]!.x = lx;
-            return { y, lx, lz: pts[pts.length - 1]!.z, head: pts.length - 1, points: pts };
+            return intoRings(rack, { y, lx, lz: pts[pts.length - 1]!.z, head: pts.length - 1, points: pts }, zMin, minBend);
           }
         }
       }
     }
     const z3 = Math.max(z1 + dz + (tl + R) * 1.008 + (tight ? (n % 3) * routeRadius * 2.3 : 0), zMin);
-    return {
+    return intoRings(rack, {
       y, lx, lz: z3, head: 4, // points before the run turns into the side lane
       points: [
         p.clone(), new THREE.Vector3(p.x, p.y, z1), new THREE.Vector3(p.x, y, z1 + dz),
         new THREE.Vector3(p.x, y, z3), new THREE.Vector3(lx, y, z3),
       ],
-    };
+    }, zMin, minBend);
   }
 
   /** The side manager (near one first) whose lane leaves room for both corners of the channel run. */
@@ -2978,12 +3024,16 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     exit: ExitRef, minBend: number, trayY: number,
   ) {
     const rad = Math.max(0.004, minBend);
-    const zb = isRearPort(rack, p) ? -Infinity : bundleZ(rack, p.z);
-    let leg = channelLeg(p, rack, managerX, n, minBend, undefined, zb);
-    for (const side of managerSides(rack, managerX, p.x, minBend)) {
-      leg = channelLeg(p, rack, side, n, minBend, undefined, zb);
-      if (fits([...leg.points, new THREE.Vector3(leg.lx, rack.h - 0.04, leg.lz)], minBend)) break;
+    const zb = isRearPort(rack, p) ? -Infinity : bundleZ(rack);
+    const wish = comfort;
+    let side = managerX;
+    comfort = 1; // the side is chosen at the medium's own limit
+    for (side of managerSides(rack, managerX, p.x, minBend)) {
+      const at = channelLeg(p, rack, side, n, minBend, undefined, zb);
+      if (fits([...at.points, new THREE.Vector3(at.lx, rack.h - 0.04, at.lz)], minBend)) break;
     }
+    comfort = wish;
+    const leg = channelLeg(p, rack, side, n, minBend, undefined, zb);
     const pts = [...leg.points];
     let landingX = exit.p.x;
     if (exit.kind === 'top') { // up through the roof opening on the side it climbed, never across the back of the rack in mid-air
@@ -3071,13 +3121,21 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
           if (fold) return [fold];
         }
       }
+      const face = Math.max(a.z, b.z), out = routeRigid + R * 1.02, dx = b.x - a.x, dir = Math.sign(dx) || 1;
+      for (const z of [0.044, 0.05].map((v) => face + v - (laneA % 3) * routeRadius * 2.2)) { // through the fingers and along inside the manager
+        const ends = [a.clone(), new THREE.Vector3(a.x, a.y, a.z + out)], home = [new THREE.Vector3(b.x, b.y, b.z + out), b.clone()];
+        for (const q of Math.abs(dx) > 0.09 ? [0.035, 0.02] : []) {
+          const pts = [...ends, new THREE.Vector3(a.x + dir * q, duct, z), new THREE.Vector3(b.x - dir * q, duct, z), ...home];
+          if (fits(pts, minBend)) return [pts];
+        }
+      }
       const square = [a.clone(), new THREE.Vector3(a.x, a.y, a.z + routeLead), new THREE.Vector3(a.x, a.y, zc), new THREE.Vector3(a.x, duct, zc),
         new THREE.Vector3(b.x, duct, zc), new THREE.Vector3(b.x, b.y, zc), new THREE.Vector3(b.x, b.y, b.z + routeLead), b.clone()];
       // a port right next to the manager has no room for two square corners: the lead sweeps into it as one S-bend
       const sweep = [a.clone(), new THREE.Vector3(a.x, a.y, a.z + routeLead), new THREE.Vector3(a.x, duct, zc),
         new THREE.Vector3(b.x, duct, zc), new THREE.Vector3(b.x, b.y, b.z + routeLead), b.clone()];
       // ports almost above each other: one bend point in the manager
-      const straight = [a.clone(), new THREE.Vector3(a.x, a.y, a.z + routeLead), new THREE.Vector3((a.x + b.x) / 2, duct, zc),
+      const straight = [a.clone(), new THREE.Vector3(a.x, a.y, a.z + routeLead), new THREE.Vector3((a.x + b.x) / 2, duct, face + 0.046),
         new THREE.Vector3(b.x, b.y, b.z + routeLead), b.clone()];
       const pts = [square, sweep, straight].find((p) => fits(p, minBend));
       if (pts) return [pts];
@@ -3087,9 +3145,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         let legA = channelLeg(a, rack, side, laneA, minBend, ua, undefined, sweep);
         let legB = channelLeg(b, rack, side, laneB, minBend, ub, undefined, sweep);
         const inChannel = !viaPost && rearA === rearB && Math.abs(legA.y - legB.y) < 1e-4;
-        const zb = inChannel || rearA || rearB ? -Infinity : bundleZ(rack, Math.max(a.z, b.z));
-        if (zb > 0 && Math.max(legA.lz, legB.lz) > zb + 0.0005) routeOver = true;
-        const z = Math.max(legA.lz, legB.lz, zb);
+        const z = inChannel || (rearA && rearB) ? Math.max(legA.lz, legB.lz) : bundleZ(rack);
         legA = channelLeg(a, rack, side, laneA, minBend, ua, z, sweep);
         legB = channelLeg(b, rack, side, laneB, minBend, ub, z, sweep);
         if (!(viaPost && !rearA) && rearA === rearB && Math.abs(legA.y - legB.y) < 1e-4) {
@@ -3511,6 +3567,51 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     }
     return make();
   };
+  /** A dressed run under its own weight: held by its plugs and by the ties of the vertical manager, it rests on the fingers of the
+   *  horizontal manager it goes through. Without one it hangs, down to the next thing below it. */
+  const hung = (curve: THREE.Curve<THREE.Vector3>, media: string, ends: readonly (string | undefined)[], order: number, profile: CableProfile, /** Longer than it is sold it cannot be. */ stock = Infinity): THREE.Curve<THREE.Vector3> => {
+    if (opts.gravity === false || registry.instancer.large || stock - curve.getLength() < 0.015) return curve; // a cord used to its last centimetre has nothing to hang with
+    const step = 0.012, all = curve.getSpacedPoints(Math.max(8, Math.ceil(curve.getLength() / step))), body = CABLE_BODIES[media] ?? CABLE_BODIES.cat6a!;
+    const settle = (pts: THREE.Vector3[], key: string): THREE.Vector3[] => {
+      const rack = registry.racks[key]!, front = rack.d / 2 - SIDE_FRONT, edge = rack.w / 2 - 0.068;
+      if (pts[0]!.z < front - 0.03) return pts; // a port at the rear
+      const beside = (p: THREE.Vector3) => p.z > front && Math.abs(p.x - rack.x) > edge;
+      const lane = pts.findIndex(beside), last = lane < 0 ? pts.length - 1 : pts.findIndex((p, i) => i > lane && Math.abs(p.y - pts[lane]!.y) > 0.05);
+      if (last < 10 || (lane < 0 && pts.some((p) => p.z < front - 0.03))) return pts;
+      const part = pts.slice(0, last + 1), n = part.length - 1, side = part[n]!.x, face = rack.d / 2 - EAR_FRONT, reach = face + 0.076;
+      deviceSpanAt(rack, 0);
+      const spans = (spanCache.get(rack) ?? []).filter((s) => s.hi > Math.min(...part.map((p) => p.y)) - 0.25 && s.lo < Math.max(...part.map((p) => p.y)) + 0.05);
+      const inside = spans.find((s) => s.duct && part.some((p, i) => i > 0 && Math.abs(p.x - rack.x) < 0.2 && p.y > s.lo && p.y < s.hi && Math.abs(p.x - part[i - 1]!.x) > step * 0.8));
+      const obstacles = spans.flatMap((s): Obstacle[] => {
+        if (s !== inside) return [{ lo: [rack.x - 0.2415, s.lo, -rack.d / 2], hi: [rack.x + 0.2415, s.hi, s.duct ? reach : face + 0.002] }];
+        // it lies on the lower fingers, layer on layer; a lead from below comes up between two of them
+        const back: Obstacle = { lo: [rack.x - 0.2415, s.lo, -rack.d / 2], hi: [rack.x + 0.2415, s.hi, face + 0.003] }, y = s.lo + 0.003 + (Math.floor(order / 9) % 3) * profile.radiusM * 2;
+        const ups = [part[0]!, ...(lane < 0 ? [part[n]!] : [])].filter((p) => p.y < s.lo).map((p) => p.x);
+        const x0 = ups.length ? (lane < 0 ? Math.min(...ups) + 0.03 : side < ups[0]! ? rack.x - 0.2 : ups[0]! + 0.03) : rack.x - 0.2, x1 = ups.length ? (lane < 0 ? Math.max(...ups) - 0.03 : side < ups[0]! ? ups[0]! - 0.03 : rack.x + 0.2) : rack.x + 0.2;
+        return x1 - x0 > 0.01 ? [back, { lo: [x0, s.lo - 0.015, face], hi: [x1, y, reach] }, { lo: [rack.x - 0.2415, s.lo - 0.08, reach - 0.004], hi: [rack.x + 0.2415, s.hi + 0.08, reach + 0.3] }] : [back]; // and behind their turned-up tips
+      });
+      obstacles.push({ lo: [rack.x - 0.3, 0, rack.d / 2 + 0.012], hi: [rack.x + 0.3, rack.h, rack.d / 2 + 0.3] }); // the door has to close
+      const stiff = Math.round(0.022 / step), o = part[0]!, id = [media, order % 27, Number.isFinite(stock) ? Math.min(0.03, stock - curve.getLength()) : 1, ...[part[n >> 2]!, part[n >> 1]!, part[(3 * n) >> 2]!, part[n]!].flatMap((p) => [p.x - o.x, p.y - o.y, p.z - o.z]), ...obstacles.flatMap((q) => [...q.lo, ...q.hi].map((v, i) => v - [o.x, o.y, o.z][i % 3]!))].map((v) => (typeof v === 'number' ? v.toFixed(3) : v)).join();
+      let rel = hungShapes.get(id);
+      if (!rel) {
+        const length = part.reduce((m, p, i) => (i ? m + p.distanceTo(part[i - 1]!) : 0), 0);
+        for (const wish of [0.022, 0.01, 0.003]) {
+          const slack = Math.min(wish, Math.max(0, (stock - 0.004 - curve.getLength()) / 2 / length));
+          const rest = settleCable({ start: part, body, obstacles, nodes: n, lengthM: length * (1 + slack), held: (k, m) => k <= stiff || (lane < 0 ? k >= m - stiff : k >= m - 1) }, 90);
+          if (tightestBend(new THREE.CatmullRomCurve3(rest, false, 'centripetal').getSpacedPoints(n * 3)) < (profile.minBendM ?? 0.02) && wish > 0.003) continue;
+          rel = rest.map((p) => p.sub(o));
+          break;
+        }
+        if (hungShapes.size > 600) hungShapes.clear();
+        hungShapes.set(id, rel!);
+      }
+      return [...rel!.map((p) => p.clone().add(o)), ...pts.slice(last + 1)];
+    };
+    let pts = all;
+    if (ends[0]) pts = settle(pts, ends[0]);
+    if (ends[1] && !(ends[0] === ends[1] && !pts.some((p) => { const r = registry.racks[ends[1]!]!; return Math.abs(p.x - r.x) > r.w / 2 - 0.068; }))) pts = settle([...pts].reverse(), ends[1]).reverse();
+    return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  };
   /** Where a cable comes to rest once nothing but its plugs, the roof grommet and the tray hold it: same cable, same length. */
   const fallen = (curve: THREE.Curve<THREE.Vector3>, media: string, keys: string[], order: number, stock: number | undefined, profile: CableProfile) => {
     const length = curve.getLength(), nodes = Math.min(140, Math.max(24, Math.ceil(length / 0.025))), stiff = Math.ceil(0.045 / (length / nodes));
@@ -3550,7 +3651,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   /** The part of a dressed run that lies along a side post. */
   const postRun = (curve: THREE.Curve<THREE.Vector3>, margin: number) => curve.getSpacedPoints(120).flatMap((p) => {
     const rack = Object.values(registry.racks).find((q) => Math.abs(p.x - q.x) < q.w / 2);
-    return rack && p.z > rack.d / 2 - 0.05 && Math.abs(p.x - rack.x) > rack.w / 2 - 0.068 && p.y > margin && p.y < rack.h - margin ? [{ p, rack }] : [];
+    return rack && p.z > rack.d / 2 - SIDE_FRONT && Math.abs(p.x - rack.x) > rack.w / 2 - 0.068 && p.y > margin && p.y < rack.h - margin ? [{ p, rack }] : [];
   });
   /** The spare of a dressed run: strapped flat against the side post beside its bundle, on the tray, or hanging from its lowest point. */
   const woundUp = (curve: THREE.Curve<THREE.Vector3>, stock: number | undefined, profile: CableProfile) => {
@@ -3688,7 +3789,10 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       }
       // the far end lies outside this view, so its stock length says nothing about slack here
       if (free) curve = fallen(curve, l.m, [key], i, undefined, cableProfile).curve;
-      else joinBundle(registry.racks[key]!, curve);
+      else {
+        joinBundle(registry.racks[key]!, curve);
+        curve = hung(curve, l.m, [key], i, cableProfile);
+      }
       patches.push({ curve, radiusM: cableProfile.radiusM, minBendM: cableProfile.minBendM, draw: (curve) => {
       const half = l.cross && !l.cross.through, before = l.cross?.before ?? 0, whole = half ? l.cable?.stockLengthM ?? stockFor(l.m, before + curve.getLength()) : l.cable?.stockLengthM;
       joinedEnd = !!half;
@@ -3757,6 +3861,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     }
     if (free) ({ curve, spare } = fallen(curve, l.m, [ka, kb], i, stock, cableProfile));
     else {
+      curve = hung(curve, l.m, [ka, kb], i, cableProfile, stock);
       if (!l.cable?.stockLengthM || same) spare = woundUp(curve, stock, cableProfile);
       joinBundle(registry.racks[ka]!, curve);
       if (!same) joinBundle(registry.racks[kb]!, curve);
@@ -4143,7 +4248,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   if (!registry.instancer.large) {
     const straps: { at: THREE.Vector3; size: THREE.Vector3; power: boolean; post: number; /** Round a run that goes from the front to the back of the rack. */ along?: boolean; axis?: 'x' }[] = lines ? [] : [...coilTies];
     for (const rack of lines ? [] : Object.values(registry.racks)) {
-      const front = rack.d / 2 - 0.05, edge = rack.w / 2 - 0.068, runs: { power: boolean; pts: THREE.Vector3[]; r: number }[] = [];
+      const front = rack.d / 2 - SIDE_FRONT, edge = rack.w / 2 - 0.068, runs: { power: boolean; pts: THREE.Vector3[]; r: number }[] = [];
       for (const c of registry.cables) {
         if (c.loose) continue;
         const pts = c.curve.getSpacedPoints(Math.min(400, Math.ceil(c.length / 0.02)));
@@ -4152,7 +4257,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       for (const power of [false, true]) for (const side of [-1, 1]) {
         for (let y = 0.15, step = 0.2; y < rack.h - 0.1; y += step) {
           const box = new THREE.Box3();
-          let n = 0;
+          let n = 0, area = 0;
           for (const run of runs) {
             if (run.power !== power) continue;
             const k = run.pts.findIndex((q, j) => {
@@ -4161,10 +4266,12 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             });
             if (k < 0) continue;
             n++;
+            area += run.r * run.r;
             box.expandByPoint(run.pts[k]!.clone().setY(y).addScalar(run.r)).expandByPoint(run.pts[k]!.clone().setY(y).addScalar(-run.r));
           }
           if (n < (power ? 2 : 1)) { step = 0.05; continue; }
           const size = box.getSize(new THREE.Vector3()), thick = Math.max(size.x, size.z);
+          if (thick > 0.012 + 3.2 * Math.sqrt(area)) { step = 0.05; continue; } // runs are still parting here: tie them where they lie together
           step = thick < 0.01 ? 0.15 : thick < 0.03 ? 0.2 : 0.3;
           if (thick < 0.075) straps.push({ at: box.getCenter(new THREE.Vector3()).setY(y), size, power, post: rack.x + side * (rack.w / 2 - 0.022) });
         }

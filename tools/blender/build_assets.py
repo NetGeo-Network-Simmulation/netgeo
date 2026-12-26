@@ -2509,20 +2509,24 @@ def build_rittal_pdu_7955_255():
 
 
 def build_panduit_wmpfse():
+    """Panduit PatchLink WMPFSE: 483 x 44 mm, 94 mm deep, 76 mm (3 in) of it in front of the rail (sheets 111759616 and RKSP154).
+    Drawn with its two-way hinged cover taken off, so the leads inside show. Finger count, widths and wall thicknesses are not
+    in the sheets: proportions of the product photo."""
     clear_scene()
-    sku, width, depth, height = 'panduit-wmpfse', 0.483, 0.094, 0.044
-    black, shadow = (0.055, 0.06, 0.065), (0.01, 0.012, 0.014)
-    painted_box(f'{sku}-body', (width, depth, height), (0, 0, 0), f'{sku}-body-mat', black)
-    # Hinged front cover plus ten visible finger gaps: offsets are visual cues,
-    # while the verified 483 x 94 x 44mm envelope remains untouched.
-    painted_box(f'{sku}-front-cover', (0.455, 0.010, 0.030),
-                (0, -depth / 2 - 0.005, 0), f'{sku}-cover', black)
-    for index in range(10):
-        x = -0.2025 + index * 0.045
-        painted_box(f'{sku}-finger-gap-{index + 1}', (0.009, 0.002, 0.022),
-                    (x, -depth / 2 - 0.011, 0), f'{sku}-gap', shadow)
+    sku, front, height = 'panduit-wmpfse', 0.076, 0.044
+    black = (0.055, 0.06, 0.065)
+    part = lambda name, dims, at: painted_box(f'{sku}-{name}', dims, at, f'{sku}-body-mat', black)
+    part('plate', (0.483, 0.003, height), (0, 0.0015, 0))
+    part('rear', (0.43, 0.015, 0.03), (0, 0.0105, 0))
+    for index in range(12):
+        x = -0.198 + index * 0.036
+        for side in (-1, 1):
+            z = side * (height / 2 - 0.0013)
+            part(f'finger-{index}-{side}', (0.012, front - 0.004, 0.0026), (x, -(front - 0.004) / 2, z))
+            part(f'tip-{index}-{side}', (0.021, 0.004, 0.0026), (x, -front + 0.002, z))
+            part(f'lip-{index}-{side}', (0.021, 0.0026, 0.007), (x, -front + 0.0013, z - side * 0.0035))
     compact_scene_by_material(sku)
-    export_visual_glb(f'brands/passive/{sku}.glb')
+    export_visual_glb('brands/passive/panduit-wmpfse.glb')
     if '--render-passive' in sys.argv:
         render_device_preview(f'passive-{sku}.png', -0.60)
 

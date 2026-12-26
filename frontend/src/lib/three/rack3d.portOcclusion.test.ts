@@ -80,7 +80,7 @@ describe('RC23 F-08 strict cable routing: sideways only in a channel, never over
 
   it('founder rack (48-port switch, generic EOS/FRR, CCR, C8235, MX204, hEX) keeps every port uncovered', () => {
     const mixed = [{ type: 'rj45' as const, count: 8 }, { type: 'sfp28' as const, count: 4 }, { type: 'qsfp28' as const, count: 2 }];
-    const built = buildScene({
+    const built = buildScene({ gravity: false, // the planned line; without managers the real cables hang lower
       racks: [{ key: 'A', enclosure: 'apc', devices: [
         dev('sw', 20, [{ type: 'rj45', count: 48 }, { type: 'sfp28', count: 8 }]),
         dev('eos', 19, mixed),

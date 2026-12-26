@@ -133,10 +133,11 @@ describe('RC17 routed data-cable centerlines', () => {
     }
   });
 
+  // These four look at the planned line (gravity off): without a cable manager beside the unit the real cables hang lower, see 'cables under their own weight'.
   it('never runs a cable across a faceplate: only the lead from its own port is over a face, loops stay out of chassis (RC19 R19-01)', () => {
     const opts = fixture();
     opts.links.push({ ...link(['a-rj45', 10], ['b-sw', 10], 'dac'), cable: { profileKey: 'fs-q28-pc05', stockLengthM: 15 } });
-    const built = buildScene(opts);
+    const built = buildScene({ ...opts, gravity: false });
     applyDoors(built.registry, true);
     built.root.updateMatrixWorld(true);
     try {
@@ -147,7 +148,7 @@ describe('RC17 routed data-cable centerlines', () => {
 
   it('1U neighbours (UDM-Pro style, ports mid-face): data cables still never run across a face (RC20 R19-01)', () => {
     const udm = (id: string, u: number) => dev(id, u, 'switch', 10, 'rj45');
-    const built = buildScene({
+    const built = buildScene({ gravity: false,
       racks: [{ key: 'A', enclosure: 'apc', devices: [udm('u1', 10), udm('u2', 11), dev('u3', 20, 'switch', 24, 'rj45'), udm('u4', 12)] }],
       links: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => link(['u2', i], i % 2 ? ['u3', i] : ['u4', i], ['cat6a', 'dac', 'om4'][i % 3])).concat(link(['u2', 8], ['outside', 0]), link(['u2', 9], ['u1', 9])),
     });
@@ -158,7 +159,7 @@ describe('RC17 routed data-cable centerlines', () => {
 
   it('coax (50 mm bend) between adjacent 1U devices rises to the seam in the y-z plane, never across a face (RC22 R19-01)', () => {
     const udm = (id: string, u: number) => dev(id, u, 'switch', 10, 'rj45');
-    const built = buildScene({
+    const built = buildScene({ gravity: false,
       racks: [{ key: 'A', enclosure: 'apc', devices: [udm('c1', 10), udm('c2', 11), udm('c3', 12)] }],
       links: [link(['c1', 0], ['c2', 1], 'coax'), link(['c2', 4], ['c3', 5], 'coax'), link(['c1', 7], ['c3', 8], 'coax')],
     });
@@ -173,7 +174,7 @@ describe('RC17 routed data-cable centerlines', () => {
       ...dev('udm', 10, 'switch', 11, 'rj45'), model: 'UDM-Pro', brand: 'Ubiquiti', chassisAsset: 'chassis-ubiquiti-udm-pro',
       bodyWidthM: 0.442, bodyDepthM: 0.2,
     };
-    const built = buildScene({
+    const built = buildScene({ gravity: false,
       racks: [{ key: 'A', enclosure: 'apc', devices: [dev('below', 9, 'switch', 24, 'rj45'), udm, dev('above', 11, 'switch', 24, 'rj45'), dev('far', 20, 'switch', 24, 'rj45')] }],
       links: [link(['udm', 0], ['above', 3]), link(['udm', 3], ['below', 5], 'dac'), link(['udm', 6], ['far', 7], 'om4'), link(['udm', 9], ['above', 9], 'dac'), link(['udm', 10], ['far', 2], 'om4'), link(['udm', 8], ['below', 12], 'cat6a')],
     });
@@ -263,7 +264,7 @@ describe('dressed bundles', () => {
       links: Array.from({ length: 10 }, (_, i) => link(['top', i], ['low', i])),
     });
     try {
-      const rack = built.registry.racks.A!, y = 1.2, front = rack.d / 2 - 0.05;
+      const rack = built.registry.racks.A!, y = 1.2, front = rack.d / 2 - 0.082; // from the rail to the door: the vertical manager
       const at = (power: boolean) => built.registry.cables.filter((c) => c.mediaKey.startsWith('pwr') === power).flatMap((c) => {
         const pts = c.curve.getSpacedPoints(400), k = pts.findIndex((p, i) => pts[i + 1] && (p.y - y) * (pts[i + 1]!.y - y) <= 0 && p.z > front && Math.abs(p.x - rack.x) > 0.23);
         return k < 0 ? [] : [pts[k]!];
@@ -280,6 +281,47 @@ describe('dressed bundles', () => {
   });
 });
 
+describe('the way from the tray to a port', () => {
+  it('goes down the vertical manager, along inside the horizontal one next to the unit, and out between its fingers', () => {
+    const racks = [{ key: 'A', enclosure: 'apc', devices: [dev('m1', 27, 'duct', 0, 'rj45'), dev('sw', 26, 'switch', 48, 'rj45'), dev('m2', 24, 'duct', 0, 'rj45')] }, { key: 'B', enclosure: 'apc', devices: [dev('far', 20, 'switch', 48, 'rj45')] }];
+    const built = buildScene({ gravity: false, racks, links: Array.from({ length: 14 }, (_, k): LinkDef => ({ a: ['sw', k * 2 + (k % 2)], b: ['far', k], m: 'cat6a', live: false })) });
+    try {
+      const rack = built.registry.racks.A!, units = ['m1', 'm2'].map((id) => built.registry.devices[id]!.group.position.y), face = built.registry.devices.sw!.faceZ;
+      for (const c of built.registry.cables.filter((q) => q.routePoints)) {
+        const pts = c.curve.getSpacedPoints(600).filter((p) => Math.abs(p.x - rack.x) < rack.w / 2 && p.z > face);
+        const sideways = pts.filter((p, i) => i > 0 && Math.abs(p.x - rack.x) < 0.2 && Math.abs(p.x - pts[i - 1]!.x) > 3 * Math.abs(p.y - pts[i - 1]!.y));
+        for (const p of sideways) {
+          expect(Math.min(...units.map((y) => Math.abs(p.y - y))), c.meta.name).toBeLessThan(0.0245); // inside the unit the manager takes
+          expect(p.z - face, c.meta.name).toBeLessThan(0.076); // behind the tips of its fingers
+        }
+        const down = pts.filter((p) => Math.abs(p.x - rack.x) > 0.245 && p.y > units[0]! + 0.03 && p.y < rack.h - 0.25 && p.z > rack.d / 2 - 0.082);
+        for (const p of down) expect(Math.abs(p.z - (rack.d / 2 - 0.045)), c.meta.name).toBeLessThan(0.035); // through the rings beside the rail
+      }
+    } finally { disposeScene(built); }
+  });
+});
+
+describe('cables under their own weight', () => {
+  const lowest = (managers: boolean, gravity: boolean) => {
+    const devices = [...(managers ? [dev('m1', 27, 'duct', 0, 'rj45')] : []), dev('sw', 26, 'switch', 48, 'rj45')];
+    const built = buildScene({ gravity, racks: [{ key: 'A', enclosure: 'apc', devices }, { key: 'B', enclosure: 'apc', devices: [dev('far', 20, 'switch', 48, 'rj45')] }], links: [10, 14, 18, 22].map((k): LinkDef => ({ a: ['sw', k], b: ['far', k], m: 'cat6a', live: false })) });
+    const rack = built.registry.racks.A!, y = built.registry.devices.sw!.group.position.y, port = 0.0095;
+    const at = built.registry.cables.filter((c) => c.routePoints).map((c) => ({
+      low: Math.min(...c.curve.getSpacedPoints(400).filter((p, k) => (k * c.length) / 400 > 0.06 && p.z > 0 && Math.abs(p.x - rack.x) < 0.2).map((p) => p.y - y)) - port, bend: c.minBendM!,
+      tight: Math.min(...[...Array(120).keys()].slice(4).map((k) => { const [a, b, d] = [k - 3, k, k + 3].map((q) => c.curve.getPointAt((q * 0.004) / c.length)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3]; const area = b.clone().sub(a).cross(d.clone().sub(a)).length() / 2; return area < 1e-9 ? 9 : (a.distanceTo(b) * b.distanceTo(d) * a.distanceTo(d)) / (4 * area); })),
+    }));
+    disposeScene(built);
+    return at;
+  };
+  it('rest in the horizontal manager, and sag below their ports where there is none', () => {
+    const held = lowest(true, true), hanging = lowest(false, true), drawn = lowest(false, false);
+    for (const c of held) expect(c.low).toBeGreaterThan(-0.004); // nothing falls back over the unit
+    for (const [k, c] of drawn.entries()) expect(c.low).toBeGreaterThan(hanging[k]!.low);
+    expect(Math.min(...hanging.map((c) => c.low))).toBeLessThan(-0.008);
+    for (const c of [...held, ...hanging]) expect(c.tight).toBeGreaterThan(c.bend * 0.75); // no kink where it leaves the plug or the tie
+  });
+});
+
 describe('cables without straps', () => {
   it('keep their plugs and length, fall in front of the units and stay above the floor', () => {
     const racks = [{ key: 'A', enclosure: 'apc', devices: [dev('top', 38, 'switch', 24, 'rj45'), dev('low', 20, 'switch', 24, 'rj45')] }];
@@ -292,7 +334,7 @@ describe('cables without straps', () => {
         expect(pts[0]!.distanceTo(was.routePoints![0]!)).toBeLessThan(0.002);
         expect(pts.at(-1)!.distanceTo(was.routePoints!.at(-1)!)).toBeLessThan(0.002);
         expect((c.length + (c.coil?.usedM ?? 0)) / c.stockLengthM!).toBeCloseTo(1, 1); // every metre bought is there
-        expect(c.routeM).toBeCloseTo(was.length, 1);
+        expect(Math.abs(c.routeM! - was.length)).toBeLessThan(0.1); // a strapped one may take the way round by the post to use up its length
         expect(Math.min(...pts.map((p) => p.y))).toBeGreaterThan(0);
         for (const d of Object.values(loose.registry.devices)) {
           const y = d.group.position.y, h = (d.def.h * 0.04445) / 2;

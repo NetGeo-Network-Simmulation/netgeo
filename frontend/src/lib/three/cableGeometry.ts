@@ -34,7 +34,7 @@ function flatten(curve: THREE.Curve<THREE.Vector3>): Path {
   };
   if (curve instanceof THREE.CurvePath) for (const c of curve.curves as THREE.Curve<THREE.Vector3>[]) sample(c);
   else {
-    const dense = curve.getSpacedPoints(Math.max(48, Math.min(400, Math.ceil(curve.getLength() / 0.004))));
+    const dense = curve.getSpacedPoints(Math.max(48, Math.min(1600, Math.ceil(curve.getLength() / 0.005))));
     let kept = 0;
     dense.forEach((v, i) => { // drop points a straight chord already covers
       const next = dense[i + 1];
