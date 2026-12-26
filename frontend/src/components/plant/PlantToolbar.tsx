@@ -71,7 +71,7 @@ export function PlantToolbar({ groups, style }: { groups: PlantTool[][]; style: 
                     </span>
                   )}
                   {shown && (
-                    <div className="absolute left-[calc(100%+10px)] top-0 w-60">
+                    <div className={cn('absolute left-[calc(100%+10px)] w-60', g === groups.length - 1 ? 'bottom-0' : 'top-0')}>
                       <div className="glass-strong grid gap-2 rounded-lg border border-fg/15 p-2.5 shadow-glass-lg" role="group" aria-label={t.label}>
                         <p className="text-[11px] font-medium text-fg/70">{t.label}</p>
                         {t.flyout}

@@ -382,7 +382,7 @@ export function adaptTopology(
     const { devices, ordinals, ifaceByDevPort: devPorts } =
       adaptRackDevices(rack, nodes, deviceTypesById, modulesById, powerFeeds);
     bays.push({
-      key: rack.id, enclosure: rack.enclosure_profile ?? DEFAULT_ENCLOSURE, devices, ruHeight: rack.ru_height,
+      key: rack.id, enclosure: rack.enclosure_profile ?? DEFAULT_ENCLOSURE, devices, ruHeight: rack.ru_height, row: rack.row_id,
       powerDomain: effectiveRackPowerDomain(rack, nodes, deviceTypesById),
       outletStandard: topology.sites?.find((site) => site.id === rack.site_id)?.outlet_standard ?? DEFAULT_OUTLET_STANDARD,
     });

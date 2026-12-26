@@ -1,10 +1,10 @@
-import { AlertTriangle, ArrowLeft, House, Plus, RotateCw, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, House, Plus, RotateCw, Trash2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { RoomProduct, SiteCooling } from '@/api/client';
 import { Select } from '@/components/ui/Select';
 import { minutes, screenText, type RoomItemState } from '@/lib/three/roomLive';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
-import { ROOM_KINDS, ROOM_MODELS, defaultRoom, itemModel, modelId, freeSpot, itemProblem, type RoomItem, type RoomKind, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
+import { ROOM_KINDS, ROOM_MODELS, ROW_STEP_M, defaultRoom, itemModel, modelId, freeSpot, itemProblem, rowName, rowProblem, rowsOf, withRow, type RoomItem, type RoomKind, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
 import { cn } from '@/lib/cn';
 
 const STATUS: Record<SiteCooling['status'], { text: string; tone: string }> = {
@@ -123,10 +123,52 @@ function ItemControls({ item, state, problem, busy, products, onPatch, onBack, o
 }
 
 /** Size of the room round the racks and the free-standing equipment in it, with the heat balance of the site. */
-export function RoomPanel({ siteName, room, row, cooling, busy, focus, products, onFocus, onChange, onClose }: {
+export interface RowRack { id: string; name: string; row: string | null }
+/** Rows of racks: where each stands, which way it faces and which racks are in it. */
+function Rows({ room, sizes, racks, busy, onChange, onRackRow }: {
+  room: SiteRoom; sizes: readonly RowSize[]; racks: readonly RowRack[]; busy: boolean; onChange: (room: SiteRoom) => void; onRackRow: (rackId: string, row: string) => void;
+}) {
+  const rows = rowsOf(room), at = (r: RowRack) => Math.max(0, rows.findIndex((q) => q.id === r.row));
+  const set = (i: number, patch: Partial<(typeof rows)[number]>) => onChange({ ...room, rows: rows.map((r, k) => (k === i ? { ...r, ...patch } : r)) });
+  const icon = 'grid h-6 w-6 place-items-center rounded text-fg-muted hover:bg-fg/10 hover:text-fg disabled:opacity-40';
+  return (
+    <section aria-label="Rows of racks" className="grid gap-1.5">
+      {rows.map((row, i) => {
+        const inside = racks.filter((r) => at(r) === i), problem = sizes.length === rows.length ? rowProblem(room, sizes, i) : null, name = rowName(i);
+        return (
+          <div key={row.id} role="group" aria-label={name} className="rounded-lg border border-fg/10 p-2 text-xs">
+            <div className="flex items-center gap-0.5">
+              <span className="min-w-0 flex-1 font-medium text-fg">{name} <span className="font-normal text-fg-muted">{inside.length ? `${inside.length} rack${inside.length === 1 ? '' : 's'}` : 'empty'}</span></span>
+              <button type="button" disabled={busy} onClick={() => set(i, { z: +(row.z - ROW_STEP_M).toFixed(2) })} title="One floor tile towards the back wall" aria-label={`Move ${name} back`} className={icon}><ArrowUp className="size-3.5" aria-hidden /></button>
+              <button type="button" disabled={busy} onClick={() => set(i, { z: +(row.z + ROW_STEP_M).toFixed(2) })} title="One floor tile towards the front wall" aria-label={`Move ${name} forward`} className={icon}><ArrowDown className="size-3.5" aria-hidden /></button>
+              <button type="button" disabled={busy} onClick={() => set(i, { turn: row.turn ? 0 : 180 })} title="Face the other way" aria-label={`Turn ${name} round`} className={icon}><RotateCw className="size-3.5" aria-hidden /></button>
+              {rows.length > 1 && <button type="button" disabled={busy || inside.length > 0} onClick={() => onChange({ ...room, rows: rows.filter((_, k) => k !== i) })} title={inside.length ? 'Move its racks to another row first' : 'Remove this row'} aria-label={`Remove ${name}`} className={icon}><Trash2 className="size-3.5" aria-hidden /></button>}
+            </div>
+            {problem && <div className="mt-0.5 text-[var(--ng-warning)]">It {problem}</div>}
+            {rows.length > 1 && inside.map((r) => (
+              <div key={r.id} className="mt-1 flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate text-fg-muted" title={r.name}>{r.name}</span>
+                <Select value={row.id} disabled={busy} aria-label={`Row of ${r.name}`} className="w-24" onChange={(id) => onRackRow(r.id, id)} options={rows.map((q, k) => ({ value: q.id, label: rowName(k) }))} />
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      {rows.length < 20 && (
+        <button type="button" disabled={busy} onClick={() => onChange(withRow(room, sizes, crypto.randomUUID()))} title="Rows face each other over a cold aisle, or stand back to back over a hot one"
+          className="flex items-center gap-1.5 rounded-md border border-fg/15 px-2 py-1.5 text-left text-xs text-fg hover:bg-fg/8 disabled:opacity-40"><Plus className="size-3.5 shrink-0" /> Row of racks</button>
+      )}
+    </section>
+  );
+}
+
+export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, products, onFocus, onChange, onRackRow, onClose }: {
   siteName: string;
   room: SiteRoom | null;
-  row: RowSize;
+  /** The rows as they stand. */
+  row: readonly RowSize[];
+  racks: readonly RowRack[];
+  onRackRow: (rackId: string, row: string) => void;
   cooling: SiteCooling | undefined;
   busy: boolean;
   /** Id of the cabinet whose controls are open. */
@@ -161,7 +203,7 @@ export function RoomPanel({ siteName, room, row, cooling, busy, focus, products,
             onPatch={(patch) => setItem(picked.id, patch)} onBack={() => onFocus(null)}
             onRemove={() => { onFocus(null); onChange({ ...room, items: room.items.filter((i) => i.id !== picked.id) }); }} />
         ) : !room ? (
-          <button type="button" disabled={busy} onClick={() => onChange(defaultRoom(row))} className="w-full rounded-lg border border-fg/20 px-3 py-2 text-xs font-medium text-fg hover:bg-fg/8 disabled:opacity-40">Draw a room round these racks</button>
+          <button type="button" disabled={busy} onClick={() => onChange(defaultRoom(row[0]!))} className="w-full rounded-lg border border-fg/20 px-3 py-2 text-xs font-medium text-fg hover:bg-fg/8 disabled:opacity-40">Draw a room round these racks</button>
         ) : (
           <>
             <div className="grid grid-cols-3 gap-2">
@@ -170,6 +212,7 @@ export function RoomPanel({ siteName, room, row, cooling, busy, focus, products,
               <Num label="Height, m" value={room.height_m} step={0.1} min={2} max={12} onCommit={(v) => v && onChange({ ...room, height_m: v })} />
             </div>
             <label className="flex items-center gap-2 text-xs text-fg"><input type="checkbox" checked={room.walls} onChange={(e) => onChange({ ...room, walls: e.target.checked })} /> Show walls</label>
+            <Rows room={room} sizes={row} racks={racks} busy={busy} onChange={onChange} onRackRow={onRackRow} />
             <Switch label="Mains power" on={room.mains !== false} busy={busy} hint="Switch it off to play out a power cut" onChange={(mains) => onChange({ ...room, mains, outage_min: 0 })} />
             {room.mains === false && (
               <div className="grid gap-1">

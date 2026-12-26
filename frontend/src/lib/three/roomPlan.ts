@@ -1,10 +1,13 @@
-/** Room around a rack row, metres. The row stands on x = z = 0 facing +z; an item's x/z is the middle of its footprint. */
+/** Room around the racks, metres, x = z = 0 in its middle. One row stands there facing +z unless `rows` says otherwise; an item's x/z is the middle of its footprint. */
 export type RoomKind = 'cooler' | 'inrow' | 'ups' | 'battery' | 'genset';
 export interface RoomItem { id: string; kind: RoomKind; x: number; z: number; turn: 0 | 90 | 180 | 270;
 /** Id in network/devices/room_equipment.json; absent = the default of its kind. */ model?: string | null;
   capacity_w?: number | null; on?: boolean; setpoint_c?: number }
-export interface SiteRoom { width_m: number; depth_m: number; height_m: number; walls: boolean; mains?: boolean; /** Minutes into the power cut being played out. */ outage_min?: number; dark?: string[]; items: RoomItem[] }
-export interface RowSize { w: number; d: number }
+export interface SiteRoom { width_m: number; depth_m: number; height_m: number; walls: boolean; mains?: boolean; /** Minutes into the power cut being played out. */ outage_min?: number; dark?: string[]; items: RoomItem[]; rows?: RoomRow[] }
+/** Racks side by side, their middle at `z`; turn 0 faces +z, 180 faces -z. */
+export interface RoomRow { id: string; z: number; turn: 0 | 180 }
+/** Footprint of a row; without z it is the one in the middle. d = 0: nothing stands in it yet. */
+export interface RowSize { w: number; d: number; z?: number; turn?: 0 | 180 }
 
 export const ROOM_KINDS: Record<RoomKind, { label: string; cools: boolean }> = {
   cooler: { label: 'Room cooler', cools: true }, inrow: { label: 'In-row cooler', cools: true }, ups: { label: 'UPS', cools: false }, battery: { label: 'Batteries', cools: false }, genset: { label: 'Generator', cools: false },
@@ -28,8 +31,13 @@ export const itemModel = (i: Pick<RoomItem, 'kind' | 'model'>): RoomModel => ROO
 /** Ground outside, below the raised floor. */
 export const OUTSIDE_Y = -0.45;
 const TILE = 0.6;
-/** Clear floor in front of the racks: two tiles, enough to slide out a deep server. */
+/** Clear floor in front of the racks: two tiles, enough to slide out a deep server (ANSI/TIA-942: 1.2 m preferred). */
 export const FRONT_AISLE_M = 1.2;
+/** Clear floor behind the racks to work at the rear (ANSI/TIA-942: at least 0.6 m, 1 m preferred). */
+export const REAR_AISLE_M = 0.6;
+const REAR_GOOD_M = 1;
+/** Rows move by whole floor tiles, so perforated tiles stay in front of the racks. */
+export const ROW_STEP_M = TILE;
 
 const tiles = (m: number) => Math.ceil(m / TILE - 1e-6) * TILE;
 export const defaultRoom = (row: RowSize): SiteRoom => ({ width_m: +tiles(row.w + 3).toFixed(1), depth_m: +tiles(row.d + 3.6).toFixed(1), height_m: 2.7, walls: true, items: [] });
@@ -43,29 +51,62 @@ const snap = (m: number) => +(Math.round(m / 0.05) * 0.05).toFixed(2);
 /** Where an item lands after being dragged by ``dx``, ``dz`` metres: on the 0.05 m grid. */
 export const draggedTo = (item: Pick<RoomItem, 'x' | 'z'>, dx: number, dz: number) => ({ x: snap(item.x + dx), z: snap(item.z + dz) });
 const meet = (a: Box, b: Box) => a.x0 < b.x1 - 1e-3 && b.x0 < a.x1 - 1e-3 && a.z0 < b.z1 - 1e-3 && b.z0 < a.z1 - 1e-3;
-const rowBox = (r: RowSize): Box => ({ x0: -r.w / 2, x1: r.w / 2, z0: -r.d / 2, z1: r.d / 2 });
-const aisle = (r: RowSize): Box => ({ x0: -r.w / 2, x1: r.w / 2, z0: r.d / 2, z1: r.d / 2 + FRONT_AISLE_M });
+type Rows = RowSize | readonly RowSize[];
+const standing = (rows: Rows) => (Array.isArray(rows) ? rows as readonly RowSize[] : [rows as RowSize]).filter((r) => r.d > 0);
+const rowBox = (r: RowSize): Box => ({ x0: -r.w / 2, x1: r.w / 2, z0: (r.z ?? 0) - r.d / 2, z1: (r.z ?? 0) + r.d / 2 });
+/** Strip of `m` metres in front of a row, or behind it. */
+const aisle = (r: RowSize, m = FRONT_AISLE_M, behind = false): Box => {
+  const b = rowBox(r);
+  return !!r.turn === behind ? { ...b, z0: b.z1, z1: b.z1 + m } : { ...b, z0: b.z0 - m, z1: b.z0 };
+};
+
+/** Rows of a room as saved, or the single one in the middle. */
+export const rowsOf = (room: SiteRoom | null): RoomRow[] => (room?.rows?.length ? room.rows : [{ id: 'first', z: 0, turn: 0 }]);
+export const rowName = (i: number) => `Row ${String.fromCharCode(65 + i)}`;
+
+/** What is wrong with where row `i` stands, or null. */
+export function rowProblem(room: SiteRoom, rows: readonly RowSize[], i: number): string | null {
+  const r = rows[i]!, b = rowBox(r), half = room.depth_m / 2 + 1e-3;
+  if (!r.d) return null;
+  if (b.z0 < -half || b.z1 > half || r.w > room.width_m + 1e-3) return 'sticks out of the room';
+  const others = rows.flatMap((o, k) => (k !== i && o.d ? [rowBox(o)] : []));
+  if (others.some((o) => meet(b, o))) return 'overlaps another row';
+  const front = aisle(r), rear = aisle(r, REAR_AISLE_M, true), tight = (a: Box) => a.z0 < -half || a.z1 > half || others.some((o) => meet(a, o));
+  if (tight(front)) return `has less than ${FRONT_AISLE_M} m of floor in front of it`;
+  return tight(rear) ? `has less than ${REAR_AISLE_M} m of floor behind it` : null;
+}
+
+/** The room with one more row, facing the last one over a cold aisle or back to back with it. The room grows when there is no space. */
+export function withRow(room: SiteRoom, sizes: readonly RowSize[], id: string): SiteRoom {
+  const rows = rowsOf(room), deep = Math.max(1, ...sizes.map((s) => s.d)), last = rows.reduce((m, r) => (r.z > m.z ? r : m));
+  const pitch = tiles(deep + (last.turn ? REAR_GOOD_M : FRONT_AISLE_M)), turn: 0 | 180 = last.turn ? 0 : 180;
+  const z = +(last.z + pitch).toFixed(2), need = z + deep / 2 + (turn ? REAR_GOOD_M : FRONT_AISLE_M) - room.depth_m / 2;
+  const grow = need > 0 ? Math.ceil(need / (2 * TILE) - 1e-6) * TILE : 0; // both walls move out, and everything back by the same: the new space is all in front
+  const shift = (v: number, by: number) => +(v + by).toFixed(2), edge = last.z + deep / 2;
+  return { ...room, depth_m: shift(room.depth_m, 2 * grow), items: room.items.map((i) => ({ ...i, z: shift(i.z, i.z > edge && i.kind !== 'genset' ? grow : -grow) })),
+    rows: [...rows, { id, z, turn }].map((r) => ({ ...r, z: shift(r.z, -grow) })) };
+}
 
 /** What is wrong with where one item stands, or null. */
-export function itemProblem(room: SiteRoom, item: RoomItem, row: RowSize): string | null {
+export function itemProblem(room: SiteRoom, item: RoomItem, row: Rows): string | null {
   const f = footprint(item), hall: Box = { x0: -room.width_m / 2, x1: room.width_m / 2, z0: -room.depth_m / 2, z1: room.depth_m / 2 };
   if (item.kind === 'genset') { // exhaust, noise and its own cooling air: never in the equipment room
     if (meet(f, { x0: hall.x0 - 1, x1: hall.x1 + 1, z0: hall.z0 - 1, z1: hall.z1 + 1 })) return 'must stand outside, at least 1 m from the wall';
     return room.items.some((o) => o.id !== item.id && meet(f, footprint(o))) ? 'overlaps another unit' : null;
   }
   if (f.x0 < -room.width_m / 2 - 1e-3 || f.x1 > room.width_m / 2 + 1e-3 || f.z0 < -room.depth_m / 2 - 1e-3 || f.z1 > room.depth_m / 2 + 1e-3) return 'sticks out of the room';
-  if (meet(f, rowBox(row))) return 'stands inside a rack';
+  if (standing(row).some((r) => meet(f, rowBox(r)))) return 'stands inside a rack';
   const other = room.items.find((o) => o.id !== item.id && meet(f, footprint(o)));
   if (other) return `overlaps ${ROOM_KINDS[other.kind].label.toLowerCase()}`;
-  if (meet(f, aisle(row))) return `blocks the ${FRONT_AISLE_M} m aisle in front of the racks`;
+  if (standing(row).some((r) => meet(f, aisle(r)))) return `blocks the ${FRONT_AISLE_M} m aisle in front of the racks`;
   return null;
 }
 
 /** First free place: in-row coolers beside the racks, everything else against the walls, facing in. */
-export function freeSpot(room: SiteRoom, kind: RoomKind, row: RowSize): Pick<RoomItem, 'x' | 'z' | 'turn'> | null {
+export function freeSpot(room: SiteRoom, kind: RoomKind, row: Rows): Pick<RoomItem, 'x' | 'z' | 'turn'> | null {
   const s = itemModel({ kind }), tries: Pick<RoomItem, 'x' | 'z' | 'turn'>[] = [];
   if (kind === 'genset') for (let k = 0; k < 8; k++) tries.push({ x: room.width_m / 2 + 1.05 + s.w / 2, z: -room.depth_m / 2 + s.d / 2 + 0.3 + k * (s.d + 0.6), turn: 0 });
-  if (kind === 'inrow') for (let k = 0; k < 6; k++) for (const e of [1, -1]) tries.push({ x: e * (row.w / 2 + s.w / 2 + 0.01 + k * (s.w + 0.01)), z: row.d / 2 - s.d / 2, turn: 0 });
+  if (kind === 'inrow') for (let k = 0; k < 6; k++) for (const e of [1, -1]) for (const r of standing(row)) tries.push({ x: e * (r.w / 2 + s.w / 2 + 0.01 + k * (s.w + 0.01)), z: (r.z ?? 0) + (r.turn ? -1 : 1) * (r.d / 2 - s.d / 2), turn: r.turn ?? 0 });
   const side = (e: 1 | -1) => {
     for (let z = -room.depth_m / 2 + s.w / 2 + 0.05; z <= room.depth_m / 2 - s.w / 2; z += 0.1) tries.push({ x: e * (room.width_m / 2 - s.d / 2 - 0.05), z, turn: e > 0 ? 270 : 90 });
   };

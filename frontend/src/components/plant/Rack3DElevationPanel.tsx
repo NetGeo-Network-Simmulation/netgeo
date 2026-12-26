@@ -36,7 +36,7 @@ import { FlyoutItem, PlantToolbar } from './PlantToolbar';
 import { RoomPanel } from './RoomPanel';
 import { STOCK_BY_MEDIA } from '@/lib/three/cableTidy';
 import type { ChassisFamily } from '@/lib/three/bootAssets';
-import { draggedTo, itemModel, itemProblem, type RoomItem, type SiteRoom } from '@/lib/three/roomPlan';
+import { draggedTo, itemModel, itemProblem, rowName, rowsOf, type RoomItem, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
 import { itemPose, roomScreens, roomShapeKey, type RoomScreens } from '@/lib/three/roomLive';
 import { StillRefiner } from '@/lib/three/stillRefine';
 import { studioEnvironment } from '@/lib/three/surfaceDetail';
@@ -206,7 +206,7 @@ export function Rack3DElevationPanel() {
   const requestRender = useCallback(() => requestRenderRef.current(), []);
   // mutable view state the render loop reads every frame — deliberately not
   // React state: a 60 fps camera must not re-render the component tree.
-  const view = useRef({ elev: POV.elev, room: null as SiteRoom | null, item: null as RoomItem | null, az: POV.az, anim: false, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null });
+  const view = useRef({ elev: POV.elev, room: null as SiteRoom | null, item: null as RoomItem | null, az: POV.az, anim: false, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null, row: '' });
   // Real per-bay rack height in metres, keyed by rack id, from the backend's
   // `ru_height` — NOT the enclosure mesh's height (RACK_SPECS is a fixed
   // 42U shell regardless of the real rack). Camera framing (spanFor/
@@ -397,6 +397,11 @@ export function Rack3DElevationPanel() {
   // Cable Mode / Add-device / move all write straight to the backend (P2) —
   // the scene shows exactly `adapted`, nothing session-only layered on top.
   const bays = adapted?.racks ?? EMPTY_BAYS;
+  /** Rows with racks in them, and their place in the list of rows. */
+  const rowIds = useMemo(() => {
+    const rows = rowsOf(roomShape), used = new Set(bays.map((b) => Math.max(0, rows.findIndex((r) => r.id === b.row))));
+    return rows.flatMap((r, i) => (used.has(i) ? [{ id: r.id, i }] : []));
+  }, [roomShape, bays]);
   const links = adapted?.links ?? EMPTY_LINKS;
 
   // NG-PH3D P3: shared helpers with the old 2D panel's rollups (deleted;
@@ -443,6 +448,7 @@ export function Rack3DElevationPanel() {
   useEffect(() => setNewRackSiteOverride(null), [projectId]);
 
   const [face, setFace] = useState<Face>('front');
+  const [rowId, setRowId] = useState(''); // the row in front of the viewer, when the room has several
   const [mode, setMode] = useState<Mode>(null);
   const [doors, setDoors] = useState(false);
   const [labels, setLabels] = useState(false);
@@ -524,6 +530,11 @@ export function Rack3DElevationPanel() {
       physicalApi.updateRack(v.rackId, { enclosure_profile: v.profile }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['topology', projectId] }),
     onError: () => setError('Could not save the enclosure profile.'),
+  });
+  const moveRackToRow = useMutation({
+    mutationFn: (v: { rackId: string; row: string }) => physicalApi.updateRack(v.rackId, { row_id: v.row }),
+    onSuccess: () => invalidate(),
+    onError: () => setError('Could not move the rack to that row.'),
   });
   const updatePowerDomain = useMutation({
     mutationFn: (v: { rackId: string; domain: 'ac' | 'dc' | 'mixed' }) =>
@@ -808,7 +819,10 @@ export function Rack3DElevationPanel() {
   // once and read this every event instead of being re-subscribed whenever
   // `bays`/`viewRacks` change, so a background refetch mid-drag can never
   // tear down the listener between pointerdown and pointerup.
-  const roomRow = () => ({ w: builtRef.current?.rowWidthM ?? 0.6 * viewRacks.length, d: Math.max(1, ...Object.values(builtRef.current?.registry.racks ?? {}).map((r) => r.d)) });
+  const roomRow = (): RowSize[] => {
+    const built = builtRef.current, whole = { w: built?.rowWidthM ?? 0.6 * viewRacks.length, d: Math.max(1, ...Object.values(built?.registry.racks ?? {}).map((r) => r.d)) };
+    return rowsOf(siteRoom).map((r, i) => { const s = built?.rows ? built.rows.find((q) => q.id === r.id) : i ? undefined : whole; return { z: r.z, turn: r.turn, w: s?.w ?? 0, d: s?.d ?? 0 }; });
+  };
   const roomMove = { room: roomOpen ? siteRoom : null, focus: roomFocus, siteId: roomSite?.id, saveRoom, roomRow };
   const dragCtxRef = useRef({ bays, viewRacks, moveDevice, rackLabel, deviceTypesById, roomMove });
   dragCtxRef.current = { bays, viewRacks, moveDevice, rackLabel, deviceTypesById, roomMove };
@@ -871,6 +885,35 @@ export function Rack3DElevationPanel() {
     return (zoomed ? span * 0.42 : span * Math.max(1, scale)) / (1 - bottomReserve());
   }, []);
 
+  /** Index of the row being worked on, or null while the whole room is in view or there is only one row. */
+  const rowInView = () => {
+    const rows = builtRef.current?.rows;
+    if (!rows || (view.current.room && !view.current.zoomed)) return null;
+    const i = rows.findIndex((r) => r.id === view.current.row && r.d > 0);
+    return i >= 0 ? i : rows.findIndex((r) => r.d > 0);
+  };
+  /** Racks the pointer and the camera deal with: x is measured along the row in front of the viewer. */
+  const racksInRow = () => {
+    const i = rowInView();
+    return Object.entries(builtRef.current?.registry.racks ?? {}).filter(([, r]) => i === null || r.row === i).map(([key, r]) => ({ key, x: r.x }));
+  };
+  const standingRef = useRef<number | null>(null);
+  /** Brings the row being worked on to where a single row stands, facing the viewer, so everything done to racks is the same for each row.
+   *  What stands across the aisle is cut away. The camera is carried along, so nothing jumps. */
+  const enterRow = () => {
+    const built = builtRef.current, renderer = rendererRef.current, i = rowInView();
+    if (!built?.stand || !renderer) { if (renderer?.clippingPlanes.length) renderer.clippingPlanes = []; standingRef.current = null; return; }
+    const row = i === null ? null : built.rows![i]!, back = Math.cos(view.current.az) < 0;
+    renderer.clippingPlanes = row ? [new THREE.Plane(new THREE.Vector3(0, 0, back ? 1 : -1), row.d / 2 + (back ? 0.55 : 0.9))] : [];
+    if (standingRef.current === i) return;
+    standingRef.current = i;
+    const moved = built.stand(i), pose = cameraPoseRef.current;
+    renderer.shadowMap.needsUpdate = true;
+    if (!pose) return;
+    const at = new THREE.Vector3(pose.cx, pose.cy, pose.cz ?? 0).applyMatrix4(moved), turned = new THREE.Vector3(Math.sin(pose.az), 0, Math.cos(pose.az)).transformDirection(moved);
+    cameraPoseRef.current = { ...pose, cx: at.x, cz: at.z, az: Math.atan2(turned.x, turned.z) };
+  };
+
   const fitCamera = useCallback(() => {
     const host = hostRef.current, cam = camRef.current;
     if (!host || !cam) return;
@@ -901,7 +944,8 @@ export function Rack3DElevationPanel() {
   const cameraTarget = useCallback((az = view.current.az): CameraPose | null => {
     const cam = camRef.current, built = builtRef.current;
     if (!cam || !built) return null;
-    const keys = Object.keys(built.registry.racks);
+    enterRow();
+    const keys = racksInRow().map((r) => r.key);
     if (keys.length === 0) return null;
     if (view.current.item && !view.current.zoomed) {
       const host = hostRef.current;
@@ -1175,11 +1219,12 @@ export function Rack3DElevationPanel() {
       });
       scene.add(built.root);
       builtRef.current = built;
+      standingRef.current = null;
       screensRef.current?.dispose();
       screensRef.current = roomShape && !structureSpec ? roomScreens(roomShape.items) : null;
       if (screensRef.current) {
         screensRef.current.show(roomStatesRef.current);
-        built.root.add(screensRef.current.mesh);
+        built.hall.add(screensRef.current.mesh);
       }
       applyDoors(built.registry, view.current.doors);
       if (rendererRef.current) rendererRef.current.shadowMap.needsUpdate = true;
@@ -1211,8 +1256,12 @@ export function Rack3DElevationPanel() {
       }
     }
     // a cable or device change keeps the view the user is working in; only another set of racks is framed anew
-    const frame = adapted?.racks.map((rack) => rack.key).join() ?? '';
-    if (frame === framedRef.current && cameraPoseRef.current) applyCameraPose(cameraPoseRef.current);
+    const frame = `${adapted?.racks.map((rack) => `${rack.key}/${rack.row ?? ''}`).join() ?? ''}|${JSON.stringify(roomShape?.rows ?? [])}`;
+    if (frame === framedRef.current && cameraPoseRef.current) {
+      const pose = cameraPoseRef.current; // it was taken in this row already
+      enterRow();
+      applyCameraPose(pose);
+    }
     else {
       fitCamera();
       placeCamera();
@@ -1272,12 +1321,15 @@ export function Rack3DElevationPanel() {
     view.current.elev = front.elev;
     view.current.az = face === 'back' ? front.az + Math.PI : front.az;
     view.current.zoomed = on;
-    if (!view.current.focusRack || !builtRef.current?.registry.racks[view.current.focusRack]) {
-      view.current.focusRack = (sel && builtRef.current?.registry.devices[sel]?.rackKey) || bays[0]?.key || '';
+    view.current.row = rowId;
+    const here = racksInRow().map((r) => r.key);
+    if (!here.includes(view.current.focusRack)) {
+      const own = sel && builtRef.current?.registry.devices[sel]?.rackKey;
+      view.current.focusRack = (own && here.includes(own) ? own : here[0]) || bays[0]?.key || '';
     }
     if (!on) view.current.focusY = null;
     tweenCamera();
-  }, [mode, face, sel, bays[0]?.key, roomOpen, roomKey, roomFocus, roomShape, tweenCamera]);
+  }, [mode, face, sel, bays[0]?.key, roomOpen, roomKey, roomFocus, roomShape, rowId, tweenCamera]);
 
   /* ─── picking ──────────────────────────────────────────────────────────── */
   const selectDevice = useCallback((id: string | null) => {
@@ -1440,7 +1492,7 @@ export function Rack3DElevationPanel() {
       );
       ray.setFromCamera(ndc, cam);
       ray.near = cam.near; // what the view cuts away cannot be clicked either
-      return ray.intersectObjects([builtRef.current!.root], true);
+      return ray.intersectObjects([builtRef.current!.root], true).filter((h) => renderer.clippingPlanes.every((p) => p.distanceToPoint(h.point) >= 0));
     };
 
     const pointerNdc = (e: PointerEvent) => {
@@ -1665,7 +1717,7 @@ export function Rack3DElevationPanel() {
       const ghost = ensureGhost();
       if (!ghost) return;
       const pt = dropPoint(e);
-      const rackXs = Object.entries(built.registry.racks).map(([key, value]) => ({ key, x: value.x }));
+      const rackXs = racksInRow();
       const target = pt ? resolveDropTarget(rackXs, { x: pt.x, y: pt.y }) : null;
       cand.target = target;
       if (!target) {
@@ -1806,9 +1858,9 @@ export function Rack3DElevationPanel() {
 
     // The selected room unit is dragged over the floor. Only its meshes move; the saved room rebuilds the scene.
     const placeRoomItem = (item: RoomItem, at: { x: number; z: number }) => {
-      const root = builtRef.current?.root;
-      if (!root) return;
-      for (const o of root.children) {
+      const hall = builtRef.current?.hall;
+      if (!hall) return;
+      for (const o of hall.children) {
         if (o.name === 'room-item-' + item.id || o.userData.padFor === item.id) { o.position.x = at.x; o.position.z = at.z; }
       }
       screensRef.current?.shift(item.id, at.x - item.x, at.z - item.z);
@@ -1996,10 +2048,18 @@ export function Rack3DElevationPanel() {
       if (hadDrag) setStatus('Cancelled — nothing was sent');
     };
 
+    /** The row a rack stands in becomes the one in front of the viewer. */
+    const showRowOf = (rackKey: string) => {
+      const built = builtRef.current, row = built?.rows?.[built.registry.racks[rackKey]?.row ?? 0]?.id;
+      if (!row) return;
+      view.current.row = row;
+      setRowId(row);
+    };
     const focusDevice = (devId: string) => {
       const device = builtRef.current?.registry.devices[devId];
       if (!device) return;
       view.current.focusRack = device.rackKey;
+      showRowOf(device.rackKey);
       view.current.focusY = 0.055 + (device.def.u - 1 + device.def.h / 2) * U;
       view.current.zoomed = true;
       selectDevice(devId);
@@ -2146,9 +2206,9 @@ export function Rack3DElevationPanel() {
         const any = dropPoint(e);
         if (!any) return;
         let best: string | null = null, bd = Infinity;
-        for (const [k, rk] of Object.entries(built.registry.racks)) {
+        for (const rk of racksInRow()) {
           const dx = Math.abs(any.x - rk.x);
-          if (dx < bd) { bd = dx; best = k; }
+          if (dx < bd) { bd = dx; best = rk.key; }
         }
         if (best && bd < 0.45) {
           const r = canvas.getBoundingClientRect();
@@ -2180,6 +2240,9 @@ export function Rack3DElevationPanel() {
         return;
       }
       if (view.current.room && enclosure && enclosure.distance < surfaceDepth(hits) - 0.06) {
+        const inDevice = hitDevice([enclosure]);
+        const key = inDevice ? built.registry.devices[inDevice]?.rackKey : Object.entries(built.registry.racks).find(([, r]) => { for (let o: THREE.Object3D | null = enclosure.object; o; o = o.parent) if (o === r.group) return true; return false; })?.[0];
+        if (key) showRowOf(key);
         setRoomFocus(null);
         setRoomOpen(false); // from the floor plan to the front of the racks
         setStatus('Front of the racks. Open Room again for the floor plan');
@@ -2202,8 +2265,7 @@ export function Rack3DElevationPanel() {
       // now click-to-place since the rack/RU dropdown it used is gone).
       const clickPt = dropPoint(e);
       if (currentSelNode.current && currentSelNode.current.rack_id == null && clickPt) {
-        const rackXs = Object.entries(built.registry.racks)
-          .map(([key, v]) => ({ key, x: v.x }));
+        const rackXs = racksInRow();
         const target = resolveDropTarget(rackXs, { x: clickPt.x, y: clickPt.y });
         const { bays: curBays, viewRacks: curRacks, moveDevice: curMove, deviceTypesById: curTypes } = dragCtxRef.current;
         const rackObj = target ? curRacks.find((r) => r.id === target.rackKey) : undefined;
@@ -2429,6 +2491,17 @@ export function Rack3DElevationPanel() {
                       className={cn('rounded px-2 py-1 text-xs', face === side ? 'bg-fg/15 text-fg' : 'text-fg/60 hover:text-fg')}>{side === 'front' ? 'Front' : 'Back'}</button>
                   ))}
                 </div>
+                {rowIds.length > 1 && (
+                  <div className="grid grid-cols-3 gap-0.5 rounded-md border border-fg/15 p-0.5" role="group" aria-label="Row of racks">
+                    {rowIds.map(({ id, i }, n) => {
+                      const on = rowId === id || (n === 0 && !rowIds.some((r) => r.id === rowId));
+                      return (
+                        <button key={id} type="button" aria-pressed={on} onClick={() => { setRowId(id); setRoomOpen(false); setRoomFocus(null); }} title={`Stand in front of row ${rowName(i).slice(4)}`}
+                          className={cn('rounded px-2 py-1 text-xs', on ? 'bg-fg/15 text-fg' : 'text-fg/60 hover:text-fg')}>{rowName(i)}</button>
+                      );
+                    })}
+                  </div>
+                )}
                 <div className="grid gap-0.5">
                   <FlyoutItem icon={DoorClosed} label="Doors" active={doors} onClick={() => setDoors((v) => !v)} title="Close the front mesh doors" />
                   <FlyoutItem icon={Tag} label="Label" active={labels} onClick={() => setLabels((v) => !v)} title="Show device names" />
@@ -2632,11 +2705,13 @@ export function Rack3DElevationPanel() {
           siteName={roomSite.name}
           room={siteRoom}
           row={roomRow()}
+          racks={viewRacks.map((r) => ({ id: r.id, name: rackLabel(r), row: r.row_id ?? null }))}
+          onRackRow={(rackId, row) => moveRackToRow.mutate({ rackId, row })}
           cooling={siteCoolingQ.data}
           focus={roomFocus}
           onFocus={setRoomFocus}
           products={productsQ.data ?? []}
-          busy={saveRoom.isPending}
+          busy={saveRoom.isPending || moveRackToRow.isPending}
           onChange={(room) => saveRoom.mutate({ siteId: roomSite.id, room })}
           onClose={() => { setRoomOpen(false); setRoomFocus(null); }}
         />

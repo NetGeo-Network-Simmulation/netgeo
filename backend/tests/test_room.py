@@ -121,3 +121,16 @@ def test_a_rack_lives_on_its_own_batteries_only_as_long_as_they_last():
     assert own_runtime_min([(None, lfp)] * 3, 1000, {"nodes": []}) == pytest.approx(runtime_min([(7200, "lfp")], 1000))
     assert own_runtime_min([(None, None)], 1000, {"nodes": [{"power_source": {"max": {"runtime": {"runtime_min": 12.5}}}}]}) == 12.5
     assert own_runtime_min([], 1000, {"nodes": []}) is None
+
+
+async def test_racks_stand_in_the_rows_of_their_room(client):
+    pid = (await client.post("/api/projects", json={"name": "rows"})).json()["id"]
+    site = (await client.post("/api/sites", json={"project_id": pid, "name": "HQ"})).json()
+    rows = [{"id": "a", "z": -1.2, "turn": 0}, {"id": "b", "z": 1.2, "turn": 180}]
+    saved = await client.patch(f"/api/sites/{site['id']}", json={"room": {"width_m": 6, "depth_m": 7.2, "rows": rows}})
+    assert saved.json()["room"]["rows"] == rows
+    rack = (await client.post("/api/racks", json={"project_id": pid, "site_id": site["id"], "name": "R1"})).json()
+    assert rack["row_id"] is None   # the first row
+    assert (await client.patch(f"/api/racks/{rack['id']}", json={"row_id": "b"})).json()["row_id"] == "b"
+    askew = {"width_m": 6, "depth_m": 7.2, "rows": [{"id": "a", "z": 0, "turn": 90}]}
+    assert (await client.patch(f"/api/sites/{site['id']}", json={"room": askew})).status_code == 422

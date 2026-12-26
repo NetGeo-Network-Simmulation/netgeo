@@ -416,6 +416,8 @@ export interface Rack {
   enclosure_profile?: string | null;
   /** Electrical distribution domain. Missing on older backends means AC. */
   power_domain?: 'ac' | 'dc' | 'mixed' | null;
+  /** Row of the room (`SiteRoom.rows`) it stands in; unset = the first. */
+  row_id?: string | null;
 }
 
 export interface PowerFeed {
@@ -500,6 +502,7 @@ export interface RackCreate {
 
 /** PATCH body — every field optional, only provided keys are applied. */
 export interface RackUpdate {
+  row_id?: string | null;
   enclosure_profile?: string | null;
   power_domain?: 'ac' | 'dc' | 'mixed';
 }

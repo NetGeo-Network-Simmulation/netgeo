@@ -573,6 +573,14 @@ class RoomItem(_Base):
     model: str | None = Field(None, max_length=80)      # id in network/devices/room_equipment.json; None == the default of its kind
 
 
+class RoomRow(_Base):
+    """A row of racks standing side by side, its middle at ``z`` metres from the middle of the room. ``turn`` 0 faces +z, 180 faces -z."""
+
+    id: str = Field(min_length=1, max_length=64)
+    z: float = Field(0, ge=-30, le=30)
+    turn: Literal[0, 180] = 0
+
+
 class SiteRoom(_Base):
     width_m: float = Field(ge=1.8, le=60)
     depth_m: float = Field(ge=1.8, le=60)
@@ -582,6 +590,7 @@ class SiteRoom(_Base):
     outage_min: float = Field(0, ge=0, le=100000)   # how far into that failure we look
     dark: list[str] = Field(default_factory=list, max_length=5000)   # nodes this room took down; set by the server
     items: list[RoomItem] = Field(default_factory=list, max_length=64)
+    rows: list[RoomRow] = Field(default_factory=list, max_length=20)   # empty == one row in the middle
 
 
 class Site(_Base):
@@ -661,6 +670,8 @@ class Rack(_Base):
     # Electrical distribution inside this rack. AC is the v1.3 default; a
     # DC plant placed in the rack upgrades the effective domain to DC.
     power_domain: RackPowerDomain = "ac"
+    # ``RoomRow.id`` of the row it stands in; None or a row that is gone == the first one.
+    row_id: str | None = Field(None, max_length=64)
 
 
 class CableTransceiver(_Base):
@@ -735,6 +746,7 @@ class RackCreate(_Base):
     power_capacity_w: float | None = Field(None, gt=0)
     heat_capacity_w: float | None = Field(None, gt=0)
     power_domain: RackPowerDomain = "ac"
+    row_id: str | None = Field(None, max_length=64)
 
 
 class RackUpdate(_Base):
@@ -744,6 +756,7 @@ class RackUpdate(_Base):
     power_capacity_w: float | None = Field(None, gt=0)
     heat_capacity_w: float | None = Field(None, gt=0)
     power_domain: RackPowerDomain | None = None
+    row_id: str | None = Field(None, max_length=64)
 
 
 class CableCreate(_Base):

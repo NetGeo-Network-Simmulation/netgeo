@@ -4,7 +4,7 @@ import { OUTSIDE_Y, itemModel, modelId, type RoomItem, type RoomKind, type SiteR
 
 /** What decides how the room is built. Switches, setpoints and ratings are not in it: they only change what the screens say. */
 export const roomShapeKey = (room: SiteRoom | null) =>
-  room ? JSON.stringify([room.width_m, room.depth_m, room.height_m, room.walls, room.items.map((i) => [i.id, i.kind, modelId(i), i.x, i.z, i.turn])]) : '';
+  room ? JSON.stringify([room.width_m, room.depth_m, room.height_m, room.walls, room.items.map((i) => [i.id, i.kind, modelId(i), i.x, i.z, i.turn]), room.rows ?? []]) : '';
 
 /** Where each model shows its state: x and height of the display's middle, its size and how far it stands off the front, metres. */
 const SCREEN: Record<string, { x: number; y: number; w: number; h: number; out: number }> = {

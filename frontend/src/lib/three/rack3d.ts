@@ -13,7 +13,7 @@
 import { cableGeometry, type CableEnd } from './cableGeometry';
 import * as THREE from 'three';
 import { CABLE_BODIES, settleCable, type Obstacle } from './cablePhysics';
-import { OUTSIDE_Y, itemModel, type SiteRoom } from './roomPlan';
+import { OUTSIDE_Y, itemModel, type RoomRow, type SiteRoom } from './roomPlan';
 import { EAR_FRONT, RAIL_FACE, railFit } from './railFit';
 import { solidCables, type SolidCable } from './cableContact';
 import { coilCurve, coilSpec, coilThickness, splitSides, stockFor, type CableDressing, type CoilSpec } from './cableTidy';
@@ -346,6 +346,8 @@ export interface LinkDef {
   cable?: LinkCableSpec;
   /** Name of the provider side (a cloud node) this line leaves the room for. */
   outside?: string;
+  /** Set while one row of several is built: where this cable goes over the tray across the row ends, in that row's own frame. */
+  cross?: { x: number; z: number; up: number; /** Out through the wall; otherwise it meets its other half there. */ through: boolean; /** Metres already drawn in the other row. */ before?: number };
 }
 
 function connectorFamilyForEndpoint(
@@ -427,6 +429,8 @@ export interface RackEntry {
   d: number;
   h: number;
   x: number;
+  /** Which row of the room it stands in; ``x`` is measured in that row. */
+  row?: number;
 }
 
 export interface DeviceEntry {
@@ -1353,6 +1357,8 @@ export interface RackBay {
   powerDomain?: RackPowerDomain;
   /** Mains outlets of the rack's PDUs (the site's national standard); omitted = IEC C13/C19 rack PDUs. */
   outletStandard?: OutletStandard;
+  /** Id of the row in `room.rows` it stands in; unknown or omitted = the first. */
+  row?: string | null;
 }
 
 /** The current site's own tower/mast (Slice 6) — `{family, scale}` as
@@ -1409,6 +1415,12 @@ export interface BuiltScene {
    *  can widen the frustum for a wide row instead of duplicating this
    *  arithmetic (NG-PH3D P41). */
   rowWidthM: number;
+  /** What moves when another row is looked at: floor, walls, equipment and rows. The root itself while there is one row. */
+  hall: THREE.Group;
+  /** Rows as they stand in the room, only when there is more than the one in the middle. */
+  rows?: { id: string; z: number; turn: 0 | 180; w: number; d: number }[];
+  /** Puts row ``i`` at the origin facing +z, or with null the middle of the room; returns how the world moved. */
+  stand?: (i: number | null) => THREE.Matrix4;
 }
 
 /** Exact non-brand GLB families needed for one scene. The host calls this
@@ -1472,15 +1484,92 @@ function measured(def: DeviceDef): DeviceDef {
   return fit ? { ...def, publishedDepthM: def.bodyDepthM, bodyDepthM: fit.depth, rackMounted: def.rackMounted !== false && fit.ears } : def;
 }
 
-export function buildScene(input: BuildOptions): BuiltScene {
-  const opts: BuildOptions = { ...input, racks: input.racks.map((b) => ({ ...b, devices: b.devices.map(measured) })) };
+/** Shared by the rows of a room while each is built as if it were alone. */
+interface RowPart { instancer: DeviceInstancer; trayY: number; /** Where this row's tray meets the one across the row ends. */ crossX?: number }
+const CROSS_UP = 0.12;
+const rowPlace = (r: RoomRow) => new THREE.Matrix4().makeRotationY((r.turn * Math.PI) / 180).setPosition(0, 0, r.z);
+const topOfRacks = (racks: readonly RackBay[]) => Math.max(...racks.map((b) => deriveSpec(b.enclosure, b.ruHeight).h)) / 1000 + 0.11;
+
+/** Builds every row in a frame of its own and sets it in its place. Cables between rows, and to a provider, go up to one tray across the row ends. */
+function buildRows(input: BuildOptions, room: SiteRoom, rows: readonly RoomRow[], instancer: DeviceInstancer) {
+  const racksOf = rows.map((_, i) => input.racks.filter((b) => Math.max(0, rows.findIndex((q) => q.id === b.row)) === i));
+  const size = racksOf.map((racks, i) => {
+    const specs = racks.map((b) => deriveSpec(b.enclosure, b.ruHeight));
+    return { ...rows[i]!, w: specs.reduce((m, s) => m + s.w / 1000 + 0.1, -0.1), d: Math.max(0, ...specs.map((s) => s.d / 1000)) };
+  });
+  const rowOf = new Map(racksOf.flatMap((racks, i) => racks.flatMap((b) => b.devices.map((d) => [d.id, i] as const))));
+  const trayY = topOfRacks(input.racks), widest = Math.max(...size.map((s) => s.w)) / 2, wallZ = -Math.round(room.depth_m / 0.6) * 0.3;
+  const crossX = Math.max(widest + 0.2, Math.min(widest + 0.4, room.width_m / 2 - 0.35));
+  const lanes = { through: 0, between: 0 }, met: number[] = [];
+  // providers' lines take the middle of the tray, where the hole in the wall is; the others lie outwards from there, layer on layer
+  const spot = input.links.map((l) => {
+    const a = rowOf.get(l.a[0]), b = rowOf.get(l.b[0]), through = !!l.outside && (a ?? b) !== undefined;
+    if (!through && (a === undefined || b === undefined || a === b)) return undefined;
+    const n = through ? lanes.through++ : lanes.between++, z = through ? wallZ : (size[a!]!.z + size[b!]!.z) / 2;
+    met.push(z, ...[a, b].flatMap((r) => (r === undefined ? [] : size[r]!.z)));
+    return { x: crossX + (through ? ((n % 5) - 2) * 0.012 : (n % 2 ? -1 : 1) * (0.036 + Math.floor((n % 16) / 2) * 0.012)), z, up: CROSS_UP + Math.floor(n / (through ? 5 : 16)) * 0.012, through };
+  });
+  const halves = new Map<number, CableEntry>(), cables: CableEntry[] = [], cords: CableEntry[] = [], packets: Registry['packets'] = [], built: { root: THREE.Group; registry: Registry; row: number }[] = [];
+  racksOf.forEach((racks, i) => {
+    if (!racks.length) return;
+    const row = rows[i]!, s = row.turn ? -1 : 1, own: number[] = [];
+    const links = input.links.flatMap((l, k) => {
+      if (rowOf.get(l.a[0]) !== i && rowOf.get(l.b[0]) !== i) return [];
+      own.push(k);
+      const c = spot[k];
+      return [c ? { ...l, cross: { ...c, x: c.x * s, z: (c.z - row.z) * s, before: halves.get(k)?.length } } : l];
+    });
+    const part = buildScene({ ...input, racks, links, room: null, floor: false, structure: null, outdoorNodes: [] }, { instancer, trayY, crossX: links.some((l) => l.cross) ? crossX * s : undefined });
+    part.root.name = 'row-' + row.id;
+    rowPlace(row).decompose(part.root.position, part.root.quaternion, part.root.scale);
+    for (const r of Object.values(part.registry.racks)) r.row = i;
+    const flipped = new Set<THREE.Curve<THREE.Vector3>>();
+    part.registry.cables.forEach((c, n) => {
+      const k = own[n], l = k === undefined ? undefined : input.links[k]!;
+      if (k === undefined || !l) { cords.push(c); return; }
+      if (!spot[k] || spot[k].through) { cables[k] = c; return; }
+      if (rowOf.get(l.b[0]) === i) flipped.add(c.curve); // it was drawn from its b end
+      const first = halves.get(k);
+      if (!first) { halves.set(k, c); return; }
+      // the two halves are one cable
+      const stock = c.stockLengthM === undefined ? undefined : c.stockLengthM + first.length, length = first.length + c.length;
+      const meta: CableMeta = { ...c.meta, name: `${l.a[0]}:${l.a[1]}→${l.b[0]}:${l.b[1]}`, devs: [l.a[0], l.b[0]], ends: [{ dev: l.a[0], port: l.a[1] }, { dev: l.b[0], port: l.b[1] }], stockLengthM: stock };
+      const serviceLoops = [...first.serviceLoops, c.mesh, ...c.serviceLoops];
+      for (const m of [first.mesh, ...serviceLoops]) m.userData.link = meta;
+      cables[k] = { ...first, meta, length, routeM: length, serviceLoops, parts: [...first.parts, ...c.parts], stockLengthM: stock, excessLengthM: Math.max(0, (stock ?? length) - length) };
+    });
+    packets.push(...part.registry.packets.map((p) => (flipped.has(p.curve) ? { ...p, curve: { getPointAt: (u: number) => p.curve.getPointAt(1 - u) } as THREE.Curve<THREE.Vector3> } : p)));
+    built.push({ root: part.root, registry: part.registry, row: i });
+  });
+  return {
+    built, size, trayY, crossX, wallZ, packets, cables: [...cables.filter(Boolean), ...cords], leaves: lanes.through > 0,
+    over: met.length ? [lanes.through ? wallZ : Math.min(...met) - 0.18, Math.max(...met) + 0.18] as const : null,
+  };
+}
+
+export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
+  const plan = !part && input.room?.rows?.some((r, i) => i > 0 || r.z || r.turn) ? input.room.rows : null;
+  const opts: BuildOptions = { ...input, links: plan ? [] : input.links, racks: plan ? [] : input.racks.map((b) => ({ ...b, devices: b.devices.map(measured) })) };
   const mats = makeMaterials();
   const registry: Registry = {
     racks: {}, devices: {}, cables: [], fans: [], packets: [], labels: [], doors: [], disposables: [], fineDetail: [], coarseDetail: [],
-    instancer: new DeviceInstancer(),
+    instancer: part?.instancer ?? new DeviceInstancer(),
   };
   const root = new THREE.Group();
   root.name = 'netgeo-physical-plant';
+  const lines = plan && buildRows(input, input.room!, plan, registry.instancer), hall = lines ? new THREE.Group() : root;
+  if (lines) {
+    hall.name = 'hall';
+    root.add(hall);
+    registry.cables.push(...lines.cables);
+    registry.packets.push(...lines.packets);
+    for (const { root: row, registry: own } of lines.built) {
+      hall.add(row);
+      Object.assign(registry.racks, own.racks);
+      Object.assign(registry.devices, own.devices);
+      for (const list of ['fans', 'labels', 'doors', 'disposables', 'fineDetail', 'coarseDetail'] as const) (registry[list] as unknown[]).push(...own[list]);
+    }
+  }
 
   // NG-PH3D 3a: instance transforms for the Blender-authored rj45/lc boot
   // assets, collected while cables are built and flushed into one
@@ -2610,6 +2699,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
     return out.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, BUNDLE_MAX);
   };
   const DATA_SPOTS = hexSpots(0.0064), POWER_SPOTS = hexSpots(0.019);
+  let joinedEnd = false; // the open end of the cable being drawn meets its other half
   let powerRun = false; // the lead being routed belongs to the power side
   const bundled = new Map<string, number>(); // cables already in each rack's data / power bundle
   let viaPost = false; // spare length to stow: go round by the side post instead of straight through a horizontal manager
@@ -3056,7 +3146,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
    *  continuation inside the overhead tray. */
   function externalCableCurve(
     a: THREE.Vector3, chanA: number, trayY: number, laneA: number, exitA: ExitRef, rackA: RackEntry, runIx = 0,
-    minBend = 0.02, _faceplateClearance = 0, wall?: { x: number; z: number },
+    minBend = 0.02, _faceplateClearance = 0, wall?: { x: number; z: number; up?: number; through?: boolean },
   ) {
     const leg = exitLeg(a, rackA, chanA, laneA, exitA, minBend, trayY);
     const ea = leg.landing;
@@ -3069,8 +3159,11 @@ export function buildScene(input: BuildOptions): BuiltScene {
     pts.push(new THREE.Vector3(ea.x + dir * jog, trayY + 0.012, ea.z));
     pts.push(new THREE.Vector3(ea.x + dir * jog, trayY + 0.012, tz));
     if (wall) { // along the row, over the branch to the wall, through the entry and down into the pipe outside
-      const x = wall.x + ((runIx % 5) - 2) * 0.012;
-      pts.push(new THREE.Vector3(x, trayY + 0.012, tz), new THREE.Vector3(x, trayY + 0.012, wall.z - WALL_PIPE), new THREE.Vector3(x, trayY - 0.35, wall.z - WALL_PIPE));
+      const x = wall.x + (wall.up ? 0 : ((runIx % 5) - 2) * 0.012), high = trayY + 0.012 + (wall.up ?? 0), out = wall.z + Math.sign(wall.z) * WALL_PIPE;
+      pts.push(new THREE.Vector3(x, trayY + 0.012, tz));
+      if (wall.up) pts.push(new THREE.Vector3(x, high, tz));
+      if (wall.through === false) pts.push(new THREE.Vector3(x, high, wall.z)); // the other row's half comes to meet it
+      else pts.push(new THREE.Vector3(x, high, out), new THREE.Vector3(x, high - 0.362, out));
     } else pts.push(new THREE.Vector3(ea.x + dir * jog * 1.5, trayY + 0.012, tz));
     return routedCurve(pts, minBend);
   }
@@ -3190,7 +3283,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
         }
       }
     }
-    if (stubEnd) {
+    if (stubEnd && !joinedEnd) {
       const tan = curve.getTangentAt(1).normalize();
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
       const cap = new THREE.Mesh(track(new THREE.CylinderGeometry(profile.radiusM * 1.9, profile.radiusM * 1.5, 0.026, 10)), mats.plugShell);
@@ -3354,7 +3447,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
     cursor += s.w / 1000 + gap;
     return x;
   });
-  const rowWidth = cursor - gap;
+  const rowWidth = lines ? Math.max(...lines.size.map((s) => s.w)) : cursor - gap;
   const rowOffset = rowWidth / 2;
   const xOf = new Map<string, number>();
   bays.forEach((b, i) => {
@@ -3368,15 +3461,13 @@ export function buildScene(input: BuildOptions): BuiltScene {
 
   root.updateMatrixWorld(true); // port anchors are read in world space below
 
-  const trayY = Math.max(...specs.map((s) => s.h)) / 1000 + 0.11;
-  const firstX = xOf.get(bays[0]!.key)!;
-  const lastSpec = specs[specs.length - 1]!;
-  const lastX = xOf.get(bays[bays.length - 1]!.key)!;
+  const trayY = part?.trayY ?? lines?.trayY ?? topOfRacks(bays);
   // Same 0.1m overhang past the row on both ends (mirrors the left edge
   // below) — used to derive from the decorative CPI cabinet's position, but
   // that prop never belonged in the scene (Slice G bug 1: it drew a second,
   // user-never-added rack next to whatever the user actually built).
-  root.add(buildTray(firstX - specs[0]!.w / 2000 - 0.1, lastX + lastSpec.w / 2000 + 0.1, trayY));
+  const meets = part?.crossX;
+  if (bays.length) root.add(buildTray(Math.min(-rowOffset - 0.1, meets && meets < 0 ? meets - 0.33 : 0), Math.max(rowOffset + 0.1, meets && meets > 0 ? meets + 0.33 : 0), trayY));
 
   // vertical manager channel per bay: between the 19" rail and the side panel
   const chanOf = new Map<string, number>();
@@ -3521,17 +3612,22 @@ export function buildScene(input: BuildOptions): BuiltScene {
   };
   // the back wall, and where the lines to a provider go through it: behind the first rack that has one
   const rackDepth = Math.max(...bays.map((b) => registry.racks[b.key]!.d)), rowFront = rackDepth / 2 + 0.05;
-  const wallZ = opts.room ? rowFront - Math.max(1, Math.round((opts.room.depth_m / 2 + rowFront) / 0.6)) * 0.6 : 0;
+  const wallZ = lines ? lines.wallZ : opts.room ? rowFront - Math.max(1, Math.round((opts.room.depth_m / 2 + rowFront) / 0.6)) * 0.6 : 0;
   const leaving = opts.room && opts.links.find((l) => l.outside && (registry.devices[l.a[0]] || registry.devices[l.b[0]]));
-  const entry = leaving ? { x: registry.racks[rackOf(registry.devices[leaving.a[0]] ? leaving.a[0] : leaving.b[0])!]!.x, z: wallZ } : undefined;
-  if (entry) {
-    const from = -0.14, branch = buildTray(-(from - wallZ) / 2, (from - wallZ) / 2, 0);
-    branch.name = 'wall-branch-tray';
+  const entry = lines ? (lines.leaves ? { x: lines.crossX, z: wallZ } : undefined) : leaving ? { x: registry.racks[rackOf(registry.devices[leaving.a[0]] ? leaving.a[0] : leaving.b[0])!]!.x, z: wallZ } : undefined;
+  /** Height of the tray across the row ends, or of the branch to the wall. */
+  const level = trayY + (lines ? CROSS_UP : 0);
+  const over = lines ? lines.over : entry ? [wallZ, -0.14] as const : null;
+  if (over) {
+    const branch = buildTray(-(over[1] - over[0]) / 2, (over[1] - over[0]) / 2, 0);
+    branch.name = lines ? 'cross-tray' : 'wall-branch-tray';
     branch.rotation.y = Math.PI / 2;
-    branch.position.set(entry.x, trayY, (from + wallZ) / 2);
-    root.add(branch);
-    const steel = track(mat('wall-entry', 0xb4b8bd, { roughness: 0.5, metalness: 0.3, vertexColors: true })), pipeTop = trayY - 0.28;
-    for (const [family, y, z, tall] of [['wall-entry', trayY - 0.018, wallZ, 1], ['wall-conduit', OUTSIDE_Y, wallZ - WALL_PIPE, pipeTop - OUTSIDE_Y]] as const) {
+    branch.position.set(lines ? lines.crossX : entry!.x, level, (over[0] + over[1]) / 2);
+    hall.add(branch);
+  }
+  if (entry) {
+    const steel = track(mat('wall-entry', 0xb4b8bd, { roughness: 0.5, metalness: 0.3, vertexColors: true })), pipeTop = level - 0.28;
+    for (const [family, y, z, tall] of [['wall-entry', level - 0.018, wallZ, 1], ['wall-conduit', OUTSIDE_Y, wallZ - WALL_PIPE, pipeTop - OUTSIDE_Y]] as const) {
       const geo = getBootGeometry(family);
       if (!geo) continue;
       const part = new THREE.Mesh(geo, steel);
@@ -3539,10 +3635,10 @@ export function buildScene(input: BuildOptions): BuiltScene {
       part.position.set(entry.x, y, z);
       part.scale.y = tall;
       part.raycast = () => {};
-      root.add(part);
+      hall.add(part);
     }
-    const names = [...new Set(opts.links.flatMap((l) => l.outside ?? []))];
-    root.add(makeLabel(`To ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` +${names.length - 2}` : ''}`, new THREE.Vector3(entry.x, trayY + 0.2, wallZ + 0.1)));
+    const names = [...new Set(input.links.flatMap((l) => l.outside ?? []))];
+    hall.add(makeLabel(`To ${names.slice(0, 2).join(', ')}${names.length > 2 ? ` +${names.length - 2}` : ''}`, new THREE.Vector3(entry.x, level + 0.2, wallZ + 0.1)));
   }
   const patches: Laid[] = [];
   for (const [i, l] of opts.links.entries()) {
@@ -3574,7 +3670,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
         routeLead = Math.max(leadE, profile.faceplateClearanceM ?? 0), routeRadius = profile.radiusM, relaxed(() => externalCableCurve(
         p, chanOf.get(key)!, trayY - 0.03, ln,
         exitPoint(registry.racks[key]!), registry.racks[key]!, routeIndex,
-        profile.minBendM ?? 0.02, profile.faceplateClearanceM ?? 0, l.outside ? entry : undefined,
+        profile.minBendM ?? 0.02, profile.faceplateClearanceM ?? 0, l.cross ?? (l.outside ? entry : undefined),
       )));
       let curve = route(cableProfile);
       const routedProfile = resolveCableProfile(l.m, selection, curve.getLength());
@@ -3586,15 +3682,19 @@ export function buildScene(input: BuildOptions): BuiltScene {
       if (free) curve = fallen(curve, l.m, [key], i, undefined, cableProfile).curve;
       else joinBundle(registry.racks[key]!, curve);
       patches.push({ curve, radiusM: cableProfile.radiusM, minBendM: cableProfile.minBendM, draw: (curve) => {
+      const half = l.cross && !l.cross.through, before = l.cross?.before ?? 0, whole = half ? l.cable?.stockLengthM ?? stockFor(l.m, before + curve.getLength()) : l.cable?.stockLengthM;
+      joinedEnd = !!half;
       const len = addCable(curve, l.m, {
         name: end[0] + ':' + end[1] + (l.outside ? ` to ${l.outside}` : ' to another place'),
         devs: [end[0]], live: l.live, media: l.m,
         ends: aPresent ? [{ dev: l.a[0], port: l.a[1] }, null] : [null, { dev: l.b[0], port: l.b[1] }],
-        stockLengthM: l.cable?.stockLengthM,
+        stockLengthM: half && (!before || !whole) ? undefined : whole && Math.max(0, whole - before),
       }, true, [endpointType, undefined],
       [endpoint, undefined], cableProfile, undefined, free);
+      joinedEnd = false;
+      if (half && !before) return; // the other half carries the label
       const sprite = makeLabel(
-        MEDIA[l.m]!.label.split(', ')[0] + '  ' + (l.cable?.stockLengthM ?? stockLength(len)) + ' m',
+        MEDIA[l.m]!.label.split(', ')[0] + '  ' + (whole ?? stockLength(before + len)) + ' m',
         curve.getPointAt(0.5).clone().add(new THREE.Vector3(0, 0.06, 0)),
       );
       sprite.userData.devs = [end[0]];
@@ -3998,7 +4098,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
   runSide = 0;
   if (!registry.instancer.large) {
     const straps: { at: THREE.Vector3; size: THREE.Vector3; power: boolean; post: number }[] = [];
-    for (const rack of Object.values(registry.racks)) {
+    for (const rack of lines ? [] : Object.values(registry.racks)) {
       const front = rack.d / 2 - 0.05, edge = rack.w / 2 - 0.068, runs: { power: boolean; pts: THREE.Vector3[]; r: number }[] = [];
       for (const c of registry.cables) {
         if (c.loose) continue;
@@ -4207,6 +4307,8 @@ export function buildScene(input: BuildOptions): BuiltScene {
     registry.fineDetail.push(im);
   }
 
+  if (part) return { root, registry, trayY, rowWidthM: rowWidth, hall: root };
+
   if (opts.floor) {
     // 600 mm tiles on a 0.6 m grid; the row in front of the racks (cold aisle) is perforated so conditioned air reaches the intakes
     const tile = (perforated: boolean) => {
@@ -4235,27 +4337,34 @@ export function buildScene(input: BuildOptions): BuiltScene {
       mesh.position.set(x, -0.0185, z0 + rows * 0.3);
       mesh.receiveShadow = true;
       mesh.raycast = () => {};
-      root.add(mesh);
+      hall.add(mesh);
     };
     // air comes up in front of the racks only; tiles beside that stretch stay closed
-    const cold = room ? Math.min(nx, 2 * Math.round((rowWidth / 0.6 - nx) / 2) + nx) : nx, sideTiles = (nx - cold) / 2, plain = tile(false);
-    slab(front, 1, tile(true), 'cold-aisle-tiles', cold);
-    if (sideTiles > 0) for (const s of [-1, 1]) slab(front, 1, plain, 'aisle-tiles', sideTiles, (s * (cold + sideTiles) * 0.6) / 2);
+    const coldFor = (w: number) => (room ? Math.min(nx, 2 * Math.round((w / 0.6 - nx) / 2) + nx) : nx), plain = tile(false), holes = tile(true);
     const back = room ? Math.max(1, Math.round((room.depth_m / 2 + front) / 0.6)) : Math.ceil((front + depth / 2 + 0.6) / 0.6);
     const ahead = room ? Math.max(1, Math.round((room.depth_m / 2 - front) / 0.6) - 1) : 1;
-    slab(front - back * 0.6, back, plain, 'floor-tiles');
-    slab(front + 0.6, ahead, plain, 'aisle-tiles');
+    const z0 = lines ? wallZ : front - back * 0.6, deep = lines ? Math.round(-wallZ / 0.3) : back + 1 + ahead, z1 = z0 + deep * 0.6;
+    const strips = lines ? lines.size.filter((s) => s.d).map((s) => ({ k: s.turn ? Math.round((s.z - s.d / 2 - 0.05 - z0) / 0.6) - 1 : Math.round((s.z + s.d / 2 + 0.05 - z0) / 0.6), cold: coldFor(s.w) })) : [{ k: back, cold: coldFor(rowWidth) }];
+    for (let k = 0, closed = 0; k <= deep; k++) {
+      const cold = Math.max(0, ...strips.filter((s) => s.k === k).map((s) => s.cold)), sideTiles = (nx - cold) / 2;
+      if (k < deep && !cold) { closed++; continue; }
+      if (closed) slab(z0 + (k - closed) * 0.6, closed, plain, k === closed ? 'floor-tiles' : 'aisle-tiles');
+      closed = 0;
+      if (k === deep) break;
+      slab(z0 + k * 0.6, 1, holes, 'cold-aisle-tiles', cold);
+      if (sideTiles > 0) for (const s of [-1, 1]) slab(z0 + k * 0.6, 1, plain, 'aisle-tiles', sideTiles, (s * (cold + sideTiles) * 0.6) / 2);
+    }
     if (room) {
-      const hw = nx * 0.3, z0 = front - back * 0.6, z1 = front + (1 + ahead) * 0.6, drop = 0.45;
+      const hw = nx * 0.3, drop = 0.45;
       const legs = [...Array.from({ length: nx + 1 }, (_, k) => [-hw + k * 0.6, z1]), ...Array.from({ length: nx + 1 }, (_, k) => [-hw + k * 0.6, z0]),
-        ...Array.from({ length: back + ahead }, (_, k) => [-hw, z0 + (k + 1) * 0.6]), ...Array.from({ length: back + ahead }, (_, k) => [hw, z0 + (k + 1) * 0.6])] as [number, number][];
-      root.add(mergeParts('floor-pedestals', mats.tray, legs.map(([x, z]) => boxGeo(0.03, drop, 0.03, x * 0.995, -0.036 - drop / 2, z * 0.995))));
+        ...Array.from({ length: deep - 1 }, (_, k) => [-hw, z0 + (k + 1) * 0.6]), ...Array.from({ length: deep - 1 }, (_, k) => [hw, z0 + (k + 1) * 0.6])] as [number, number][];
+      hall.add(mergeParts('floor-pedestals', mats.tray, legs.map(([x, z]) => boxGeo(0.03, drop, 0.03, x * 0.995, -0.036 - drop / 2, z * 0.995))));
       const slabMat = track(mat('subfloor', 0x3a3d41, { roughness: 0.95, metalness: 0 }));
       const sub = new THREE.Mesh(track(new THREE.BoxGeometry(nx * 0.6 + 0.2, 0.08, z1 - z0 + 0.2)), slabMat);
       sub.name = 'subfloor';
       sub.position.set(0, -0.036 - drop - 0.04, (z0 + z1) / 2);
       sub.raycast = () => {};
-      root.add(sub);
+      hall.add(sub);
       if (room.walls) {
         // one-sided planes facing in: the walls between the viewer and the racks vanish by themselves
         const paint = track(mat('room-wall', 0x8e949b, { roughness: 0.92, metalness: 0 })), mid = (z0 + z1) / 2;
@@ -4266,7 +4375,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
           wall.rotation.y = ry;
           wall.raycast = () => {};
           wall.userData.noShadow = true; // it may be the invisible one: its shadow would fall from nowhere
-          root.add(wall);
+          hall.add(wall);
         }
       }
       const finish = track(mat('room-equipment', 0xb4b8bd, { roughness: 0.5, metalness: 0.25, vertexColors: true }));
@@ -4290,10 +4399,10 @@ export function buildScene(input: BuildOptions): BuiltScene {
           pad.position.set(item.x, OUTSIDE_Y - 0.06, item.z);
           pad.rotation.y = (item.turn * Math.PI) / 180;
           pad.raycast = () => {};
-          root.add(pad);
+          hall.add(pad);
         }
         unit.rotation.y = (item.turn * Math.PI) / 180;
-        root.add(unit);
+        hall.add(unit);
       }
     }
   }
@@ -4319,7 +4428,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
   // albedo (which no amount of this light could brighten in kind).
   // A few racks get real contact shadows from the key light; the host redraws that map only when the scene changes, so a still or
   // merely orbiting view pays for no second pass. Large plants keep the flat fill.
-  const shadows = bays.length <= 3 && !registry.instancer.large;
+  const shadows = input.racks.length <= 3 && !registry.instancer.large;
   const fill = new THREE.DirectionalLight(0xfff6ec, shadows ? 0.6 : 1.35);
   fill.name = 'faceplate-fill';
   fill.position.set(-2.2, 2.0, 2.6);
@@ -4347,7 +4456,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
   root.add(rear);
   const rim = new THREE.PointLight(0xbfe9ff, 0.9, 4.2, 2);
   rim.name = 'aisle-rim';
-  rim.position.set(chanOf.get(bays[0]!.key)! - 0.9, trayY - 0.7, 1.5);
+  rim.position.set((bays[0] ? chanOf.get(bays[0].key)! : -rowWidth / 2) - 0.9, trayY - 0.7, 1.5);
   root.add(rim);
 
   // Slice 6 (outdoor placement): the viewed site's own tower/mast, drawn
@@ -4389,7 +4498,7 @@ export function buildScene(input: BuildOptions): BuiltScene {
   root.updateMatrixWorld(true);
   registry.instancer.flush(root, track);
   if (registry.instancer.large) {
-    const m = new THREE.InstancedMesh(track(new THREE.BoxGeometry(1, 1, 1)), track(mat('rack-lod-far', 0x1c1c1a)), bays.length);
+    const m = new THREE.InstancedMesh(track(new THREE.BoxGeometry(1, 1, 1)), track(mat('rack-lod-far', 0x1c1c1a)), input.racks.length);
     m.name = 'rack-lod-far-instanced';
     m.frustumCulled = false;
     m.count = 0;
@@ -4405,7 +4514,19 @@ export function buildScene(input: BuildOptions): BuiltScene {
       m.receiveShadow = !see;
     });
   }
-  return { root, registry, trayY, rowWidthM: rowWidth };
+  if (!lines || !plan) return { root, registry, trayY, rowWidthM: rowWidth, hall };
+  const now = new THREE.Matrix4();
+  return {
+    root, registry, trayY, rowWidthM: rowWidth, hall, rows: lines.size,
+    stand: (i) => {
+      const next = i === null || !plan[i] ? new THREE.Matrix4() : rowPlace(plan[i]).invert(), moved = next.clone().multiply(now.clone().invert());
+      now.copy(next);
+      next.decompose(hall.position, hall.quaternion, hall.scale);
+      root.updateMatrixWorld(true);
+      registry.instancer.refresh();
+      return moved;
+    },
+  };
 }
 
 /* ─── Host-facing helpers ────────────────────────────────────────────────── */
@@ -4522,14 +4643,16 @@ function applyRackLod(registry: Registry, far: boolean, view?: Omit<LodView, 'fa
   const imp = registry.rackImpostor;
   const m4 = new THREE.Matrix4();
   const rect = view?.halfW != null && view.halfH != null && view.cx != null && view.cy != null;
+  const at = (r: RackEntry) => (r.row === undefined ? r.x : r.group.getWorldPosition(new THREE.Vector3()).x);
   const inView = Object.values(registry.racks).filter((r) =>
-    !rect || (Math.abs(r.x - view!.cx!) <= view!.halfW! + r.w / 2 && view!.cy! - view!.halfH! <= r.h));
-  const full = new Set(far ? [] : [...inView].sort((a, b) => Math.abs(a.x - (view?.cx ?? 0)) - Math.abs(b.x - (view?.cx ?? 0))).slice(0, RACK_FULL_MAX));
+    !rect || (Math.abs(at(r) - view!.cx!) <= view!.halfW! + r.w / 2 && view!.cy! - view!.halfH! <= r.h));
+  const full = new Set(far ? [] : [...inView].sort((a, b) => Math.abs(at(a) - (view?.cx ?? 0)) - Math.abs(at(b) - (view?.cx ?? 0))).slice(0, RACK_FULL_MAX));
   for (const r of Object.values(registry.racks)) r.group.visible = full.has(r);
   let k = 0;
   for (const r of inView) {
     if (full.has(r) || !imp || k >= imp.instanceMatrix.count) continue;
     m4.compose(new THREE.Vector3(r.x, r.h / 2, -r.d / 2 + 0.01), new THREE.Quaternion(), new THREE.Vector3(r.w, r.h, 0.02));
+    if (r.row !== undefined) m4.premultiply(r.group.parent!.matrixWorld); // the slabs themselves stand in the world
     imp.setMatrixAt(k++, m4);
   }
   if (imp) { imp.count = k; imp.visible = k > 0; imp.instanceMatrix.needsUpdate = true; imp.boundingSphere = null; }
