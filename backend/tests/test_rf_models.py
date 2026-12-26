@@ -16,12 +16,13 @@ import pytest
 
 from engine import propagation as prop
 
-_MODEL_IDS = ["fspl", "okumura_hata", "cost231_hata", "p1546_lite"]
+_MODEL_IDS = ["fspl", "itm", "okumura_hata", "cost231_hata", "p1546_lite"]
 
 # A valid in-band frequency for each model (MHz), so range guards don't reject
 # the monotonicity sweeps.
 _FREQ = {
     "fspl": 900.0,
+    "itm": 900.0,
     "okumura_hata": 900.0,
     "cost231_hata": 1800.0,
     "p1546_lite": 900.0,
@@ -125,7 +126,7 @@ def test_p1546_lite_matches_documented_closed_form():
 
 
 # --- registry ---------------------------------------------------------------
-def test_list_models_returns_all_four():
+def test_list_models_returns_all():
     models = prop.list_models()
     ids = {m["id"] for m in models}
     assert ids == set(_MODEL_IDS)
@@ -174,7 +175,7 @@ async def test_path_loss_endpoint_ok(client):
 async def test_path_loss_endpoint_unknown_model_422(client):
     resp = await client.post(
         "/api/rf/path-loss",
-        json={"model_id": "itm", "distance_m": 1000.0, "freq_mhz": 900.0},
+        json={"model_id": "no_such_model", "distance_m": 1000.0, "freq_mhz": 900.0},
     )
     assert resp.status_code == 422
 

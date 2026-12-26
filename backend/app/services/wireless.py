@@ -363,7 +363,8 @@ def coverage_raster(req: CoverageRasterRequest, height: Callable[[float, float],
             ground = height(lat, lon) if height else 0.0
             for slat, slon, sh, sp, sf, sg, site, foot in sites:
                 dist = rf.haversine_m(slat, slon, lat, lon)
-                loss = prop.path_loss(req.model_id, dist, sf, sh, req.rx_height_m, **req.params)
+                path = [height(slat + (lat - slat) * k / _PATH_POINTS, slon + (lon - slon) * k / _PATH_POINTS) for k in range(_PATH_POINTS + 1)] if height and req.model_id == "itm" else None
+                loss = prop.path_loss(req.model_id, dist, sf, sh, req.rx_height_m, **(req.params if path is None else {**req.params, "profile": path}))
                 rssi = sp + sg + req.rx_gain_dbi - loss - req.misc_loss_db
                 if site.azimuth_deg is not None:
                     below = math.degrees(math.atan2(foot + sh - ground - req.rx_height_m, max(dist, 1.0)))

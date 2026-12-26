@@ -127,8 +127,9 @@ async def plan_ptp(body: PtpRequest):
     falling back to the legacy shared fields when omitted). 422 on an unknown
     model id or out-of-range frequency."""
     distance_m = rf.haversine_m(body.a_lat, body.a_lon, body.b_lat, body.b_lon)
-    try:
-        budget = wsvc.ptp_budget(
+
+    def budget_with(params: dict) -> dict:
+        return wsvc.ptp_budget(
             model_id=body.model_id,
             distance_m=distance_m,
             freq_mhz=body.freq_mhz,
@@ -139,9 +140,11 @@ async def plan_ptp(body: PtpRequest):
             rx_gain_dbi=body.rx_gain_dbi,
             misc_loss_db=body.misc_loss_db,
             rx_sensitivity_dbm=body.rx_sensitivity_dbm,
-            params=body.params,
+            params=params,
             rain_rate_mm_hr=body.rain_rate_mm_hr,
         )
+    try:
+        budget = budget_with(body.params)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -158,7 +161,7 @@ async def plan_ptp(body: PtpRequest):
             body.a_lon,
             body.b_lat,
             body.b_lon,
-            body.samples,
+            max(body.samples, 200) if body.model_id == "itm" else body.samples,   # it reads the shape of the ground
             fallback_to_flat=True,
         )
         out_profile = ElevationProfile(
@@ -167,6 +170,12 @@ async def plan_ptp(body: PtpRequest):
             points=[ElevationPoint(**p) for p in profile],
             terrain_source=terrain_source,
         )
+
+    if body.model_id == "itm" and len(profile) >= 3:
+        try:
+            budget = budget_with({**body.params, "profile": esvc.even_heights(profile)})
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     los = esvc.analyse_los(
         distance_m=distance_m,
@@ -209,7 +218,7 @@ async def compute_coverage(body: CoverageRasterRequest):
     the cell-cap overflow, bad geometry, unknown technology, or unknown model."""
     try:
         height = source = None
-        if body.terrain and body.model_id == "fspl":
+        if body.terrain and body.model_id in ("fspl", "itm"):
             min_lat, min_lon, max_lat, max_lon = wsvc._resolve_bounds(body)
             # ponytail: transmitters more than one view away stand on the height of the edge; the grid would get too coarse to include them
             tall, wide = max_lat - min_lat, max_lon - min_lon

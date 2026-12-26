@@ -145,7 +145,7 @@ async def test_ptp_endpoint_unknown_model_422(client):
     resp = await client.post(
         "/api/rf/ptp",
         json={"a_lat": _A[0], "a_lon": _A[1], "b_lat": _B[0], "b_lon": _B[1],
-              "freq_mhz": 5000.0, "model_id": "itm", "profile": _FLAT_PROFILE},
+              "freq_mhz": 5000.0, "model_id": "no_such_model", "profile": _FLAT_PROFILE},
     )
     assert resp.status_code == 422
 
@@ -242,7 +242,7 @@ async def test_coverage_endpoint_ok(client):
 async def test_coverage_endpoint_unknown_model_422(client):
     resp = await client.post(
         "/api/rf/coverage",
-        json={"sites": [{"lat": 0.0, "lon": 0.0}], "model_id": "itm",
+        json={"sites": [{"lat": 0.0, "lon": 0.0}], "model_id": "no_such_model",
               "min_lat": -0.05, "min_lon": -0.05, "max_lat": 0.05, "max_lon": 0.05},
     )
     assert resp.status_code == 422

@@ -265,6 +265,20 @@ def analyse_los(
     )
 
 
+def even_heights(profile: list[dict]) -> list[float]:
+    """The heights of a profile at equal steps, whatever steps a caller supplied."""
+    pts = sorted((p["distance_m"], p["elevation_m"]) for p in profile)
+    n, start, step = len(pts), pts[0][0], (pts[-1][0] - pts[0][0]) / (len(pts) - 1)
+    out, k = [], 0
+    for i in range(n):
+        x = start + i * step
+        while k < n - 2 and pts[k + 1][0] < x:
+            k += 1
+        (x0, h0), (x1, h1) = pts[k], pts[k + 1]
+        out.append(h0 + (h1 - h0) * min(1.0, max(0.0, (x - x0) / (x1 - x0))) if x1 > x0 else h1)
+    return out
+
+
 def terrain_loss_db(
     distance_m: float, frequency_ghz: float, tx_height_m: float, rx_height_m: float, profile: list[dict]
 ) -> float:
@@ -278,6 +292,7 @@ __all__ = [
     "ElevationUnavailable",
     "TerrainSource",
     "analyse_los",
+    "even_heights",
     "fetch_profile",
     "height_field",
     "terrain_loss_db",

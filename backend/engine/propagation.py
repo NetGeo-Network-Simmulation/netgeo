@@ -17,10 +17,8 @@ Models shipped here are the cheap, standard, closed-form ones:
 * ``cost231_hata``  — COST-231-Hata PCS extension, 1500-2000 MHz.
 * ``p1546_lite``    — a documented *approximation* of ITU-R P.1546 behaviour.
 
-Longley-Rice / ITM is **deliberately deferred** (NG-RF-01 marks it "C/S if too
-heavy"): it needs a terrain profile and a non-trivial pure-Python port. The
-registry is the seam — add an ``"itm"`` entry here when that port lands, no other
-call-site changes.
+* ``itm``           — Longley-Rice (NTIA), the only one that reads the ground: callers
+  that know the terrain pass ``profile`` (heights at equal steps); flat without it.
 """
 from __future__ import annotations
 
@@ -28,6 +26,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from engine import itm
 from engine.wireless import fspl_db as _fspl_hz
 
 
@@ -183,6 +182,21 @@ class ModelParam:
         return d
 
 
+def longley_rice(distance_m: float, freq_mhz: float, tx_height_m: float = 30.0, rx_height_m: float = 1.5, **params: object) -> float:
+    """ITM point-to-point loss; ``profile`` = terrain heights at equal steps, flat ground without it."""
+    z = params.get("profile")
+    if z is None:
+        z = [0.0] * 11
+    climate = params.get("climate", "equatorial")
+    if not isinstance(z, list) or not all(isinstance(v, int | float) and math.isfinite(v) for v in z) or climate not in itm.CLIMATES:
+        raise ValueError("itm: profile must be a list of heights and climate one of " + ", ".join(itm.CLIMATES))
+    try:
+        numbers = {k: float(params[k]) for k in ("n_0", "time", "location", "situation") if k in params}  # type: ignore[arg-type]
+    except TypeError as exc:
+        raise ValueError("itm: n_0, time, location and situation are numbers") from exc
+    return itm.path_loss_db(z, max(distance_m, 1.0) / (len(z) - 1 or 1), tx_height_m, rx_height_m, freq_mhz, climate=itm.CLIMATES.index(climate), **numbers)
+
+
 @dataclass(frozen=True, slots=True)
 class PropagationModel:
     """Registry entry: a path-loss callable plus its metadata."""
@@ -259,8 +273,19 @@ REGISTRY: dict[str, PropagationModel] = {
         dist_min_m=1.0, dist_max_m=100_000.0,
         note="Bounded closed-form APPROXIMATION of P.1546 shape, not the ITU curves.",
     ),
-    # ponytail: Longley-Rice / ITM deferred (NG-RF-01, "C/S if too heavy") —
-    # add an "itm" entry here once a pure-Python terrain port exists.
+    "itm": PropagationModel(
+        id="itm", name="ITM / Longley-Rice (terrain)", fn=longley_rice,
+        freq_min_mhz=20.0, freq_max_mhz=20_000.0,
+        dist_min_m=1.0, dist_max_m=2_000_000.0,
+        params=[
+            ModelParam("climate", "equatorial", "Radio climate", options=list(itm.CLIMATES)),
+            ModelParam("n_0", 360.0, "Surface refractivity at sea level, N-units (equatorial 360, temperate 301)"),
+            ModelParam("time", 50.0, "Loss not exceeded for this share of the time, %"),
+            ModelParam("location", 50.0, "... at this share of the places, %"),
+            ModelParam("situation", 50.0, "... in this share of the cases, %"),
+        ],
+        note="NTIA Irregular Terrain Model v1.4: hills, horizon, diffraction and scatter along the real profile. Made for paths over 1 km; no buildings.",
+    ),
 }
 
 

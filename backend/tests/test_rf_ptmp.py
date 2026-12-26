@@ -114,7 +114,7 @@ async def test_ptmp_endpoint_unknown_model_422(client):
         "/api/rf/ptmp",
         json={
             "lat": 0.0, "lon": 0.0, "azimuth_deg": 0.0, "beamwidth_deg": 60.0,
-            "freq_mhz": 5000.0, "model_id": "itm",
+            "freq_mhz": 5000.0, "model_id": "no_such_model",
             "cpes": [{"id": "c1", "distance_m": 500.0, "bearing_deg": 0.0}],
         },
     )
@@ -200,7 +200,7 @@ async def test_product_select_endpoint_unknown_model_422(client):
         "/api/rf/product-select",
         json={
             "distance_m": 5000.0, "freq_mhz": 5000.0,
-            "target_throughput_mbps": 50.0, "model_id": "itm",
+            "target_throughput_mbps": 50.0, "model_id": "no_such_model",
             "candidates": [
                 {"name": "x", "tx_power_dbm": 23.0, "antenna_gain_dbi": 16.0,
                  "rx_sensitivity_dbm": -90.0, "cost": 100.0},
