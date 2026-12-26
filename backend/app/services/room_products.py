@@ -36,6 +36,13 @@ def _own(p: dict) -> dict:
 
 
 @lru_cache(maxsize=1)
+def floor_tiles() -> list[dict]:
+    """Perforated floor panels that take the place of the ones in front of the racks; the first is the default."""
+    data = json.loads(FILE.read_text(encoding="utf-8"))
+    return [{**t, "source": data["floor_tiles_source"]} for t in data["floor_tiles"]]
+
+
+@lru_cache(maxsize=1)
 def products() -> dict[str, dict]:
     from app.services.room import fuel_min, runtime_min
     out = {}

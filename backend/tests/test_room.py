@@ -150,3 +150,30 @@ async def test_racks_stand_in_the_rows_of_their_room(client):
     assert (await client.patch(f"/api/racks/{rack['id']}", json={"row_id": "b"})).json()["row_id"] == "b"
     askew = {"width_m": 6, "depth_m": 7.2, "rows": [{"id": "a", "z": 0, "turn": 90}]}
     assert (await client.patch(f"/api/sites/{site['id']}", json={"room": askew})).status_code == 422
+
+
+async def test_a_save_based_on_an_older_room_is_refused(client):
+    pid = (await client.post("/api/projects", json={"name": "two people"})).json()["id"]
+    url = f"/api/sites/{(await client.post('/api/sites', json={'project_id': pid, 'name': 'HQ'})).json()['id']}"
+    mine = (await client.patch(url, json={"room": {"width_m": 6, "depth_m": 6}})).json()["room"]
+    theirs = await client.patch(url, json={"room": {**mine, "width_m": 7.2}})
+    assert theirs.status_code == 200 and theirs.json()["room"]["rev"] == mine["rev"] + 1
+    late = await client.patch(url, json={"room": {**mine, "depth_m": 7.2}})
+    assert late.status_code == 409 and (await client.get(url)).json()["room"]["width_m"] == 7.2
+    assert (await client.patch(url, json={"name": "Head office"})).status_code == 200
+
+
+def test_cold_air_has_to_come_through_the_tile_in_front_of_each_rack():
+    from app.services.cooling import tile_flow_m3s
+    from app.services.room import room_state
+    loads = {"R1": 2000.0, "R2": 9000.0}
+
+    def air(tile=None, items=(COOLER,)):
+        return room_state(room(items, floor_tile=tile), 11000, 200, 2, loads)
+    out = air()
+    # the maker's figure and the orifice equation agree for the 25 % open panel
+    assert out["air"]["tile_m3h"] == pytest.approx(tile_flow_m3s(12.5, 0.25, 1.2) * 3600, rel=0.02)
+    assert out["air"]["need_m3h"] == pytest.approx(11000 / (1.19 * 1006 * 12) * 3600, rel=0.01)
+    assert [w for w in out["warnings"] if "floor tile" in w] == [next(w for w in out["warnings"] if w.startswith("R2 needs"))]
+    assert not any("floor tile" in w for w in air("tate-directaire")["warnings"])
+    assert air(items=({"kind": "inrow"},))["air"] is None and air(items=())["air"] is None

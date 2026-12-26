@@ -3,7 +3,7 @@ export type RoomKind = 'cooler' | 'inrow' | 'ups' | 'battery' | 'genset' | 'ats'
 export interface RoomItem { id: string; kind: RoomKind; x: number; z: number; turn: 0 | 90 | 180 | 270;
 /** Id in network/devices/room_equipment.json; absent = the default of its kind. */ model?: string | null;
   capacity_w?: number | null; on?: boolean; setpoint_c?: number }
-export interface SiteRoom { width_m: number; depth_m: number; height_m: number; walls: boolean; mains?: boolean; /** Minutes into the power cut being played out. */ outage_min?: number; dark?: string[]; items: RoomItem[]; rows?: RoomRow[] }
+export interface SiteRoom { width_m: number; depth_m: number; height_m: number; walls: boolean; mains?: boolean; /** Minutes into the power cut being played out. */ outage_min?: number; dark?: string[]; items: RoomItem[]; rows?: RoomRow[]; /** Id of the perforated tile in front of the racks. */ floor_tile?: string | null; /** Counts saves: the server refuses one that is based on an older room. */ rev?: number | null }
 /** Racks side by side, their middle at `z`; turn 0 faces +z, 180 faces -z. */
 export interface RoomRow { id: string; z: number; turn: 0 | 180 }
 /** Footprint of a row; without z it is the one in the middle. d = 0: nothing stands in it yet. */

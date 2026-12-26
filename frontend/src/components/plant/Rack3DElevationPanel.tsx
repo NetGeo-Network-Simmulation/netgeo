@@ -407,7 +407,7 @@ export function Rack3DElevationPanel() {
 
   // NG-PH3D P3: shared helpers with the old 2D panel's rollups (deleted;
   // these numbers used to need to agree between the two views).
-  const unplaced = useMemo(() => unplacedNodes(topoQ.data?.nodes ?? []).filter((n) => n.kind !== 'cloud'), [topoQ.data]); // a cloud is a line through the wall, not a box to place
+  const unplaced = useMemo(() => unplacedNodes(topoQ.data?.nodes ?? []).filter((n) => n.kind !== 'cloud' && !(n.kind === 'ap' && n.lat != null)), [topoQ.data]); // a cloud is a line through the wall, an antenna on the map stands outside: neither is a box to place
   const overLength = useMemo(
     () => overLengthCables(topoQ.data?.cables ?? [], plantQ.data?.links),
     [topoQ.data, plantQ.data],
@@ -548,13 +548,20 @@ export function Rack3DElevationPanel() {
     onSuccess: (site, v) => {
       const down = site.room?.dark?.length ?? 0, was = siteRoom?.dark?.length ?? 0;
       if (down !== was) setStatus(down ? `Out of power: ${down} device${down === 1 ? '' : 's'} went down` : 'Power is back: the devices it took down are running again');
+      // the next change is based on this save, also before the topology is read again
+      queryClient.setQueryData<Topology>(['topology', projectId], (t) => t && { ...t, sites: t.sites?.map((s) => (s.id === site.id ? site : s)) });
       void queryClient.invalidateQueries({ queryKey: ['site-cooling', v.siteId] }); invalidate(); },
-    onError: () => setError('Could not save the room of this site.'),
+    onError: (e) => {
+      const taken = (e as unknown as ApiError).status === 409;
+      if (taken) invalidate();
+      setError(taken ? 'Someone else changed this room just now. It shows their version: make your change again.' : 'Could not save the room of this site.');
+    },
   });
   const siteCoolingQ = useQuery({ queryKey: ['site-cooling', viewSiteId], queryFn: () => physicalApi.siteCooling(viewSiteId!), enabled: (roomOpen || !!siteRoom) && !!viewSiteId });
   const roomStatesRef = useRef<SiteCooling['items']>([]);
   roomStatesRef.current = siteCoolingQ.data?.items ?? [];
   useEffect(() => { if (screensRef.current?.show(siteCoolingQ.data?.items ?? [])) requestRenderRef.current(); }, [siteCoolingQ.data]);
+  const tilesQ = useQuery({ queryKey: ['floor-tiles'], queryFn: physicalApi.floorTiles, enabled: roomOpen, staleTime: Infinity });
   const productsQ = useQuery({ queryKey: ['room-equipment'], queryFn: physicalApi.roomEquipment, enabled: roomOpen, staleTime: Infinity });
   const updateOutlets = useMutation({
     mutationFn: (v: { siteId: string; standard: OutletStandard }) => physicalApi.updateSite(v.siteId, { outlet_standard: v.standard }),
@@ -2712,6 +2719,7 @@ export function Rack3DElevationPanel() {
           focus={roomFocus}
           onFocus={setRoomFocus}
           products={productsQ.data ?? []}
+          tiles={tilesQ.data ?? []}
           busy={saveRoom.isPending || moveRackToRow.isPending}
           onChange={(room) => saveRoom.mutate({ siteId: roomSite.id, room })}
           onClose={() => { setRoomOpen(false); setRoomFocus(null); }}

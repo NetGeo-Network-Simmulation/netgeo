@@ -1,5 +1,11 @@
 {
   "about": "Free-standing room equipment. Every value is printed in the source named next to it; null means the sources read do not state it. Items by NetGeo are designs built from vendor parts: their figures are computed by app/services/room_products.py and marked so.",
+  "floor_tiles": [
+    {"id": "tate-perf-1000", "vendor": "Tate", "model": "Perf 1000", "open_ratio": 0.25, "airflow_m3h": 1257, "load_kn": 4.4},
+    {"id": "tate-grateaire", "vendor": "Tate", "model": "GrateAire", "open_ratio": 0.56, "airflow_m3h": 3568, "load_kn": 4.4},
+    {"id": "tate-directaire", "vendor": "Tate", "model": "DirectAire", "open_ratio": 0.68, "airflow_m3h": 4407, "load_kn": 11.1}
+  ],
+  "floor_tiles_source": {"title": "Tate, Airflow panels and controls, data center product portfolio (air at 25 Pa under the floor, converted from CFM)", "url": "https://www.accessfloorsystems.com/media/productfileupload/1600039121tate-air-flow-afs-var-brochure.pdf"},
   "products": [
     {"id": "vertiv-pdx-px011", "kind": "cooler", "vendor": "Vertiv", "model": "Liebert PDX PX011", "width_mm": 876, "depth_mm": 879, "height_mm": 1970, "weight_kg": 272,
      "net_sensible_w": 11200, "airflow_m3h": 3058, "refrigerant": "R-410A", "notes": "Net sensible 11.2 kW (total 12.8 kW) at return air 23.9 C dry bulb, 16.1 C wet bulb, downflow, 60 Hz; the vendor's EMEA page says 9.5 kW without its conditions. Airflow 1800 CFM. Electrical input is not stated in the source read.",

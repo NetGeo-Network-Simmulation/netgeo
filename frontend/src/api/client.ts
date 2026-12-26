@@ -343,6 +343,7 @@ export const physicalApi = {
   createCable: (body: CableCreate) => http.post<Cable>('/cables', body).then((r) => r.data),
   getCable: (id: string) => http.get<Cable>(`/cables/${id}`).then((r) => r.data),
   roomEquipment: () => http.get<RoomProduct[]>('/room-equipment').then((r) => r.data),
+  floorTiles: () => http.get<FloorTile[]>('/floor-tiles').then((r) => r.data),
   siteCooling: (id: string) => http.get<SiteCooling>(`/sites/${encodeURIComponent(id)}/cooling`).then((r) => r.data),
   updateCable: (id: string, patch: CableUpdate) =>
     http.patch<Cable>(`/cables/${id}`, patch).then((r) => r.data),
@@ -1352,7 +1353,12 @@ export interface RoomProduct {
   [figure: string]: unknown;
 }
 
+/** Perforated floor panel, as its maker measured it at 25 Pa under the floor. */
+export interface FloorTile { id: string; vendor: string; model: string; open_ratio: number; airflow_m3h: number; load_kn: number; source: { title: string; url: string } }
+
 export interface SiteCooling {
+  /** Cold air through the floor to the racks; null without a running room cooler or with in-row coolers. */
+  air: { tile: string; tile_m3h: number; need_m3h: number; coolers_m3h: number | null; underfloor_pa: number; rise_k: number } | null;
   load_w: number;
   capacity_w: number;
   units: number;

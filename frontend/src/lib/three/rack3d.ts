@@ -4319,7 +4319,10 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       for (let k = 0; k < 900; k++) { x.fillStyle = k % 2 ? 'rgba(255,255,255,.10)' : 'rgba(40,44,50,.08)'; x.fillRect((k * 97) % 256, (k * 57 + (k >> 3) * 31) % 256, 2, 2); }
       if (perforated) {
         x.fillStyle = '#23262a';
-        for (let a = 0; a < 18; a++) for (let b = 0; b < 18; b++) { x.beginPath(); x.arc(26 + a * 12, 26 + b * 12, 3.6, 0, 7); x.fill(); }
+        // round holes, 25 % open; the high-flow panels are gratings with slots between bars
+        const slot = { 'tate-grateaire': 7, 'tate-directaire': 8.6 }[opts.room?.floor_tile ?? ''];
+        if (slot) for (let b = 0; b < 17; b++) for (const a of [20, 94, 168]) x.fillRect(a, 24 + b * 12.4, 68, slot);
+        else for (let a = 0; a < 18; a++) for (let b = 0; b < 18; b++) { x.beginPath(); x.arc(26 + a * 12, 26 + b * 12, 3.6, 0, 7); x.fill(); }
       }
       x.strokeStyle = '#34373b'; x.lineWidth = 3; x.strokeRect(0, 0, 256, 256);
       const t = track(new THREE.CanvasTexture(c));

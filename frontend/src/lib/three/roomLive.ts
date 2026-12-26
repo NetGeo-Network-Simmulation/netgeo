@@ -4,7 +4,7 @@ import { baseY, itemModel, modelId, type RoomItem, type RoomKind, type SiteRoom 
 
 /** What decides how the room is built. Switches, setpoints and ratings are not in it: they only change what the screens say. */
 export const roomShapeKey = (room: SiteRoom | null) =>
-  room ? JSON.stringify([room.width_m, room.depth_m, room.height_m, room.walls, room.items.map((i) => [i.id, i.kind, modelId(i), i.x, i.z, i.turn]), room.rows ?? []]) : '';
+  room ? JSON.stringify([room.width_m, room.depth_m, room.height_m, room.walls, room.items.map((i) => [i.id, i.kind, modelId(i), i.x, i.z, i.turn]), room.rows ?? [], room.floor_tile ?? '']) : '';
 
 /** Where each model shows its state: x and height of the display's middle, its size and how far it stands off the front, metres. */
 const SCREEN: Record<string, { x: number; y: number; w: number; h: number; out: number }> = {
@@ -12,7 +12,7 @@ const SCREEN: Record<string, { x: number; y: number; w: number; h: number; out: 
   'room-cabinet': { x: 0, y: 1.616, w: 0.245, h: 0.123, out: 0.0172 }, 'room-battery': { x: 0, y: 1.44, w: 0.2, h: 0.034, out: 0.003 },
   'room-ats': { x: 0, y: 0.5396, w: 0.164, h: 0.0744, out: 0.0172 },
   'room-genset-33': { x: 0, y: 1.0926, w: 0.21, h: 0.1, out: -0.0275 }, 'room-genset-50': { x: 0, y: 1.1996, w: 0.21, h: 0.1, out: -0.0275 },
-  'chassis-delta-modulon-dph-80k': { x: 0, y: 1.33, w: 0.2, h: 0.1, out: 0.012 }, 'chassis-huawei-ups5000-e-120k-fm': { x: 0, y: 1.78, w: 0.2, h: 0.1, out: 0.012 },
+  'chassis-delta-modulon-dph-80k': { x: 0, y: 1.2625, w: 0.224, h: 0.13, out: 0.012 }, 'chassis-huawei-ups5000-e-120k-fm': { x: 0, y: 1.78, w: 0.2, h: 0.1, out: 0.012 },
 };
 const CELL_W = 256, CELL_H = 128;
 export type RoomItemState = SiteCooling['items'][number];

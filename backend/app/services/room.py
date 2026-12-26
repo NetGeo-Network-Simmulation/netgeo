@@ -18,11 +18,17 @@ Not modelled, and said so in the report: sun and heat through the walls, people,
 from __future__ import annotations
 
 from itertools import pairwise
-from math import log
+from math import log, sqrt
 
 from app.models.schemas import SiteRoom
-from app.services.cooling import RECOMMENDED_C, room_cooling
-from app.services.room_products import product
+from app.services.cooling import (
+    M3H_PER_M3S,
+    RECOMMENDED_C,
+    air_density,
+    airflow_m3s,
+    room_cooling,
+)
+from app.services.room_products import floor_tiles, product
 
 ETA, AGE = 0.9, 0.8
 DOD = {"vrla": 0.8, "lfp": 0.9}
@@ -30,6 +36,7 @@ VRLA_RATE = ((0.25, 0.45), (1.0, 0.6), (10.0, 1.0))   # hours of discharge -> us
 LFP_RATE = 0.95
 LIGHTS_W_M2 = 21.5
 COP = 3.0
+UNDERFLOOR_PA, RISE_K = 12.5, 12.0   # assumptions, as in cooling.rack_cooling
 
 
 def _rate(hours: float, chemistry: str) -> float:
@@ -74,7 +81,24 @@ def _redundancy(units: list[float], load_w: float) -> str:
     return "overload" if total < load_w else "N+1" if total - max(units) >= load_w else "N"
 
 
-def room_state(room: SiteRoom | None, it_load_w: float, equipment_kg: float, racks: int) -> dict:
+def cold_air(room: SiteRoom, coolers: list[dict], rack_loads: dict[str, float], supply_c: float) -> tuple[dict, list[str]]:
+    """Does the cold air reach the racks: the floor tile in front of each against the air its heat needs, and what the coolers blow.
+
+    The maker measured the tiles at 25 Pa; flow through an opening follows the square root of the pressure. One tile per rack.
+    """
+    tile = next((t for t in floor_tiles() if t["id"] == room.floor_tile), floor_tiles()[0])
+    each = tile["airflow_m3h"] * sqrt(UNDERFLOOR_PA / 25.0)
+    rho = air_density(supply_c)
+    need = {name: airflow_m3s(w, RISE_K, rho) * M3H_PER_M3S for name, w in rack_loads.items() if w > 0}
+    warnings = [f"{name} needs {n:.0f} m3/h of cold air, the floor tile in front of it passes {each:.0f}" for name, n in need.items() if n > each]
+    blown = [c.get("airflow_m3h") for c in coolers]
+    if blown and all(blown) and sum(blown) < sum(need.values()):
+        warnings.append(f"the running coolers move {sum(blown):.0f} m3/h, the racks need {sum(need.values()):.0f}")
+    return {"tile": tile["id"], "tile_m3h": round(each), "need_m3h": round(sum(need.values())), "coolers_m3h": round(sum(blown)) if blown and all(blown) else None,
+            "underfloor_pa": UNDERFLOOR_PA, "rise_k": RISE_K}, warnings
+
+
+def room_state(room: SiteRoom | None, it_load_w: float, equipment_kg: float, racks: int, rack_loads: dict[str, float] | None = None) -> dict:
     items = room.items if room else []
     mains = room.mains if room else True
 
@@ -133,6 +157,10 @@ def room_state(room: SiteRoom | None, it_load_w: float, equipment_kg: float, rac
     if fuel and power not in ("N", "N+1"):
         warnings.append("without a UPS the racks restart in the seconds the generator needs to take over")
     cooling_known = sum(capacity(i) or 0 for i in running)
+    air = None   # in-row coolers blow straight at the racks: with one of them running the floor is not the only way
+    if room and rack_loads and held and running and all(i.kind == "cooler" for i in running):
+        air, short = cold_air(room, [spec[i.id] for i in running], rack_loads, setpoint)
+        warnings += short
 
     def panel(i) -> dict:
         if i.kind in ("cooler", "inrow"):
@@ -164,5 +192,5 @@ def room_state(room: SiteRoom | None, it_load_w: float, equipment_kg: float, rac
                       "left_min": None if left is None else round(left, 1), "batteries": len(cells),
                       "fuel_min": round(fuel, 1) if sets else None, "fuel_left_min": round(max(0.0, fuel - outage), 1) if sets else None,
                       "dead_since_min": None if dead_since is None else round(dead_since, 1)},
-            "room_c": setpoint if running and out["status"] in ("N", "N+1") else None, "warnings": warnings, "items": [panel(i) for i in items],
+            "room_c": setpoint if running and out["status"] in ("N", "N+1") else None, "warnings": warnings, "air": air, "items": [panel(i) for i in items],
             "not_included": ["sun and heat through the walls", "people", "hot spots", "refuelling"]}

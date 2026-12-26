@@ -594,6 +594,8 @@ class SiteRoom(_Base):
     dark: list[str] = Field(default_factory=list, max_length=5000)   # nodes this room took down; set by the server
     items: list[RoomItem] = Field(default_factory=list, max_length=64)
     rows: list[RoomRow] = Field(default_factory=list, max_length=20)   # empty == one row in the middle
+    floor_tile: str | None = Field(None, max_length=80)   # id in room_equipment.json "floor_tiles": the ones in front of the racks
+    rev: int | None = Field(None, ge=0)   # counts saves; a save that names an older one is refused, so nobody overwrites another's work
 
 
 class Site(_Base):

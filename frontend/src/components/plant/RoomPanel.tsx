@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, House, Plus, RotateCw, Trash2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { RoomProduct, SiteCooling } from '@/api/client';
+import type { FloorTile, RoomProduct, SiteCooling } from '@/api/client';
 import { Select } from '@/components/ui/Select';
 import { minutes, screenText, type RoomItemState } from '@/lib/three/roomLive';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
@@ -163,7 +163,7 @@ function Rows({ room, sizes, racks, busy, onChange, onRackRow }: {
   );
 }
 
-export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, products, onFocus, onChange, onRackRow, onClose }: {
+export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, products, tiles, onFocus, onChange, onRackRow, onClose }: {
   siteName: string;
   room: SiteRoom | null;
   /** The rows as they stand. */
@@ -175,6 +175,7 @@ export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, pr
   /** Id of the cabinet whose controls are open. */
   focus: string | null;
   products: readonly RoomProduct[];
+  tiles: readonly FloorTile[];
   onFocus: (id: string | null) => void;
   onChange: (room: SiteRoom | null) => void;
   onClose: () => void;
@@ -213,6 +214,12 @@ export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, pr
               <Num label="Height, m" value={room.height_m} step={0.1} min={2} max={12} onCommit={(v) => v && onChange({ ...room, height_m: v })} />
             </div>
             <label className="flex items-center gap-2 text-xs text-fg"><input type="checkbox" checked={room.walls} onChange={(e) => onChange({ ...room, walls: e.target.checked })} /> Show walls</label>
+            {tiles.length > 0 && (
+              <label className="grid gap-0.5 text-[11px] text-fg-muted" title={tiles[0]!.source.title}>Floor tiles in front of the racks
+                <Select aria-label="Floor tiles in front of the racks" value={room.floor_tile ?? tiles[0]!.id} disabled={busy} onChange={(id) => onChange({ ...room, floor_tile: id })}
+                  options={tiles.map((t) => ({ value: t.id, label: `${t.vendor} ${t.model}, ${Math.round(t.open_ratio * 100)} % open` }))} />
+              </label>
+            )}
             <Rows room={room} sizes={row} racks={racks} busy={busy} onChange={onChange} onRackRow={onRackRow} />
             <Switch label="Mains power" on={room.mains !== false} busy={busy} hint="Switch it off to play out a power cut" onChange={(mains) => onChange({ ...room, mains, outage_min: 0 })} />
             {room.mains === false && (
@@ -240,6 +247,7 @@ export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, pr
                   {cooling.power.source === 'none' && cooling.backed_up > 0 && `. ${cooling.backed_up} rack${cooling.backed_up === 1 ? ' runs' : 's run'} on backup of ${cooling.backed_up === 1 ? 'its' : 'their'} own`}
                 </div>
                 {cooling.hold_min && <div className="mt-0.5 text-fg-muted">{cooling.status === 'off' ? 'The' : 'Without cooling the'} air reaches {cooling.assumptions.limit_c} °C in about {cooling.hold_min[0]} to {cooling.hold_min[1]} min</div>}
+                {cooling.air && <div className="mt-0.5 text-fg-muted" title={`${cooling.air.underfloor_pa} Pa under the floor, air leaves the racks ${cooling.air.rise_k} K warmer`}>Racks need {n(cooling.air.need_m3h)} m³/h of cold air, each tile passes {n(cooling.air.tile_m3h)}</div>}
                 {cooling.warnings.map((w) => <div key={w} className="mt-0.5 text-[var(--ng-warning)]">{w[0]!.toUpperCase() + w.slice(1)}</div>)}
               </div>
             )}

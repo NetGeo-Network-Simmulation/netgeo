@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import repo, translate_not_found
 from app.api.device_types import device_index
@@ -41,7 +41,7 @@ from app.services.physical import (
 )
 from app.services.rack_power import rack_power
 from app.services.room import room_state, runtime_min
-from app.services.room_products import products
+from app.services.room_products import floor_tiles, products
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
 from app.utils.ids import new_id
@@ -79,6 +79,10 @@ async def update_site(
         before = (await r.get_site(site_id)).room
         if patch.get("room"):   # the list of nodes it took down is the server's own, never the client's
             patch["room"]["dark"] = before.dark if before else []
+            seen, now = patch["room"].get("rev"), (before.rev or 0) if before else 0
+            if seen is not None and seen != now:
+                raise HTTPException(status_code=409, detail="the room was changed by someone else in the meantime")
+            patch["room"]["rev"] = now + 1
         site = await r.update_site(site_id, patch)
         return await _follow_power(r, site, before.dark if before else []) if "room" in patch else site
     except StoreNotFound as exc:
@@ -109,7 +113,7 @@ async def _site_state(r: MemoryRepository, site: Site):
     load = sum(loads.values())
     racked = [(n, devices.get(n.device_type_id or "")) for n in topo.nodes if n.rack_id in here]
     mass = sum(float((d.physical or {}).get("weight_kg") or 0) for _n, d in racked if d)
-    state = room_state(site.room, load, mass, len(racks))
+    state = room_state(site.room, load, mass, len(racks), {k.name: loads[k.id] for k in racks})
     dark = set(site.room.dark) if site.room else set()   # what the room took down still counts as installed backup
     own = {n.rack_id for n, d in racked if d and (d.power_source or {}).get("kind") in BACKED_UP and (n.power_state == "on" or n.id in dark)}
     since = state["power"]["dead_since_min"]
@@ -145,6 +149,12 @@ async def _follow_power(r: MemoryRepository, site: Site, dark: list[str]) -> Sit
 async def room_equipment() -> list[dict]:
     """Datasheets of everything that can stand in a room."""
     return list(products().values())
+
+
+@router.get("/floor-tiles")
+async def list_floor_tiles() -> list[dict]:
+    """Perforated floor panels with the air they pass, as their maker measured it."""
+    return floor_tiles()
 
 
 @router.get("/sites/{site_id}/cooling")
