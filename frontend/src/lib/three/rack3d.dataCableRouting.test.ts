@@ -299,7 +299,11 @@ describe('cables without straps', () => {
           expect(pts.some((p) => Math.abs(p.y - y) < h && Math.abs(p.x - loose.registry.racks.A!.x) < 0.22 && p.z < d.faceZ - 0.004)).toBe(false);
         }
       });
-      expect(loose.root.getObjectByName('cable-straps-instanced')).toBeUndefined();
+      const ties = loose.root.getObjectByName('cable-straps-instanced') as THREE.InstancedMesh | undefined, at = new THREE.Matrix4();
+      for (let k = 0; k < (ties?.count ?? 0); k++) { // only the spare of power cords, behind the units, is still tied
+        ties!.getMatrixAt(k, at);
+        expect(at.elements[14]).toBeLessThan(0);
+      }
     } finally { disposeScene(tied); disposeScene(loose); }
   });
 });

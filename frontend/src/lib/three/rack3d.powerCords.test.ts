@@ -290,3 +290,29 @@ describe('heavy units', () => {
     expect(placementVerdict(bays, 'A', 3, 2, 42, 'bat').reason).toBe('Free');
   });
 });
+
+describe('spare length of a power cord', () => {
+  it('is wound up beside its outlet and tied, instead of hanging in a long loop', () => {
+    const built = buildScene({ ...fixture(), racks: [{ ...fixture().racks[0]!, outletStandard: 'bs1363' }] });
+    const cords = built.registry.cables.filter((c) => c.mediaKey.startsWith('pwr') && (c.excessLengthM ?? 0) > 0.3);
+    expect(cords.length).toBeGreaterThan(0);
+    for (const c of cords) {
+      const ends = [c.curve.getPointAt(0), c.curve.getPointAt(1)];
+      expect(c.length - ends[0]!.distanceTo(ends[1]!)).toBeLessThan(0.45);
+    }
+    expect((built.root.getObjectByName('cable-straps-instanced') as THREE.InstancedMesh).count).toBeGreaterThanOrEqual(cords.length - 1); // one may find no free place beside its outlet
+    disposeScene(built);
+  });
+
+  it('a rectifier in a room gets its mains from below the floor only', () => {
+    const shelf = { ...dev('dc', 10, 3, 'server'), chassisAsset: 'chassis-delta-dps-2900b-48-3' } as DeviceDef;
+    const scene = (room: BuildOptions['room']) => {
+      const built = buildScene({ racks: [{ key: 'A', enclosure: 'apc', powerDomain: 'dc', devices: [shelf] }], links: [], floor: true, room });
+      const n = built.registry.cables.filter((c) => c.meta.name === 'mains-dc').length, below = !!built.hall.getObjectByName('floor-power-cables');
+      disposeScene(built);
+      return [n, below];
+    };
+    expect(scene(null)).toEqual([1, false]);
+    expect(scene({ width_m: 6, depth_m: 6, height_m: 2.7, walls: true, items: [] })).toEqual([0, true]);
+  });
+});

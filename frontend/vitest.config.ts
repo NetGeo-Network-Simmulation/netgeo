@@ -16,6 +16,7 @@ export default defineConfig({
     alias: { '@': path.resolve(__dirname, './src') },
   },
   test: {
+    testTimeout: 30_000, // building a full rack scene passes 5 s when both halves of the suite load the machine
     environment: 'happy-dom',
     setupFiles: ['./vitest.setup.ts'],
   },

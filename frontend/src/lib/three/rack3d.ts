@@ -1249,9 +1249,9 @@ function sideCordCurve(inlet: THREE.Vector3, end: THREE.Vector3, exit: THREE.Vec
       if (bend < minBend) score -= 0.02;
     }
   }
-  // the cord is as long as it is sold: what the route does not use hangs lower, as far as the bend radius and 25 cm of slack allow
+  // it hangs a little; what is left of the length it is sold in is wound up beside the outlet (see spareCord)
   const lengthOf = (pts: THREE.Vector3[]) => pts.reduce((m, p, i) => (i ? m + p.distanceTo(pts[i - 1]!) : 0), 0);
-  const own = lengthOf(best), goal = Math.min(own + 0.25, (MAINS_STOCK_M.find((m) => m >= own * 1.02) ?? own) - 0.02);
+  const own = lengthOf(best), goal = Math.min(own + 0.07, (MAINS_STOCK_M.find((m) => m >= own * 1.02) ?? own) - 0.02);
   let slack = best;
   const obstacles: Obstacle[] = [ // the units around it, and the PDU it plugs into
     ...near.map((c): Obstacle => ({ lo: [c.x - 0.226, c.lo, c.z], hi: [c.x + 0.226, c.hi, c.z + 1] })),
@@ -3542,6 +3542,11 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     return { curve: at, spare: { spec, curve: coilCurve(centre, lies ? new THREE.Vector3(0, 1, 0) : out, lies ? out.clone().negate() : new THREE.Vector3(0, 1, 0), spec, profile.radiusM) } };
   };
   const coilsAt: { x: number; y: number; z?: number; r: number; half?: number }[] = [];
+  /** Hook-and-loop round a coil and its own cable, where the coil hangs from it. */
+  const coilsBehind: { x: number; y: number; z: number; r: number; half: number }[] = [];
+  const coilTies: { at: THREE.Vector3; size: THREE.Vector3; power: boolean; post: number; axis: 'x' }[] = [];
+  const tieCoil = (top: THREE.Vector3, thick: number, r: number, power: boolean, post = top.x) =>
+    coilTies.push({ at: top.clone(), size: new THREE.Vector3(0, 2 * thick + 2 * r, 2 * thick + 2 * r), power, post, axis: 'x' });
   /** The part of a dressed run that lies along a side post. */
   const postRun = (curve: THREE.Curve<THREE.Vector3>, margin: number) => curve.getSpacedPoints(120).flatMap((p) => {
     const rack = Object.values(registry.racks).find((q) => Math.abs(p.x - q.x) < q.w / 2);
@@ -3587,7 +3592,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       return { spec, curve: coilCurve(new THREE.Vector3(beside, Math.max(R + 0.1, Math.min(rack.h - R - 0.1, p.y)), p.z - R), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1), spec, profile.radiusM) };
     }
     const low = pts.slice(20, 101).reduce((m, p) => (p.y < m.y ? p : m));
-    return place(new THREE.Vector3(low.x, Math.max(R + thick, low.y - R), low.z + thick), new THREE.Vector3(0, 0, 1), up, low.x, low.y - R);
+    return { ...place(new THREE.Vector3(low.x, Math.max(R + thick, low.y - R), low.z + thick), new THREE.Vector3(0, 0, 1), up, low.x, low.y - R), hangs: true };
   };
   /** Runs of a rack that would overfill one bundle are shared out over both posts. */
   const sideOf = new Map<number, 1 | -1>();
@@ -3600,7 +3605,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     if (runs.length > BUNDLE_MAX) for (const [id, side] of splitSides(runs, bundleSide(rack), BUNDLE_MAX)) if (!sideOf.has(id)) sideOf.set(id, side);
   }
   /** Cables whose place is known but which have not been drawn yet: first they make room for each other. */
-  interface Laid { curve: THREE.Curve<THREE.Vector3>; spare?: { curve: THREE.Curve<THREE.Vector3>; spec: CoilSpec }; radiusM: number; minBendM?: number; holdM?: number; draw: (curve: THREE.Curve<THREE.Vector3>, spare: Laid['spare']) => void }
+  interface Laid { curve: THREE.Curve<THREE.Vector3>; spare?: { curve: THREE.Curve<THREE.Vector3>; spec: CoilSpec; /** Hangs from its own cable, tied there. */ hangs?: boolean }; radiusM: number; minBendM?: number; holdM?: number; draw: (curve: THREE.Curve<THREE.Vector3>, spare: Laid['spare']) => void }
   const solid: SolidCable[] = []; // everything already in its final place
   const makeRoom = (laid: readonly Laid[]) => {
     const bodies: SolidCable[] = laid.flatMap((c) => [{ curve: c.curve, radiusM: c.radiusM, minBendM: c.minBendM, holdM: c.holdM }, ...(c.spare ? [{ curve: c.spare.curve, radiusM: c.radiusM, coil: true }] : [])]);
@@ -3757,6 +3762,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       if (!same) joinBundle(registry.racks[kb]!, curve);
     }
     patches.push({ curve, spare, radiusM: cableProfile.radiusM, minBendM: cableProfile.minBendM, draw: (curve, spare) => {
+      if (spare?.hangs) tieCoil(spare.curve.getPoint(0), coilThickness(spare.spec, cableProfile.radiusM), cableProfile.radiusM, false);
     const len = addCable(curve, l.m, {
       name: l.a[0] + ':' + l.a[1] + '→' + l.b[0] + ':' + l.b[1],
       devs: [l.a[0], l.b[0]], live: l.live, media: l.m,
@@ -3949,7 +3955,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       return [{ id: o.id, lo: y - half, hi: y + half, z: rack.d / 2 - 0.09 - Math.min(dp, rack.d - 0.18), x: rack.x }];
     });
     const others = (id: string) => chassis.filter((c) => c.id !== id);
-    if (shelf) { // the rectifier's own mains: one black three-core cable from the roof entry
+    if (shelf && !opts.room && !part) { // no room, so nothing under a floor to feed it: the rectifier's own mains is one black three-core cable from the roof entry
       const d = shelf.d, dp = shelf.def.bodyDepthM ?? 0.42, n = laneCount[b.key] ?? 0;
       laneCount[b.key] = n + 1;
       routeOpen = true; routeRigid = 0.03; routeLead = 0.06; routeRadius = 0.0055; powerRun = true;
@@ -3988,13 +3994,19 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const faceZ = -rack.d / 2 + 0.075, endZ = faceZ + 0.008; // PDU / distribution face
       const rackDomain = b.powerDomain ?? 'ac';
       const add = (inlet: PowerInletDef, media: string, connector: string, curve: THREE.Curve<THREE.Vector3>,
-                   r: number, minBend: number, sourceConnector: string, polarity?: '-48V' | '+RTN', plugFree = 0.009) => {
-        cords.push({ curve, radiusM: r, minBendM: minBend, holdM: 0.085, draw: (curve) => {
+                   r: number, minBend: number, sourceConnector: string, polarity?: '-48V' | '+RTN', plugFree = 0.009, pduX?: number) => {
+        cords.push({ curve, spare: pduX === undefined ? undefined : spareCord(curve, sourceConnector, r, minBend, pduX), radiusM: r, minBendM: minBend, holdM: 0.085, draw: (curve, spare) => {
         const guard = { length: 0.026, r0: r * 1.5, r1: r * 1.12, ribbed: true };
         const spot = MEDIA[media]!, band = { length: 0.016, tint: tintOver(spot.boot, spot.jacket) };
         const len = curve.getLength();
-        const geo = cableGeometry(curve, r, 1, polarity ? undefined : [{ free: 0.016, boot: guard, band: { ...band, at: 0.075 } }, { free: plugFree, boot: { ...guard, length: 0.022 }, band: { ...band, at: plugFree + 0.045 } }], 10 + smoother);
-        const stock = (sourceConnector in OUTLET_STANDARDS ? MAINS_STOCK_M : POWER_STOCK_M).find((m) => m >= len * 1.02) ?? Math.ceil(len);
+        let geo = cableGeometry(curve, r, 1, polarity ? undefined : [{ free: 0.016, boot: guard, band: { ...band, at: 0.075 } }, { free: plugFree, boot: { ...guard, length: 0.022 }, band: { ...band, at: plugFree + 0.045 } }], 10 + smoother);
+        if (spare) {
+          const cord = geo, ring = cableGeometry(spare.curve, r, 1, undefined, 8);
+          geo = mergeGeometries([cord, ring], false)!;
+          cord.dispose(); ring.dispose();
+          tieCoil(spare.curve.getPoint(0), coilThickness(spare.spec, r), r, true, pduX! + Math.sign(rack.x - pduX!) * 0.026);
+        }
+        const stock = stockOf(sourceConnector, len);
         const key = `${b.key}:${media}:${connector}`;
         const g = groups.get(key) ?? { feed: media, connector, geoms: [], cords: [] };
         groups.set(key, g);
@@ -4013,6 +4025,21 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
           },
         });
         } });
+      };
+      const stockOf = (source: string, len: number) => (source in OUTLET_STANDARDS ? MAINS_STOCK_M : POWER_STOCK_M).find((m) => m >= len * 1.02) ?? Math.ceil(len);
+      /** What a cord is longer than its way: wound up behind the plugs next to its outlet and tied to the PDU. */
+      const spareCord = (curve: THREE.Curve<THREE.Vector3>, source: string, r: number, minBend: number, pduX: number): Laid['spare'] => {
+        const len = curve.getLength(), wound = registry.instancer.large ? null : coilSpec(stockOf(source, len) - len - 0.02, minBend, r);
+        if (!wound) return undefined;
+        const thick = coilThickness(wound, r), R = wound.radiusM, inboard = Math.sign(rack.x - pduX) || 1;
+        for (const q of curve.getSpacedPoints(Math.ceil(len / 0.015)).reverse()) {
+          if ((q.x - pduX) * inboard < R + thick + 0.034 || q.y - R < 0.12) continue; // clear of the outlets, off the floor
+          const z = Math.max(-rack.d / 2 + 0.012 + thick, q.z - thick - r);
+          if (coilsBehind.some((c) => Math.abs(c.z - z) < c.half + thick + 0.002 && Math.hypot(c.x - q.x, c.y - (q.y - R)) < c.r + R + 0.012)) continue;
+          coilsBehind.push({ x: q.x, y: q.y - R, z, r: R, half: thick });
+          return { spec: wound, hangs: true, curve: coilCurve(new THREE.Vector3(q.x, q.y - R, z), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0), wound, r) };
+        }
+        return undefined;
       };
       for (const { inlet, x, y, z } of slots as { inlet: PowerInletDef; x: number; y: number; z?: number }[]) {
         if (rackDomain !== 'mixed' && rackDomain !== inlet.domain) continue; // no silent cross-domain cord
@@ -4052,7 +4079,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             }
             curve = powerCordCurve(start, laneX, sweepZ, straight ? faceZ - straight + 0.004 : endZ, straight ? 0.024 : minBend, drop, oy, y + h / 2 - drop - 0.006);
           }
-          add(inlet, feed, connector, curve, r, minBend, sourcePlug ? standard : sourceConnector, undefined, sourcePlug ? 0 : 0.009);
+          add(inlet, feed, connector, curve, r, minBend, sourcePlug ? standard : sourceConnector, undefined, sourcePlug ? 0 : 0.009, upstream ? undefined : laneX);
           const color = new THREE.Color(MEDIA[feed]!.jacket);
           const startDir = curve.getTangentAt(0).normalize();
           const endDir = curve.getTangentAt(1).normalize().negate();
@@ -4114,7 +4141,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   // get soft hook-and-loop (BICSI: nylon ties deform the pairs), power leads narrow nylon ties; a stub holds each to the post.
   runSide = 0;
   if (!registry.instancer.large) {
-    const straps: { at: THREE.Vector3; size: THREE.Vector3; power: boolean; post: number; /** Round a run that goes from the front to the back of the rack. */ along?: boolean }[] = [];
+    const straps: { at: THREE.Vector3; size: THREE.Vector3; power: boolean; post: number; /** Round a run that goes from the front to the back of the rack. */ along?: boolean; axis?: 'x' }[] = lines ? [] : [...coilTies];
     for (const rack of lines ? [] : Object.values(registry.racks)) {
       const front = rack.d / 2 - 0.05, edge = rack.w / 2 - 0.068, runs: { power: boolean; pts: THREE.Vector3[]; r: number }[] = [];
       for (const c of registry.cables) {
@@ -4157,10 +4184,10 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const strapMat = track(mat('cable-strap', 0x0e0e10, { roughness: 0.85, metalness: 0, side: THREE.DoubleSide }));
       const band = new THREE.InstancedMesh(track(new THREE.CylinderGeometry(1, 1, 1, 26, 1, true)), strapMat, straps.length);
       const stub = new THREE.InstancedMesh(track(new THREE.BoxGeometry(1, 1, 1)), strapMat, straps.length);
-      const m4 = new THREE.Matrix4(), still = new THREE.Quaternion(), onSide = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+      const m4 = new THREE.Matrix4(), still = new THREE.Quaternion(), onSide = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), across = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
       straps.forEach((t, k) => {
-        const hx = t.size.x / 2 * 1.08 + 0.0012, hz = (t.along ? t.size.y : t.size.z) / 2 * 1.08 + 0.0012, tall = t.power ? 0.0048 : 0.012;
-        band.setMatrixAt(k, m4.compose(t.at, t.along ? onSide : still, new THREE.Vector3(hx, tall, hz)));
+        const hx = (t.axis ? t.size.y : t.size.x) / 2 * 1.08 + 0.0012, hz = (t.along ? t.size.y : t.size.z) / 2 * 1.08 + 0.0012, tall = t.power ? 0.0048 : 0.012;
+        band.setMatrixAt(k, m4.compose(t.at, t.axis ? across : t.along ? onSide : still, new THREE.Vector3(hx, tall, hz)));
         const from = t.at.x + Math.sign(t.post - t.at.x) * hx, len = Math.max(0.004, Math.abs(t.post - from));
         stub.setMatrixAt(k, m4.compose(new THREE.Vector3((from + t.post) / 2, t.at.y, t.at.z), still, t.along ? new THREE.Vector3(len, 0.005, tall * 0.8) : new THREE.Vector3(len, tall * 0.8, 0.005)));
       });
