@@ -30,7 +30,7 @@ for a in amd64 arm64; do
     row linux "$a" tar.gz 'unpack, run `linux/install.sh`'
 done
 for a in amd64 arm64; do
-    row windows "$a" exe 'run the installer (per-user, no admin)'
+    row windows "$a" exe 'run the installer (per-user, no admin); if SmartScreen asks: More info > Run anyway'
 done
 for a in arm64 amd64; do
     row macos "$a" dmg 'drag NetGeo to Applications; first launch: right-click > Open'

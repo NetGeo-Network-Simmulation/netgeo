@@ -12,7 +12,7 @@ ditautkan dari halaman utama proyek (README) dan dari setiap halaman rilis.
 
 | Artefak | Ditandatangani dengan | Cara verifikasi |
 |---|---|---|
-| Installer Windows `netgeo-<versi>-setup.exe` | Authenticode, sertifikat diterbitkan SignPath Foundation, layanan penandatanganan SignPath.io | Properti berkas > Digital Signatures, atau `Get-AuthenticodeSignature` |
+| Installer Windows `netgeo_<versi>_windows_<arch>.exe` | Authenticode, sertifikat diterbitkan SignPath Foundation, layanan penandatanganan SignPath.io | Properti berkas > Digital Signatures, atau `Get-AuthenticodeSignature` |
 | Tag rilis Git `v*` | Kunci rilis OpenPGP (ed25519) milik maintainer | `git verify-tag <tag>` dengan kunci publik di `packaging/keys/netgeo-release.asc` |
 | Artefak Linux (AppImage, `.deb`, `.rpm`, tarball) dan hash installer Windows | `SHA256SUMS` pada rilis, plus tanda tangan terpisah `SHA256SUMS.asc` (kunci OpenPGP yang sama) | `gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c SHA256SUMS` |
 

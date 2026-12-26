@@ -4,275 +4,92 @@
 
 # NetGeo
 
-**An open-source lab for network simulation and emulation.**
+**Design a network, test how it behaves, then build it with confidence.**
 
-Draw a network, break it, fix it, and see it in 3D and on a map, all in one self-hosted workspace.
+An open-source network lab that runs entirely on your own computer or server.
 
 [![CI](https://github.com/NetGeo-Network-Simmulation/netgeo/actions/workflows/backend.yml/badge.svg)](https://github.com/NetGeo-Network-Simmulation/netgeo/actions)
 [![Release](https://img.shields.io/github/v/release/NetGeo-Network-Simmulation/netgeo?include_prereleases)](https://github.com/NetGeo-Network-Simmulation/netgeo/releases)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
-![Python](https://img.shields.io/badge/python-3.12+-blue)
-![React](https://img.shields.io/badge/react-18-61dafb)
 
 <sub><!-- stats:begin -->v1.3.0 | 104 vendors | 172 device records | 266 modules | 168/172 devices with a model | 13 config targets | 2534 test functions<!-- stats:end --></sub>
 
 </div>
 
-## NetGeo in numbers
+NetGeo is made for network engineers and students. Draw the topology, configure it through each vendor's console, and watch every packet move, before a single device is bought or touched.
 
-<p align="center"><img src=".github/readme/hero.en.svg" alt="NetGeo in numbers" width="720"></p>
+## Features
 
-## Progress over time
+- **Topology.** A canvas for devices, cables, zones and notes, with undo/redo and project import and export.
+- **Packet simulation.** VLAN, STP, LACP, OSPF, IS-IS, BGP, MPLS L3VPN, VXLAN/EVPN, NAT, ACL, DHCP and IPv6. Results are deterministic: the same scenario always gives the same answer.
+- **Consoles for 14 NOS.** Cisco IOS, NX-OS and IOS-XR, Arista EOS, Juniper Junos, Huawei VRP, MikroTik RouterOS, FortiOS, PAN-OS, Nokia SR OS and SR Linux, VyOS, FRR and ZTE, each with its own syntax. Ready-made examples are in the [cheat sheet](network/cheatsheets/README.md) (in Indonesian).
+- **Virtual PCs.** Linux and Windows consoles for testing the network from the user's side.
+- **Analysis.** Capture packets per cable to pcapng, replay time, and trace the reason behind every routing decision.
+- **Emulation.** Run FRR, BIRD, Open vSwitch or your own images in containers (Linux).
+- **Configuration.** Write multi-vendor configuration from one design, or import what you already have.
+- **Teaching.** Activities with automatic grading and PDF reports.
 
-<p align="center"><img src=".github/readme/history.en.svg" alt="Progress over time: device records over time" width="720"></p>
+*The 3D Physical Plan and Maps can be tried today and are still being refined.*
 
-<sub>Weekly snapshots of the git history (re-run `python3 scripts/gen_readme_stats.py` to refresh); CI redraws every chart from the saved history so none can drift from the data.</sub>
+## Evidence in numbers
 
-<!-- TODO(screenshot): hero image, e.g. .github/assets/hero.png - topology canvas + map + 3D rack in one view.
-     Do not reference docs/ (local-only). Add the file, then replace this comment with an <img> tag. -->
-
----
-
-## What it is, in 30 seconds
-
-NetGeo is for **network engineers and students who design wireless, backbone and datacenter networks** and
-want to check the design before touching hardware. You draw a topology (or import a real device config)
-and then work on it from four angles in one app:
-
-1. **Simulate** - a deterministic, packet-level netstack (VLAN, STP, OSPF, IS-IS, BGP, MPLS, VXLAN/EVPN,
-   NAT, ACLs, QoS...) with packet capture and a per-device console. Ask "can A reach B?" and get the
-   routing decisions as evidence.
-2. **Emulate** - run real routing software (FRR, BIRD, Open vSwitch, plus VyOS and Nokia SR Linux from images you build or supply)
-   in rootless Podman containers, and compare it with the simulator.
-3. **Plan the physical network** - racks, power, fiber budgets and 3D device models built from a library of
-   equipment records.
-4. **Plan on a map** - sites, RF links and coverage, a link planner with terrain profiles and offline basemaps (GIS).
-
-It also generates multi-vendor configs from one intent, imports configs into a "digital twin", and
-includes lab and grading features for teaching. Release channel: **beta**.
-
-*Screenshots are being prepared.*
-
----
-
-## New in v1.3
-
-- **Vendor consoles:** Cisco IOS, NX-OS, IOS-XR, Arista, Juniper, Huawei, ZTE, Nokia, MikroTik, FRR, FortiOS, PAN-OS and VyOS, each with its own syntax. A console change takes effect in the simulation at once, floating static failover included. The console pops out into its own window. Console config now persists, and **Generate config** includes IP, OSPF (passive interfaces too) and the host gateway.
-- **Hand-drawn device icons** and **orthogonal or curved cables** told apart by line pattern, so they read without relying on colour.
-- **Calm monochrome UI:** accent colour only on primary actions and the selected item. Plus a **pencil startup loader** and a new **light app icon**.
-- **Canvas:** rectangle and ellipse zones, text labels, undo/redo, and link properties you can edit from the Inspector.
-- **Internet cloud:** a Cloud node can use a simulated internet with the sites you define. On Linux you can also run VMs (QEMU) with your own images.
-- **The Windows window** is now a small Rust program on top of WebView2, which makes the installer much smaller. The **native window** no longer crashes on close.
-- **Honest 3D:** verified flagship devices carry a **Verified** badge; other models show a neutral **Preview model** label.
-- The engine is prepared for a faster kernel and a desktop shell in the future.
-
-## Library, coverage and evidence
-
-Hand-drawn charts of the device library, generated by [`scripts/gen_readme_stats.py`](scripts/gen_readme_stats.py) from the device packs, bundles, NOS registry and test suite.
+Every chart is drawn automatically from the contents of this repository.
 
 <p align="center">
-  <img src=".github/readme/categories.en.svg" alt="Bar chart of device records per category" width="720"><br>
-  <img src=".github/readme/3d.en.svg" alt="Donut: share of device records that already have a 3D model" width="720"><br>
-  <img src=".github/readme/evidence.en.svg" alt="Waffle grid: share of device facts checked against a source (V) versus still UNVERIFIED" width="720"><br>
-  <img src=".github/readme/nos.en.svg" alt="Dot-and-stick chart: how deep each vendor NOS console goes" width="720">
+  <img src=".github/readme/hero.en.svg" alt="NetGeo in numbers" width="720"><br>
+  <img src=".github/readme/history.en.svg" alt="Growth of the device records over time" width="720"><br>
+  <img src=".github/readme/nos.en.svg" alt="Depth of each NOS console" width="720"><br>
+  <img src=".github/readme/categories.en.svg" alt="Device records per category" width="720"><br>
+  <img src=".github/readme/3d.en.svg" alt="Share of devices with a 3D model" width="720"><br>
+  <img src=".github/readme/evidence.en.svg" alt="Share of device facts checked against their source" width="720">
 </p>
 
----
+The simulator is also checked against real routers: the same topology runs in FRR and the OSPF and BGP results are compared. [ORACLE_HARNESS.md](backend/tests/ORACLE_HARNESS.md) explains how.
 
-## Features available today
+## Installation
 
-Only what has code and tests in this repository.
+### Desktop application
 
-- **Deterministic network simulation:** MAC learning, VLAN, RSTP, LACP/LAG, VRRP, OSPF (multi-area, DR/BDR, external), IS-IS (DIS), BGP (FSM, best-path, policy), MPLS L3VPN, VXLAN/EVPN, Segment Routing without LDP, NAT44/NAT64/NPTv6/DNS64, IPv6 ACL and ECMP, IPv4 fragmentation, TCP state machine, QoS shaping, DHCP, ARP aging.
-- **Replay and debugging:** time machine (seek), event queue, per-link packet capture (pcapng + filters).
-- **Real NOS emulation:** FRR, BIRD, Open vSwitch and SR Linux (bring-your-own-image) in rootless Podman, with node quotas and a host RAM budget; compared against the simulator by oracle tests (FRR, Batfish).
-- **Multi-vendor config:** generator from a single intent, import, diff, export; digital twin (import, drift, link inference).
-- **Physical planning:** 2.5D physical plant, 3D racks with modules/PSUs/hot-swap, auto-rack, straight/crossover cables with auto-MDIX, power and heat budgets, a power graph (utility-ATS-UPS-PDU-PSU) with failure simulation (N/N+1/2N), 3D panel state (LEDs and buttons), APC and Rittal racks.
-- **RF planning and maps:** FSPL, Okumura-Hata, COST-231, P.1546-lite, P.838 rain fade, PtP/PtMP, coverage raster, elevation/LOS/Fresnel profiles, offline vector MBTiles maps.
-- **Education:** activities with automatic grading, author and student modes, PDF/HTML reports, failure-injection scenarios.
-- **Device library:** 103 vendors, 170 device records, 266 modules, removable `.ngpack` bundles (current numbers in the charts above).
-- **Distribution:** native window (AppImage, .deb, .rpm, .tar.gz, .exe, .dmg), headless mode, updater with tag pinning, security hardening (auth, SSRF, body-size limits).
+Download the file for your operating system from [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases).
 
-Known limits are listed [below](#known-limits).
-
----
-
-## Architecture at a glance
-
-```
- Browser or native window            React 18 + TypeScript, Vite, React Flow, MapLibre GL, three.js
-            |  REST + WebSocket
- FastAPI backend (backend/app)       API, auth, services, project store (PostgreSQL in Docker)
-            |
-   +--------+-------------------+------------------------------+
-   |                            |                              |
- engine/netstack              engine/emulation              config-gen
- deterministic packet         Podman-managed NOS            Jinja2 templates:
- simulator (pure Python)      containers (FRR, BIRD...)     one intent -> many NOS configs
-
- network/devices   device packs (JSON + GLB models built with Blender), removable .ngpack bundles
-```
-
-Console cheat sheet per NOS, every command tested (in Indonesian): [network/cheatsheets/](network/cheatsheets/README.md).
-
-Developer documentation: [dev-docs/](dev-docs/) ([architecture](dev-docs/ARCHITECTURE.md), [engine guide](dev-docs/ENGINE-GUIDE.md),
-[frontend guide](dev-docs/FRONTEND-GUIDE.md), [testing](dev-docs/TESTING.md)).
-
----
-
-## Install
-
-NetGeo ships in five forms. On Linux the download is large on purpose: its native window bundles its own Qt runtime. On Windows the window is a small Rust program on the system's WebView2.
-
-| # | Form | Frontend | Backend | Map | Status |
-|---|---|---|---|---|---|
-| 1 | Native, fully offline | native window | local | open-source tiles | **ready with a local MBTiles file**; without one, only the basemap falls back online |
-| 2 | Native + Google Maps | native window | local | Google Maps API | **not built** |
-| 3 | Native + remote backend | native window | your server | online | **ready** - pick a server in `Settings -> Runtime` |
-| 4 | Headless | browser | local | online or local | **works today** - `--no-window` |
-| 5 | Full online | browser | your server | online | **works today** - the Docker install below |
-
-**Download a release (fastest).** Get them from [Releases](https://github.com/NetGeo-Network-Simmulation/netgeo/releases/latest) (version `1.3.0`):
-
-| Platform | Architecture | File |
+| System | File | How to install |
 |---|---|---|
-| Linux | amd64 | `netgeo_1.3.0_linux_amd64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
-| Linux | arm64 | `netgeo_1.3.0_linux_arm64.deb` / `.rpm` / `.AppImage` / `.tar.gz` |
-| Windows | x64 | `netgeo_1.3.0_windows_amd64.exe` |
-| Windows | arm64 (experimental) | `netgeo_1.3.0_windows_arm64.exe` |
-| macOS | Apple Silicon | `netgeo_1.3.0_macos_arm64.dmg` |
-| macOS | Intel | `netgeo_1.3.0_macos_amd64.dmg` |
+| Windows 10/11 | `windows_amd64.exe` | Run it and follow the steps. No administrator rights needed. |
+| Debian, Ubuntu | `linux_amd64.deb` | `sudo apt install ./netgeo_*_linux_amd64.deb` |
+| Fedora, RHEL | `linux_amd64.rpm` | `sudo dnf install ./netgeo_*_linux_amd64.rpm` |
+| Other Linux | `linux_amd64.AppImage` | `chmod +x netgeo_*.AppImage`, then run it |
+| macOS | `macos_arm64.dmg` (Apple Silicon) or `macos_amd64.dmg` (Intel) | Drag NetGeo to Applications |
 
-Verify integrity: download `SHA256SUMS` from the same release, then run `sha256sum -c SHA256SUMS --ignore-missing` (macOS: `shasum -a 256 -c SHA256SUMS`; Windows PowerShell: `Get-FileHash <file>` and compare the line).
+`arm64` builds for Linux and Windows are on the same page. Linux needs glibc 2.35 (amd64) or 2.39 (arm64).
 
-Honest notes:
-- **macOS is not signed or notarized.** On first launch: right-click the app > **Open** > Open (or System Settings > Privacy & Security > Open Anyway).
-- **Windows arm64 is experimental:** its build never blocks a release and it is not verified on real hardware.
-- **Linux arm64 needs glibc 2.39+** (e.g. Ubuntu 24.04+); Linux amd64 needs glibc 2.35+.
+**The first launch.** The installers are not digitally signed yet, so the operating system asks for confirmation. On Windows choose **More info > Run anyway**; on macOS open **System Settings > Privacy & Security > Open Anyway**. Check a download against `SHA256SUMS` on the release page.
 
-Quick per-OS guide:
-- **Debian/Ubuntu:** `sudo apt install ./netgeo_1.3.0_linux_amd64.deb`
-- **Fedora/RHEL:** `sudo dnf install ./netgeo_1.3.0_linux_amd64.rpm`
-- **Other distros:** `chmod +x netgeo_1.3.0_linux_amd64.AppImage && ./netgeo_1.3.0_linux_amd64.AppImage`
-- **Windows:** run the `.exe` and follow the wizard.
-- **macOS:** open the `.dmg`, drag NetGeo to Applications, first launch via right-click > Open.
+### Server
 
-**Docker / server (form 5).** Needs Git, Docker + Compose and a free port **8090** (`HTTP_PORT` overrides it).
+Needs Git and Docker Compose.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/NetGeo-Network-Simmulation/netgeo/main/bootstrap.sh | bash
-# or:  git clone https://github.com/NetGeo-Network-Simmulation/netgeo.git && cd netgeo && ./install.sh   (Windows: .\install.ps1)
+git clone https://github.com/NetGeo-Network-Simmulation/netgeo.git
+cd netgeo
+./install.sh          # Windows: .\install.ps1
 ```
 
-The installer generates secrets, builds the stack (PostgreSQL + FastAPI + React behind nginx), waits for
-`/api/health` and prints the URL (`http://localhost:8090`, API docs at `/docs`). Useful flags: `--rebuild`,
-`--down`, `--reset` (deletes data), `./uninstall.sh [--purge]`.
-
-**Headless (form 4).** `python packaging/launcher.py --no-window` (or `NETGEO_NO_WINDOW=1`) runs the backend
-locally and opens your regular browser.
-
-**Remote engine and offline map.** In `Settings -> Runtime` choose where the engine lives; the native app can also start
-against a remote engine with `netgeo --engine-origin https://host:port`. For a fully offline basemap run
-`./install.sh --offline-map=/path/to/region.mbtiles` or copy a file to `~/.config/netgeo/offline-map.mbtiles`.
-
-More detail: [NetGeo/11_INSTALLATION.md](NetGeo/11_INSTALLATION.md) (step-by-step install guide) and
-[packaging/README.md](packaging/README.md) (what each release asset contains, offline map wiring).
-
-<details>
-<summary>Run backend / frontend directly (development)</summary>
-
-```bash
-# Backend
-cd backend
-python3.12 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000   # http://localhost:8000/docs
-pytest -q
-
-# Frontend
-cd frontend
-npm install
-npm run dev                                 # http://localhost:5180
-```
-
-</details>
-
----
-
-## Why the engine is worth trusting
-
-Most simulators are only consistent with themselves. NetGeo also runs **oracle tests**: the same
-topology runs once in the deterministic Python engine and once in a real **FRR 10.7** container,
-and the results are compared against the RFC rules, not CLI formatting or timing.
-
-| Comparison | RFC rule | Result |
-|---|---|---|
-| OSPF DR/BDR election (RFC 2328 s9.4/s7.3), non-preemptive | Who is elected, and a higher-priority router arriving later does not displace the incumbent | **Match** |
-| BGP best-path - shortest AS-path | The route with the shorter AS-path wins | **Match** |
-| BGP best-path - eBGP over iBGP | eBGP-learned routes are preferred over iBGP when all else is equal | **Match** |
-
-Zero mismatches across the cases run so far. See [`backend/tests/ORACLE_HARNESS.md`](backend/tests/ORACLE_HARNESS.md)
-for how a case is built. The local-pref, ORIGIN and MED tie-breakers have oracle cases too (`test_oracle_bgp.py`). Oracle workflows run on demand and weekly and are not a required check.
-
----
+Open `http://localhost:8090` when it finishes. Remove it with `./uninstall.sh`. The [installation guide](NetGeo/11_INSTALLATION.md) covers ports, the firewall and updates; offline maps are in the [packaging guide](packaging/README.md).
 
 ## Known limits
 
-Stated plainly, because a missing feature you know about beats a claimed one that breaks:
-
-- IS-IS is level-2 single-area only. LDP is "lite" (no real LDP session); VPNv4 and EVPN routes travel on a
-  simplified side channel rather than full MP-BGP sessions.
-- No RSVP-TE and no EVPN Type-5 or anycast gateway.
-- QoS and TCP are behavioural models; TCP is not a byte-accurate transport stack.
-- Config import understands IOS-like and RouterOS configs only, and ignores stanzas it does not know.
-- The Windows x64 installer has been installed and used on a real Windows 11 machine; the arm64 and macOS builds have not been tried on real hardware.
-- The shared server form (5) has no multi-tenant isolation.
-- Form 2 (Google Maps) does not exist, and form 1 needs a MBTiles file to be fully offline.
-- Emulation needs rootless Podman, so it is Linux-only.
-
----
-
-## Roadmap
-
-Direction, not a promise or a schedule:
-
-- **Engine:** oracle cross-checks for the remaining BGP tie-breakers, real MP-BGP sessions for VPNv4/EVPN, IS-IS level 1.
-- **Distribution:** end-to-end verification of the macOS and Windows arm64 builds, an offline basemap bundle, the Google Maps form.
-- **Device library:** raise evidence quality (the V / UNVERIFIED chart is the scoreboard), more 3D coverage, vendor packs as removable `.ngpack` bundles, outdoor site and tower placement.
-- **Emulation:** more NOS through bring-your-own-image, and simulated administrator desktops.
-- **Product:** UI localization and a browsable device-pack library.
-
-**Stack:** Python 3.12+, FastAPI, Pydantic, PostgreSQL, Pytest / React 18, TypeScript, Vite, Zustand, React Flow, MapLibre GL, three.js, Tailwind CSS /
-Docker Compose behind nginx, PyInstaller + a native window (Rust/WebView2 on Windows, Qt on Linux, WKWebView on macOS), rootless Podman.
-
----
+- IS-IS is level 2 with a single area. OSPFv3 and BGP for IPv6 are not simulated.
+- FortiOS and PAN-OS blocking rules are stored but not enforced.
+- BGP is not available in the ZTE console.
+- Container emulation runs on Linux only.
+- The server edition does not separate data between users.
 
 ## Contributing
 
-Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) (local setup, CI commands, branch/PR flow).
+Start with [CONTRIBUTING.en.md](CONTRIBUTING.en.md) to set up a development environment, and [dev-docs](dev-docs/ARCHITECTURE.md) for the architecture. Report bugs and ideas in [Issues](https://github.com/NetGeo-Network-Simmulation/netgeo/issues). Report vulnerabilities privately as described in [SECURITY.en.md](SECURITY.en.md).
 
-- Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-- Sign off every commit with the [DCO](DCO): `git commit -s`.
-- **Repo allowlist rule:** this public repo holds only the application, install guides and legal/collaboration
-  docs. `scripts/check_repo_allowlist.py` reads [`scripts/repo_allowlist.txt`](scripts/repo_allowlist.txt) and fails CI on
-  anything else (research notes, QA output, design docs, local data, secrets, vendor logos). Check locally with
-  `python3 scripts/check_repo_allowlist.py`.
-- Regenerate the charts above with `python3 scripts/gen_readme_stats.py` after changing device packs or tests.
-- Bugs and ideas: [Issues](https://github.com/NetGeo-Network-Simmulation/netgeo/issues).
+## License
 
-## Security
+[Apache-2.0](LICENSE). Copyright 2026 Muhammad Surya Ragasin and the NetGeo contributors. Third-party licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Vendor names and trademarks belong to their owners; see [LEGAL.md](LEGAL.md).
 
-Please report vulnerabilities **privately** through GitHub private vulnerability reporting, see [SECURITY.md](SECURITY.md).
-
-## Code signing policy
-
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)
-What is signed, who approves a signature and how releases are built: [Code signing policy](CODE_SIGNING_POLICY.en.md).
-
-## Licence and ownership
-
-- **Licence:** [Apache-2.0](LICENSE) - Copyright 2026 Muhammad Surya Ragasin and NetGeo contributors ([NOTICE](NOTICE)).
-  Third-party licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the [SBOM](sbom/netgeo.cdx.json).
-- **Owner and copyright holder:** Muhammad Surya Ragasin ([@suryaex](https://github.com/suryaex)), started in a Politeknik Negeri Sriwijaya (D4 Telecommunication Engineering) context.
-- **Trademarks:** all product and company names mentioned are trademarks of their respective owners. Logos are outside the
-  Apache-2.0 grant and are pruned from every published 3D model and bundle. Details, NOS images and map tile terms: [LEGAL.md](LEGAL.md).
+**Code signing policy:** [CODE_SIGNING_POLICY.en.md](CODE_SIGNING_POLICY.en.md). Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).

@@ -12,7 +12,7 @@ built, and what the program sends over the network. It is linked from the projec
 
 | Artifact | Signed with | How to verify |
 |---|---|---|
-| Windows installer `netgeo-<version>-setup.exe` | Authenticode, certificate issued by SignPath Foundation, signing service SignPath.io | File properties > Digital Signatures, or `Get-AuthenticodeSignature` |
+| Windows installer `netgeo_<version>_windows_<arch>.exe` | Authenticode, certificate issued by SignPath Foundation, signing service SignPath.io | File properties > Digital Signatures, or `Get-AuthenticodeSignature` |
 | Git release tags `v*` | OpenPGP (ed25519) release key of the maintainer | `git verify-tag <tag>` with the public key in `packaging/keys/netgeo-release.asc` |
 | Linux artifacts (AppImage, `.deb`, `.rpm`, tarball) and the Windows installer's hash | `SHA256SUMS` attached to the release, plus detached signature `SHA256SUMS.asc` (same OpenPGP key) | `gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c SHA256SUMS` |
 

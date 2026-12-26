@@ -370,6 +370,8 @@ jobs:
           set -euo pipefail
           v="$(sed -n 's/^APP_VERSION = "\(.*\)"/\1/p' backend/app/core/config.py)"
           {
+            cat ".github/release-notes/$v.md"  # what changed is told here, not in the README
+            echo
             ./scripts/release/gen-release-notes.sh dist-release "$v"
             echo
             echo "Code signing policy, team roles and privacy policy: [CODE_SIGNING_POLICY.en.md](https://github.com/${{ github.repository }}/blob/main/CODE_SIGNING_POLICY.en.md)"
