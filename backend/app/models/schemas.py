@@ -1546,6 +1546,9 @@ class ProductSelectRequest(_Base):
     tx_height_m: float = Field(30.0, gt=0)
     rx_height_m: float = Field(5.0, gt=0)
     misc_loss_db: float = 0.0
+    # Where the link stands, so the radio rules of that country can be checked; without it nothing is said about them.
+    lat: float | None = Field(None, ge=-90, le=90)
+    lon: float | None = Field(None, ge=-180, le=180)
     candidates: list[RadioCandidate] = Field(..., min_length=1)
 
 
@@ -1558,6 +1561,7 @@ class ProductSelectItem(_Base):
     margin_per_cost: float
     link_closes: bool                  # margin ≥ 0 and an MCS is usable
     meets_target: bool                 # link_closes AND throughput ≥ target
+    rule_warnings: list[str] = Field(default_factory=list)   # services/radio_rules.py
 
 
 class ProductSelectResult(_Base):

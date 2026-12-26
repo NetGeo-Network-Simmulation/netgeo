@@ -676,6 +676,7 @@ function ProductSelectResultView({ res }: { res: ProductSelectResult }) {
               <span>cost {r.cost}</span>
               <span>{r.margin_per_cost.toFixed(3)}/cost</span>
             </div>
+            {!!r.rule_warnings?.length && <div className="mt-1.5"><RuleNotice warnings={r.rule_warnings} /></div>}
           </div>
         ))}
       </div>

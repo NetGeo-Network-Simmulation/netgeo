@@ -38,3 +38,12 @@ async def test_a_link_and_a_sector_carry_the_warnings(client):
     assert len(loud) == 1 and loud[0].startswith("End B radiates 43.0 dBm")
     sector = {"lat": -6.2, "lon": 106.8, "azimuth_deg": 0, "beamwidth_deg": 90, "freq_mhz": 5775, "tx_power_dbm": 23, "tx_gain_dbi": 16, "cpes": [{"id": "c", "distance_m": 500, "bearing_deg": 5}]}
     assert "39.0 dBm" in (await client.post("/api/rf/ptmp", json=sector)).json()["rule_warnings"][0]
+
+
+async def test_auto_select_says_which_radios_break_the_rules(client):
+    ask = {"distance_m": 3000, "freq_mhz": 5775, "target_throughput_mbps": 10, "candidates": [
+        {"name": "loud", "tx_power_dbm": 25, "antenna_gain_dbi": 23, "rx_sensitivity_dbm": -85, "cost": 1},
+        {"name": "legal", "tx_power_dbm": 13, "antenna_gain_dbi": 23, "rx_sensitivity_dbm": -85, "cost": 1}]}
+    here = {r["name"]: r["rule_warnings"] for r in (await client.post("/api/rf/product-select", json={**ask, "lat": -6.2, "lon": 106.8})).json()["ranked"]}
+    assert here["legal"] == [] and here["loud"][0].startswith("It radiates 48.0 dBm")
+    assert all(r["rule_warnings"] == [] for r in (await client.post("/api/rf/product-select", json=ask)).json()["ranked"])

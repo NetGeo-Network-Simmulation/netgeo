@@ -394,6 +394,8 @@ export const useRfStore = create<RfState>((set, get) => ({
   calculateProductSelect: async () => {
     const s = get();
     if (s.psCandidates.length === 0) return;
+    // the link's own end when one is chosen, else any device on the map: enough to know the country
+    const at = (s.aId && rfNode(s.aId)) || [...useTopologyStore.getState().nodes.keys()].map(rfNode).find(Boolean);
     const body: ProductSelectRequest = {
       distance_m: s.psDistanceM,
       freq_mhz: s.psFreqMhz,
@@ -402,6 +404,7 @@ export const useRfStore = create<RfState>((set, get) => ({
       tx_height_m: s.psTxHeightM,
       rx_height_m: s.psRxHeightM,
       misc_loss_db: s.psMiscLossDb,
+      ...(at && { lat: at.lat, lon: at.lng }),
       candidates: s.psCandidates,
     };
     set({ psLoading: true, psError: null });

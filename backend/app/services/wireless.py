@@ -30,6 +30,7 @@ from app.models import (
     WirelessLink,
     WirelessPlanResult,
 )
+from app.services.radio_rules import outdoor_warnings
 from engine import propagation as prop
 from engine import wireless as rf
 
@@ -563,6 +564,7 @@ def product_select(req: ProductSelectRequest) -> dict:
             "margin_per_cost": round(margin / c.cost, 4),
             "link_closes": link_closes,
             "meets_target": meets,
+            "rule_warnings": [] if req.lat is None or req.lon is None else outdoor_warnings(req.lat, req.lon, req.freq_mhz, [("It", c.tx_power_dbm + c.antenna_gain_dbi, c.bandwidth_mhz)]),
         })
     ranked.sort(key=lambda r: (-r["margin_per_cost"], r["name"]))
     return {

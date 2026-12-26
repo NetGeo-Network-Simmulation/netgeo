@@ -983,6 +983,9 @@ export interface ProductSelectRequest {
   tx_height_m?: number;
   rx_height_m?: number;
   misc_loss_db?: number;
+  /** Where the link stands, for the radio rules of that country. */
+  lat?: number;
+  lon?: number;
   candidates: RadioCandidate[];
 }
 export interface ProductSelectItem {
@@ -994,6 +997,7 @@ export interface ProductSelectItem {
   margin_per_cost: number;
   link_closes: boolean;
   meets_target: boolean;
+  rule_warnings?: string[];
 }
 export interface ProductSelectResult {
   distance_m: number;
