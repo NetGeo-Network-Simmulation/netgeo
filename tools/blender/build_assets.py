@@ -986,17 +986,23 @@ def _lug(filename, parts):
     export_glb(obj, f'{filename}.glb')
 
 
-def build_lug_two_hole():
-    """Two-hole compression lug of a rectifier's load terminal: 1/4 in holes on 5/8 in centres, 0.625 in wide (Vertiv NetSure 7100
-    installation manual IM582127000). Origin between the holes on the terminal, +Z into it, cable leaving along +Y at y = 0.056.
-    Barrel length and palm thickness UNVERIFIED."""
+def build_ferrule():
+    """Wire-end ferrule with a plastic collar on a 10 mm2 lead, as a box clamp takes a fine-stranded conductor (DIN 46228-4: red for
+    10 mm2). Origin at the mouth of the clamp, pin along +Z into it, cable leaving along -Z at z = -0.007. Collar diameter UNVERIFIED."""
     clear_scene()
-    hole, pitch = 0.0067, 0.015875
-    y = 0.026
-    barrel = _along_y(lathe('barrel', [(y - 0.003, 0.0040), (y, 0.0066), (y + 0.014, 0.0066)], TINNED, sides=22), -0.0066)
-    sleeve = _along_y(lathe('sleeve', [(y + 0.010, 0.0070), (y + 0.0104, 0.0077), (y + 0.029, 0.0080), (y + 0.030, 0.0068)], SHRINK, sides=22), -0.0066)
-    _lug('lug-two-hole', [_tongue('palm', 0.0156, y, [(0, -pitch / 2), (0, pitch / 2)], hole, 0.0024, y0=-pitch / 2), barrel, sleeve,
-                          _screw('bolt-a', 0, -pitch / 2, 0.0040, -0.0024), _screw('bolt-b', 0, pitch / 2, 0.0040, -0.0024)])
+    _lug('ferrule', [lathe('pin', [(0.0120, 0.0017), (0.0118, 0.0021), (-0.0005, 0.0023)], TINNED, sides=18),
+                     lathe('collar', [(0.0, 0.0024), (-0.0006, 0.0030), (-0.0060, 0.0036), (-0.0080, 0.0040), (-0.0088, 0.0036)], (0.62, 0.035, 0.03), sides=20)])
+
+
+def build_mcb_bridge():
+    """Bridge over four 13 mm breaker poles in parallel (200 A) with an M8 stud for a ring lug (CBI QY data sheet: "bridge terminal").
+    Origin on top of the breakers in the middle of the four, +Z down into them, +Y to the front. Plate UNVERIFIED."""
+    clear_scene()
+    parts = [bevelled('plate', (0.0500, 0.0190, 0.0030), (0, 0.0010, -0.0015), TINNED, 0.0005, 1)]
+    parts += [bevelled('tongue', (0.0070, 0.0070, 0.0100), (0.013 * (k - 1.5), 0, 0.0050), TINNED, 0, 1) for k in range(4)]
+    obj = join(parts, 'mcb-bridge')
+    add_material(obj, 'mcb-bridge', WHITE)
+    export_glb(obj, 'mcb-bridge.glb')
 
 
 def build_lug_ring():
@@ -3200,7 +3206,7 @@ if __name__ == '__main__':
                      'connector-sfp-dac': build_sfp_dac, 'connector-qsfp-dac': build_qsfp_dac, 'connector-sfp-rj45': build_sfp_rj45,
                      'connector-qsfp-lc': lambda: build_qsfp_optical('lc'), 'connector-qsfp-mpo': lambda: build_qsfp_optical('mpo'),
                      'connector-iec-c13': lambda: build_iec_plug('c13'), 'connector-iec-c19': lambda: build_iec_plug('c19'),
-                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug, 'adapter-wall': build_adapter_wall, 'plug-dc-barrel': build_plug_dc_barrel, 'lug-two-hole': build_lug_two_hole, 'lug-ring': build_lug_ring, 'lug-ring-small': build_lug_ring_small, 'lug-fork': build_lug_fork, 'lug-ring-90': build_lug_ring_90, 'lug-two-hole-90': build_lug_two_hole_90, 'plug-epc': build_plug_epc, 'plug-dc-inline': build_plug_dc_inline,
+                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug, 'adapter-wall': build_adapter_wall, 'plug-dc-barrel': build_plug_dc_barrel, 'ferrule': build_ferrule, 'mcb-bridge': build_mcb_bridge, 'lug-ring': build_lug_ring, 'lug-ring-small': build_lug_ring_small, 'lug-fork': build_lug_fork, 'lug-ring-90': build_lug_ring_90, 'lug-two-hole-90': build_lug_two_hole_90, 'plug-epc': build_plug_epc, 'plug-dc-inline': build_plug_dc_inline,
                      'outlet-iec-c13': lambda: build_outlet_iec('c13'), 'outlet-iec-c19': lambda: build_outlet_iec('c19'),
                      **{f'{part}-{std}': globals()[f'build_{part}_{std}'] for part in ('outlet', 'plug') for std in ('cee7', 'bs1363', 'nema5', 'as3112')}})
         fast.update({'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,

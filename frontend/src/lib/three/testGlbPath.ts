@@ -14,6 +14,6 @@ export function glbFile(url: string): string {
 
 /** Logo mesh expectation: present when the overlay supplies originals, absent from the pruned tracked models. */
 export function expectLogo(scene: { getObjectByName(n: string): unknown }, expectFn: (v: unknown) => { toBe(x: unknown): void; toBeDefined(): void; toBeUndefined(): void }): void {
-  const logo = scene.getObjectByName('logo') as { material?: { name: string } } | undefined;
+  const logo = (scene.getObjectByName('logo') ?? scene.getObjectByName('cover_logo')) as { material?: { name: string } } | undefined;
   if (HAS_LOGOS) { expectFn(logo).toBeDefined(); expectFn(logo?.material?.name).toBe('logo'); } else expectFn(logo).toBeUndefined();
 }

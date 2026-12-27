@@ -1149,6 +1149,110 @@ def build_cabinet(key, out):
 
 
 
+def _netsure_distribution(m, y0):
+    """Breakers, neutral bar and positive bar inside a NetSure 7100, `y0` = the front plane. Cables enter the breakers and the clamps
+    from above. Breaker outline: CBI QY, 13 mm (97.2 x 69.8 mm); the place of each part in depth is an authored cue."""
+    n = spec.NETSURE
+    at = lambda d: y0 + d
+    top, height = n['top'], 97.2
+    mid = top - height / 2
+    m.box('nickel', (0, at(82), mid), (434, 7, 35), skip='+y')                          # DIN rail
+    m.box('nickel', (0, at(46), top - height - 19), (430, 4, 16))                       # feeding bar
+    for i in range(n['n']):
+        x = n['x0'] - n['pitch'] * i
+        m.box('button', (x, at(49.5), mid), (12.6, 57, 45), skip='+y')                  # escutcheon
+        for s in (-1, 1):
+            z = mid + s * (height / 2 + 22.5) / 2
+            m.box('button', (x, at(58), z), (12.6, 40, height / 2 - 22.5), skip='+y')   # shoulders with a terminal each
+            m.frustum('screw', 'screw', x, at(38), z + s * 4, 3.0, 2.8, .5, -1, n=10)
+            m.box('screw-slot', (x, at(37.4), z + s * 4), (4.4, .1, .8), skip='+y')
+        m.box('psu-label', (x, at(20.9), mid - 14), (9, .2, 9), skip='+y')              # rating label
+        m.box('psu-handle', (x, at(15), mid + 3), (6.4, 12, 9), skip='+y')              # lever, up = on
+        m.box('led-green', (x, at(20.9), mid + 14), (6.4, .2, 3), skip='+y')
+        m.box('nickel', (x, at(n['mouth']), top + .1), (9.4, 11, .3), skip='-z')        # cage of the top terminal, open upwards
+        m.box('cavity', (x, at(n['mouth']), top + .3), (7.6, 8.6, .15), skip='-z')
+        m.box('pull-orange', (x, at(52), top - height - 9), (4.6, 4.6, 19), skip='+z')  # supply lead from the feeding bar
+    for i in range(n['n'] - 1):                                                         # neutral bar: a clamp beside every breaker
+        x = n['x0'] - n['pitch'] * (i + .5)
+        m.box('nickel', (x, at(n['clamp']), top - 8), (11.4, 14, 16), skip='-z')
+        m.box('cavity', (x, at(n['clamp']), top + .1), (7.6, 8.6, .15), skip='-z')
+        m.frustum('screw', 'screw', x, at(n['clamp'] - 7), top - 9, 3.0, 2.8, .5, -1, n=10)
+    m.box('nickel', (0, at(n['stud']), top - 2), (430, 28, 4))                          # positive bar behind it, bolted
+    m.box('nickel-dark', (0, at(118), top - 12), (430, 22, 5))
+    for s in (-1, 1):
+        m.box('jack-plastic', (s * 212, at(130), 10), (6, 40, 120))
+
+
+def build_vertiv_netsure7100(out):
+    """NetSure 7100 Standard with its distribution drawn behind the front cover. The cover is a set of meshes of its own (`cover_*`,
+    hinge line `cover_hinge`): the app hangs it on its lower edge, where the manual's figures show it let down."""
+    sku = spec.vertiv_netsure7100()
+    m = fx.Model(sku['prefix'], sku)
+    f0, r0 = -sku['L'] / 2 + 2.6, sku['L'] / 2
+    front, rear = _chassis(m, sku, f0, r0)
+    _ears(m, sku, f0, 'ear-silver')
+    anchors = []
+    _pwr_parts(m, front, sku['fparts'], f0 + .1, anchors)
+    z0, x0, xr, zt = spec.NETSURE['cover_z'] + 1.2, -122.0, 215.0, 106.0
+    depth = 428.0
+    hole = front.hole(fx.ccw([(-xr, z0), (xr, z0), (xr, zt), (-xr, zt)]))
+    m.wall('nickel', hole, front.y, front.inn(depth), inward=True)
+    m.fill('detail', [hole], front.inn(depth), front.side, spec.swatch_uv('nickel-dark'))
+    # NCU in its corner: network and USB jack at the left, display, four keys at the right (figure of the NCU in the manual)
+    ncu = fx.Panel(m, f0, -1, spec.swatch_uv('psu-body'), 90.0, 43.0, skirt=1.8, chamfer=.6)
+    ncu.outer = [(x - 168.5, z - 43.0) for x, z in ncu.outer]
+    m.box('psu-body', (-168.5, f0 + 76.8, -43), (90, 150, 43), skip='-y')
+    fx.rj45(ncu, -204, -36)
+    fx.usb_a(ncu, -204, -53)
+    for i, sw in enumerate(('led-green', 'led-off', 'led-off')):
+        fx.led(ncu, -178 + 9 * i, -26, sw)
+    fx.lcm(ncu, -169, -46, 44, 31)
+    for z, action in ((-30, 'esc'), (-38.5, 'up'), (-47, 'down'), (-55.5, 'ok')):
+        fx.button(ncu, -135, z, 2.6, action)
+    m.fill('detail', [ncu.outer] + ncu.holes, ncu.y, ncu.side, spec.swatch_uv('psu-body'))
+    _netsure_distribution(m, f0)
+    # rear: cables leave below the top cover through a foam strip, air through the perforated back
+    slot = fx.pit(rear, fx.rect_poly(0, 90, 424, 36, chamfer=1.0), 5.0)
+    m.fill('detail', [slot], rear.inn(1.2), rear.side, spec.swatch_uv('rubber'))
+    for x in (-150, -50, 50, 150):
+        fx.vent_slots(rear, x, 20, 84, 60, 9, 5.0)
+        fx.vent_slots(rear, x, -86, 84, 34, 5, 5.0)
+    # cover: one folded plate, two bands of slots
+    y = -sku['L'] / 2 + .4
+    lid = [(x0 - 1, z0 - .8), (xr + 3, z0 - .8), (xr + 3, zt + 2), (-xr - 3, zt + 2), (-xr - 3, -20.8), (x0 - 1, -20.8)]
+    slots = [fx.stadium_poly(x, z, 21, 5.4) for z in (95, 86, 77) for x in (-190 + 25.4 * i for i in range(16))]
+    slots += [fx.stadium_poly(x, z, 18, 5.0) for z in (-29, -38, -47, -56) for x in (-104 + 22.2 * i for i in range(14))]
+    slots = [fx.ccw(s) for s in slots]
+    badge = fx.rect_poly(-203 + 9 * spec.SKINS['vertiv']['logo_aspect'] / 2, 50, 9 * spec.SKINS['vertiv']['logo_aspect'] + 6, 15, chamfer=1)
+    m.part = 'cover_face'
+    m.fill('face', [fx.ccw(lid)] + slots, y, -1, lambda px, py, pz: spec.uv_front(sku, px, pz))
+    m.part = 'cover_plate'
+    m.fill('detail', [fx.ccw(lid)] + slots, y + 1.5, 1, spec.swatch_uv('psu-body'))
+    m.wall('psu-body', fx.ccw(lid), y, y + 1.5, inward=False)
+    for s in slots:
+        m.wall('psu-body', s, y, y + 1.5, inward=True)
+    for x in (-208, 208):
+        m.frustum('screw', 'screw', x, y, 101, 3.4, 3.0, .35, -1, n=12)
+    m.wall('jack-plastic', badge, y - .15, y, inward=False)
+    m.fill('detail', [badge], y - .15, -1, spec.swatch_uv('jack-plastic'))
+    _, _, lx, lz, lh = next(i for i in sku['front'] if i[0] == 'logo')
+    lw = lh * spec.SKINS['vertiv']['logo_aspect']
+    m.part = 'cover_logo'
+    m.face('logo', [(lx, y - .3, lz - lh / 2), (lx + lw, y - .3, lz - lh / 2), (lx + lw, y - .3, lz + lh / 2), (lx, y - .3, lz + lh / 2)],
+           lambda px, py, pz: ((px - lx) / lw, (pz - lz) / lh + .5), Vector((0, -1, 0)))
+    m.part = None
+    m.empty('cover_hinge', 0, y, z0 - .8)
+    for p in (front, rear):
+        p.build()
+    objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
+    for name, location in anchors:
+        anchor = bpy.data.objects.new(name, None)
+        anchor.location = Vector(location) * .001
+        bpy.context.scene.collection.objects.link(anchor)
+        objs.append(anchor)
+    fx.export(objs, out)
+
+
 def build_delta_dps2900b(out):
     """CellD 100 shelf in the exact official 4-load-breaker visual option."""
     sku = spec.SKUS['delta-dps2900b']()
@@ -1178,6 +1282,8 @@ def build_delta_dps2900b(out):
     anchors = []
     _pwr_parts(m, front, sku['fparts'], f0 + .1, anchors)
     _pwr_parts(m, rear, sku['rparts'], r0, anchors)
+    slot = fx.pit(rear, fx.rect_poly(0, 33, 420, 14, chamfer=1.0), 5.0)  # cables leave at the top of the rear, through foam
+    m.fill('detail', [slot], rear.inn(1.2), rear.side, spec.swatch_uv('rubber'))
 
     # High-voltage warning plaque at the lower-right end of the rectifier row.
     plaque_x, plaque_z = 198.5, -21.0
@@ -1447,7 +1553,7 @@ BUILDERS = {
     'raritan-px4': (_power('raritan-px4'), os.path.join('brands', 'raritan', 'px4-5161-e7m27.glb')),
     'apc-apdu9941': (_power('apc-apdu9941'), os.path.join('brands', 'apc', 'apdu9941.glb')),
     'cyberpower-pdu44005': (_power('cyberpower-pdu44005'), os.path.join('brands', 'cyberpower', 'pdu44005.glb')),
-    'vertiv-netsure7100': (_power('vertiv-netsure7100'), os.path.join('brands', 'vertiv', 'netsure-7100-17k5.glb')),
+    'vertiv-netsure7100': (build_vertiv_netsure7100, os.path.join('brands', 'vertiv', 'netsure-7100-17k5.glb')),
     'vertiv-pss4850': (_power('vertiv-pss4850'), os.path.join('brands', 'vertiv', 'pss4850-23gv.glb')),
     'vertiv-invcassette': (_power('vertiv-invcassette'), os.path.join('brands', 'vertiv', 'netsure-inverter-cassette.glb')),
     'delta-dph80k': (lambda out: build_cabinet('delta-dph80k', out), os.path.join('brands', 'delta', 'modulon-dph-80k.glb')),

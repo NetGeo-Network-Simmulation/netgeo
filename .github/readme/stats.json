@@ -147,7 +147,7 @@
       "V": 26
     },
     "power": {
-      "UNVERIFIED": 19,
+      "UNVERIFIED": 20,
       "V": 72
     },
     "routers": {
@@ -172,7 +172,7 @@
       "placeholder": 6
     },
     "devices_with_glb": 168,
-    "glb_files": 563,
+    "glb_files": 564,
     "modules_with_glb": 265
   },
   "vendors": 104,

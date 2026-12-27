@@ -3126,16 +3126,17 @@ def _rect_bays(xs, z, w, h, depth, prefix='rect'):
     return [('bay', f'{prefix}{i + 1}', x, z, w, h, depth) for i, x in enumerate(xs)]
 
 
+# NetSure 7100 Standard, 5U: breakers of 13 mm on a DIN rail behind the front cover, 29 for loads and 4 for the batteries (mm, x from
+# the middle, right to left as Vertiv puts the large ones on the left). frontend/src/lib/three/dcPlant.ts holds the same figures.
+NETSURE = {'x0': 208.0, 'pitch': 13.0, 'n': 33, 'top': 74.0, 'mouth': 52.0, 'clamp': 100.0, 'stud': 138.0, 'cover_z': -66.0}
+
+
 def vertiv_netsure7100():
-    load_row1 = [('brk', -20 + 12.4 * i, -50, 9, 18) for i in range(18)]
-    load_row2 = [('brk', -20 + 12.4 * i, -82, 9, 18) for i in range(11)]
-    batt = [('brk', 118 + 12.4 * i, -82, 9, 18) for i in range(6)]
-    return _pwr('vertiv-netsure7100', 'vertiv', 482.7, 221.5, 442, 'NetSure 7100', '17.5 kW -48 VDC rectifier system', (-235, -34, 7),
-                front=[('text', 85, -33.5, 'DC LOAD', 1.4, 'c', 'ink'), ('text', 40, -98.5, 'DC LOAD', 1.4, 'c', 'ink'),
-                       ('text', 150, -98.5, 'BATTERY', 1.4, 'c', 'ink')],
-                rear=[('vents', -200, -100, 200, 100, 7, 3.2, 'slot')],
-                fparts=_rect_bays((-178, -89, 0, 89, 178), 41, 87.0, 134.0, 80.0) + [('lcd', -150, -68, 80, 34, 3)]
-                + [('btn', -92 + 16 * i, -68, 2.4) for i in range(4)] + load_row1 + load_row2 + batt)
+    """Front as the data sheet's photograph (MKA4L0UKNETS347, 2021) shows it: five rectifiers in one row at the bottom, the NCU above
+    them at the left, and one cover over the distribution. What is under the cover: installation manual 10097821-01-UM, fig. 4.3 and 7.2."""
+    return _pwr('vertiv-netsure7100', 'vertiv', 442, 221.5, 442, None, None, (-203, 50, 9),
+                front=[('text', 160, 62, 'NetSure DC Power', 3.4, 'c', 'ink')],
+                fparts=_rect_bays((-176, -88, 0, 88, 176), -88, 86.0, 42.0, 80.0))
 
 
 def vertiv_pss4850():
@@ -3407,7 +3408,7 @@ def delta_dps2900b():
     # sheet allows either 12 small load breakers or 4 large load breakers; the
     # gallery is explicitly the 4-load + 2-battery visual configuration below.
     return _pwr('delta-dps2900b', 'delta', 444, 86.8, 323, None, None, (-205, 31, 5.2),
-                rear=[('vents', -200, -30, 200, 30, 7, 3.2, 'slot')],
+                rear=[('vents', -200, -34, 200, 20, 7, 3.2, 'slot')],
                 fparts=_rect_bays((-143, -13, 117), -21.0, 125.5, 41.0, 80.0),
                 upper_parts=[('lcd', -174, 21.0, 70, 32, 3)]
                 + [('brk', x, z, 27, 16) for x in (-92, 18, 128) for z in (30, 12)])

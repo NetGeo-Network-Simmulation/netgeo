@@ -64,7 +64,7 @@ function partsOf(source: THREE.Object3D): { parts: Part[]; led?: Part } {
   source.updateMatrixWorld(true);
   source.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (!m.isMesh) return;
+    if (!m.isMesh || m.name.startsWith('cover_')) return; // a cover hangs on a hinge of its own (rack3d)
     const p = { name: m.name, geo: m.geometry, mat: m.material, rel: rel(source, o) };
     if (m.name === 'leds' && m.geometry.getAttribute('_ledidx')) led = p; else parts.push(p);
   });

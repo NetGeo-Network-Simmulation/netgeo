@@ -556,8 +556,8 @@ describe('bootAssets (NG-PH3D 3a pipeline reproducibility)', () => {
     expectLogo(scene, expect);
     for (const anchor of c.anchors) expect(scene.getObjectByName(`slot_${anchor}`), anchor).toBeDefined();
     let meshes = 0;
-    scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh) meshes += 1; });
-    expect(meshes).toBe((HAS_LOGOS ? 4 : 3) + (scene.getObjectByName('leds') ? 1 : 0)); // face atlas, shell, merged detail, (logo), (leds: hooked flagships FG-120G/PA-3410/USW-Pro-48)
+    scene.traverse((obj) => { if ((obj as THREE.Mesh).isMesh && !obj.name.startsWith('cover_')) meshes += 1; });
+    expect(meshes).toBe((HAS_LOGOS && !scene.getObjectByName('cover_hinge') ? 4 : 3) + (scene.getObjectByName('leds') ? 1 : 0)); // a front cover has meshes of its own, the mark among them; face atlas, shell, merged detail, (logo), (leds: hooked flagships FG-120G/PA-3410/USW-Pro-48)
   });
 
   it('rj11 jack cage parses and is narrower/shorter than the 8P8C rj45 cross-section', async () => {

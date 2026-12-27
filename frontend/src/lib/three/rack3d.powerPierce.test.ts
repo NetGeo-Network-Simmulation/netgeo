@@ -32,10 +32,13 @@ async function hits(enclosure: string, outletStandard: string, powerDomain: stri
   built.root.updateMatrixWorld(true);
   const grid = new Map<string, { p: THREE.Vector3; r: number; name: string }[]>(), at = (v: number) => Math.floor(v / CELL);
   const cords = built.registry.cables.filter((c) => c.mediaKey.startsWith('pwr'));
+  // the leads of a plant start inside it and leave through the foam strip in its back
+  const hollow = Object.values(built.registry.devices).filter((d) => /netsure-7100|dps-2900b/.test(d.def.chassisAsset ?? '')).map((d) => ({ y: d.group.position.y + (d.def.h === 5 ? 0.0905 : 0.033), half: d.def.h === 5 ? 0.0185 : 0.009, x: built.registry.racks[d.rackKey]!.x, back: d.faceZ - d.def.bodyDepthM! - 0.01 }));
   for (const c of cords) {
     const n = Math.ceil(c.length / 0.004), pts = c.curve.getSpacedPoints(n);
     pts.forEach((p, i) => {
       const run = Math.min(i, n - i) * (c.length / n);
+      if (hollow.some((u) => p.z > u.back && Math.abs(p.x - u.x) < 0.212 && Math.abs(p.y - u.y) < u.half)) return;
       if (run < 0.03) return; // inside its own plug
       const k = `${at(p.x)},${at(p.y)},${at(p.z)}`;
       grid.set(k, [...(grid.get(k) ?? []), { p, r: c.radiusM, name: c.meta.name }]);
@@ -51,7 +54,7 @@ async function hits(enclosure: string, outletStandard: string, powerDomain: stri
       if (mesh.isInstancedMesh) { mesh.getMatrixAt(u, m); m.premultiply(mesh.matrixWorld); } else m.copy(mesh.matrixWorld);
       for (let f = 0; f < n; f++) {
         [t.a, t.b, t.c].forEach((v, k) => v.fromBufferAttribute(pos, ix ? ix.getX(f * 3 + k) : f * 3 + k).applyMatrix4(m));
-        if (mesh.name === 'shell__main' && Math.max(t.a.y, t.b.y, t.c.y) < 0.06) continue; // the base has a cable opening with a brush there
+        if (mesh.name === 'shell__main' && Math.max(t.a.y, t.b.y, t.c.y) < 0.06) continue; if (mesh.name === 'shell__dark' && Math.min(t.a.y, t.b.y, t.c.y) > 1.95) continue; // the base and the roof have cable openings with a brush there
         const box = new THREE.Box3().setFromPoints([t.a, t.b, t.c]).expandByScalar(0.003);
         for (let x = at(box.min.x); x <= at(box.max.x); x++) for (let y = at(box.min.y); y <= at(box.max.y); y++) for (let z = at(box.min.z); z <= at(box.max.z); z++) {
           for (const s of grid.get(`${x},${y},${z}`) ?? []) if (box.containsPoint(s.p) && t.closestPointToPoint(s.p, near).distanceTo(s.p) < s.r * 0.5) { const k = `${s.name} > ${mesh.name || mesh.parent?.name}`; found.set(k, (found.get(k) ?? 0) + 1); where.set(k, s.p); }
@@ -93,5 +96,11 @@ it('no power cord goes through a device, a shelf, a power strip, a distribution 
   // the rack of Surya's picture, 27 Dec 2026: a wall adapter whose thin cord crosses the feeders, and a switch with two DC supplies on one side
   const user = [devices(false)[0]!, { ...devices(false)[1]!, moduleMounts: [{ slotId: 'psu1', part: 'C9K-PWR-1600WDC-R' }, { slotId: 'psu2', part: 'C9K-PWR-1600WDC-R' }], powerInlets: [dc('psu1', 'A'), dc('psu2', 'B')] }];
   all.push(...await hits('apc', 'cee7', 'mixed', [plant], user));
+  // a plant of its own in the rack: rectifier, distribution unit, two batteries and a load, with and without a distribution unit between them
+  for (const asset of ['chassis-vertiv-netsure-7100-17k5', 'chassis-delta-dps-2900b-48-3'] as const) for (const unit of [true, false]) {
+    const h = asset.includes('vertiv') ? 5 : 2;
+    all.push(...await hits('apc', 'iec', 'dc', [], [dev('rect', 24, h, 'rectifier', { chassisAsset: asset, bodyDepthM: h > 2 ? 0.442 : 0.323, powerInlets: [] }), ...(unit ? [dev('dcdu', 22, 1, 'switch', { chassisAsset: 'chassis-huawei-dcdu-12b', bodyDepthM: 0.065, powerInlets: [] })] : []),
+      ...[12, 10].map((u) => dev(`bat${u}`, u, 2, 'switch', { chassisAsset: 'chassis-pylontech-us2000c', bodyDepthM: 0.41, powerInlets: [] })), dev('load', 30, 1, 'switch', { bodyDepthM: 0.4, powerInlets: [dc('psu1', 'A'), dc('psu2', 'B')] })]).then((l) => l.map((x) => `${h}U ${unit} ${x}`)));
+  }
   expect(all.join('\n')).toBe('');
 }, 120_000);

@@ -1297,6 +1297,11 @@
           "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
           "note": "17.5 kW = 5 x 3.5 kW rectifier slots; the datasheet also gives a load capacity of 14 kW. Output -48 V (-42 to -58), NCU controller, 1-2 LVD contactors, up to 29 load + 6 battery breakers. Efficiency and idle loss come from the installed rectifier modules (none are installed by default)."
         },
+        "dc_terminals": {
+          "status": "UNVERIFIED",
+          "source": "https://www.vertiv.com/493a96/globalassets/shared/netsure-7100-hybrid-dc-power-system-manual-10097821-01-um.pdf",
+          "note": "From the manual of the NetSure 7100 Hybrid, same family; the Standard's own manual was not found. Section 4.5: -48 V into the top terminal of the load breaker, return to the neutral bar, cables out at the top of the rear. The Standard's data sheet confirms 13 mm breakers and top/rear cabling. Breaker terminals from the CBI QY 13 mm data sheet: box clamp 0.75-25 mm2, bridge terminal up to 95 mm2 for four poles in parallel (200 A). Wire-end ferrules on fine-stranded leads are practice, not a statement of Vertiv."
+        },
         "rectifier_slots": {
           "status": "V",
           "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",

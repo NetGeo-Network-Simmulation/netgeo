@@ -2439,6 +2439,13 @@ export function Rack3DElevationPanel() {
         setStatus('Front of the racks. Open Room again for the floor plan');
         return;
       }
+      const lid = hits[0] && doorPivotOf(hits[0].object);
+      if (lid?.userData.lid) { // front cover of a unit: up or down
+        toggleDoor(lid);
+        if (rendererRef.current) rendererRef.current.shadowMap.needsUpdate = true;
+        requestRender();
+        return;
+      }
       if (devId) {
         const at = hardwareRef.current.open && devId === currentSelNode.current?.id ? hits.find((h) => hitDevice([h]) === devId)?.point : undefined;
         const picked = at && bayAt(hardwareRef.current.bays, at, Math.cos(view.current.az) < 0 ? -1 : 1);
@@ -2449,7 +2456,7 @@ export function Rack3DElevationPanel() {
       // Blender rack shells: a click on a door (no device behind the hit) opens / shuts that door.
       const doorHit = hits.map((h) => doorPivotOf(h.object)).find((p) => p != null);
       if (doorHit) {
-        toggleDoor(doorHit);
+        toggleDoor(doorHit, built.registry);
         if (rendererRef.current) rendererRef.current.shadowMap.needsUpdate = true;
         requestRender();
         return;

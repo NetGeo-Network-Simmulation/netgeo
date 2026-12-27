@@ -276,6 +276,19 @@ describe('-48 V plant in the rack', () => {
   });
 });
 
+it('makes off -48 V cables on a NetSure 7100 the way its manual says: ferrules in the breakers, ring lugs on the 200 A bridge and the positive bar', () => {
+  const plain = (id: string, u: number, h: number, chassisAsset: DeviceDef['chassisAsset']): DeviceDef => ({ ...dev(id, u, h, 'switch'), chassisAsset, powerInlets: [] });
+  const load: DeviceDef = { ...dev('sw', 32, 1, 'switch'), powerInlets: [{ slotId: 'psu1', domain: 'dc', inletType: 'dc-ring-lug', side: 'A', inferred: true }] };
+  const ends = (more: DeviceDef[]) => {
+    const built = buildScene({ racks: [{ key: 'dc', enclosure: 'apc', powerDomain: 'dc', devices: [plain('rect', 20, 5, 'chassis-vertiv-netsure-7100-17k5'), load, ...more] }], links: [] });
+    const rect = built.registry.devices.rect!, at = built.registry.terminals.filter((t) => Math.abs(t.at.y - rect.group.position.y) < 0.11).map((t) => ({ family: t.family, up: Math.round((t.at.y - rect.group.position.y) * 1000), depth: Math.round((rect.faceZ - t.at.z) * 1000) }));
+    disposeScene(built);
+    return at;
+  };
+  expect(ends([])).toEqual([{ family: 'ferrule', up: 74, depth: 52 }, { family: 'ferrule', up: 74, depth: 100 }]);
+  expect(ends([plain('dcdu', 18, 1, 'chassis-huawei-dcdu-12b')])).toEqual([{ family: 'lug-ring', up: 77, depth: 52 }, { family: 'lug-ring', up: 74, depth: 138 }]);
+});
+
 describe('heavy units', () => {
   const bat: DeviceDef = { ...dev('bat', 30, 2, 'switch'), weightKg: 22.5, powerInlets: [] };
   it('stand on support rails between the front and rear posts; light ones do not', () => {
