@@ -290,7 +290,7 @@ async def ws_console(
         with contextlib.suppress(Exception):
             await ws.send_json({"type": "error", "text": "node not found"})
         with contextlib.suppress(Exception):
-            await ws.close()
+            await ws.close(code=4404, reason="node not found")
         return
     except WebSocketDisconnect:
         return

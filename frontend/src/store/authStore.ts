@@ -29,6 +29,8 @@ interface AuthState {
   login: (username: string, password: string) => Promise<boolean>;
   /** Native-offline startup: exchange the launcher's HttpOnly claim for a local JWT. */
   bootstrapNativeSession: () => Promise<boolean>;
+  /** Whose token was restored after a reload. */
+  resolveUser: () => Promise<void>;
   logout: () => void;
   clearError: () => void;
   /** Query the backend for first-run setup status (login page, on mount). */
@@ -115,6 +117,11 @@ export const useAuthStore = create<AuthState>((set) => ({
       });
       return false;
     }
+  },
+
+  resolveUser: async () => {
+    const me = await authApi.me().catch(() => null); // a refused token is handled by the client itself
+    if (me) set((s) => (s.isAuthenticated && !s.username ? { username: me.username, role: me.role } : s));
   },
 
   logout: () => {

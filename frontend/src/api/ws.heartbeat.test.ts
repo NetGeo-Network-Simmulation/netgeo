@@ -37,4 +37,19 @@ describe('RealtimeChannel heartbeat (RC23 T-09)', () => {
     expect(sock.closed).toBe(true);
     expect(states.at(-1)).toBe('reconnecting');
   });
+
+  it('gives up on a device that is gone, but not on one the engine does not know yet', () => {
+    const states: ConnState[] = [];
+    const ch = new RealtimeChannel<unknown>('/ws/console/x');
+    ch.onState((s) => states.push(s));
+    ch.connect();
+    for (let n = 1; n <= 4; n++) {
+      const sock = FakeSocket.last!;
+      sock.onopen!();
+      sock.onclose!({ code: 4404 });
+      expect(states.at(-1)).toBe(n < 4 ? 'reconnecting' : 'closed');
+      vi.advanceTimersByTime(5000);
+      expect(FakeSocket.last === sock).toBe(n === 4);
+    }
+  });
 });

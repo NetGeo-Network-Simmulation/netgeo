@@ -508,6 +508,9 @@ html.hc .ng-status-dot[data-status='error']::after { content: '\2715'; }
 body:has([data-docked="bottom"]) [data-topo-toolbar] {
   left: 7rem;
 }
+body:has([data-docked="bottom"]):has([data-docked="right"]) [data-topo-toolbar] {
+  max-width: calc(100% - 7rem - 390px); /* and clear of the 360 px inspector */
+}
 
 /* The RF panel (380 px) stands over the right edge of the map: the basemap switch, layers and zoom step aside instead of hiding under it. */
 body:has([data-over-map]) :is(.map-edge, .maplibregl-ctrl-bottom-right) {

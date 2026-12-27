@@ -73,6 +73,12 @@ export default function App() {
     return () => { alive = false; };
   }, [isNative, bootstrapNativeSession]);
 
+  // a reload restores the token, not whose it is
+  const known = useAuthStore((s) => Boolean(s.username));
+  useEffect(() => {
+    if (isAuthenticated && !known && nativeStartupReady) void useAuthStore.getState().resolveUser();
+  }, [isAuthenticated, known, nativeStartupReady]);
+
   // The webview origin changes every native launch: pull this user's UI prefs from the server into localStorage
   // before the shell reads them (theme, tour seen, dock layouts), then re-apply the theme.
   const [prefsReady, setPrefsReady] = useState(false);

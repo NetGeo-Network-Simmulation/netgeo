@@ -7,10 +7,13 @@ import { create } from 'zustand';
 interface SaveStatus {
   error: string | null;
   setError: (error: string | null) => void;
+  /** Times the engine confirmed that everything written so far is on disk. */
+  confirmed: number;
 }
 
 export const useSaveStatus = create<SaveStatus>((set) => ({
   error: null,
+  confirmed: 0,
   setError: (error) => set((s) => (s.error === error ? s : { error })),
 }));
 

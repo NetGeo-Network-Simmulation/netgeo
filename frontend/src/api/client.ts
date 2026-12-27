@@ -115,7 +115,10 @@ function checkSaveSoon() {
     void http.get<{ store?: { last_save_ok: boolean; error: string | null } }>('/health').then((r) => {
       const st = r.data?.store, status = useSaveStatus.getState();
       if (st && !st.last_save_ok) status.setError(st.error ?? 'unknown error');
-      else if (st && status.error !== ENGINE_UNREACHABLE) status.setError(null);
+      else if (st) {
+        if (status.error !== ENGINE_UNREACHABLE) status.setError(null);
+        useSaveStatus.setState((s) => ({ confirmed: s.confirmed + 1 }));
+      }
     }).catch(() => undefined);
   }, 1500);
 }

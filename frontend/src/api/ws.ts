@@ -48,6 +48,8 @@ export class RealtimeChannel<TEvent> {
   private stateListeners = new Set<Listener<ConnState>>();
   private attempt = 0;
   private closedByUser = false;
+  /** Answers in a row that the thing behind this channel does not exist. */
+  private missing = 0;
   private hbTimer: ReturnType<typeof setInterval> | null = null;
   /** A ping is out and nothing came back since: the next tick declares the link dead. */
   private awaitingPong = false;
@@ -107,6 +109,9 @@ export class RealtimeChannel<TEvent> {
         this.emitState('closed');
         return;
       }
+      // 4404 = no such device. One just added may still be on its way to the engine, a deleted one never comes back.
+      this.missing = ev.code === 4404 ? this.missing + 1 : 0;
+      if (this.missing > 3) { this.emitState('closed'); return; }
       this.scheduleReconnect();
     };
 

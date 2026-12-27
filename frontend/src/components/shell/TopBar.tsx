@@ -13,6 +13,7 @@ import { Check, LogOut, MoreHorizontal, Moon, Search, Sun, Wand2, Wifi, WifiOff 
 import type { ConnState } from '@/api/ws';
 import { useUiStore } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
+import { useSaveStatus } from '@/store/saveStatusStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { SimulationBar } from '@/components/SimulationBar';
 import { ModeSwitch } from '@/components/ModeSwitch';
@@ -152,7 +153,8 @@ export function TopBar({ projectName, conn }: TopBarProps) {
   // in useShortcuts — no per-popover Escape listener needed.
   const userMenuOpen = useUiStore((s) => s.activeModal === 'userMenu');
   const projectId = useUiStore((s) => s.projectId);
-  const dirty = useTopologyStore((s) => s.dirty);
+  const dirty = useTopologyStore((s) => s.dirty), confirmed = useSaveStatus((s) => s.confirmed);
+  useEffect(() => { if (confirmed) useTopologyStore.setState({ dirty: false }); }, [confirmed]);
   const username = useAuthStore((s) => s.username);
   const nativeSessionReady = useAuthStore((s) => s.nativeSessionReady);
   const logout = useAuthStore((s) => s.logout);

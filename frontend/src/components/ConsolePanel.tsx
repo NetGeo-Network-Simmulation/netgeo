@@ -59,12 +59,13 @@ export function ConsolePanel() {
     if (nodeId) setConsoleNodeId(nodeId);
   }, [nodeId]);
   const node = useTopologyStore((s) => (consoleNodeId ? s.nodes.get(consoleNodeId) : null));
-  if (!consoleNodeId) {
+  const gone = useTopologyStore((s) => Boolean(consoleNodeId) && s.nodes.size > 0 && !s.nodes.has(consoleNodeId!));
+  if (!consoleNodeId || gone) {
     return (
       <div className="grid h-full place-items-center text-center text-fg/40">
         <div className="space-y-2">
           <TerminalSquare className="mx-auto h-8 w-8" />
-          <p className="text-sm">No device console open</p>
+          <p className="text-sm">{gone ? 'This device was deleted' : 'No device console open'}</p>
           <p className="text-xs">Select a device to open its console here.</p>
         </div>
       </div>
