@@ -24,7 +24,7 @@ from app.api.deps import repo, translate_not_found
 from app.api.modules import load_catalog
 from app.exceptions.base import ValidationError
 from app.models import PowerFeed, PowerFeedCreate, PowerFeedUpdate
-from app.services.power_graph import feed_power_type, validate_feed
+from app.services.power_graph import feed_power_type, implied_dc_feeds, validate_feed
 from app.services.rack_power import project_failure, project_view
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
@@ -100,10 +100,11 @@ class FailureRequest(BaseModel):
 
 async def _graph_inputs(r: MemoryRepository, project_id: str):
     try:
-        nodes = (await r.topology(project_id)).nodes
+        topo = await r.topology(project_id)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
-    return nodes, await r.list_power_feeds(project_id), dt.device_index(), load_catalog()
+    feeds, devices, catalog = await r.list_power_feeds(project_id), dt.device_index(), load_catalog()
+    return topo.nodes, [*feeds, *implied_dc_feeds(topo.nodes, topo.racks, devices, catalog, feeds)], devices, catalog
 
 
 @router.get("/projects/{project_id}/power-graph")

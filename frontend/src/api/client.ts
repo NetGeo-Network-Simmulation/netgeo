@@ -1402,6 +1402,8 @@ export interface RackPowerReport {
   nodes: { node_id: string; name: string; typical_w: number; max_w: number; psu: { status: string; capacity_w: number | null; load_w: number | null; n_plus_1: boolean | null; two_n: boolean | null } }[];
   unknown: { node_id?: string; node?: string; item?: string; field: string; reason: string; claimed_w?: number }[];
   unknown_count: number;
+  /** Where the rack's -48 V comes from, per side; either side carries the whole load when the other is lost (ETSI EN 300 132-2). */
+  dc_supply?: { side: 'A' | 'B'; source_id: string | null; source: string; rack_id: string | null; rack: string | null; load_w: number; load_a: number; worst_a: number; protection_min_a: number; lower_bound: boolean }[];
   power_domain?: 'ac' | 'dc' | 'mixed';
   power_domain_source?: string;
   power_domain_mismatches?: {

@@ -161,6 +161,12 @@ export function effectiveRackPowerDomain(
   return hasPlant ? 'dc' : rack.power_domain === 'dc' ? 'dc' : 'ac';
 }
 
+/** Most the -48 V devices of a rack draw together; null when one of them has no published figure. */
+function dcLoadOf(devices: readonly DeviceDef[], nodes: readonly NodeModel[], deviceTypesById?: Map<string, CatalogEntry>): number | null {
+  const own = devices.filter((d) => d.powerInlets?.some((i) => i.domain === 'dc')).map((d) => deviceTypesById?.get(nodes.find((n) => n.id === d.id)?.device_type_id ?? '')?.power_watts_max);
+  return own.some((w) => w == null) ? null : own.reduce<number>((sum, w) => sum + w!, 0);
+}
+
 function powerInletsForNode(
   node: NodeModel,
   pack: CatalogEntry | undefined,
@@ -383,7 +389,7 @@ export function adaptTopology(
     const { devices, ordinals, ifaceByDevPort: devPorts } =
       adaptRackDevices(rack, nodes, deviceTypesById, modulesById, powerFeeds);
     bays.push({
-      key: rack.id, enclosure: rack.enclosure_profile ?? DEFAULT_ENCLOSURE, devices, ruHeight: rack.ru_height, row: rack.row_id,
+      key: rack.id, name: rack.name, dcLoadW: dcLoadOf(devices, nodes, deviceTypesById), enclosure: rack.enclosure_profile ?? DEFAULT_ENCLOSURE, devices, ruHeight: rack.ru_height, row: rack.row_id,
       powerDomain: effectiveRackPowerDomain(rack, nodes, deviceTypesById),
       outletStandard: topology.sites?.find((site) => site.id === rack.site_id)?.outlet_standard ?? DEFAULT_OUTLET_STANDARD,
     });

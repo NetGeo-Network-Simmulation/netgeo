@@ -21,6 +21,7 @@ from app.services.power_graph import (
     AB_IMBALANCE_WARN_PCT,
     BASES,
     analyze,
+    implied_dc_feeds,
     psu_inlets,
     rack_power_domain,
     simulate_failure,
@@ -32,6 +33,8 @@ if TYPE_CHECKING:  # pragma: no cover
     from app.api.device_types import DeviceType
 
 BTU_PER_WATT_HOUR = 3.412
+DC_NOMINAL_V, DC_MIN_V = 48.0, 40.5   # interface "A" of ETSI EN 300 132-2: nominal, and the lowest normal service voltage
+DC_PROTECTION = 1.5                   # same standard, clause 4.6: protection rated 1.5 times the highest steady current
 HEADROOM_WARN_PCT = 80.0      # design heuristic, not vendor data: a rack above this share of its ceiling is flagged
 LOSSY_KINDS = frozenset({"ups", "inverter", "rectifier-plant"})   # sources whose loss heat and runtime depend on the load they carry
 
@@ -205,6 +208,28 @@ def project_failure(nodes: list[Node], feeds: list[PowerFeed], devices: dict[str
     return simulate_failure({n.id: n for n in nodes}, feeds, devices, catalog, rows, incomplete, failed)
 
 
+def _dc_supply(graph: dict, ids: set[str], nodes: dict[str, Node], racks: dict[str, str]) -> list[dict]:
+    """Where this rack's -48 V comes from, per side. Either side must carry everything alone when the other is lost, so the current
+    and its protection are those of the whole DC load."""
+    ends: dict[tuple[str, str], None] = {}
+    load, unknown = 0.0, False
+    for f in graph["feeds"].values():
+        if f["power_type"] != "dc" or f["to"] not in ids:
+            continue
+        load += f["max"]
+        unknown |= f["lower_bound"]["max"]
+        ends[(f["side"], f["from"])] = None
+    amps = load / DC_NOMINAL_V
+    out = []
+    for side, src in sorted(ends):
+        n = nodes.get(src)
+        out.append({"side": side, "source_id": src if n else None, "source": n.name if n else src.split(":", 1)[1],
+                    "rack_id": n.rack_id if n else None, "rack": racks.get(n.rack_id or "") if n else None,
+                    "load_w": round(load, 1), "load_a": round(amps, 2), "worst_a": round(load / DC_MIN_V, 2),
+                    "protection_min_a": round(amps * DC_PROTECTION, 2), "lower_bound": unknown})
+    return out
+
+
 def _headroom(kind: str, capacity: float | None, load: float, warnings: list) -> dict:
     if capacity is None:
         return {"capacity_w": None, "load_w": round(load, 3), "used_pct": None, "status": "unset"}
@@ -230,8 +255,8 @@ def _ab_balance(feeds: list[dict]) -> dict:
 
 
 def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], catalog: Catalog,
-               feeds: list[PowerFeed] = ()) -> dict:
-    """Power / heat budget of one rack.
+               feeds: list[PowerFeed] = (), racks: list[Rack] = ()) -> dict:
+    """Power / heat budget of one rack. With ``racks`` (all of the project) its DC loads are wired to their plant by themselves.
 
     ``nodes`` may hold the whole project (only this rack's are listed); ``feeds`` are the project's power feeds.
 
@@ -270,18 +295,22 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
     it = {b: sum(r[f"{b}_w"] for r in done.values()) for b in BASES}
 
     graph = None
+    drawn = any(f.from_node_id in ids or f.to_node_id in ids for f in feeds)   # someone wired this rack by hand
+    feeds = [*feeds, *implied_dc_feeds(list(nodes), list(racks), devices, catalog, list(feeds))]
     if any(f.from_node_id in ids or f.to_node_id in ids for f in feeds):
         graph = project_graph(list(nodes), list(feeds), devices, catalog)
         if graph["cycle"]:
             warnings.append({"code": "power_cycle", "node_ids": graph["cycle"]})
             graph = None
-    carriers = [n for n in mine if n.id in source and devices[n.device_type_id].power_source["kind"] in LOSSY_KINDS]
+    if graph and not drawn:   # only the DC side is known: the rest of the rack keeps the plain budget
+        it = {b: sum(r[f"{b}_w"] for k, r in done.items() if k not in graph["nodes"]) for b in BASES}
+    carriers = [n for n in mine if n.id in source and not (graph and n.id in graph["nodes"]) and devices[n.device_type_id].power_source["kind"] in LOSSY_KINDS]
 
     rows = []
     for n in mine:
         if n.id in done:
             row = done[n.id]
-            if graph:
+            if graph and (drawn or n.id in graph["nodes"]):
                 g = graph["nodes"].get(n.id)
                 row["feeds"] = g["redundancy"] | {"state": g["state"], "policy": g["policy"], "feeds_in": g["feeds_in"]} if g \
                     else {"status": None, "feeds": 0, "state": "unfed", "single_fed": False, "spof": False, "spof_nodes": []}
@@ -290,7 +319,7 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
             rows.append(row)
             continue
         dev = devices[n.device_type_id]
-        if graph:
+        if graph and (drawn or n.id in graph["nodes"]):
             g = graph["nodes"].get(n.id)
             load = {b: g[b]["p_out_w"] for b in BASES} if g else {b: 0.0 for b in BASES}
             extra = {"state": g["state"], "lower_bound": g["typical"]["lower_bound"] or g["max"]["lower_bound"]} if g else {}
@@ -303,7 +332,7 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
                                    load_share=round(1 / share, 6)))
         else:
             rows.append(source_row(n, dev, catalog, it, "rack-it-draw", unknown))
-    if len(carriers) > 1 and not graph:
+    if len(carriers) > 1 and not (graph and drawn):
         warnings.append({"code": "unfed_sources_split", "node_ids": [n.id for n in carriers],
                          "message": "several UPS without feeds: the IT draw is split equally between them (an assumption)"})
 
@@ -334,7 +363,7 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
     if graph:
         mine_nodes = [r for r in (graph["nodes"].get(n.id) for n in mine if n.id in done) if r]
         feed_redundancy = {s: sum(1 for g in mine_nodes if g["redundancy"]["status"] == s) for s in ("2N", "N+1", "N")}
-        feed_redundancy["unfed"] = sum(1 for n in mine if n.id in done and n.id not in graph["nodes"])
+        feed_redundancy["unfed"] = sum(1 for n in mine if n.id in done and n.id not in graph["nodes"]) if drawn else 0
         out["feed_redundancy"] = feed_redundancy
         out["spof"] = [{"node_id": g["node_id"], "name": g["name"], "spof_nodes": g["redundancy"]["spof_nodes"]}
                        for g in mine_nodes if g["redundancy"]["spof"]]
@@ -351,5 +380,6 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
             warnings.append({"code": "ab_imbalance", "ab_balance": out["ab_balance"]})
     else:
         out["feed_redundancy"] = out["spof"] = out["ab_balance"] = None
+    out["dc_supply"] = _dc_supply(graph, ids, {n.id: n for n in nodes}, {r.id: r.name for r in racks}) if graph else []
     out["warnings"] = warnings
     return out

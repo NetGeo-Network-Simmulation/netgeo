@@ -108,7 +108,7 @@ async def _site_state(r: MemoryRepository, site: Site):
     racks = [k for k in topo.racks if k.site_id == site.id]
     here, devices = {k.id for k in racks}, device_index()
     catalog, feeds = load_catalog(), await r.list_power_feeds(site.project_id)
-    reports = {k.id: rack_power(k, topo.nodes, devices, catalog, feeds) for k in racks}
+    reports = {k.id: rack_power(k, topo.nodes, devices, catalog, feeds, topo.racks) for k in racks}
     loads = {k: v["totals"]["max_w"] for k, v in reports.items()}
     load = sum(loads.values())
     racked = [(n, devices.get(n.device_type_id or "")) for n in topo.nodes if n.rack_id in here]
@@ -116,11 +116,17 @@ async def _site_state(r: MemoryRepository, site: Site):
     state = room_state(site.room, load, mass, len(racks), {k.name: loads[k.id] for k in racks})
     dark = set(site.room.dark) if site.room else set()   # what the room took down still counts as installed backup
     own = {n.rack_id for n, d in racked if d and (d.power_source or {}).get("kind") in BACKED_UP and (n.power_state == "on" or n.id in dark)}
+    # a -48 V rack lives as long as the rectifier racks that feed it, and draws on their batteries
+    fed = {k: s for k, v in reports.items() if v["power_domain"] == "dc" and (s := {f["rack_id"] for f in v["dc_supply"]} - {k}) and s <= own}
+    for k, s in fed.items():
+        for src in s:
+            loads[src] += loads[k] / len(s)
     since = state["power"]["dead_since_min"]
     if since is not None:   # a rack's own batteries start where the room's supply ends; without a runtime figure it is left running
         spent = site.room.outage_min - since
         empty = {k for k in own if (m := own_runtime_min([(n, d) for n, d in racked if n.rack_id == k], loads[k], reports[k])) is not None and spent >= m}
         own -= empty
+    own |= {k for k, s in fed.items() if s & own}
     return {**state, "backed_up": len(own)}, [n for n, _d in racked if n.rack_id not in own]
 
 

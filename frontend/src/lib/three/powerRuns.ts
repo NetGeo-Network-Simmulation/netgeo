@@ -1,3 +1,4 @@
+import type { DcFeeder } from './dcFeeders';
 import { itemModel, modelId, type RoomItem, type SiteRoom } from './roomPlan';
 
 /** H07RN-F flexible cable, Nexans TRIFLEX datasheet: size mm², largest outer diameter mm, current in free air at 30 °C laid fixed / moved, A.
@@ -33,7 +34,9 @@ export const lineAmps = (w: number, pf = 1) => w / (Math.sqrt(3) * 400 * pf);
 
 type P3 = [number, number, number];
 export interface PduFeed { rack: string; side: 'A' | 'B'; /** This is the AC supply of a rectifier shelf (its model asset), not a PDU. */ rectifier?: string; /** From there forward to the back of that shelf. */ reach?: number; /** Underside of the PDU. */ x: number; y: number; z: number; /** Which way the rear of the rack looks. */ rear: 1 | -1; /** Rear face of the rack. */ rearZ: number }
-export interface PowerRun { from: string; to: string; cable: PowerCable; pts: P3[]; feed?: 'A' | 'B'; rack?: string; shelf?: { rear: 1 | -1; reach: number }; /** Where it passes the floor. */ holes: [number, number][] }
+/** One conductor of a -48 V feeder below the floor, between the holes its ends come through; without `from` it goes to the building's DC panel on the back wall. `dir` is towards the rear of the rack it feeds. */
+export interface DcRun { feeder: DcFeeder; k: number; to: readonly [number, number]; from?: readonly [number, number]; dir: 1 | -1 }
+export interface PowerRun { dc?: DcRun; from: string; to: string; cable: PowerCable; pts: P3[]; feed?: 'A' | 'B'; rack?: string; shelf?: { rear: 1 | -1; reach: number }; /** Where it passes the floor. */ holes: [number, number][] }
 
 /** Underside of the tiles and top of the slab below them. */
 export const PLENUM = { top: -0.036, slab: -0.486 };
@@ -56,7 +59,7 @@ interface End { name: string; x: number; z: number; /** Where it ends above the 
 
 /** Power cables below the raised floor: rack PDUs to the UPS, rectifiers to the transfer switch (they have batteries of their own), UPS to the transfer switch, that to the mains and the generator.
  *  Runs along x lie on the slab, runs along z above them, and each takes the first lane that is free. */
-export function powerRuns(room: SiteRoom, feeds: readonly PduFeed[], wallZ: number): { runs: PowerRun[]; /** Cables that found no free lane. */ left: string[] } {
+export function powerRuns(room: SiteRoom, feeds: readonly PduFeed[], wallZ: number, dc: readonly DcRun[] = []): { runs: PowerRun[]; /** Cables that found no free lane. */ left: string[] } {
   const of = (kind: RoomItem['kind']) => room.items.filter((i) => i.kind === kind);
   const label = (i: RoomItem) => { const same = of(i.kind); return NAMES[i.kind as keyof typeof NAMES] + (same.length > 1 ? ` ${same.indexOf(i) + 1}` : ''); };
   const rated = (i: RoomItem) => RATED[modelId(i)] ?? {};
@@ -91,10 +94,11 @@ export function powerRuns(room: SiteRoom, feeds: readonly PduFeed[], wallZ: numb
     if (fixed && !to.alongZ) ends.sort((p, q) => (q - p) * (Math.sign(to.x - start.x) || 1));
     for (let lane = 0; lane < 120; lane++) for (const a of slots(start, fixed)) for (let up = 0; up < (cable.odM < 0.02 ? 4 : 3); up++) for (const b of ends) {
       // cables lie up to three or four deep; a higher one comes up just before the one below it
-      const [x0, z0] = at(start, a), [x1, zE] = at(to, b), zT = lanes.z + lanes.dir * (lane < 60 ? lane : -(lane - 60)) * 0.03, z1 = zE + Math.sign(zT - zE) * up * (rise + 0.01), high = HIGH + up * rise, low = PLENUM.slab + r + 0.002 + up * rise, dx = Math.abs(x1 - x0), s = Math.sign(x1 - x0);
+      const [x0, z0] = at(start, a), [x1, zE] = at(to, b), zT = lanes.z + lanes.dir * (lane < 60 ? lane : -(lane - 60)) * 0.03, z1 = to.half ? zE + Math.sign(zT - zE) * up * (rise + 0.01) : zE, high = HIGH + up * rise, low = PLENUM.slab + r + 0.002 + up * rise, dx = Math.abs(x1 - x0), s = Math.sign(x1 - x0);
       const place = `${to.name}/${b.toFixed(3)}/${up}`;
       if (used.has(place) || Math.abs(zT) > inside) continue;
-      const straight = dx < 1e-6, ramp = Math.max(0.3, bend * 1.6);
+      // two places almost opposite each other: no room for a sideways stretch, so the cable goes there at a slight angle
+      const straight = dx < 1e-6 || (!to.half && dx < 2.1 * bend && Math.abs(z1 - z0) > 6 * bend), ramp = Math.max(0.3, bend * 1.6);
       if (!straight && (dx < 2.1 * bend || Math.abs(zT - z0) < 2.1 * bend || Math.abs(zT - z1) < 2.1 * bend)) continue;
       const pts: P3[] = [];
       if (start.y !== undefined) pts.push([x0, start.y, z0]);
@@ -129,6 +133,12 @@ export function powerRuns(room: SiteRoom, feeds: readonly PduFeed[], wallZ: numb
     const shelf = f.rectifier ? RECTIFIERS[f.rectifier] : undefined;
     if (f.rectifier && !shelf) continue;
     lay({ from: shelf ? `${f.rack} rectifier` : `${f.rack} PDU ${f.side}`, feed: shelf ? undefined : f.side, rack: f.rack, shelf: shelf && { rear: f.rear, reach: f.reach ?? 0 } }, { name: f.rack, x: f.x, z: f.z, y: f.y, half: 0 }, target(f), shelf ? cableFor(rectifierAmps(shelf), 5) : lead, { z: f.rearZ + f.rear * 0.12, dir: f.rear }, true);
+  }
+  const panel: End = { name: 'DC panel', x: -room.width_m / 4, z: wallZ + 0.02, half: 0.6 };
+  for (const run of dc) {
+    const { cable } = run.feeder, [x, z] = run.to;
+    lay({ from: run.feeder.label, rack: run.feeder.to, dc: run }, { name: run.feeder.id, x, z, y: 0, half: 0 }, run.from ? { name: `${run.feeder.id}:${run.k}`, x: run.from[0], z: run.from[1], y: 0, half: 0 } : panel,
+      { ...cable, size: cable.size }, { z: z + run.dir * 0.2, dir: run.dir }, true);
   }
   return { runs, left };
 }

@@ -208,4 +208,5 @@ async def get_rack_power(rack_id: str, r: Annotated[MemoryRepository, Depends(re
         raise translate_not_found(exc) from exc
     nodes = [n for n in r._nodes.values() if n.project_id == rack.project_id]   # the whole project: feeds cross racks
     devices = dt.device_index()
-    return rack_power(rack, nodes, devices, load_catalog(), await r.list_power_feeds(rack.project_id))
+    return rack_power(rack, nodes, devices, load_catalog(), await r.list_power_feeds(rack.project_id),
+                      [k for k in r._racks.values() if k.project_id == rack.project_id])

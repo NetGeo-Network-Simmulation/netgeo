@@ -55,6 +55,54 @@ def rack_power_domain(rack: Rack, nodes: list[Node], devices: dict[str, DeviceTy
     return rack.power_domain
 
 
+DC_PANEL = "DC panel"     # named source of a DC load when the site has no rectifier: the building's own -48 V panel
+AUTO_FEED = "dc-auto:"    # id prefix of a feed nobody drew
+
+
+def implied_dc_feeds(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], catalog: Catalog,
+                     feeds: list[PowerFeed]) -> list[PowerFeed]:
+    """The -48 V feeds that follow from what stands where, for every DC inlet without a feed of its own.
+
+    A DC load is never on a mains strip: it hangs on the distribution unit or rectifier of its own rack, else on a rectifier in
+    another rack of the site, else on the site's DC panel. Side A takes the first rectifier and side B the second when there is one
+    (dual feeding, ETSI EN 300 132-2 clause 4.3), so with a single plant the graph reports it as the shared point of failure.
+    """
+    by_rack: dict[str, list[Node]] = {}
+    for n in nodes:
+        if n.rack_id:
+            by_rack.setdefault(n.rack_id, []).append(n)
+    kind = {n.id: str((_ps(devices.get(n.device_type_id or "")) or {}).get("kind", "")) for n in nodes}
+
+    def of(rack_id: str, what: str) -> list[Node]:
+        return [n for n in by_rack.get(rack_id, ()) if kind[n.id].startswith(what)]
+
+    fed = {(f.to_node_id, f.to_psu) for f in feeds}
+    out: list[PowerFeed] = []
+
+    def wire(node: Node, slot: str | None, side: str, sources: list[Node]) -> None:
+        if (node.id, slot) in fed or (node.id, None) in fed:
+            return
+        src = sources[1 if side == "B" and len(sources) > 1 else 0] if sources else None
+        out.append(PowerFeed(id=f"{AUTO_FEED}{node.id}:{slot or 'in'}", project_id=node.project_id, side=side, power_type="dc", to_psu=slot,
+                             to_node_id=node.id, from_node_id=src.id if src else None, from_utility=None if src else DC_PANEL))
+
+    for rack in racks:
+        mine = by_rack.get(rack.id, [])
+        if rack_power_domain(rack, mine, devices) == "ac":
+            continue
+        plants = of(rack.id, "rectifier") or [n for r in racks if r.site_id == rack.site_id for n in of(r.id, "rectifier")]
+        panels = of(rack.id, "dc-pdu")
+        for i, panel in enumerate(panels):
+            wire(panel, None, "B" if i % 2 else "A", plants)
+        for n in mine:
+            if kind[n.id]:
+                continue
+            for i, inlet in enumerate(psu_inlets(n, devices.get(n.device_type_id or ""), catalog)):
+                if inlet["domain"] == "dc":
+                    wire(n, inlet["slot"], "B" if i % 2 else "A", panels or plants)
+    return out
+
+
 def _input_domain(value: str | None) -> str | None:
     return "dc" if value == "dc" else "ac" if value in ("ac", "ac-hvdc") else None
 
@@ -509,7 +557,7 @@ def analyze(nodes: dict[str, Node], feeds: list[PowerFeed], devices: dict[str, D
         live = [u.id for u in usable(f.to_node_id)]
         feeds_out[f.id] = {"id": f.id, "from": _src(f), "to": f.to_node_id, "side": f.side, "phase": f.phase,
                            "power_type": feed_power_type(f, dev.get(f.from_node_id), dev.get(f.to_node_id), nodes, catalog),
-                           "circuit_id": f.circuit_id, "breaker_rating_a": f.breaker_rating_a,
+                           "circuit_id": f.circuit_id, "breaker_rating_a": f.breaker_rating_a, "inferred": f.id.startswith(AUTO_FEED),
                            "state": "failed" if f.id in f_feeds else "dead" if state[_src(f)] == "dead" else
                            "standby" if f.id in live[1:] and _policy(dev[f.to_node_id]) == "active-standby" else
                            "live" if f.id in live else "idle",

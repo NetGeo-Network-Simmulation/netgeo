@@ -25,8 +25,8 @@ const devices = (dcToo: boolean): DeviceDef[] => [
   ...(dcToo ? [dev('dcsw', 8, 1, 'switch', { bodyDepthM: 0.4, powerInlets: [dc('psu1', 'A'), dc('psu2', 'B')] }), dev('mx', 6, 1, 'switch', { chassisAsset: 'chassis-juniper-mx204', bodyDepthM: 0.47, powerInlets: [dc('psu1', 'A'), dc('psu2', 'B')] })] : []),
 ];
 
-async function hits(enclosure: string, outletStandard: string, powerDomain: string): Promise<string[]> {
-  const input = { racks: [{ key: 'A', enclosure, outletStandard, powerDomain, devices: devices(powerDomain !== 'ac') }], links: [] } as unknown as BuildOptions;
+async function hits(enclosure: string, outletStandard: string, powerDomain: string, more: object[] = []): Promise<string[]> {
+  const input = { racks: [{ key: 'A', enclosure, outletStandard, powerDomain, devices: devices(powerDomain !== 'ac') }, ...more], links: [], ...(more.length ? { floor: true, room: { width_m: 6, depth_m: 6, height_m: 2.7, walls: true, items: [] } } : {}) } as unknown as BuildOptions;
   await loadAssetFamilies(assetFamiliesForScene(input as never), read);
   const built = buildScene(input);
   built.root.updateMatrixWorld(true);
@@ -44,13 +44,14 @@ async function hits(enclosure: string, outletStandard: string, powerDomain: stri
   const where = new Map<string, THREE.Vector3>(), found = new Map<string, number>(), t = new THREE.Triangle(), near = new THREE.Vector3(), m = new THREE.Matrix4();
   built.root.traverse((o) => {
     const mesh = o as THREE.InstancedMesh;
-    if (!mesh.isMesh || /power-cords|plug|strap|cable|lug|hit-instanced|lod-far|floor|tile|tie/i.test(mesh.name) || (mesh.material as THREE.Material).visible === false) return;
+    if (!mesh.isMesh || /power-cords|plug|strap|cable|lug|hit-instanced|lod-far|floor|tile|tie|brush/i.test(mesh.name) || (mesh.material as THREE.Material).visible === false) return;
     for (let up: THREE.Object3D | null = mesh; up; up = up.parent) if (/door/i.test(up.name)) return;
     const pos = mesh.geometry.getAttribute('position'), ix = mesh.geometry.index, n = (ix ? ix.count : pos.count) / 3;
     for (let u = 0; u < (mesh.isInstancedMesh ? mesh.count : 1); u++) {
       if (mesh.isInstancedMesh) { mesh.getMatrixAt(u, m); m.premultiply(mesh.matrixWorld); } else m.copy(mesh.matrixWorld);
       for (let f = 0; f < n; f++) {
         [t.a, t.b, t.c].forEach((v, k) => v.fromBufferAttribute(pos, ix ? ix.getX(f * 3 + k) : f * 3 + k).applyMatrix4(m));
+        if (mesh.name === 'shell__main' && Math.max(t.a.y, t.b.y, t.c.y) < 0.06) continue; // the base has a cable opening with a brush there
         const box = new THREE.Box3().setFromPoints([t.a, t.b, t.c]).expandByScalar(0.003);
         for (let x = at(box.min.x); x <= at(box.max.x); x++) for (let y = at(box.min.y); y <= at(box.max.y); y++) for (let z = at(box.min.z); z <= at(box.max.z); z++) {
           for (const s of grid.get(`${x},${y},${z}`) ?? []) if (box.containsPoint(s.p) && t.closestPointToPoint(s.p, near).distanceTo(s.p) < s.r * 0.5) { const k = `${s.name} > ${mesh.name || mesh.parent?.name}`; found.set(k, (found.get(k) ?? 0) + 1); where.set(k, s.p); }
@@ -61,8 +62,8 @@ async function hits(enclosure: string, outletStandard: string, powerDomain: stri
   // two cords may touch, never share the same place
   const lines = cords.map((c) => ({ c, pts: c.curve.getSpacedPoints(Math.ceil(c.length / 0.006)) }));
   lines.forEach(({ c, pts }, i) => lines.slice(i + 1).forEach((o) => {
-    const inside = pts.filter((p, k) => k > 5 && k < pts.length - 5 && o.pts.some((q, j) => j > 5 && j < o.pts.length - 5 && p.distanceTo(q) < (c.radiusM + o.c.radiusM) * 0.7)).length;
-    if (inside) found.set(`${c.meta.name} x ${o.c.meta.name}`, inside);
+    const inside = pts.filter((p, k) => k > 5 && k < pts.length - 5 && o.pts.some((q, j) => j > 5 && j < o.pts.length - 5 && p.distanceTo(q) < (c.radiusM + o.c.radiusM) * 0.7));
+    if (inside.length) { found.set(`${c.meta.name} x ${o.c.meta.name}`, inside.length); where.set(`${c.meta.name} x ${o.c.meta.name}`, inside[0]!); }
   }));
   disposeScene(built);
   return [...found].map(([k, v]) => `${enclosure}/${outletStandard}/${powerDomain}: ${k} (${v}${where.has(k) ? ` near ${where.get(k)!.toArray().map((n) => n.toFixed(3)).join(' ')}` : ''})`);
@@ -78,5 +79,8 @@ it('no power cord goes through a device, a shelf, a power strip, a distribution 
   const all: string[] = [];
   for (const domain of ['ac', 'mixed', 'dc']) for (const outlets of ['iec', 'cee7', 'nema5', 'bs1363']) all.push(...await hits('apc', outlets, domain));
   all.push(...await hits('rittal', 'cee7', 'mixed'));
-  expect(all).toEqual([]);
+  // fed from the rectifier in the rack beside it, below the floor
+  const plant = { key: 'P', enclosure: 'apc', powerDomain: 'dc', devices: [dev('rect', 20, 5, 'rectifier', { chassisAsset: 'chassis-vertiv-netsure-7100-17k5', bodyDepthM: 0.442 }), dev('below', 14, 2, 'server', { bodyDepthM: 0.7 })] };
+  for (const domain of ['mixed', 'dc']) all.push(...await hits('apc', 'iec', domain, [plant]));
+  expect(all.join('\n')).toBe('');
 }, 120_000);

@@ -384,7 +384,7 @@ function PowerCard({ rack, query }: { rack: Rack; query: { data?: RackPowerRepor
     <article className="rounded-lg border border-fg/12 bg-fg/5 p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2"><Server className="size-4 text-fg/45" /><div><h4 className="text-xs font-medium text-fg/85">{rack.name}</h4><p className="text-[10px] text-fg/40">{report.node_count} devices · {domainLabel}</p></div></div>
-        {report.redundancy.insufficient > 0 ? <span className="flex items-center gap-1 text-[10px] text-danger"><AlertTriangle className="size-3" />Insufficient PSU</span> : <span className="flex items-center gap-1 text-[10px] text-success"><CheckCircle2 className="size-3" />{report.redundancy.redundant} redundant</span>}
+        {report.redundancy.insufficient > 0 ? <span className="flex items-center gap-1 text-[10px] text-danger"><AlertTriangle className="size-3" />Insufficient PSU</span> : report.redundancy.redundant > 0 && <span className="flex items-center gap-1 text-[10px] text-success"><CheckCircle2 className="size-3" />{report.redundancy.redundant} redundant</span>}
         {(report.redundancy.off ?? 0) > 0 ? <span className="flex items-center gap-1 text-[10px] text-danger"><AlertTriangle className="size-3" />{report.redundancy.off} no power</span> : null}
       </div>
       {(report.power_domain_mismatches?.length ?? 0) > 0 && (
@@ -396,6 +396,21 @@ function PowerCard({ rack, query }: { rack: Rack; query: { data?: RackPowerRepor
         <div className="rounded-md bg-recess/35 p-2"><p className="text-[10px] text-fg/40">Typical</p><p className="mt-0.5 text-sm text-fg/85">{report.totals.typical_w} W</p><p className="text-[10px] text-fg/45">{report.totals.typical_btu_h} BTU/h</p></div>
         <div className="rounded-md bg-recess/35 p-2"><p className="text-[10px] text-fg/40">Maximum</p><p className="mt-0.5 text-sm text-fg/85">{report.totals.max_w} W</p><p className="text-[10px] text-fg/45">{report.totals.max_btu_h} BTU/h</p></div>
       </div>
+      {(report.dc_supply?.length ?? 0) > 0 && (
+        <div className="mt-2 rounded-md bg-recess/35 p-2 text-[10px] text-fg/60">
+          <p className="text-fg/40">DC power (-48 V)</p>
+          {report.dc_supply!.map((s) => (
+            <p key={`${s.side}-${s.source}`} className="mt-0.5 text-fg/80">
+              {s.side} from {s.source_id ? `${s.source}${s.rack_id === report.rack_id ? ' in this rack' : s.rack ? ` in ${s.rack}` : ''}` : 'the building DC panel (no rectifier on this site)'}
+            </p>
+          ))}
+          <p className="mt-1" title="Current at 48 V. Breaker at least 1.5 times that (ETSI EN 300 132-2, clause 4.6).">
+            {report.dc_supply![0]!.lower_bound
+              ? 'Draw not published for every device: cables sized for the 160 A input of the distribution unit'
+              : `${report.dc_supply![0]!.load_a} A, breaker from ${report.dc_supply![0]!.protection_min_a} A`}
+          </p>
+        </div>
+      )}
       {report.unknown_count > 0 && (
         <details className="mt-2 text-[10px] text-warning">
           <summary className="cursor-pointer">{report.unknown_count} wattage figures unknown (not zero)</summary>

@@ -4,7 +4,7 @@
      `--check` fails when stale. -->
 
 - Vendors: **104** (distinct brands after alias normalisation)
-- Vendor devices: 172; vendor modules: 266; device GLB coverage 168/172; non-vendor items excluded: 3 devices, 0 modules
+- Vendor devices: 172; vendor modules: 267; device GLB coverage 168/172; non-vendor items excluded: 3 devices, 0 modules
 - Packs scanned: cell-site, firewalls, modules, olt, onu, optical-transport, passive, power, routers, servers, switches, wireless-ap
 
 Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existing file; `rights_note` = every pack holding the vendor carries one; `TM` = devices whose asset is `trademark_pending`; `NOS` = non-forgeos `nos` ids declared by the vendor's devices, `*` = the id is a `config-gen/targets.yaml` row.
@@ -31,7 +31,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | ceragon | Ceragon | 1 | 0 | 1/1 | 0/0 | yes | 1 | ceraos |
 | check-point | Check Point | 1 | 0 | 1/1 | 0/0 | yes | 1 | gaia-embedded |
 | ciena | Ciena | 1 | 0 | 1/1 | 0/0 | yes | 1 | saos |
-| cisco | Cisco | 6 | 49 | 6/6 | 36/49 | yes | 6 | ios*, ios-ap, iosxr*, nxos* |
+| cisco | Cisco | 6 | 50 | 6/6 | 48/50 | yes | 6 | ios*, ios-ap, iosxr*, nxos* |
 | comba | Comba | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
 | comtrend | Comtrend | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | corning | Corning | 1 | 0 | 1/1 | 0/0 | yes | 0 | - |
@@ -67,8 +67,8 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | ibm | IBM | 1 | 1 | 1/1 | 1/1 | yes | 1 | storage-virtualize |
 | inspur | Inspur | 1 | 5 | 1/1 | 5/5 | yes | 1 | linux |
 | iskratel | Iskratel | 1 | 0 | 1/1 | 0/0 | yes | 1 | olt-firmware |
-| juniper | Juniper | 4 | 16 | 4/4 | 12/16 | yes | 4 | junos* |
-| lenovo | Lenovo | 1 | 14 | 1/1 | 11/14 | yes | 1 | linux |
+| juniper | Juniper | 4 | 16 | 4/4 | 16/16 | yes | 4 | junos* |
+| lenovo | Lenovo | 1 | 14 | 1/1 | 14/14 | yes | 1 | linux |
 | mavenir | Mavenir | 1 | 0 | 1/1 | 0/0 | yes | 1 | ran-os |
 | mikrotik | MikroTik | 8 | 11 | 8/8 | 11/11 | yes | 8 | routeros*, swos |
 | mimosa | Mimosa | 1 | 0 | 1/1 | 0/0 | yes | 1 | mimosa-os |
@@ -97,7 +97,7 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | sangfor | Sangfor | 1 | 0 | 1/1 | 0/0 | yes | 0 | sangfor-os |
 | skyworth-digital | Skyworth Digital | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | smartoptics | Smartoptics | 1 | 3 | 1/1 | 3/3 | yes | 1 | - |
-| solid | SOLiD | 1 | 2 | 1/1 | 0/2 | yes | 1 | ran-os |
+| solid | SOLiD | 1 | 2 | 1/1 | 2/2 | yes | 1 | ran-os |
 | sonicwall | SonicWall | 2 | 0 | 2/2 | 0/0 | yes | 2 | sonicos |
 | sophos | Sophos | 1 | 0 | 1/1 | 0/0 | yes | 1 | sophos-firewall-os |
 | stormshield | Stormshield | 1 | 0 | 1/1 | 0/0 | yes | 1 | stormshield-network-security |
@@ -109,11 +109,11 @@ Columns: `GLB` = devices (or modules) whose chassis asset resolves to an existin
 | ufispace | UfiSpace | 1 | 0 | 1/1 | 0/0 | yes | 1 | - |
 | vantiva | Vantiva | 1 | 0 | 1/1 | 0/0 | yes | 1 | ont-firmware |
 | vertiv | Vertiv | 5 | 7 | 5/5 | 7/7 | yes | 5 | - |
-| vsol | VSOL | 1 | 5 | 1/1 | 3/5 | yes | 1 | olt-firmware |
+| vsol | VSOL | 1 | 5 | 1/1 | 5/5 | yes | 1 | olt-firmware |
 | vyos | VyOS | 1 | 0 | 0/1 | 0/0 | yes | 0 | frr*, vyos* |
 | watchguard | WatchGuard | 2 | 0 | 2/2 | 0/0 | yes | 2 | fireboxos, fireware |
 | wiwynn | Wiwynn | 1 | 1 | 1/1 | 1/1 | yes | 1 | linux |
-| zte | ZTE | 6 | 21 | 6/6 | 13/21 | yes | 6 | olt-firmware, ont-firmware, zxr-os* |
+| zte | ZTE | 6 | 21 | 6/6 | 21/21 | yes | 6 | olt-firmware, ont-firmware, zxr-os* |
 | zyxel | Zyxel | 1 | 0 | 1/1 | 0/0 | yes | 1 | zynos |
 
 ## Alias decisions
