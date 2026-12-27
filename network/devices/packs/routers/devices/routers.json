@@ -1700,6 +1700,7 @@
         "note": "Internal AC/DC 50 W, non-redundant; redundancy is via the external USP-RPS accessory (DC input)."
       },
       "physical": {
+        "screen": true,
         "ru": 1,
         "form_factor": "1U rackmount, 442.4x43.7x285.6mm, berat 3,9kg",
         "width_mm": 442.4,

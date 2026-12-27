@@ -192,7 +192,7 @@ vyos/frr/forgeos` — itulah "satu intent → banyak config vendor".
 | POST | `/api/lab/{project_id}/ping`, `/traceroute`, `/cli` | diagnostik & CLI live di netstack |
 | POST | `/api/lab/{project_id}/seek` | time-travel — rebuild + replay journal ke event tertentu |
 | GET | `/api/projects/{id}/panel-state?nodes=a,b` | state panel depan (port/LED/layar), maks 500 id — lihat §5.1 |
-| POST | `/api/projects/{id}/nodes/{nid}/panel-action` | tombol fisik `{"button":"power\|reset\|uid\|mode"}` — lihat §5.1 |
+| POST | `/api/projects/{id}/nodes/{nid}/panel-action` | tombol fisik `{"button":"power\|reset\|uid\|mode\|up\|down\|ok\|esc"}` — lihat §5.1 |
 | WS | `/ws/topology` | status node/link, telemetry realtime; `panel-sub` -> delta `panel` (§5.1) |
 | WS | `/ws/console/{node_id}` | stream konsol node (`/lab`) |
 
@@ -220,17 +220,18 @@ ringkasan, bukan spesifikasi penuh. Detail alur `/lab` ada di
 * `power`: `off` bila `power_state=off` atau graf feed (PWR-2a) menyatakan node mati; `booting` selama `BOOT_S` (25 s, jam dinding) setelah reset/power-on.
 * LED (netral vendor): `sys` off/blink(booting)/amber(PSU redundan kehilangan feed, UPS di baterai, kabel `errored`)/green; `psuN` green=terumpan,
   amber=terhubung tapi feed mati, off=tanpa feed (tanpa graf feed: semua green); `fan` green saat hidup; `uid` blink saat locator menyala.
-* Layar: UPS -> `[nama, LOAD %, RUNTIME min, INPUT MAINS|BATTERY|NONE, BATT %]` (tegangan input tidak dimodelkan; BATT turun linear sepanjang runtime
-  saat di baterai). Switch/router hanya bila pack mendeklarasikan `physical.screen` -> `[hostname, PORTS UP n/m, CPU x%]` (CPU = placeholder dari aktivitas port). Lainnya `null`.
+* Layar (beberapa halaman, dibalik dengan `up`/`down`, `esc` ke halaman pertama, `ok` memilih beban typical/maksimum): UPS -> `[nama, LOAD %, RUNTIME min,
+  INPUT MAINS|BATTERY|NONE, BATT %]` (tegangan input tidak dimodelkan; BATT turun linear sepanjang runtime saat di baterai), lalu beban, baterai, tentang. ATS, rectifier
+  dan PDU berlayar: sumber, beban W dan A. Perangkat lain hanya bila pack mendeklarasikan `physical.screen`: port hidup, alamat, daya, tentang. Selain itu `null`.
 
 WebSocket `/ws/topology?project=<id>&token=...`: klien kirim `{"type":"panel-sub","nodes":[...]}` (ganti langganan; maks 500). Server mengirim
 `{"type":"panel","t":..,"d":{node_id:{"ports":{iface:[..]}}}}` hanya port yang berubah (frame pertama = baseline penuh), digabung maks 4 Hz per koneksi,
 tanpa frame bila tak ada perubahan.
 
 `POST .../panel-action` `{"button": ...}` -> `{"ok","button","applied","power_state","uid_led","booting_s"}`. Tombol tiap perangkat = `physical.buttons`
-pack bila ada, kalau tidak `power`,`reset`,`uid` (pasif/`class` -> tidak ada). Tombol tak dikenal/tak dimiliki -> 409 `unknown_button`; `reset` saat mati -> 409
+pack bila ada, kalau tidak `power`,`reset`,`uid`,`mode`; perangkat berlayar juga `up`,`down`,`ok`,`esc` (pasif/`class` tanpa layar -> tidak ada). Tombol tak dikenal/tak dimiliki -> 409 `unknown_button`; `reset` saat mati -> 409
 `powered_off`. `power` memanggil `/nodes/{id}/power` (toggle) lalu boot; `reset` = boot (port down `BOOT_S`, event bus `node.panel` phase `booting` lalu `online`);
-`uid` membalik `node.uid_led`; `mode` hanya ada bila dideklarasikan pack, `applied:false` (no-op). Tiap aksi masuk log audit `netgeo.audit`.
+`uid` membalik `node.uid_led`; `mode` mengganti arti lampu port (`leds.mode`: `speed`, `duplex`, `dark`; tidak ada = link/aktivitas). Tiap aksi masuk log audit `netgeo.audit`.
 Katalog pack di-cache 30 s (invalidasi saat pack di-enable/disable).
 
 Sukses mengembalikan model §4 langsung; error memakai envelope

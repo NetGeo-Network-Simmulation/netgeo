@@ -58,8 +58,8 @@ describe('DeviceInstancer', () => {
     expect(by(root, 'chassis-instanced:')[0]!.count).toBe(1);
     expect(by(root, 'led-instanced:')[0]!.count).toBe(1);
     const btn = by(root, 'button-hit-instanced')[0]!;
-    expect(btn.count).toBe(1);
-    expect(btn.userData.btnMap).toEqual([{ dev: 'd0', action: 'power' }]);
+    expect(btn.count).toBe(2); // a display without keys turns its page at a tap on the glass
+    expect(btn.userData.btnMap).toEqual([{ dev: 'd0', action: 'power' }, { dev: 'd0', action: 'down' }]);
     expect(by(root, 'screen-instanced')[0]!.count).toBe(1);
   });
 

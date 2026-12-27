@@ -153,7 +153,7 @@ function webglAvailable(): boolean {
 // already-safe fit. 1.05 keeps a small buffer, not zero — bumped up if a
 // future enclosure profile turns out to need more.
 /** Tooltip text for the GLB `btn_<action>` hit boxes. */
-const BUTTON_LABEL: Record<string, string> = { power: 'Power button', reset: 'Reset button', uid: 'UID button', mode: 'Mode button' };
+const BUTTON_LABEL: Record<string, string> = { power: 'Power button', reset: 'Reset button', uid: 'UID button', mode: 'Mode button: port lights', up: 'Previous page of the display', down: 'Next page of the display', ok: 'Enter key', esc: 'Back to the first page', pnp: 'PNP button: not simulated', unknown: 'Button: function not confirmed' };
 /** With the room open the view is the usual isometric one of a floor plan. */
 const ROOM_POV = { az: (38 * Math.PI) / 180, elev: (30 * Math.PI) / 180 };
 /** Arrow and page keys move the view by this share of the picture. */
@@ -508,15 +508,23 @@ export function Rack3DElevationPanel() {
   const [dragHint, setDragHint] = useState<HoverTip | null>(null);
   const [pendingPanel, setPendingPanel] = useState<{ dev: string; button: PanelButton } | null>(null);
   const panelSourceRef = useRef<ReturnType<typeof createPanelSource> | null>(null);
+  const topoDataRef = useRef(topoQ.data);
+  topoDataRef.current = topoQ.data;
+  const nodeName = (id: string) => topoDataRef.current?.nodes.find((n) => n.id === id)?.name ?? 'device';
   const postPanelAction = async (dev: string, button: PanelButton) => {
     try {
-      await panelSourceRef.current?.action(dev, button);
-      setStatus(`${BUTTON_LABEL[button]} sent to ${dev}`);
+      const src = panelSourceRef.current;
+      await src?.action(dev, button);
+      // lights and display answer the press at once
+      const snap = await src?.snapshot([dev]);
+      if (snap) { builtRef.current?.registry.instancer.applyStates(snap.nodes); requestHold(); }
+      setStatus(`${nodeName(dev)}: ${BUTTON_LABEL[button]}`);
     } catch {
-      setError(`Could not send ${BUTTON_LABEL[button]} to ${dev}.`);
+      setError(`${nodeName(dev)} did not take the press: ${BUTTON_LABEL[button]}.`);
     }
   };  /** Power/reset interrupt a live device, so they ask first; UID/mode are harmless and go straight through. */
   const requestPanelAction = useCallback((dev: string, button: PanelButton) => {
+    if (['unknown', 'pnp'].includes(button)) { setStatus(BUTTON_LABEL[button]!); return; }
     if (button === 'power' || button === 'reset') { setPendingPanel({ dev, button }); return; }
     void postPanelAction(dev, button);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1235,6 +1243,7 @@ export function Rack3DElevationPanel() {
       if (kind && kind !== 'view' && !view.current.anim && !swapRef.current?.active) {
         if (refiner.showing) {
           if (kind === 'hold') {
+            builtRef.current?.registry.instancer.setTime(now / 1000, now); // new text on a display, before the picture is built up again
             refiner.restart();
             cancelAnimationFrame(refineFrame);
             refineFrame = requestAnimationFrame(refine);
@@ -2986,10 +2995,10 @@ export function Rack3DElevationPanel() {
 
       {pendingPanel && (
         <ConfirmDialog
-          title={`${BUTTON_LABEL[pendingPanel.button]} — ${pendingPanel.dev}`}
+          title={`${BUTTON_LABEL[pendingPanel.button]} — ${nodeName(pendingPanel.dev)}`}
           message={pendingPanel.button === 'power'
-            ? `Pressing the power button changes the power state of ${pendingPanel.dev}. Continue?`
-            : `Reset restarts ${pendingPanel.dev} and briefly interrupts its service. Continue?`}
+            ? `Pressing the power button changes the power state of ${nodeName(pendingPanel.dev)}. Continue?`
+            : `Reset restarts ${nodeName(pendingPanel.dev)} and briefly interrupts its service. Continue?`}
           confirmLabel="Press button"
           cancelLabel="Cancel"
           danger

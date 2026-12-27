@@ -66,8 +66,8 @@ on the front or rear plane. Source of truth: `fidelity_spec.Hooks` (data in the 
 | `port_NNN` | `type` (physical connector: rj45, sfp, sfp28, qsfp, usb-a, usb-c, mini-dp, sc-apc, rj11, ocp3-slot, radio), `pack_type` (the pack `ports[].type`), `ordinal` (= NNN, pack interface order), `ifname`, `plane`, optional `role`/`slot`/`populated`/`virtual` | one pack interface; combo ports have one node (`combo_sfp` = second connector position); an OCP NIC interface sits at its slot centre (`populated: false`) |
 | `led_pNNN_link`, `led_pNNN_act` | `led_index`, `port`, `scheme` (`rj45-2led` link left / act right in the jack's LED windows; `sfp-1led` one LED above the cage) | per-port LED |
 | `led_sys_<name>` | `led_index`, `palette` | chassis LED (power, uid, sys, alm ...) |
-| `btn_<action>` | `action`, `travel_mm`, `latch` | physical button (power, reset, mode, uid) |
-| `scr_main` | `kind`, `px` | real display only (none of the rebuilt devices has one) |
+| `btn_<action>` | `action`, `travel_mm`, `latch` | physical button (power, reset, mode, uid; up, down, ok, esc beside a display; `unknown` when no source says what it does) |
+| `scr_main` | `kind`, `px` | real display only; `lcm()` and `button()` register these hooks by themselves |
 | `psu_bay_N`, `fan_bay_N`, `slot_<id>` | none | module anchors (unchanged) |
 
 LED geometry is one merged mesh named `leds` (material `detail`, swatch `led-off`): 4 vertices per LED, vertex attribute

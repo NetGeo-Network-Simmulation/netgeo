@@ -1053,7 +1053,8 @@ def huawei_s5735():
     rj45 = _two_row(xs)
     sfp = _two_row([round((x - 190.0) * (442 / 359), 1) for x in (326, 343)])
     extras = [('console', 202, -8, 'CON', -15), ('led-green', 209, 8, 'SYS', 3),
-              ('led-off', 209, -8, 'MST', -15)]
+              ('led-off', 209, -8, 'MST', -15),
+              ('button', 199, 9, 'MODE', 3), ('button', 215.5, -4, 'PNP', -10)]  # both on the data sheet; places UNVERIFIED
     # The fixed rear inlet ring projects 0.12 mm beyond the panel plane; use a
     # 219.88 mm source shell so the assembled GLB preserves the published 220 mm.
     sku = _rack('huawei-s5735', 'huawei', 442, 43.6, 219.88, 'CloudEngine S5735-L48T4S-A-V2', [
@@ -1504,6 +1505,7 @@ def aruba_2930f():
     return _rack('aruba-2930f', 'aruba', 442.5, 43.9, 304.2, 'Aruba 2930F JL256A', [
         ('rj45', _grid(48, -158, pitch=12.9, gap_every=12, gap=3.5), 1), ('sfp', _grid(4, 162, pitch=15.4), 49)],
         brand=brand, extras=extras) | {
+        'button_action': 'mode',  # beside the GLOBAL/UID/SPEED/PoE/USR lights; its name is UNVERIFIED
         'screws': False,
         'rear': [('text', 170, 12.4, 'AC', 1.5, 'c', 'ink'), ('vents', -190, -16, 120, 16, 6, 3.0, 'slot')],
         'rear_parts': [('iec', 170, 0)]}
@@ -2633,7 +2635,7 @@ def sonicwall_nssp15700():
              ('text', -61, 33, 'SFP+  X0-X15', 1.4, 'c', 'ink_dim'), ('text', 9.5, 33, 'QSFP+  X16-X19', 1.4, 'c', 'ink_dim'),
              ('text', 65, 33, 'QSFP28  X20-X25', 1.4, 'c', 'ink_dim')]
     brand = {'logo': (180, 12, 5.6), 'title': (180, -1.5, 3.2, 'l'), 'line': (180, -6.5, 212)}
-    bays = [('hdd', x, z, 24, 32, f'SSD {n}') for n, (x, z) in enumerate(((-198, 22), (-170, 22), (-198, -22), (-170, -22)), 1)]
+    bays = [('drive', x, z, 24, 32, f'SSD {n}') for n, (x, z) in enumerate(((-198, 22), (-170, 22), (-198, -22), (-170, -22)), 1)]
     fans = [(-185 + 40 * i, z) for z in (21, -21) for i in range(5)]
     return _rack('sonicwall-nssp15700', 'sonicwall', 438, 88, 686, 'NSsp 15700', [
         ('sfp', _rows(16, -125, 15.2, zs), [f'X{i}' for i in range(16)]),

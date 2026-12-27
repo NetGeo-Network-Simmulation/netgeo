@@ -88,6 +88,8 @@ function hooksOf(source: THREE.Object3D): SkuHooks {
       h.screen = { rel: rel(source, o), kind: u.kind as string | undefined, size: [w, ((u.h_mm as number) ?? (40 * px[1]) / px[0]) / 1000] };
     }
   });
+  // a display without keys of its own is turned by a tap on the glass
+  if (h.screen && !h.buttons.some((b) => b.action === 'down')) h.buttons.push({ action: 'down', rel: h.screen.rel, size: h.screen.size });
   return h;
 }
 

@@ -12,7 +12,7 @@ import pytest
 
 from app.api import device_types as dt
 from app.services.device_pack_archive import check_device
-from app.services.panel import BUTTONS
+from app.services.panel import BUTTONS, buttons_for, has_screen
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKS = ROOT / "network" / "devices" / "packs"
@@ -21,14 +21,14 @@ EVIDENCE = ROOT / "network" / "devices" / "evidence"
 
 # pack id -> (GLB, expected btn_ actions, expected extra PSU depth in mm that the seated module adds beyond the bare chassis GLB)
 FLAGSHIP = {
-    "routers:mikrotik-ccr2116-12g-4splus": ("mikrotik/ccr2116-12g-4splus.glb", {"mode"}, 0),
-    "routers:mikrotik-ccr2004-1g-12s-2xs": ("mikrotik/ccr2004-1g-12s-2xs.glb", set(), 0),
+    "routers:mikrotik-ccr2116-12g-4splus": ("mikrotik/ccr2116-12g-4splus.glb", {"reset", "mode"}, 0),
+    "routers:mikrotik-ccr2004-1g-12s-2xs": ("mikrotik/ccr2004-1g-12s-2xs.glb", {"reset"}, 0),
     "routers:mikrotik-hex-rb750gr3": ("mikrotik/hex-rb750gr3.glb", set(), 0),
     "routers:mikrotik-rb5009ug-s-in": ("mikrotik/rb5009ug-s-in.glb", set(), 0),
-    "routers:ubiquiti-udm-pro": ("ubiquiti/udm-pro.glb", set(), 0),
+    "routers:ubiquiti-udm-pro": ("ubiquiti/udm-pro.glb", {"reset"}, 0),
     "routers:juniper-mx204-edge": ("juniper/mx204.glb", set(), 0),
     "switches:cisco-c9300-48p-access": ("cisco/c9300-48p-nm8x.glb", {"mode"}, 40),
-    "power:eaton-9px3000irt2u": ("eaton/9px3000irt2u.glb", set(), 0),
+    "power:eaton-9px3000irt2u": ("eaton/9px3000irt2u.glb", {"power", "up", "down", "ok", "esc"}, 0),
     # S3 (7 Nov): order and offsets measured on official images => verified, except where the image could not be obtained
     "firewalls:paloalto-pa3410-ngfw": ("paloalto/pa-3410.glb", set(), 0),
     "firewalls:paloalto-pa5550-dc-ngfw": ("paloalto/pa-5550.glb", set(), 0),
@@ -39,11 +39,11 @@ FLAGSHIP = {
     "servers:lenovo-sr650-v4": ("lenovo/sr650-v4.glb", set(), 0),
     "servers:hpe-dl380-gen12-8sff": ("hpe/dl380-gen12-8sff.glb", {"power"}, 0),
     # C-3D13c substitute (8 Nov): official labelled front+rear brochure photos measured
-    "switches:mikrotik-crs326-l3": ("mikrotik/crs326-24s-2q.glb", set(), 0),
+    "switches:mikrotik-crs326-l3": ("mikrotik/crs326-24s-2q.glb", {"reset"}, 0),
     # Batch 1 (25 Nov): hooks and positions measured on labelled vendor panels.
     "firewalls:fortinet-fortigate-900g-ngfw": ("fortinet/fg-900g.glb", set(), 0),
-    "firewalls:fortinet-fortigate-700g-ngfw": ("fortinet/fg-700g.glb", set(), 0),
-    "firewalls:fortinet-fortigate-200g-ngfw": ("fortinet/fg-200g.glb", set(), 0),
+    "firewalls:fortinet-fortigate-700g-ngfw": ("fortinet/fg-700g.glb", {"unknown"}, 0),
+    "firewalls:fortinet-fortigate-200g-ngfw": ("fortinet/fg-200g.glb", {"unknown"}, 0),
     "firewalls:paloalto-pa560-ngfw": ("paloalto/pa-560.glb", set(), 0),
     "switches:netgear-m4300-52g-poe-plus": ("netgear/m4300-52g-poe-plus.glb", set(), 0),
     "switches:juniper-ex4400-48p": ("juniper/ex4400-48p.glb", set(), 0),
@@ -51,16 +51,16 @@ FLAGSHIP = {
     "switches:celestica-es1500-48": ("celestica/es1500-48.glb", set(), 0),
     "switches:celestica-ds5000": ("celestica/ds5000.glb", set(), 0),
     # Batch 3 (25 Nov): MikroTik non-flagship SKUs verified on their own official panel images.
-    "routers:mikrotik-e50ug": ("mikrotik/e50ug.glb", set(), 0),
-    "cell-site:mikrotik-ltap-lte7-fwa": ("mikrotik/ltap-lte7-kit.glb", set(), 0),
+    "routers:mikrotik-e50ug": ("mikrotik/e50ug.glb", {"reset", "mode"}, 0),
+    "cell-site:mikrotik-ltap-lte7-fwa": ("mikrotik/ltap-lte7-kit.glb", {"reset"}, 0),
     "wireless-ap:mikrotik-cap-ax-wifi6": ("mikrotik/cap-ax.glb", set(), 0),
     # Batch 4 (26 Nov): Cisco and Huawei panels measured on official product images.
     "switches:cisco-c9500-distribution": ("cisco/c9500-32c.glb", set(), 0),
     "switches:cisco-n9k-c93180yc-fx3-leaf": ("cisco/n93180yc-fx3.glb", set(), 0),
-    "routers:cisco-c8235-e-g2-access": ("cisco/c8235-e-g2.glb", set(), 0),
+    "routers:cisco-c8235-e-g2-access": ("cisco/c8235-e-g2.glb", {"reset"}, 0),
     "wireless-ap:cisco-c9166-wifi6e": ("cisco/c9166.glb", set(), 0),
     "routers:cisco-asr9006-core": ("cisco/asr9006.glb", set(), 0),
-    "switches:huawei-s5735-l48t4s-a-v2": ("huawei/s5735-l48t4s-a-v2.glb", set(), 0),
+    "switches:huawei-s5735-l48t4s-a-v2": ("huawei/s5735-l48t4s-a-v2.glb", {"mode", "pnp"}, 0),
     "olt:huawei-ma5800-x7-chassis": ("huawei/ma5800-x7.glb", set(), 0),
     "olt:huawei-ma5800-x2": ("huawei/ma5800-x2.glb", set(), 0),
 }
@@ -125,7 +125,10 @@ def test_buttons_and_sys_leds(key):
     glb, actions, _ = FLAGSHIP[key]
     nodes = _nodes(glb)
     assert {e["action"] for name, e in nodes.items() if name.startswith("btn_")} == actions
-    assert actions <= set(BUTTONS)
+    pack = dt.device_index()[key]
+    # every control that is drawn does something: `unknown` and `pnp` only say what they are
+    assert actions - {"unknown", "pnp"} <= set(buttons_for(pack)) <= set(BUTTONS)
+    assert ("scr_main" not in nodes) or has_screen(pack)
     if key.startswith(("routers:mikrotik-ccr2116", "switches:cisco")):
         assert [n for n in nodes if n.startswith("led_sys_")]
 

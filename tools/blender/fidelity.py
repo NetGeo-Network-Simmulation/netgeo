@@ -82,6 +82,7 @@ class Model:
 
     def __init__(self, prefix, sku):
         self.prefix, self.sku, self.meshes, self.part = prefix, sku, {}, None
+        self.controls = []  # every button, pinhole and display drawn: `finish` makes the ones without a hook of their own work
         self.empties, self.leds = [], []  # interaction hooks: named empties + LED quads (see FIDELITY.md)
         self.vertex_groups = []  # drawn geometry groups, tagged as `_CAGEIDX` for visual regression
         self._group_start = {}
@@ -205,8 +206,39 @@ class Model:
                 self.vertex_groups.append((key, start, len(bm.verts), index))
 
     # ─── export ──────────────────────────────────────────────────────────────
+    def wire_controls(self):
+        """Hooks for the buttons and the display that were drawn without one (`btn_<action>`, `scr_main`), so that nothing on a panel is
+        mere decoration. A chassis only: the parts of a module belong to no device of their own."""
+        if self.sku.get('prefix') != self.prefix:
+            return
+        have = [(n, e) for n, e, _ in self.empties if n.startswith(('btn_', 'scr_'))]
+        free = [c for c in self.controls if not any(n[:3] == c[0] and abs(e[0] - c[2]) < 8 and abs(e[2] - c[3]) < 8 and (e[1] < 0) == (c[1].side < 0) for n, e in have)]
+        screens = [c for c in self.controls if c[0] == 'scr']
+        if screens and not any(n == 'scr_main' for n, _ in have):
+            _, p, x, z, w, h, _ = screens[0]
+            self.empty('scr_main', x, p.y, z, kind=self.sku.get('screen_kind', 'lcm'), w_mm=w, h_mm=h, plane='front' if p.side < 0 else 'rear')
+        keys = [c for c in free if c[0] == 'btn' and not c[6]]
+        names = {}
+        at = screens[0] if screens else next(((None, None, e[0], e[2]) for n, e in have if n == 'scr_main'), None)
+        if at and len(keys) >= 4:  # the four nearest to the display turn its pages; the function of each key is UNVERIFIED unless the spec names it
+            near = sorted(keys, key=lambda c: math.hypot(c[2] - at[2], c[3] - at[3]))[:4]
+            row = max(c[3] for c in near) - min(c[3] for c in near) < 3
+            for c, action in zip(sorted(near, key=lambda c: (c[2], -c[3])), ('esc', 'up', 'down', 'ok') if row else ('up', 'down', 'ok', 'esc')):
+                names[id(c)] = action
+        used = {n for n, _ in have}
+        for c in free:
+            if c[0] != 'btn':
+                continue
+            action = c[6] or names.get(id(c)) or self.sku.get('button_action') or ('power' if at and 'btn_power' not in used else 'unknown')
+            name, k = f'btn_{action}', 2
+            while name in used:
+                name, k = f'btn_{action}_{k}', k + 1
+            used.add(name)
+            self.empty(name, c[2], c[1].y, c[3], action=action, w_mm=max(6.0, c[4]), h_mm=max(6.0, c[5]), plane='front' if c[1].side < 0 else 'rear')
+
     def finish(self, materials, names=None):
         """Create one scene object per (material, part), scaled to metres. Returns the objects."""
+        self.wire_controls()
         objs = []
         led_bm_key = None
         if self.leds:
@@ -353,7 +385,8 @@ def led(p, x, z, sw='led-off', r=.95, proud=.45):
     p.m.frustum(sw, sw, x, base, z, r, r * .72, proud, p.side, n=8)
 
 
-def button(p, x, z, r=2.4):
+def button(p, x, z, r=2.4, action=None):
+    p.m.controls.append(('btn', p, x, z, r * 2, r * 2, action))
     base = p.y
     if isinstance(p, Panel) and p.outset <= 0:
         p.hole(circle_poly(x, z, r * 1.08, 16))
@@ -467,6 +500,7 @@ def iec_inlet(p, x, z, w=24.0, h=13.0):
 
 def lcm(p, x, z, w=30.0, h=18.0):
     """Small front display: a flush plastic bezel around a recessed black glass (nothing stands past the plate)."""
+    p.m.controls.append(('scr', p, x, z, w - 3.0, h - 3.0, None))
     outer, inner = rect_poly(x, z, w, h), rect_poly(x, z, w - 3.0, h - 3.0)
     p.hole(outer)
     top = p.inn(.1)
@@ -493,6 +527,7 @@ def rj45_console(p, x, z, w=11.9, h=9.1):
 
 
 def reset_pinhole(p, x, z, r=.8):
+    p.m.controls.append(('btn', p, x, z, 5.0, 5.0, 'reset'))
     ring = circle_poly(x, z, r * 2.2, 10)
     recessed = p.outset <= 0
     hole = p.hole(ring if recessed else circle_poly(x, z, r, 10))
@@ -726,13 +761,6 @@ def vent_geo(p, items):
     """Apply a spec `vent_geo` list: ('slot', x, z, w, h, n) | ('hex', x, z, w, h, r) | ('zigzag', x0, x1, za, zb, n)."""
     for kind, *a in items:
         {'slot': vent_slots, 'hex': vent_hex, 'zigzag': vent_zigzag}[kind](p, *a)
-
-
-def lcd_bars(p, x, z, w, h, lit, total=5):
-    """Level-bar segments inside an `lcm` glass: the lit ones are emissive."""
-    for i in range(total):
-        p.m.box('led-green' if i < lit else 'led-off', (x - w * .30 + i * w * .12, p.inn(1.0), z - h * .10),
-                (w * .09, .2, h * .26), skip=p.back)
 
 
 # ─── materials ───────────────────────────────────────────────────────────────

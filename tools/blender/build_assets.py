@@ -308,7 +308,7 @@ def export_visual_glb(filename, predicate=lambda obj: True):
     for obj in bpy.context.scene.objects:
         if obj.type == 'MESH' and predicate(obj):
             obj.select_set(True)
-        elif obj.type == 'EMPTY' and obj.name.startswith('port_'):
+        elif obj.type == 'EMPTY' and obj.name.startswith(('port_', 'btn_', 'scr_')):
             obj.select_set(True)
             hooks = True
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -1111,6 +1111,8 @@ def build_pylontech_us2000c():
     f = f0 + 0.001
     painted_cylinder(f'{pre}-earth', 0.0046, 0.004, (-0.205, f - 0.0015, 0.002), f'{pre}-brass', (0.62, 0.45, 0.14), 0.7)
     painted_box(f'{pre}-switch', (0.013, 0.004, 0.019), (-0.184, f - 0.001, 0.014), f'{pre}-rocker', (0.48, 0.08, 0.05))
+    key_hook('power', -0.184, f, 0.014, 0.016)
+    key_hook('unknown', -0.184, f, -0.024)  # START: wakes the battery modules, which are not simulated apart from the rack
     painted_cylinder(f'{pre}-start', 0.0042, 0.004, (-0.184, f - 0.001, -0.024), f'{pre}-rocker', (0.48, 0.08, 0.05))
     for i in range(8):
         painted_cylinder(f'{pre}-led-{i}', 0.0013, 0.0016, (-0.172 + i * 0.0062, f - 0.0004, -0.024),
@@ -1640,6 +1642,14 @@ def port_hook(name, x, y, z, ordinal, ifname, pack_type):
     return obj
 
 
+def key_hook(action, x, y, z, size=0.007):
+    """`btn_<action>` empty on a drawn button (FIDELITY.md hook convention)."""
+    obj = bpy.data.objects.new(f'btn_{action}', None)
+    obj.location = (x, y, z)
+    obj['action'], obj['w_mm'], obj['h_mm'] = action, size * 1000, size * 1000
+    bpy.context.scene.collection.objects.link(obj)
+
+
 def switch_socket(prefix, name, edge, side, x, z, width, height, contacts=False, kind=None, hook=None):
     """Port cavity on the front (side=+1, edge=f0) or rear (side=-1, edge=r0) panel; `contacts` marks an RJ45/console
     jack, otherwise a cage. `hook` = (ordinal, ifname, pack_type) adds the port_NNN empty."""
@@ -1809,6 +1819,7 @@ def build_forcepoint_n60l():
     rear_socket('n60l-rear-usb', 0.006, -0.007, 0.014, 0.008, 'usb')
     painted_cylinder('n60l-power-button', 0.004, 0.0012, (0.083, r0 - 0.0006, -0.006),
                      'n60l-button', (0.20, 0.21, 0.22), 0.25)
+    key_hook('power', 0.083, r0, -0.006, 0.008)
     for index, x in enumerate((-0.098, 0.098)):
         painted_cylinder(f'n60l-lte-{index}', 0.004, 0.004, (x, r0 - 0.002, 0.014),
                          'n60l-nickel', nickel, 0.52)
@@ -2487,6 +2498,7 @@ def build_ruijie_rg_nbr6215_e():
                     (-0.204, f0 + 0.0003, z), 'nbr6215-led-green', green)
     painted_cylinder('nbr6215-reset', 0.0016, 0.0010,
                      (-0.188, f0 + 0.0005, 0), 'nbr6215-shadow', shadow)
+    key_hook('reset', -0.188, f0, 0)
 
     def socket(name, x, z, width=0.012, height=0.009, kind='rj45', hook=None):
         switch_socket('nbr6215', name, f0, 1, x, z, width, height, kind=kind, hook=hook)
@@ -2509,6 +2521,7 @@ def build_ruijie_rg_nbr6215_e():
                 (-0.195, r0 - 0.00175, 0), 'nbr6215-shadow', shadow)
     painted_box('nbr6215-rear-rocker', (0.015, 0.0020, 0.018),
                 (-0.165, r0 - 0.001, 0), 'nbr6215-button', (0.16, 0.17, 0.18), 0.25)
+    key_hook('power', -0.165, r0, 0, 0.015)
     painted_box('nbr6215-sata-slot', (0.090, 0.0020, 0.030),
                 (-0.090, r0 - 0.001, 0), 'nbr6215-slot', (0.20, 0.21, 0.22), 0.35)
     for index, x in enumerate((0.015, 0.095)):
@@ -2690,6 +2703,10 @@ def build_rittal_pdu_7955_255():
         _c13_receptacle(sku, f'{sku}-c13-{index + 1}', f0, -0.151 + index * 0.043, 0, (index + 1, f'outlet{index + 1}', 'c13'))
     painted_box(f'{sku}-oled-bezel', (0.043, 0.0012, 0.026), (0.187, f0 + 0.001 - 0.0006, 0), f'{sku}-socket', (0.015, 0.018, 0.022))
     painted_box(f'{sku}-oled', (0.034, 0.0004, 0.016), (0.187, f0 + 0.001 - 0.0014, 0.002), f'{sku}-screen', (0.12, 0.52, 0.62))
+    screen = bpy.data.objects.new('scr_main', None)
+    screen.location = (0.187, f0 - 0.0008, 0.002)
+    screen['kind'], screen['w_mm'], screen['h_mm'] = 'oled', 34.0, 16.0
+    bpy.context.scene.collection.objects.link(screen)
     led_dot(sku, f0 + 0.001 - 0.0012, 1, 0.176, -0.010, 'green', 0.0018)
     led_dot(sku, f0 + 0.001 - 0.0012, 1, 0.183, -0.010, 'off', 0.0018)
     switch_socket(sku, f'{sku}-c20-in', r0, -1, 0.150, 0, 0.0300, 0.0175, kind='c20', hook=(9, 'input1', 'c20'))

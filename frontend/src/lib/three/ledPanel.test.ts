@@ -44,6 +44,21 @@ describe('LED semantics', () => {
     expect(sysLedValue('blink', 'led-blue')).toEqual([2, LED_COLOR.blue, 16]);
   });
 
+  it('the MODE button makes the port lights show speed, duplex or nothing', () => {
+    const p = new LedPanel(1);
+    const slots = [{ index: 0, kind: 'link' as const, port: 1 }, { index: 1, kind: 'act' as const, port: 1 }];
+    const show = (mode: string, speed: number, full: number) => {
+      p.applyNode(0, slots, { power: 'on', ports: { e: [1, 2, speed, full] }, leds: { mode }, screen: null }, 'x', () => 'e');
+      return [p.data[0], p.data[4]];
+    };
+    expect(show('speed', 1, 1)).toEqual([0, 0]);
+    expect(show('speed', 2, 1)).toEqual([1, 0]);
+    expect(show('speed', 3, 1)).toEqual([2, 0]);
+    expect(show('duplex', 3, 1)).toEqual([1, 0]);
+    expect(show('duplex', 3, 0)).toEqual([0, 0]);
+    expect(show('dark', 3, 1)).toEqual([0, 0]);
+  });
+
   it('activity level maps to a blink rate; a link LED without an act LED blinks itself', () => {
     const p = new LedPanel(1);
     const slots = [{ index: 0, kind: 'link' as const, port: 1 }];

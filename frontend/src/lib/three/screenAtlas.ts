@@ -119,9 +119,12 @@ export class ScreenAtlas {
       c.fillStyle = st.bg;
       c.fillRect(x, y, TILE_W, TILE_H);
       c.fillStyle = st.fg;
-      c.font = st.font;
       c.textBaseline = 'top';
-      e.lines.slice(0, 6).forEach((t, i) => c.fillText(t.slice(0, 28), x + 8, y + 8 + i * 19, TILE_W - 16));
+      // the letters are as large as the glass allows: a few short lines are read from farther away
+      const rows = e.lines.slice(0, 6).map((t) => t.slice(0, 28));
+      const px = Math.max(12, Math.min(34, Math.floor(Math.min((TILE_H - 12) / (rows.length * 1.18), (TILE_W - 16) / (0.6 * Math.max(8, ...rows.map((t) => t.length)))))));
+      c.font = st.font.replace(/^\d+px/, `${px}px`);
+      rows.forEach((t, i) => c.fillText(t, x + 8, y + 6 + i * px * 1.18, TILE_W - 16));
       n++;
     }
     if (n) this.texture.needsUpdate = true;

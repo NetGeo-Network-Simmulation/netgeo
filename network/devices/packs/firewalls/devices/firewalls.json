@@ -519,6 +519,7 @@
         "note": "Internal auto-ranging AC supply 100-240 VAC; a redundant external PSU is optional."
       },
       "physical": {
+        "screen": true,
         "ru": 1,
         "form_factor": "1U-fixed"
       },
@@ -1820,6 +1821,7 @@
         "note": "Two 1200 W 100-240 VAC 50-60 Hz supplies, fully redundant and hot-swappable / field-replaceable; part numbers are not published, so no bays or modules are modelled."
       },
       "physical": {
+        "screen": true,
         "ru": 2,
         "form_factor": "2U-rackmount, 438x686x88mm",
         "width_mm": 438,

@@ -171,7 +171,7 @@ async def test_ups_screen_shows_load_runtime_source_battery():
     assert lines[0] == "UPS-A" and lines[1].startswith("LOAD ") and lines[1] != "LOAD --"
     assert lines[2].startswith("RUNTIME ") and lines[3] == "INPUT MAINS" and lines[4] == "BATT 100%"
     assert scr["n0"]["screen"] is None                       # a plain server has no screen
-    assert scr["n1"]["leds"]["sys"] == "green"
+    assert scr["n1"]["leds"]["sys"] == "green" and scr["n1"]["leds"]["batt"] == "off"
     # mains lost -> battery: the graph row says so; LED amber, source and BATT follow the discharge
     clock = [panel._clock()]
     row = panel._graph[PID][1]["n1"]
@@ -192,7 +192,45 @@ async def test_switch_screen_only_when_the_device_declares_one():
     put_devices(plain, lcd)
     assert (await state(["n0"]))["nodes"]["n0"]["screen"] is None
     repo._nodes["n0"] = repo._nodes["n0"].model_copy(update={"device_type_id": "swl"})
-    assert (await state(["n0"]))["nodes"]["n0"]["screen"]["lines"] == ["n0", "PORTS UP 1/2", "CPU 2%"]
+    assert (await state(["n0"]))["nodes"]["n0"]["screen"]["lines"] == ["n0", "PORTS UP 1/2"]
+
+
+async def test_display_keys_turn_pages_and_show_no_invented_figure(client):
+    repo = seed(get_repo())
+    put_devices(ups("u"), DeviceType(id="swl", name="SW-9", vendor="Acme", power_watts_max=90, physical={"screen": True}))
+    repo._nodes["n0"] = repo._nodes["n0"].model_copy(update={"device_type_id": "swl"})
+    url = f"/api/projects/{PID}/nodes/n0/panel-action"
+
+    async def shown():
+        return (await state(["n0"]))["nodes"]["n0"]["screen"]["lines"]
+    assert (await client.post(url, json={"button": "down"})).status_code == 200
+    assert (await shown())[0] == "ADDRESSES"
+    await client.post(url, json={"button": "down"})
+    assert await shown() == ["POWER DRAW", "MAX 90 W"]
+    await client.post(url, json={"button": "down"})
+    assert await shown() == ["ABOUT", "Acme", "SW-9"]
+    await client.post(url, json={"button": "down"})
+    assert (await shown())[0] == "n0"                                                # round to the first page
+    await client.post(url, json={"button": "up"})
+    assert (await shown())[0] == "ABOUT"
+    await client.post(url, json={"button": "esc"})
+    assert (await shown())[0] == "n0"
+    repo._nodes["n0"] = repo._nodes["n0"].model_copy(update={"device_type_id": "u"})
+    await client.post(url, json={"button": "down"})
+    assert (await shown())[0] == "LOAD, TYPICAL"
+    await client.post(url, json={"button": "ok"})
+    assert (await shown())[0] == "LOAD, MAXIMUM"
+
+
+async def test_mode_button_steps_the_port_lights(client):
+    seed(get_repo())
+    url = f"/api/projects/{PID}/nodes/n0/panel-action"
+    for vendor, steps in (("Cisco", ["speed", "duplex", None]), ("MikroTik", ["dark", None])):
+        panel.reset()
+        put_devices(DeviceType(id="sw", name="sw", vendor=vendor, physical={"buttons": ["Mode"]}))
+        for want in steps:
+            assert (await client.post(url, json={"button": "mode"})).json()["applied"] is True
+            assert (await state(["n0"]))["nodes"]["n0"]["leds"].get("mode") == want
 
 
 async def test_unknown_foreign_nodes_are_left_out():
@@ -278,10 +316,10 @@ async def test_unknown_or_undeclared_buttons_are_409(client):
     url = f"/api/projects/{PID}/nodes/n0/panel-action"
     r = await client.post(url, json={"button": "eject"})
     assert r.status_code == 409 and r.json()["error"]["code"] == "unknown_button"
-    assert (await client.post(url, json={"button": "mode"})).status_code == 409      # plain device: no MODE button
+    assert (await client.post(url, json={"button": "down"})).status_code == 409      # no display, so no keys to turn its pages
     put_devices(DeviceType(id="sw", name="sw", physical={"buttons": ["Mode", "Power"]}))
     ok = await client.post(url, json={"button": "mode"})
-    assert ok.status_code == 200 and ok.json()["applied"] is False
+    assert ok.status_code == 200 and ok.json()["applied"] is True
     assert (await client.post(url, json={"button": "reset"})).status_code == 409    # pack lists only mode+power
     put_devices(DeviceType(id="sw", name="sw", device_class="patch-panel-copper"))
     assert (await client.post(url, json={"button": "power"})).status_code == 409    # passive

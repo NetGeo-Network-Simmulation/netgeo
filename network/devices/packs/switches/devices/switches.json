@@ -1067,6 +1067,7 @@
         "note": "Single internal AC/DC 60 W supply plus a USP-RPS DC redundant input."
       },
       "physical": {
+        "screen": true,
         "ru": 1,
         "form_factor": "1U-fixed",
         "width_mm": 442,

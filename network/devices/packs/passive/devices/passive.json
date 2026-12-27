@@ -288,6 +288,7 @@
         "capacity_basis": "at 230 V"
       },
       "physical": {
+        "screen": true,
         "ru": 1,
         "form_factor": "1U-horizontal-pdu-19in-via-kit",
         "width_mm": 440,

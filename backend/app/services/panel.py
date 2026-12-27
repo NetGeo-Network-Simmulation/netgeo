@@ -33,7 +33,12 @@ PANEL_INTERVAL_S = 0.25
 MAX_NODES = 500
 CATALOG_TTL_S = 30.0
 GRAPH_TTL_S = 1.0
-BUTTONS = ("power", "reset", "uid", "mode")
+NAV = ("up", "down", "ok", "esc")            # the keys beside a display
+BUTTONS = ("power", "reset", "uid", "mode", *NAV)
+SCREEN_KINDS = frozenset({"ups", "ats", "rectifier-plant"})   # power gear that always has a display of its own
+LED_MODES = {"mikrotik": ("stat", "dark")}   # RouterOS runs a script of the user's choice; lights off and on is ours
+DEFAULT_LED_MODES = ("stat", "speed", "duplex")   # a switch's MODE button; the order is UNVERIFIED
+DC_NOMINAL_V = 48.0
 _SPEED_STEPS = ((100_000, 7), (40_000, 6), (25_000, 5), (10_000, 4), (1_000, 3), (100, 2), (10, 1))
 
 _clock = time.monotonic
@@ -46,6 +51,9 @@ _act: dict[tuple[str, str], list] = {}      # (node id, iface) -> [frames, sampl
 class _Rt:
     boot_until: float = 0.0
     batt_since: float | None = None
+    page: int = 0                # of the display
+    basis: str = "typical"       # load the display shows; OK switches to the maximum and back
+    led_mode: int = 0
     timer: asyncio.TimerHandle | None = field(default=None, repr=False)
 
 
@@ -83,11 +91,32 @@ def speed_code(mbps: float) -> int:
 def buttons_for(device) -> tuple[str, ...]:
     """Buttons a device has: the pack's ``physical.buttons`` when it lists them, else power/reset/uid for any active device."""
     if device is not None and getattr(device, "device_class", None):
-        return ()                                              # passive: patch panel, cable manager...
+        return NAV if has_screen(device) else ()               # passive: patch panel, cable manager... a metered PDU has a display
     declared = ((device.physical or {}).get("buttons") if device is not None else None)
     if isinstance(declared, list):
-        return tuple(b for b in BUTTONS if b in {str(x).lower() for x in declared})
-    return ("power", "reset", "uid")
+        return (*(b for b in BUTTONS[:4] if b in {str(x).lower() for x in declared}), *(NAV if has_screen(device) else ()))
+    return (*BUTTONS[:4], *(NAV if has_screen(device) else ()))
+
+
+def has_screen(device) -> bool:
+    if device is None:
+        return False
+    return (getattr(device, "power_source", None) or {}).get("kind") in SCREEN_KINDS or bool((device.physical or {}).get("screen"))
+
+
+def led_modes(device) -> tuple[str, ...]:
+    return LED_MODES.get(str(getattr(device, "vendor", "") or "").lower(), DEFAULT_LED_MODES)
+
+
+def press(node: Node, device, button: str) -> None:
+    """A key of the display or the MODE button: changes only what the panel shows."""
+    rt = _rt.setdefault(node.id, _Rt())
+    if button == "mode":
+        rt.led_mode = (rt.led_mode + 1) % len(led_modes(device))
+    elif button == "ok":
+        rt.basis = "max" if rt.basis == "typical" else "typical"
+    else:
+        rt.page = 0 if button == "esc" else rt.page + (1 if button == "down" else -1)
 
 
 def _bucket(pps: float) -> int:
@@ -114,7 +143,7 @@ def _activity(lab, nid: str, name: str, now: float) -> int:
     return s[2]
 
 
-def _graph_rows(repo, pid: str, feeds: list, devices: dict, modules: dict, now: float) -> dict:
+def _graph_rows(repo, pid: str, feeds: list, devices: dict, modules: dict, now: float, racks: list | None = None) -> dict:
     hit = _graph.get(pid)
     if hit and now - hit[0] < GRAPH_TTL_S:
         return hit[1]
@@ -166,6 +195,8 @@ def _ports(node: Node, ctx: _Ctx, power: str) -> dict[str, list[int]]:
 def _leds(node: Node, device, ctx: _Ctx, power: str, ports: dict) -> dict[str, str]:
     row = ctx.rows.get(node.id)
     leds: dict[str, str] = {"uid": "blink" if node.uid_led else "off"}
+    if (rt := _rt.get(node.id)) and rt.led_mode:
+        leds["mode"] = led_modes(device)[rt.led_mode % len(led_modes(device))]
     n_psu = min(max(_psu_capacity(device) or 1, 1), 4)
     feeds_in = row["feeds_in"] if row else []
     live = set(row["feeds_live"]) if row else set()
@@ -185,6 +216,8 @@ def _leds(node: Node, device, ctx: _Ctx, power: str, ports: dict) -> dict[str, s
         (lk := ctx.repo.peek_link(i.peer_link_id)) is not None and str(lk.status) == "errored"
         for i in node.interfaces if i.peer_link_id)
     on_batt = bool(row and row.get("state") == "battery")
+    if (getattr(device, "power_source", None) or {}).get("kind") == "ups":
+        leds["batt"], leds["bypass"] = "amber" if on_batt else "off", "off"
     leds["fan"] = "green" if power != "off" else "off"
     leds["sys"] = "off" if power == "off" else "blink" if power == "booting" else \
         "amber" if (degraded or errored or on_batt) else "green"
@@ -192,33 +225,51 @@ def _leds(node: Node, device, ctx: _Ctx, power: str, ports: dict) -> dict[str, s
 
 
 def _screen(node: Node, device, ctx: _Ctx, power: str, ports: dict) -> dict | None:
-    if device is None or power == "off":
+    if not has_screen(device) or power == "off":
         return None
-    ps = getattr(device, "power_source", None) or {}
     if power == "booting":
-        return {"lines": ["BOOTING..."]} if (ps.get("kind") == "ups" or (device.physical or {}).get("screen")) else None
-    if ps.get("kind") == "ups":
-        row = ctx.rows.get(node.id) or {}
-        t = row.get("typical") or {}
-        rated = ps.get("rated_w")
-        load = t.get("p_out_w")
-        load_pct = f"{round(100 * load / rated)}%" if rated and load is not None else "--"
-        rt = _rt.setdefault(node.id, _Rt())
-        mins = (t.get("runtime") or {}).get("runtime_min")
+        return {"lines": ["BOOTING..."]}
+    rt = _rt.setdefault(node.id, _Rt())
+    pages = _pages(node, device, ctx, rt, ports)
+    return {"lines": pages[rt.page % len(pages)]}
+
+
+def _pages(node: Node, device, ctx: _Ctx, rt: _Rt, ports: dict) -> list[list[str]]:
+    """What the display can show, page by page. Only figures that are computed or published; a voltage is not modelled, so none is shown."""
+    ps = getattr(device, "power_source", None) or {}
+    about = ["ABOUT", str(device.vendor or ""), str(device.name).split(" (")[0].removeprefix(f"{device.vendor} ")]
+    kind = ps.get("kind") or ("pdu" if str(getattr(device, "kind", "")) == "pdu" else None)
+    if kind not in SCREEN_KINDS and kind != "pdu":
+        up = sum(1 for p in ports.values() if p[0])
+        addresses = [f"{i.name} {i.ip[0]}" for i in node.interfaces if i.ip]
+        draw = [f"{label} {w:g} W" for label, w in (("TYP", device.power_watts_idle), ("MAX", device.power_watts_max)) if w is not None]
+        return [[node.name, f"PORTS UP {up}/{len(ports)}"], ["ADDRESSES", *(addresses[:4] or ["NONE SET"])], ["POWER DRAW", *(draw or ["NOT PUBLISHED"])], about]
+    row = ctx.rows.get(node.id) or {}
+    now, rated = row.get(rt.basis) or {}, ps.get("rated_w")
+    load = now.get("p_out_w") if row else 0.0   # not in the power graph: nothing is plugged into it
+    basis = "TYPICAL" if rt.basis == "typical" else "MAXIMUM"
+    pct = f"{round(100 * load / rated)}%" if rated and load is not None else "--"
+    src = {"mains": "MAINS", "battery": "BATTERY", "dead": "NONE"}.get(row.get("state"), "MAINS")
+    watts = f"{round(load)} W" if load is not None else "-- W"
+    output = [f"LOAD, {basis}", watts, f"{pct} OF {rated:g} W" if rated else "RATING NOT PUBLISHED"]
+    if kind == "ups":
+        mins = (now.get("runtime") or {}).get("runtime_min")
         if row.get("state") == "battery":
             rt.batt_since = rt.batt_since if rt.batt_since is not None else ctx.now
             batt = f"{max(0, round(100 * (1 - (ctx.now - rt.batt_since) / (mins * 60))))}%" if mins else "--"
         else:
             rt.batt_since, batt = None, "100%"
-        src = {"mains": "MAINS", "battery": "BATTERY", "dead": "NONE"}.get(row.get("state"), "MAINS")
-        # input voltage is not modelled: show the source, not an invented figure
-        return {"lines": [node.name, f"LOAD {load_pct}", f"RUNTIME {round(mins) if mins else '--'} min",
-                          f"INPUT {src}", f"BATT {batt}"]}
-    if (device.physical or {}).get("screen"):
-        up = sum(1 for p in ports.values() if p[0])
-        cpu = min(95, 2 + 2 * sum(p[1] for p in ports.values()))   # placeholder: busier ports -> busier CPU
-        return {"lines": [node.name, f"PORTS UP {up}/{len(ports)}", f"CPU {cpu}%"]}
-    return None
+        cells = getattr(device, "battery", None) or {}
+        return [[node.name, f"LOAD {pct}", f"RUNTIME {round(mins) if mins else '--'} min", f"INPUT {src}", f"BATT {batt}"], output,
+                ["BATTERY", str(cells.get("chemistry") or "--").upper(), *([f"{cells['nominal_v']:g} V STRING"] if cells.get("nominal_v") else []), f"CHARGE {batt}"], about]
+    feeds, live = row.get("feeds_in") or [], set(row.get("feeds_live") or [])
+    if kind == "ats":
+        inputs = [f"SOURCE {'AB'[k]} {'OK' if f in live else 'LOST'}" for k, f in enumerate(feeds[:2])]
+        return [[node.name, *(inputs or ["NO SOURCE WIRED"]), f"LOAD {pct}"], output, about]
+    if kind == "pdu":
+        return [[node.name, watts, f"INPUT {src}"], output, about]
+    amps = f"{load / DC_NOMINAL_V:.1f} A AT {DC_NOMINAL_V:g} V" if load is not None else "-- A"
+    return [[node.name, watts, amps, f"INPUT {src}"], output, about]
 
 
 def _ctx(repo, pid: str, feeds: list) -> _Ctx:

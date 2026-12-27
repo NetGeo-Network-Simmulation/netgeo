@@ -116,8 +116,15 @@ export class LedPanel {
       const ifn = ifnameOf(s.port!);
       const p = ifn ? st.ports[ifn] : undefined;
       if (!p || !p[0]) { this.set(row, s.index, OFF); continue; }
-      const [, act, speed] = p;
+      const [, act, speed, full] = p;
       const col = speedColor(vendor, speed);
+      const mode = st.leds.mode; // what the MODE button chose: the lights then say something else than link and activity
+      if (mode === 'dark') { this.set(row, s.index, OFF); continue; }
+      if (mode === 'speed' || mode === 'duplex') {
+        this.set(row, s.index, s.kind === 'act' ? OFF : mode === 'duplex' ? (full ? SOLID('green') : OFF)
+          : speed <= 1 ? OFF : speed === 2 ? SOLID('green') : BLINK('green', 2));
+        continue;
+      }
       if (s.kind === 'act') this.set(row, s.index, act > 0 ? BLINK('green', ACT_HZ[Math.min(3, act)]!) : OFF);
       else this.set(row, s.index, !hasAct.has(s.port) && act > 0 ? BLINK(col, ACT_HZ[Math.min(3, act)]!) : SOLID(col));
     }

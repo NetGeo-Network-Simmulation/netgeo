@@ -2,7 +2,7 @@
  * Front-panel live state (LED / screen / buttons) contract, coded against the backend `panel-state` worker:
  *   GET  /api/projects/{pid}/panel-state?nodes=a,b  -> PanelSnapshot
  *   WS   -> {"type":"panel-sub","nodes":[...]}   <-  {"type":"panel", t, d:{id:{ports:{iface:tuple}}}}  (changed ports only)
- *   POST /api/projects/{pid}/nodes/{nid}/panel-action {"button":"power|reset|uid|mode"}
+ *   POST /api/projects/{pid}/nodes/{nid}/panel-action {"button":"power|reset|uid|mode|up|down|ok|esc"}
  * Source of truth: backend/README.md section 5.1. `mockPanelSource` only exists in DEV builds (404/501 fallback, or
  * VITE_PANEL_MOCK=1 under the dev server); a production build never selects it.
  */
@@ -19,7 +19,8 @@ export interface PanelNodeState {
   screen: null | { lines: string[] };
 }
 export interface PanelSnapshot { t: number; nodes: Record<string, PanelNodeState> }
-export type PanelButton = 'power' | 'reset' | 'uid' | 'mode';
+/** `up` to `esc` are the keys beside a display. */
+export type PanelButton = 'power' | 'reset' | 'uid' | 'mode' | 'up' | 'down' | 'ok' | 'esc';
 /** backend/README.md section 5.1 speed_code: 0 down, 1 10M, 2 100M, 3 1G, 4 10G, 5 25G, 6 40G, 7 >=100G. */
 export const SPEED_LABEL = ['down', '10M', '100M', '1G', '10G', '25G', '40G', '100G+'] as const;
 /** Port-only WS frame: `{"type":"panel","t","d":{node:{ports:{iface:tuple}}}}` (first frame after panel-sub = full port baseline). */

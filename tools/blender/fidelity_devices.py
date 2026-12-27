@@ -152,7 +152,7 @@ def build_ccr2116(out):
     fx.rj45(front, 45.4, -9.1)
     fx.rj45_console(front, 45.4, 5.4)
     fx.usb_a(front, 60.1, -7.5, 13, 7)
-    fx.button(front, 69.2, -9.0, 2.1)
+    fx.button(front, 69.2, -9.0, 2.1, 'mode')
     fx.reset_pinhole(front, 79.0, -9.0)
     for x in sku['fan_x']:
         fx.fan_tray(rear, x, 0, 40, 36, 14.5)
@@ -220,7 +220,7 @@ def _extras(front, items):
         elif kind == 'micro':
             fx.micro_usb(front, x, z)
         elif kind == 'button':
-            fx.button(front, x, z, 2.1)
+            fx.button(front, x, z, 2.1, {'PWR': 'power'}.get(label))
         elif kind == 'lcm':
             fx.lcm(front, x, z)
         elif kind == 'console':
@@ -366,7 +366,7 @@ def _rear_parts(m, rear, sku):
         elif kind == 'alarm':
             fx.socket(rear, x, z, 13, 7, ring='nickel-dark', depth=5)
         elif kind == 'button':
-            fx.button(rear, x, z, 2.1)
+            fx.button(rear, x, z, 2.1, 'mode')  # the only one drawn: MODE on the hEX
         elif kind == 'vga':
             fx.socket(rear, x, z, 17, 8.5, ring='nickel', depth=8)
         elif kind == 'din':  # DIN-rail channel
@@ -967,13 +967,18 @@ def _pwr_parts(m, p, parts, y_anchor, anchors):
         elif kind == 'boot':
             fx.cord_boot(p, *a)
         elif kind == 'lcd':
-            x, z, w, h, lit = a
+            x, z, w, h, *_ = a
             fx.lcm(p, x, z, w, h)
-            fx.lcd_bars(p, x, z, w, h, lit)
         elif kind == 'btn':
             fx.button(p, *a)
         elif kind == 'led':
-            fx.led(p, *a)
+            # a UPS has on line / on battery / alarm / bypass, in this (authored) order; elsewhere the lamp only says "on"
+            had = sum(1 for n, _, _ in m.empties if n.startswith('led_sys_'))
+            name = ('sys', 'batt', 'alm', 'bypass')[had] if len([1 for part in parts if part[0] == 'led']) == 4 else None
+            if name:
+                m.led_quad(f'led_sys_{name}', fx.Plane(m, p.inn(.05), p.side), a[0], a[1], 1.9, 1.9, 'led-off', palette=('led-green', 'led-amber', 'led-red', 'led-amber')[had])
+            else:
+                fx.led(p, *a)
         elif kind == 'screw':
             fx.screw(p, a[0], a[1], r=1.8)
         elif kind == 'rj45':
@@ -1112,9 +1117,8 @@ def build_cabinet(key, out):
     m.box('screw', (dx1 - 34, yD - 1, hz - 110), (10, 2, 10), skip='+y')   # key lock
     lcd = cab.get('lcd')
     if lcd:
-        _, lx, lz, lw, lh, lit = lcd
+        _, lx, lz, lw, lh, *_ = lcd
         fx.lcm(front, lx, lz, lw, lh)
-        fx.lcd_bars(front, lx, lz, lw, lh, lit)
         bw, bh, t = lw + 18, lh + 18, 9.0              # raised bezel frame standing 3 mm proud of the header
         for c, sz in (((lx, yF - 1.5, lz + bh / 2 - t / 2), (bw, 3, t)), ((lx, yF - 1.5, lz - bh / 2 + t / 2), (bw, 3, t)),
                       ((lx - bw / 2 + t / 2, yF - 1.5, lz), (t, 3, bh - 2 * t)), ((lx + bw / 2 - t / 2, yF - 1.5, lz), (t, 3, bh - 2 * t))):
@@ -1232,6 +1236,7 @@ def _control_fascia(p, x, z, w, h, screen_w, screen_h):
     p.m.wall('cavity-wall', outer, p.y, back, inward=False)
     p.m.wall('cavity-wall', screen, top, back, inward=True)
     p.m.fill('detail', [screen], back, p.side, 'card-slot')
+    p.m.controls.append(('scr', p, x, screen_z, screen_w - 2.4, screen_h - 2.4, None))
     # Screen content is an authored status cue, not copied vendor artwork.
     display_y = p.inn(1.72)
     p.m.box('led-blue', (x, display_y, screen_z), (screen_w - 2.4, .22, screen_h - 2.4), skip=p.back)
@@ -1242,12 +1247,14 @@ def _control_fascia(p, x, z, w, h, screen_w, screen_h):
     for dz in (-1, 1):
         p.m.box('nickel', (x, p.inn(.06), z + dz * (h / 2 - 1.2)), (w - 4.0, .08, 1.6), skip=p.back)
     # Four status LEDs (on-line / on-battery / alarm / bypass) right of the screen; the LED mapping is an authored cue.
-    for i, sw in enumerate(('led-green', 'led-amber', 'led-red', 'led-green')):
-        p.m.box(sw, (x + screen_w / 2 + 6.0, p.inn(.1), screen_z + 9.0 - i * 6.0), (3.0, .14, 3.0), skip=p.back)
+    for i, (name, sw) in enumerate((('sys', 'led-green'), ('batt', 'led-amber'), ('alm', 'led-red'), ('bypass', 'led-amber'))):
+        p.m.led_quad(f'led_sys_{name}', fx.Plane(p.m, p.inn(.05), p.side), x + screen_w / 2 + 6.0, screen_z + 9.0 - i * 6.0, 3.0, 3.0, 'led-off', palette=sw)
     key_y = p.inn(.08)
     pitch = min(13.0, (w - 24.0) / 4)
     for i in range(5):
         p.m.box('button', (x + (i - 2) * pitch, key_y, z - h * .32), (8.2, .10, 6.0), skip=p.back)
+        # which key does what is UNVERIFIED (the user's guide could not be opened): an authored order
+        p.m.controls.append(('btn', p, x + (i - 2) * pitch, z - h * .32, 8.2, 6.0, ('esc', 'down', 'up', 'ok', 'power')[i]))
     # Real bezels release from two finger pockets beside the centre module.
     for side in (-1, 1):
         p.m.frustum('rubber', 'rubber', x + side * (w / 2 - 5.0), p.inn(.4), z,

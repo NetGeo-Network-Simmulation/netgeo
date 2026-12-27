@@ -1,7 +1,7 @@
 """Front-panel endpoints for the 3D rack view.
 
 GET  /api/projects/{id}/panel-state?nodes=a,b,c            — ports / LEDs / screen of up to 500 nodes (contract: README section 5)
-POST /api/projects/{id}/nodes/{nid}/panel-action {button}  — physical button: power | reset | uid | mode
+POST /api/projects/{id}/nodes/{nid}/panel-action {button}  — physical button: power | reset | uid | mode | up | down | ok | esc
 
 The live deltas ride the existing ``/ws/topology`` channel (``panel-sub`` in, ``panel`` out; see ``app/api/ws.py``).
 """
@@ -70,6 +70,10 @@ async def panel_action(project_id: str, node_id: str, body: PanelAction, r: Anno
         except StoreNotFound as exc:
             raise translate_not_found(exc) from exc
         await notify.node_changed(r, node, {"uid_led"})
+    else:
+        if node.power_state != "on":
+            raise Conflict(f"'{node.name}' is powered off", code="powered_off")
+        panel.press(node, device, button)
     audit.info("panel.action user=%s node=%s button=%s power=%s uid=%s", who, node_id, button, node.power_state, node.uid_led)
-    return {"ok": True, "button": button, "applied": button != "mode", "power_state": node.power_state,
+    return {"ok": True, "button": button, "applied": True, "power_state": node.power_state,
             "uid_led": node.uid_led, "booting_s": panel.BOOT_S if button in ("reset", "power") and node.power_state == "on" else 0}
