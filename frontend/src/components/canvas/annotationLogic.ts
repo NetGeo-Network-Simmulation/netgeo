@@ -17,7 +17,7 @@ export const ANNOTATION_COLORS: readonly AnnotationColor[] = [
 export const ANNOTATION_FONT_SIZES: readonly AnnotationFontSize[] = ['small', 'medium', 'large'];
 
 export const annotationToken = (color: AnnotationColor) =>
-  color === 'neutral' ? 'var(--ng-fg)' : `var(--ng-${color})`;
+  color === 'neutral' ? 'var(--ng-fg)' : color === 'accent' ? 'rgb(var(--ng-accent-rgb))' : `var(--ng-${color})`;
 
 const DEFAULT_SIZE: Record<AnnotationKind, { width: number; height: number }> = {
   rectangle: { width: 240, height: 140 },

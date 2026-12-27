@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Annotation, LinkModel, NodeModel, Topology } from '@/api/types';
 import { useTopologyStore } from '@/store/topologyStore';
 import { AnnotationNode } from './AnnotationNode';
-import { createAnnotation, freshTextAnnotations, networkCounts } from './annotationLogic';
+import { ANNOTATION_COLORS, annotationToken, createAnnotation, freshTextAnnotations, networkCounts } from './annotationLogic';
+import { THEMES } from '@/theme/tokens';
 
 const annotation: Annotation = {
   id: 'a1',
@@ -154,5 +155,13 @@ describe('text annotation placement (T-29)', () => {
     expect(freshTextAnnotations.has(placed.id)).toBe(true);
     expect(freshTextAnnotations.has(createAnnotation('text', 10, 10, 'loaded').id)).toBe(false);
     expect(freshTextAnnotations.has(createAnnotation('rectangle', 10, 10).id)).toBe(false);
+  });
+});
+
+describe('zone colours', () => {
+  it.each(Object.entries(THEMES))('every choice names a colour the %s theme defines', (_, vars) => {
+    for (const color of ANNOTATION_COLORS) {
+      expect(Object.keys(vars)).toContain(annotationToken(color).match(/--ng-[a-z-]+/)![0]);
+    }
   });
 });
