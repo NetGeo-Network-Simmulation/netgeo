@@ -51,7 +51,7 @@ export function MapLayerSwitcher({ tileStatus = 'ready', offline = null }: MapLa
   const setMapLayer = useMapStore((s) => s.setMapLayer);
 
   return (
-    <div className={cn('pointer-events-auto absolute right-4 top-11 flex flex-col items-end gap-1', zc.workspace)}>
+    <div className={cn('map-edge pointer-events-auto absolute right-4 top-11 flex flex-col items-end gap-1', zc.workspace)}>
       <div
         className="glass-strong flex gap-1 rounded-xl border border-fg/15 p-1 shadow-glass-lg"
         role="group"

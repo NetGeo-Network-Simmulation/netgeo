@@ -43,3 +43,8 @@ export function panCameraByPixels(
   if (pose.cz !== undefined) return { ...pose, cx: pose.cx - dx * metres * Math.cos(pose.az), cz: pose.cz + dx * metres * Math.sin(pose.az), cy: pose.cy + dy * perY };
   return { ...pose, cx: pose.cx - dx * perX, cy: pose.cy + dy * perY };
 }
+
+/** Keep the look-at point within `side` metres of the middle and between the floor and `top`. */
+export function clampPose(pose: RackCameraPose, side: number, top: number): RackCameraPose {
+  return { ...pose, cx: clamp(pose.cx, -side, side), cy: clamp(pose.cy, 0, top), ...(pose.cz === undefined ? {} : { cz: clamp(pose.cz, -side, side) }) };
+}

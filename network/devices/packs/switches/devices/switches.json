@@ -393,7 +393,7 @@
       "slots": [
         {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "hot_swappable": true, "default_module": "C9K-PWR-1600WAC-R", "accepts": ["psu"]},
         {"id": "psu2", "slot_type": "psu", "position": "rear", "group": "power", "hot_swappable": true, "accepts": ["psu"]},
-        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "hot_swappable": true, "accepts": ["fan"]}
+        {"id": "fan1", "slot_type": "fan", "position": "rear", "group": "cooling", "hot_swappable": true, "default_module": "C9K-T2-FANTRAY", "accepts": ["fan"]}
       ],
       "field_provenance": {
         "ru": {

@@ -509,6 +509,11 @@ body:has([data-docked="bottom"]) [data-topo-toolbar] {
   left: 7rem;
 }
 
+/* The RF panel (380 px) stands over the right edge of the map: the basemap switch, layers and zoom step aside instead of hiding under it. */
+body:has([data-over-map]) :is(.map-edge, .maplibregl-ctrl-bottom-right) {
+  transform: translateX(-384px);
+}
+
 /* Native checkboxes are nearly invisible on the sand light ground (RC8 N12): draw them from tokens in every theme. */
 input[type='checkbox'] {
   appearance: none;

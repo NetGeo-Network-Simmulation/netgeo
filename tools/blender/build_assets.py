@@ -902,6 +902,47 @@ def build_battery_plug():
     export_glb(obj, 'plug-battery.glb')
 
 
+def build_adapter_wall():
+    """Plug-top AC adapter of a desk unit, 44 x 78 x 36 mm (UNVERIFIED: no vendor publishes theirs): origin on the outlet's face,
+    pins towards +Z, body standing out to -Z, thin DC cord leaving along +Y through its strain relief."""
+    clear_scene()
+    GREY = (0.075, 0.078, 0.085)
+    parts = [bevelled('body', (0.0440, 0.0780, 0.0330), (0, 0, -0.0175), PLUG_BLACK, 0.0050, 4),
+             bevelled('foot', (0.0400, 0.0740, 0.0030), (0, 0, -0.0008), GREY, 0.0012, 2),
+             bevelled('seam', (0.0444, 0.0784, 0.0006), (0, 0, -0.0125), GREY, 0.0002, 1),
+             bevelled('label', (0.0300, 0.0420, 0.0003), (0, -0.0060, -0.0341), (0.62, 0.63, 0.62), 0.0001, 1),
+             bevelled('lamp', (0.0030, 0.0030, 0.0008), (0, 0.0290, -0.0341), (0.08, 0.75, 0.25), 0.0003, 1)]
+    for k in range(5):
+        parts.append(bevelled('line', (0.0220, 0.0012, 0.0002), (0, -0.0200 + k * 0.0062, -0.03435), (0.10, 0.10, 0.11), 0, 1))
+    for side in (-1, 1):
+        for k in range(6):
+            parts.append(bevelled('grip', (0.0008, 0.0020, 0.0180), (side * 0.0221, -0.0140 + k * 0.0050, -0.0220), GREY, 0.0003, 1))
+    relief = lathe('relief', [(0.0385, 0.0052), (0.0400, 0.0046), (0.0420, 0.0030), (0.0432, 0.0036), (0.0446, 0.0029), (0.0458, 0.0034), (0.0472, 0.0027), (0.0500, 0.0023)], PLUG_BLACK, sides=16)
+    relief.rotation_euler = (math.radians(-90), 0, 0)
+    relief.location = (0, 0, -0.0175)
+    bpy.ops.object.select_all(action='DESELECT')
+    relief.select_set(True)
+    bpy.context.view_layer.objects.active = relief
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=False)
+    parts.append(relief)
+    obj = join(parts, 'adapter-wall')
+    add_material(obj, 'adapter-wall', WHITE)
+    export_glb(obj, 'adapter-wall.glb')
+
+
+def build_plug_dc_barrel():
+    """5.5 mm DC barrel plug: origin on the jack's face, sleeve towards +Z, cord leaving along -Z."""
+    clear_scene()
+    parts = [lathe('sleeve', [(0.0095, 0.0014), (0.0095, 0.00275), (-0.0005, 0.00275)], BRASS, sides=18),
+             lathe('body', [(0.0, 0.0001), (0.0, 0.0050), (-0.0012, 0.0054), (-0.0150, 0.0054), (-0.0170, 0.0046), (-0.0190, 0.0031), (-0.0202, 0.0036), (-0.0214, 0.0029), (-0.0226, 0.0033), (-0.0238, 0.0026), (-0.0260, 0.0023)], PLUG_BLACK, sides=20)]
+    for k in range(8):
+        a = math.pi * k / 4
+        parts.append(bevelled('rib', (0.0010, 0.0010, 0.0100), (0.0054 * math.cos(a), 0.0054 * math.sin(a), -0.0080), PLUG_BLACK, 0.0003, 1))
+    obj = join(parts, 'plug-dc-barrel')
+    add_material(obj, 'plug-dc-barrel', WHITE)
+    export_glb(obj, 'plug-dc-barrel.glb')
+
+
 def _panel_text(name, label, x, y, z, size, rgb=(0.72, 0.73, 0.72)):
     bpy.ops.object.text_add(location=(x, y, z), rotation=(math.pi / 2, 0, 0))
     obj = bpy.context.object
@@ -2992,7 +3033,7 @@ if __name__ == '__main__':
                      'connector-sfp-dac': build_sfp_dac, 'connector-qsfp-dac': build_qsfp_dac, 'connector-sfp-rj45': build_sfp_rj45,
                      'connector-qsfp-lc': lambda: build_qsfp_optical('lc'), 'connector-qsfp-mpo': lambda: build_qsfp_optical('mpo'),
                      'connector-iec-c13': lambda: build_iec_plug('c13'), 'connector-iec-c19': lambda: build_iec_plug('c19'),
-                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug,
+                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug, 'adapter-wall': build_adapter_wall, 'plug-dc-barrel': build_plug_dc_barrel,
                      'outlet-iec-c13': lambda: build_outlet_iec('c13'), 'outlet-iec-c19': lambda: build_outlet_iec('c19'),
                      **{f'{part}-{std}': globals()[f'build_{part}_{std}'] for part in ('outlet', 'plug') for std in ('cee7', 'bs1363', 'nema5', 'as3112')}})
         fast.update({'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,

@@ -29,7 +29,7 @@ export type BootFamily =
   | 'qsfp-dac' | 'qsfp-lc' | 'qsfp-mpo'
   | 'rj45-hood' | 'qsfp-pull-loop' | 'iec-c13' | 'iec-c19';
 /** Rack-PDU outlet tiles and the plugs that fit them, per national standard. */
-export type MainsFamily = 'plug-battery' | 'outlet-iec-c13' | 'outlet-iec-c19' | `${'outlet' | 'plug'}-${'cee7' | 'bs1363' | 'nema5' | 'as3112'}`;
+export type MainsFamily = 'plug-battery' | 'adapter-wall' | 'plug-dc-barrel' | 'outlet-iec-c13' | 'outlet-iec-c19' | `${'outlet' | 'plug'}-${'cee7' | 'bs1363' | 'nema5' | 'as3112'}`;
 export type CageFamily = 'cage-sfp' | 'cage-qsfp' | 'cage-rj11' | 'jack-rj45' | 'jack-lc';
 export type EnclosureFamily = 'cabinet-outdoor' | RoomFamily;
 /** Free-standing room equipment, front towards +z, origin on the floor. */
@@ -224,7 +224,7 @@ const URLS: Record<Exclude<AssetFamily, ChassisFamily>, string> = {
   'qsfp-mpo': '/3d/connector-qsfp-mpo.glb',
   'rj45-hood': '/3d/connector-rj45-hood.glb',
   'outlet-iec-c13': '/3d/outlet-iec-c13.glb', 'outlet-iec-c19': '/3d/outlet-iec-c19.glb',
-  'plug-battery': '/3d/plug-battery.glb',
+  'plug-battery': '/3d/plug-battery.glb', 'adapter-wall': '/3d/adapter-wall.glb', 'plug-dc-barrel': '/3d/plug-dc-barrel.glb',
   'outlet-cee7': '/3d/outlet-cee7.glb', 'plug-cee7': '/3d/plug-cee7.glb',
   'outlet-bs1363': '/3d/outlet-bs1363.glb', 'plug-bs1363': '/3d/plug-bs1363.glb',
   'outlet-nema5': '/3d/outlet-nema5.glb', 'plug-nema5': '/3d/plug-nema5.glb',

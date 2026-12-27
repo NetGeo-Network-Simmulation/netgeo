@@ -138,6 +138,9 @@ export function FloatingWindow({
   const root = useRef<HTMLElement>(null);
   const drag = useRef<{ edge: string; px: number; py: number; r: Rect } | null>(null);
   const [live, setLive] = useState<Rect | null>(null);
+  /** Where a drag has taken the window. It is moved as a finished picture (a transform): laying it out, and blurring the 3D view
+   *  behind it, for every pointer event is what made a drag lag. */
+  const moved = useRef<Rect | null>(null);
   const shown = clampRect(live ?? rect, vp().w, vp().h);
 
   // Re-clamp when the viewport shrinks so the window can't be stranded off-screen.
@@ -168,10 +171,25 @@ export function FloatingWindow({
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.px, dy = e.clientY - d.py;
-    setLive(d.edge === 'move' ? clampRect({ ...d.r, x: d.r.x + dx, y: d.r.y + dy }, vp().w, vp().h) : resizeRect(d.r, d.edge, dx, dy, vp().w, vp().h));
+    if (d.edge !== 'move') { setLive(resizeRect(d.r, d.edge, dx, dy, vp().w, vp().h)); return; }
+    const to = clampRect({ ...d.r, x: d.r.x + dx, y: d.r.y + dy }, vp().w, vp().h), el = root.current;
+    moved.current = to;
+    if (!el) return;
+    el.dataset.dragging = 'true';
+    document.documentElement.toggleAttribute('data-window-moving', true); // the 3D view stops refining its picture meanwhile
+    el.style.transform = `translate3d(${to.x - d.r.x}px, ${to.y - d.r.y}px, 0)`;
   };
   const end = () => {
-    if (drag.current && live) onRect(live);
+    const to = moved.current ?? live, el = root.current;
+    if (drag.current && to) onRect(to);
+    if (el && moved.current) { // the new place is set at once, so the window does not jump back until React has drawn it
+      el.style.left = `${moved.current.x}px`;
+      el.style.top = `${moved.current.y}px`;
+      el.style.transform = '';
+      delete el.dataset.dragging;
+      document.documentElement.removeAttribute('data-window-moving');
+    }
+    moved.current = null;
     drag.current = null;
     setLive(null);
   };
@@ -204,7 +222,7 @@ export function FloatingWindow({
       onPointerCancel={end}
       onKeyDown={onKey}
       className={cn(
-        'glass-strong pointer-events-auto fixed flex flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg outline-none focus-visible:ring-2 focus-visible:ring-fg/40',
+        'glass-strong pointer-events-auto fixed flex data-[dragging]:!bg-panel data-[dragging]:![backdrop-filter:none] data-[dragging]:will-change-transform flex-col overflow-hidden rounded-xl border border-fg/15 shadow-glass-lg outline-none focus-visible:ring-2 focus-visible:ring-fg/40',
         zc.dock,
       )}
       style={{ left: shown.x, top: shown.y, width: shown.w, ...(collapsed ? {} : { height: shown.h }), zIndex: 300 + z }}

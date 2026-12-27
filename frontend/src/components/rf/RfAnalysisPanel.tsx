@@ -911,6 +911,7 @@ export function RfAnalysisPanel() {
       aria-label="RF Planning"
       data-occupant
       data-docked="right"
+      data-over-map
       className={cn(SIDE_PANEL, 'w-[380px]', zc.workspace)}
     >
       {body}

@@ -3,9 +3,23 @@
  * click; settings that need a form or a list open beside the dock.
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { createLucideIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { RAIL_BOTTOM_CLEAR, RAIL_TOP_CLEAR } from '@/theme/shell';
+
+/** A rack seen from the front: units with their status lamps. */
+export const RackFrontIcon = createLucideIcon('RackFront', [
+  ['rect', { x: '4', y: '2', width: '16', height: '20', rx: '2', key: 'case' }],
+  ['path', { d: 'M4 9h16M4 15h16', key: 'units' }],
+  ['path', { d: 'M8 5.5h.01M8 12h.01M8 18.5h.01M12 5.5h4M12 12h4M12 18.5h4', key: 'lamps' }],
+]);
+/** The same rack from behind: sockets and the leads that hang from them. */
+export const RackBackIcon = createLucideIcon('RackBack', [
+  ['rect', { x: '4', y: '2', width: '16', height: '20', rx: '2', key: 'case' }],
+  ['circle', { cx: '8.5', cy: '7', r: '1.5', key: 'a' }],
+  ['circle', { cx: '15.5', cy: '7', r: '1.5', key: 'b' }],
+  ['path', { d: 'M8.5 8.5V13a3 3 0 0 0 3 3h.5v6M15.5 8.5V12a4 4 0 0 1-3.5 4', key: 'leads' }],
+]);
 
 export interface PlantTool {
   id: string;
@@ -65,7 +79,7 @@ export function PlantToolbar({ groups, style }: { groups: PlantTool[][]; style: 
                     <t.icon className="h-5 w-5" aria-hidden />
                     {!!t.badge && <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full border border-hairline bg-panel-2 px-1 text-center text-[9px] font-semibold leading-4 text-fg">{t.badge}</span>}
                   </button>
-                  {!shown && (
+                  {!open && (
                     <span role="tooltip" className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 w-max max-w-60 -translate-y-1/2 rounded-md border border-hairline bg-panel-2 px-2 py-1 text-[11px] text-fg opacity-0 shadow-glass transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                       {t.label}{t.hint && <span className="block text-fg/60">{t.hint}</span>}
                     </span>

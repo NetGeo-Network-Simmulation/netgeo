@@ -7,50 +7,6 @@
     "modules:ACC-KIT-T1": {
       "reason": "no verified component envelope: the Catalyst 9300 hardware installation guide (technical specifications and rack-mount chapters) names the kit but prints no bracket dimensions, and Cisco publishes no per-part three-axis drawing",
       "status": "placeholder"
-    },
-    "modules:ASR-9006-FAN": {
-      "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
-      "status": "placeholder"
-    },
-    "modules:ASR-9006-FAN-V2": {
-      "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
-      "status": "placeholder"
-    },
-    "modules:C9K-PWR-1600WAC-R": {
-      "reason": "no verified module dimensions: the Catalyst 9500 hardware installation guide technical specifications publishes no per-module mm figure (only switch-chassis sizes)",
-      "status": "placeholder"
-    },
-    "modules:C9K-PWR-1600WDC-R": {
-      "reason": "no verified module dimensions: the Catalyst 9500 hardware installation guide technical specifications publishes no per-module mm figure (only switch-chassis sizes)",
-      "status": "placeholder"
-    },
-    "modules:NXA-FAN-35CFM-PE": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:NXA-FAN-35CFM-PI": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:NXA-PAC-650W-PE": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:NXA-PAC-650W-PI": {
-      "reason": "no module GLB is registered for this part in the modules manifest or frontend moduleAssets.ts",
-      "status": "placeholder"
-    },
-    "modules:PWR-2KW-DC-V2": {
-      "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
-      "status": "placeholder"
-    },
-    "modules:PWR-3KW-AC-V2": {
-      "reason": "no verified module dimensions: the Cisco ASR 9000 data sheet publishes no per-module mm figure (only the part number and the 444.5 mm chassis height)",
-      "status": "placeholder"
-    },
-    "modules:PWR-C1-1900WHV-T": {
-      "reason": "no verified module dimensions: the Catalyst 9300 hardware installation guide gives PWR-C1-1900WHV-T a weight (3.25 lb) but its dimensions table has only a PWR-C1-1900WAC-P row, which is not transferred across part numbers; the data sheet lists no PSU dimensions",
-      "status": "placeholder"
     }
   },
   "assets": {
@@ -90,6 +46,12 @@
       "modules:A9K-RSP5-SE": {
         "glb": "/3d/modules/a9k-rsp5-se.glb"
       },
+      "modules:ASR-9006-FAN": {
+        "glb": "/3d/modules/asr-9006-fan.glb"
+      },
+      "modules:ASR-9006-FAN-V2": {
+        "glb": "/3d/modules/asr-9006-fan-v2.glb"
+      },
       "modules:C-NIM-1M": {
         "glb": "/3d/modules/c-nim-1m.glb"
       },
@@ -120,6 +82,15 @@
       "modules:C9300-NM-BLANK": {
         "glb": "/3d/modules/c9300-nm-blank.glb"
       },
+      "modules:C9K-PWR-1600WAC-R": {
+        "glb": "/3d/modules/c9k-pwr-1600wac-r.glb"
+      },
+      "modules:C9K-PWR-1600WDC-R": {
+        "glb": "/3d/modules/c9k-pwr-1600wdc-r.glb"
+      },
+      "modules:C9K-T2-FANTRAY": {
+        "glb": "/3d/modules/c9k-t2-fantray.glb"
+      },
       "modules:CAB-SPWR-150CM": {
         "glb": "/3d/modules/cab-spwr-150cm.glb"
       },
@@ -141,11 +112,32 @@
       "modules:NIM-4T": {
         "glb": "/3d/modules/nim-4t.glb"
       },
+      "modules:NXA-FAN-35CFM-PE": {
+        "glb": "/3d/modules/nxa-fan-35cfm-pe.glb"
+      },
+      "modules:NXA-FAN-35CFM-PI": {
+        "glb": "/3d/modules/nxa-fan-35cfm-pi.glb"
+      },
+      "modules:NXA-PAC-650W-PE": {
+        "glb": "/3d/modules/nxa-pac-650w-pe.glb"
+      },
+      "modules:NXA-PAC-650W-PI": {
+        "glb": "/3d/modules/nxa-pac-650w-pi.glb"
+      },
+      "modules:PWR-2KW-DC-V2": {
+        "glb": "/3d/modules/pwr-2kw-dc-v2.glb"
+      },
+      "modules:PWR-3KW-AC-V2": {
+        "glb": "/3d/modules/pwr-3kw-ac-v2.glb"
+      },
       "modules:PWR-C1-1100WAC-P": {
         "glb": "/3d/modules/pwr-c1-1100wac-p.glb"
       },
       "modules:PWR-C1-1900WAC-P": {
         "glb": "/3d/modules/pwr-c1-1900wac-p.glb"
+      },
+      "modules:PWR-C1-1900WHV-T": {
+        "glb": "/3d/modules/pwr-c1-1900whv-t.glb"
       },
       "modules:PWR-C1-715WAC": {
         "glb": "/3d/modules/pwr-c1-715wac.glb"
@@ -269,6 +261,7 @@
     "modules:C9300-NM-BLANK",
     "modules:C9K-PWR-1600WAC-R",
     "modules:C9K-PWR-1600WDC-R",
+    "modules:C9K-T2-FANTRAY",
     "modules:CAB-SPWR-150CM",
     "modules:CAB-SPWR-30CM",
     "modules:FAN-T2",

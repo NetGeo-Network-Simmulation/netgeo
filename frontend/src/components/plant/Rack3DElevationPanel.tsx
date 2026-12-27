@@ -25,14 +25,14 @@
 import { HotSwapAnimator, diffMounts } from '@/lib/three/hotSwapAnim';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Boxes, Building2, Cable, DoorClosed, Eye, House, Link2, MousePointer2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertTriangle, Boxes, Building2, Cable, DoorClosed, Eye, House, Link2, MousePointer2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap } from 'lucide-react';
 import * as THREE from 'three';
 import type { Cable as CableModel, CableUpdate, Interface, NodeKind, NodeModel, Rack, Site, Topology } from '@/api/types';
 import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType, type SiteCooling } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
-import { FlyoutItem, PlantToolbar } from './PlantToolbar';
+import { FlyoutItem, PlantToolbar, RackBackIcon, RackFrontIcon } from './PlantToolbar';
 import { RoomPanel } from './RoomPanel';
 import { STOCK_BY_MEDIA, lengthFor } from '@/lib/three/cableTidy';
 import type { ChassisFamily } from '@/lib/three/bootAssets';
@@ -57,13 +57,14 @@ import { loadAssetFamilies, loadBrandAssets } from '@/lib/three/bootAssets';
 import { loadRackAssets } from '@/lib/three/rackAssets';
 import { emptyModuleFor, loadModuleAssets } from '@/lib/three/moduleAssets';
 import { createRackRenderScheduler, rackPixelRatio } from '@/lib/three/rackRenderScheduler';
-import { panCameraByPixels, zoomCameraAtCursor, type RackCameraPose } from '@/lib/three/rackCamera';
+import { clampPose, panCameraByPixels, zoomCameraAtCursor, type RackCameraPose } from '@/lib/three/rackCamera';
 import { beginInteraction, endInteraction } from '@/hooks/useInteractionQuality';
 import { plantToolbarLayout } from '@/lib/dockLayout';
 import { mountElevationM, structureSpecFor } from '@/lib/three/outdoorPlacement';
 import { RackDevicePicker } from './RackDevicePicker';
 import { UnrackedDevicesPanel } from './UnrackedDevicesPanel';
-import { ModuleHardwarePanel } from './ModuleHardwarePanel';
+import { HARDWARE_PANEL_WIDTH, ModuleHardwarePanel, slotLabel, type HardwareTarget } from './ModuleHardwarePanel';
+import { BayMarkers, bayAt, baysOf, type Bay } from '@/lib/three/bayMarkers';
 import { AutoRackPreviewDialog } from './AutoRackPreviewDialog';
 import { nodeTypeLabel } from '@/components/icons/NetworkDeviceIcon';
 import { fidelityBadge, plantZoomFactor } from './plantControls';
@@ -125,6 +126,8 @@ import {
   type LinkDef,
   type RackBay,
   type CableMeta,
+  hasOwnPlant,
+  REAR_DC,
 } from '@/lib/three/rack3d';
 
 /** Feature-detect before ever touching THREE.WebGLRenderer — a browser with
@@ -153,6 +156,8 @@ function webglAvailable(): boolean {
 const BUTTON_LABEL: Record<string, string> = { power: 'Power button', reset: 'Reset button', uid: 'UID button', mode: 'Mode button' };
 /** With the room open the view is the usual isometric one of a floor plan. */
 const ROOM_POV = { az: (38 * Math.PI) / 180, elev: (30 * Math.PI) / 180 };
+/** Arrow and page keys move the view by this share of the picture. */
+const PAN_KEYS: Record<string, [number, number]> = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12], PageUp: [0, 0.8], PageDown: [0, -0.8] };
 const POV = { az: (7 * Math.PI) / 180, elev: (4 * Math.PI) / 180, span: 1.05, dist: 14 };
 const EMPTY_BAYS: RackBay[] = [];
 const EMPTY_LINKS: LinkDef[] = [];
@@ -198,6 +203,8 @@ export function Rack3DElevationPanel() {
   const queryClient = useQueryClient();
   const hostRef = useRef<HTMLDivElement>(null);
   const builtRef = useRef<BuiltScene | null>(null);
+  /** Scenes that have been replaced and are let go once the new one has been drawn. */
+  const outgoingRef = useRef<BuiltScene[]>([]);
   const swapRef = useRef<HotSwapAnimator | null>(null);
   const prevDevicesRef = useRef<DeviceDef[] | undefined>(undefined);
   const camRef = useRef<THREE.OrthographicCamera | null>(null);
@@ -206,9 +213,17 @@ export function Rack3DElevationPanel() {
   const cameraTweenRef = useRef(0);
   const requestRenderRef = useRef<() => void>(() => {});
   const requestRender = useCallback(() => requestRenderRef.current(), []);
+  /** Pointer highlights, a loose cable end and the ghost of a dragged unit: drawn over the picture, so they never disturb it. */
+  const overlayRef = useRef(new THREE.Scene());
+  const lightRenderRef = useRef<(kind: 'overlay' | 'hold' | 'view') => void>(() => {});
+  const requestOverlay = useCallback(() => lightRenderRef.current('overlay'), []);
+  /** For what changes without the view moving (lamps, screens, a selection): the picture stays and the change fades in. */
+  const requestHold = useCallback(() => lightRenderRef.current('hold'), []);
+  /** The camera has moved and nothing else has: the finished picture moves along. */
+  const requestView = useCallback(() => lightRenderRef.current('view'), []);
   // mutable view state the render loop reads every frame — deliberately not
   // React state: a 60 fps camera must not re-render the component tree.
-  const view = useRef({ elev: POV.elev, room: null as SiteRoom | null, item: null as RoomItem | null, az: POV.az, anim: false, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null, row: '' });
+  const view = useRef({ bay: null as CameraPose | null, elev: POV.elev, room: null as SiteRoom | null, item: null as RoomItem | null, az: POV.az, anim: false, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null, row: '' });
   // Real per-bay rack height in metres, keyed by rack id, from the backend's
   // `ru_height` — NOT the enclosure mesh's height (RACK_SPECS is a fixed
   // 42U shell regardless of the real rack). Camera framing (spanFor/
@@ -367,7 +382,8 @@ export function Rack3DElevationPanel() {
   useEffect(() => {
     if (!adapted) return;
     const families = [...(roomShape?.items ?? []).flatMap((i) => { const a = itemModel(i).asset; return a.startsWith('chassis-') ? [a as ChassisFamily] : []; }), ...adapted.racks.flatMap((rack) =>
-      rack.devices.flatMap((device) => device.chassisAsset ? [device.chassisAsset] : []))];
+      rack.devices.flatMap((device) => device.chassisAsset ? [device.chassisAsset] : [])),
+      ...(adapted.racks.some((rack) => (rack.powerDomain ?? 'ac') !== 'ac' && !hasOwnPlant(rack.devices)) ? [REAR_DC] : [])];
     const rackmountAccessories = new Set(adapted.racks.flatMap((rack) =>
       rack.devices.flatMap((device) => device.rackMounted && device.chassisAsset === 'chassis-mikrotik-rb5009-k79'
         ? [device.chassisAsset] : [])));
@@ -458,6 +474,11 @@ export function Rack3DElevationPanel() {
   const [selCable, setSelCable] = useState<string | null>(null);
   const [enclosuresOpen, setEnclosuresOpen] = useState(false);
   const [hardwareOpen, setHardwareOpen] = useState(false);
+  /** The module bay or cage chosen in the hardware panel or by a click on it: outlined, and in front of the camera. */
+  const [bay, setBay] = useState<HardwareTarget | null>(null);
+  const hardwareRef = useRef<{ open: boolean; bays: Bay[]; chosen: string | null; side: 1 | -1 }>({ open: false, bays: [], chosen: null, side: 1 });
+  const markersRef = useRef(new BayMarkers());
+  const bayTagRef = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<string | null>(null);
   const selNode = useMemo(
     () => (sel ? (topoQ.data?.nodes ?? []).find((n) => n.id === sel) ?? null : null),
@@ -563,7 +584,7 @@ export function Rack3DElevationPanel() {
   const siteCoolingQ = useQuery({ queryKey: ['site-cooling', viewSiteId], queryFn: () => physicalApi.siteCooling(viewSiteId!), enabled: (roomOpen || !!siteRoom) && !!viewSiteId });
   const roomStatesRef = useRef<SiteCooling['items']>([]);
   roomStatesRef.current = siteCoolingQ.data?.items ?? [];
-  useEffect(() => { if (screensRef.current?.show(siteCoolingQ.data?.items ?? [])) requestRenderRef.current(); }, [siteCoolingQ.data]);
+  useEffect(() => { if (screensRef.current?.show(siteCoolingQ.data?.items ?? [])) lightRenderRef.current('hold'); }, [siteCoolingQ.data]);
   const tilesQ = useQuery({ queryKey: ['floor-tiles'], queryFn: physicalApi.floorTiles, enabled: roomOpen, staleTime: Infinity });
   const productsQ = useQuery({ queryKey: ['room-equipment'], queryFn: physicalApi.roomEquipment, enabled: roomOpen, staleTime: Infinity });
   const updateOutlets = useMutation({
@@ -876,6 +897,8 @@ export function Rack3DElevationPanel() {
     startX: number;
     startY: number;
     startPose: CameraPose;
+    /** Pressed with the plain left button and not moved yet: still a click. */
+    click?: boolean;
   } | null>(null);
 
   /** Frustum half-height the shot needs — the exact-fit arithmetic lives in
@@ -967,6 +990,7 @@ export function Rack3DElevationPanel() {
     enterRow();
     const keys = racksInRow().map((r) => r.key);
     if (keys.length === 0) return null;
+    if (view.current.bay) return view.current.bay;
     if (view.current.item && !view.current.zoomed) {
       const host = hostRef.current;
       return itemPose(view.current.item, (host?.clientWidth || 1) / (host?.clientHeight || 1));
@@ -993,6 +1017,22 @@ export function Rack3DElevationPanel() {
     return { az, elev: view.current.elev, span, cx, cy };
   }, [spanFor]);
 
+  /** Bay outlines keep their thickness on screen, and the name of the chosen one stays above it. */
+  const drawBays = () => {
+    const { bays: shown, chosen, side } = hardwareRef.current, cam = camRef.current, host = hostRef.current, tag = bayTagRef.current, pose = cameraPoseRef.current;
+    const looks = pose && Math.cos(pose.az) < 0 ? -1 : 1;
+    if (!cam || !host || !pose || !shown.length) { markersRef.current.clear(); if (tag) tag.style.display = 'none'; return; }
+    const accent = getComputedStyle(host).getPropertyValue('--ng-accent-rgb').trim().split(/\s+/).map(Number);
+    markersRef.current.show(shown, chosen, looks, pose.span, new THREE.Color().setRGB((accent[0] ?? 210) / 255, (accent[1] ?? 122) / 255, (accent[2] ?? 88) / 255, THREE.SRGBColorSpace).getHex());
+    const b = side === looks ? shown.find((q) => q.slotId === chosen) : undefined;
+    if (!tag) return;
+    if (!b) { tag.style.display = 'none'; return; }
+    cam.updateMatrixWorld();
+    const p = b.at.clone().add(new THREE.Vector3(0, b.h / 2 + pose.span * 0.03, 0)).project(cam);
+    tag.style.display = '';
+    tag.style.transform = `translate(${((p.x + 1) / 2) * host.clientWidth}px, ${((1 - p.y) / 2) * host.clientHeight}px) translate(-50%, -100%)`;
+  };
+
   const framedRef = useRef('');
   const applyCameraPose = useCallback((pose: CameraPose) => {
     const cam = camRef.current, host = hostRef.current;
@@ -1015,8 +1055,9 @@ export function Rack3DElevationPanel() {
     cam.up.set(0, 1, 0);
     cam.lookAt(new THREE.Vector3(pose.cx, pose.cy, cz));
     cameraPoseRef.current = pose;
-    requestRender();
-  }, [requestRender]);
+    drawBays();
+    requestView();
+  }, [requestView]);
 
   const placeCamera = useCallback(() => {
     const target = cameraTarget();
@@ -1059,6 +1100,13 @@ export function Rack3DElevationPanel() {
     cameraTweenRef.current = requestAnimationFrame(step);
   }, [applyCameraPose, cameraTarget]);
 
+  /** The view may wander, but never so far that the racks leave the picture. */
+  const panTo = useCallback((pose: CameraPose) => {
+    const heights = Object.values(rackHeightRef.current), top = heights.length ? Math.max(...heights) : 42 * U;
+    const side = (builtRef.current?.rowWidthM ?? 1) / 2 + (view.current.room ? Math.max(view.current.room.width_m, view.current.room.depth_m) / 2 : 0.4);
+    applyCameraPose(clampPose(pose, side, top + 0.5));
+  }, [applyCameraPose]);
+
   const zoomCameraAt = useCallback((ndc: { x: number; y: number }, factor: number) => {
     const pose = cameraPoseRef.current, host = hostRef.current;
     if (!pose || !host) return;
@@ -1079,6 +1127,8 @@ export function Rack3DElevationPanel() {
     setPick(null);
     setRoomFocus(null);
     view.current.item = null;
+    view.current.bay = null;
+    setBay(null);
     tweenCamera();
     requestRender();
     setStatus('View reset');
@@ -1090,7 +1140,7 @@ export function Rack3DElevationPanel() {
     if (!host || webglError) return;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true }); // edges are smoothed in the target every picture is drawn to
     } catch {
       setWebglError(true);
       return;
@@ -1108,6 +1158,7 @@ export function Rack3DElevationPanel() {
     // other half; Reinhard compresses highlights without crushing shadows.
     // RC4 3D uplift: Neutral keeps vendor colours (no ACES hue shift) and rolls highlights off like Reinhard did;
     // with the studio IBL below, painted steel gets real reflections instead of flat ambient grey.
+    renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking for the log stops everything until the driver has linked
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
@@ -1149,28 +1200,55 @@ export function Rack3DElevationPanel() {
       }, 220);
     };
     // once the view rests, soft shadows, ambient occlusion and clean edges build up over a few seconds; any change starts over
-    const refiner = new StillRefiner(renderer, scene, cam);
+    const refiner = new StillRefiner(renderer, scene, cam), overlay = overlayRef.current, outgoing = outgoingRef.current;
     let refineFrame = 0, refineWait: ReturnType<typeof setTimeout> | undefined;
+    const drawOverlay = () => {
+      if (!overlay.children.some((o) => o.visible)) return;
+      renderer.autoClear = false;
+      renderer.render(overlay, cam);
+      renderer.autoClear = true;
+    };
     const refine = () => {
+      if (document.documentElement.hasAttribute('data-window-moving')) { refineWait = setTimeout(refine, 200); return; }
       const root = builtRef.current?.root;
-      refineFrame = root && !document.hidden && refiner.step(root) ? requestAnimationFrame(refine) : 0;
+      const more = !!root && !document.hidden && refiner.step(root);
+      if (refiner.showing) drawOverlay();
+      refineFrame = more ? requestAnimationFrame(refine) : 0;
     };
     const restartRefine = () => {
       cancelAnimationFrame(refineFrame);
       clearTimeout(refineWait);
       refiner.reset();
-      if (!view.current.anim && !dragRef.current) refineWait = setTimeout(refine, 320);
+      if (!view.current.anim) refineWait = setTimeout(refine, 320);
     };
+    let asked: 'overlay' | 'hold' | 'view' | null = null; // the lightest redraw that will do; null = everything
     let last = performance.now();
     const scheduler = createRackRenderScheduler((now) => {
+      const kind = asked;
+      asked = null;
+      if (kind && kind !== 'view' && !view.current.anim && !swapRef.current?.active) {
+        if (refiner.showing) {
+          if (kind === 'hold') {
+            refiner.restart();
+            cancelAnimationFrame(refineFrame);
+            refineFrame = requestAnimationFrame(refine);
+          } else { refiner.present(); drawOverlay(); }
+          return;
+        }
+        if (kind === 'overlay') { if (!refiner.carry()) refiner.plain(); drawOverlay(); return; }
+      }
       const dt = Math.min(0.25, Math.max(0, (now - last) / 1000));
       adaptPixels(now - last);
       last = now;
       const built = builtRef.current;
+      const hole = swapRef.current?.active ? swapRef.current.onScreen(cam) : undefined, corded = !!hole && swapRef.current!.corded; // where a module is on the move, up to and including its last frame
       swapRef.current?.update(dt);
       if (built) tick(built.registry, dt, view.current.anim);
       built?.registry.instancer.setTime(now / 1000, now); // one uniform drives every LED blink; screens redraw at <= 2 Hz
-      renderer.render(scene, cam);
+      if (!kind && !hole) refiner.forget();
+      if (!refiner.carry(hole, corded ? hole!.w : undefined)) refiner.plain();
+      drawOverlay();
+      outgoing.splice(0).forEach(disposeScene); // only now: the new scene has taken over its shader programs
       restartRefine();
     }, () => {
       if (swapRef.current?.active) return 'full';
@@ -1179,7 +1257,9 @@ export function Rack3DElevationPanel() {
       if (view.current.anim && (built.registry.fans.length > 0 || built.registry.packets.length > 0)) return 'full';
       return view.current.anim && built.registry.instancer.hasBlinkingLeds() ? 'slow' : 'none';
     });
-    requestRenderRef.current = scheduler.invalidate;
+    let full = false; // a full redraw is waiting: a lighter request must not replace it
+    requestRenderRef.current = () => { full = true; asked = null; scheduler.invalidate(); requestAnimationFrame(() => { full = false; }); };
+    lightRenderRef.current = (kind) => { if (full) return; const order = { overlay: 0, hold: 1, view: 2 }; if (!asked || order[kind] > order[asked]) asked = kind; scheduler.invalidate(); };
 
     const ro = new ResizeObserver(() => {
       const w = host.clientWidth || 1, h = host.clientHeight || 1;
@@ -1199,9 +1279,11 @@ export function Rack3DElevationPanel() {
       cancelAnimationFrame(refineFrame);
       refiner.dispose();
       requestRenderRef.current = () => {};
+      lightRenderRef.current = () => {};
       scheduler.dispose();
       cancelAnimationFrame(cameraTweenRef.current);
       ro.disconnect();
+      outgoing.splice(0).forEach(disposeScene);
       if (builtRef.current) disposeScene(builtRef.current);
       builtRef.current = null;
       scene.environment?.dispose();
@@ -1223,7 +1305,10 @@ export function Rack3DElevationPanel() {
     const renderer = rendererRef.current;
     const scene = (renderer as unknown as { _sceneRef?: THREE.Scene } | null)?._sceneRef;
     if (!scene) return;
-    if (builtRef.current) disposeScene(builtRef.current);
+    if (builtRef.current) {
+      builtRef.current.root.removeFromParent();
+      outgoingRef.current.push(builtRef.current);
+    }
     builtRef.current = null;
     // adapted === null means zero real racks resolved for the current site
     // (NG-PH3D P41: 0 racks -> 0 enclosures, no scene at all — not the old
@@ -1240,6 +1325,8 @@ export function Rack3DElevationPanel() {
       scene.add(built.root);
       builtRef.current = built;
       standingRef.current = null;
+      // with shadows the plain picture leans on the sky light, as the averaged one does, so the two look alike
+      scene.environmentIntensity = (built.root.getObjectByName('faceplate-key') as THREE.DirectionalLight | undefined)?.castShadow ? 0.45 : 0.85;
       screensRef.current?.dispose();
       screensRef.current = roomShape && !structureSpec ? roomScreens(roomShape.items) : null;
       if (screensRef.current) {
@@ -1254,9 +1341,10 @@ export function Rack3DElevationPanel() {
       // hot-swap: LEDs follow the power verdict; a changed slot plays a slide (skipped under reduced motion)
       const devices = adapted.racks.flatMap((rack) => rack.devices);
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      const swap = new HotSwapAnimator(built.root, built.registry.instancer, reduced);
+      const carried = swapRef.current?.pending() ?? [];
+      const swap = new HotSwapAnimator(built.root, built.registry.instancer, reduced, built.registry.cordParts);
       swap.addLeds(devices);
-      swap.play(diffMounts(prevDevicesRef.current, devices));
+      swap.play(diffMounts(prevDevicesRef.current, devices), carried);
       swapRef.current = swap;
       prevDevicesRef.current = devices;
 
@@ -1287,7 +1375,7 @@ export function Rack3DElevationPanel() {
       placeCamera();
     }
     framedRef.current = frame;
-    requestRender();
+    if (!swapRef.current?.active) requestRender(); // a module on the move is shown in the picture as it stands
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, roomShape, outdoorNodeMarkers, requestRender]);
 
@@ -1317,8 +1405,8 @@ export function Rack3DElevationPanel() {
       const link = selCable ? adapted?.links[adapted.cableIds.indexOf(selCable)] : undefined;
       if (link) for (const c of builtRef.current.registry.cables) c.mesh.material = c.mesh.userData[sameEnds(c.meta.ends, link) ? 'litMaterial' : 'dimMaterial'] as THREE.Material;
     }
-    requestRender();
-  }, [labels, sel, selCable, adapted, requestRender]);
+    requestHold();
+  }, [labels, sel, selCable, adapted, requestHold]);
 
   useEffect(() => {
     view.current.anim = anim;
@@ -1338,7 +1426,7 @@ export function Rack3DElevationPanel() {
   /* ─── one smooth transition for face, work zoom and device focus ───────── */
   useEffect(() => {
     // A selected device stays framed while Cable Mode is active.
-    const selectedFocus = mode === 'cable' && sel != null && builtRef.current?.registry.devices[sel] != null;
+    const selectedFocus = (mode === 'cable' || hardwareOpen) && sel != null && builtRef.current?.registry.devices[sel] != null;
     const on = mode === 'adddev' || selectedFocus;
     view.current.room = roomOpen ? siteRoom : null;
     view.current.item = (roomOpen && siteRoom?.items.find((i) => i.id === roomFocus)) || null;
@@ -1354,7 +1442,41 @@ export function Rack3DElevationPanel() {
     }
     if (!on) view.current.focusY = null;
     tweenCamera();
-  }, [mode, face, sel, bays[0]?.key, roomOpen, roomKey, roomFocus, roomShape, rowId, tweenCamera]);
+  }, [mode, face, sel, bays[0]?.key, roomOpen, roomKey, roomFocus, roomShape, rowId, hardwareOpen, tweenCamera]);
+
+  /* ─── module bays: outline them, and stand in front of the chosen one ──── */
+  const bayModules = useQuery({
+    queryKey: ['node-modules', selNode?.id],
+    queryFn: () => modulesApi.state(selNode!.id),
+    enabled: hardwareOpen && !!selNode?.device_type_id,
+  });
+  useEffect(() => { setBay(null); }, [sel, hardwareOpen]);
+  useEffect(() => {
+    const built = builtRef.current, dev = hardwareOpen && sel ? built?.registry.devices[sel] : undefined, host = hostRef.current;
+    const state = hardwareRef.current;
+    state.open = hardwareOpen;
+    state.bays = dev && built ? baysOf(built.registry.instancer, dev.def.id, dev.def.chassisAsset, bayModules.data?.slots ?? []) : [];
+    if (dev && built && bay?.kind === 'cage') {
+      const port = dev.def.portNames?.indexOf(bay.id) ?? -1, at = port >= 0 ? devicePortWorld(built.registry, dev.def.id, port) : null, size = dev.portSizes?.[port];
+      if (at) state.bays.push({ slotId: bay.id, at, w: size?.x ?? 0.015, h: size?.y ?? 0.012, outward: (dev.portRefs[port]?.z ?? 1) < dev.faceZ - 0.05 ? -1 : 1 });
+    }
+    state.chosen = bay?.id ?? null;
+    const b = state.bays.find((q) => q.slotId === bay?.id);
+    // nothing to see on this side: turn to where the bays are
+    const side = b?.outward ?? (state.bays.length && !state.bays.some((q) => q.outward === (face === 'back' ? -1 : 1)) ? state.bays[0]!.outward : null);
+    if (side) state.side = side;
+    const before = view.current.bay;
+    if (b && host) {
+      const aspect = (host.clientWidth || 1) / (host.clientHeight || 1), covered = Math.min(0.5, (HARDWARE_PANEL_WIDTH + 12) / (host.clientWidth || 1));
+      const span = Math.max(b.h * 2.6, (b.w * 1.1) / (aspect * (1 - covered)), 0.11), yaw = b.outward;
+      view.current.bay = { az: yaw < 0 ? Math.PI : 0, elev: 0.16, span, cx: b.at.x + yaw * covered * span * aspect, cy: b.at.y, cz: b.at.z, clear: 0.24 };
+    } else view.current.bay = null;
+    if (side && side !== (face === 'back' ? -1 : 1)) setFace(side < 0 ? 'back' : 'front'); // its own effect moves the camera
+    else if (view.current.bay || before) tweenCamera();
+    drawBays();
+    requestOverlay();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hardwareOpen, sel, bay, bayModules.data, adapted, assetsLoaded, tweenCamera, requestOverlay]);
 
   /* ─── picking ──────────────────────────────────────────────────────────── */
   const selectDevice = useCallback((id: string | null) => {
@@ -1638,7 +1760,8 @@ export function Rack3DElevationPanel() {
     connectorRing.name = 'cable-connector-highlight';
     connectorRing.renderOrder = 1001;
     connectorRing.visible = false;
-    scene.add(connectorRing);
+    const overlay = overlayRef.current;
+    overlay.add(connectorRing, markersRef.current.group);
     const connectorMat = connectorRing.material as THREE.MeshBasicMaterial;
     const cameraZSign = Math.sign(cam.position.z) || 1;
     const showConnector = (point: THREE.Vector3, color: number) => {
@@ -1646,12 +1769,12 @@ export function Rack3DElevationPanel() {
       connectorRing.position.z += cameraZSign * 0.006;
       connectorMat.color.setHex(color);
       connectorRing.visible = true;
-      requestRender();
+      requestOverlay();
     };
     const hideConnector = () => {
       if (!connectorRing.visible) return;
       connectorRing.visible = false;
-      requestRender();
+      requestOverlay();
     };
 
     let hiddenCable: CableEntry | null = null;
@@ -1664,15 +1787,17 @@ export function Rack3DElevationPanel() {
       if (hiddenCable) restoreOriginalCable();
       hiddenCable = entry;
       for (const object of [entry.mesh, ...entry.parts, ...entry.serviceLoops]) object.visible = false;
+      requestHold();
     };
     const restoreOriginalCable = () => {
       if (!hiddenCable) return;
       for (const object of [hiddenCable.mesh, ...hiddenCable.parts, ...hiddenCable.serviceLoops]) object.visible = true;
       hiddenCable = null;
+      requestHold();
     };
     const clearLooseCable = () => {
       if (!looseCable) return;
-      scene.remove(looseCable);
+      overlay.remove(looseCable);
       looseCable.geometry.dispose();
       looseCable = null;
     };
@@ -1694,8 +1819,8 @@ export function Rack3DElevationPanel() {
       );
       looseCable.name = 'cable-loose-end-preview';
       looseCable.renderOrder = 1000;
-      scene.add(looseCable);
-      requestRender();
+      overlay.add(looseCable);
+      requestOverlay();
     };
     /** Pointer position in the rack plane: the first mesh hit, or (empty rack interior has no mesh to hit) the mid-depth
      *  plane. Without the fallback a drop between the rails read as "Drop on a rack" / cancelled (RC18 F-04). */
@@ -1712,7 +1837,8 @@ export function Rack3DElevationPanel() {
     const clearGhost = () => {
       const g = dragRef.current?.ghost;
       if (!g) return;
-      scene.remove(g);
+      overlay.remove(g);
+      requestOverlay();
       g.geometry.dispose();
       (g.material as THREE.Material).dispose();
       dragRef.current!.ghost = null;
@@ -1728,7 +1854,7 @@ export function Rack3DElevationPanel() {
       ghost.name = 'device-move-ghost';
       ghost.visible = false;
       ghost.renderOrder = 999;
-      scene.add(ghost);
+      overlay.add(ghost);
       cand.ghost = ghost;
       return ghost;
     };
@@ -1738,6 +1864,7 @@ export function Rack3DElevationPanel() {
       const built = builtRef.current;
       if (!cand || !built) return;
       if (!cand.moved && Math.hypot(e.clientX - cand.startX, e.clientY - cand.startY) < 4) return;
+      if (!cand.moved) beginInteraction('rack');
       cand.moved = true;
       const ghost = ensureGhost();
       if (!ghost) return;
@@ -1750,7 +1877,7 @@ export function Rack3DElevationPanel() {
         const r = canvas.getBoundingClientRect();
         setDragHint({ x: e.clientX - r.left, y: e.clientY - r.top, text: 'Drop on a rack · Esc cancels', tone: 'neutral' });
         setStatus('Release inside a rack to move, Esc to cancel');
-        requestRender();
+        requestOverlay();
         return;
       }
       const { bays: curBays, viewRacks: curRacks, rackLabel: curLabel } = dragCtxRef.current;
@@ -1784,7 +1911,7 @@ export function Rack3DElevationPanel() {
         tone: verdict.valid ? 'ok' : 'danger',
       });
       setStatus(`${verdict.valid ? 'Release' : 'Blocked'}: ${rackObj ? curLabel(rackObj) : target.rackKey} ${range} — ${verdict.reason}`);
-      requestRender();
+      requestOverlay();
     };
 
     const cableFixedPoint = (source: CableEndSource) => {
@@ -1835,7 +1962,7 @@ export function Rack3DElevationPanel() {
           tone: 'neutral',
         });
       }
-      requestRender();
+      requestOverlay();
     };
 
     const vertexEvent = (e: PointerEvent) => {
@@ -1923,7 +2050,6 @@ export function Rack3DElevationPanel() {
       if (dragCtxRef.current.moveDevice.isPending) return;
       const built = builtRef.current;
       if (!built) return;
-      beginInteraction('rack');
       if ((e.button === 1 || e.button === 2 || (e.button === 0 && e.shiftKey)) && cameraPoseRef.current) {
         e.preventDefault();
         cancelAnimationFrame(cameraTweenRef.current);
@@ -1933,11 +2059,11 @@ export function Rack3DElevationPanel() {
           startY: e.clientY,
           startPose: { ...cameraPoseRef.current },
         };
+        beginInteraction('rack');
         canvas.setPointerCapture?.(e.pointerId);
         canvas.style.cursor = 'grabbing';
         return;
       }
-      requestRender();
       if (e.button !== 0) return;
       const { room, focus, saveRoom: saving } = dragCtxRef.current.roomMove;
       const item = mode !== 'adddev' && !saving.isPending ? room?.items.find((i) => i.id === focus) : undefined;
@@ -1957,12 +2083,18 @@ export function Rack3DElevationPanel() {
           return;
         }
       }
-      if (mode === 'adddev') return;
+      // a press beside the devices takes hold of the view: it moves when the pointer does, and stays a click otherwise
+      const holdView = () => {
+        if (!cameraPoseRef.current) return;
+        cameraDragRef.current = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startPose: { ...cameraPoseRef.current }, click: true };
+        canvas.setPointerCapture?.(e.pointerId);
+      };
+      if (mode === 'adddev') { holdView(); return; }
       const hits = raycastFromEvent(e);
       if (hitButton(hits)) return;
       if (mode === 'cable' && portAt(hits)) return; // a port patches, the chassis still drags
       const devId = hitDevice(hits);
-      if (!devId) return;
+      if (!devId) { holdView(); return; }
       const entry = built.registry.devices[devId];
       if (!entry) return;
       dragRef.current = {
@@ -2006,12 +2138,24 @@ export function Rack3DElevationPanel() {
 
     const onMove = (e: PointerEvent) => {
       const cameraDrag = cameraDragRef.current;
+      if (cameraDrag && e.buttons === 0) { // the button was let go outside the window
+        cameraDragRef.current = null;
+        endInteraction('rack');
+        canvas.style.cursor = '';
+        return;
+      }
       if (cameraDrag) {
         e.preventDefault();
         const host = hostRef.current;
-        if (!host) return;
+        if (!host || (cameraDrag.click && Math.hypot(e.clientX - cameraDrag.startX, e.clientY - cameraDrag.startY) < 5)) return;
+        if (cameraDrag.click) {
+          cameraDrag.click = false;
+          beginInteraction('rack');
+          cancelAnimationFrame(cameraTweenRef.current);
+          canvas.style.cursor = 'grabbing';
+        }
         const aspect = (host.clientWidth || 1) / (host.clientHeight || 1);
-        applyCameraPose(panCameraByPixels(
+        panTo(panCameraByPixels(
           cameraDrag.startPose,
           e.clientX - cameraDrag.startX,
           e.clientY - cameraDrag.startY,
@@ -2026,7 +2170,6 @@ export function Rack3DElevationPanel() {
       const active = dragRef.current || cableDragRef.current.phase !== 'idle';
       if (!active && e.target !== canvas) return;
       lastPointer = e;
-      requestRender();
       if (cableDragRef.current.phase !== 'idle') {
         updateCableAtPointer(e);
         scheduleAutoPan();
@@ -2083,6 +2226,13 @@ export function Rack3DElevationPanel() {
     const focusDevice = (devId: string) => {
       const device = builtRef.current?.registry.devices[devId];
       if (!device) return;
+      if (hardwareRef.current.open) { // the panel works on devices, not on their ports
+        view.current.focusRack = device.rackKey;
+        showRowOf(device.rackKey);
+        view.current.focusY = 0.055 + (device.def.u - 1 + device.def.h / 2) * U;
+        selectDevice(devId);
+        return;
+      }
       view.current.focusRack = device.rackKey;
       showRowOf(device.rackKey);
       view.current.focusY = 0.055 + (device.def.u - 1 + device.def.h / 2) * U;
@@ -2107,16 +2257,15 @@ export function Rack3DElevationPanel() {
         || e.target === canvas;
       if (!ownsPointer) return;
       stopAutoPan();
-      if (cameraDragRef.current) {
-        cameraDragRef.current = null;
+      const held = cameraDragRef.current;
+      cameraDragRef.current = null;
+      if (held && !held.click) {
         endInteraction('rack');
         if (canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
         canvas.style.cursor = '';
-        requestRender();
         return;
       }
       endInteraction('rack');
-      requestRender();
       const d = roomDragRef.current;
       if (d) {
         moveRoomDrag(e);
@@ -2274,6 +2423,9 @@ export function Rack3DElevationPanel() {
         return;
       }
       if (devId) {
+        const at = hardwareRef.current.open && devId === currentSelNode.current?.id ? hits.find((h) => hitDevice([h]) === devId)?.point : undefined;
+        const picked = at && bayAt(hardwareRef.current.bays, at, Math.cos(view.current.az) < 0 ? -1 : 1);
+        if (picked) { setBay({ kind: 'slot', id: picked.slotId }); return; }
         focusDevice(devId);
         return;
       }
@@ -2282,6 +2434,7 @@ export function Rack3DElevationPanel() {
       if (doorHit) {
         toggleDoor(doorHit);
         if (rendererRef.current) rendererRef.current.shadowMap.needsUpdate = true;
+        requestRender();
         return;
       }
 
@@ -2324,6 +2477,14 @@ export function Rack3DElevationPanel() {
       if (!e.ctrlKey && !e.metaKey && !e.altKey && zoomFactor != null) {
         e.preventDefault();
         zoomCameraAt({ x: 0, y: 0 }, zoomFactor);
+        return;
+      }
+      const step = editing || e.ctrlKey || e.metaKey || e.altKey || !canvas.isConnected || (target && target !== document.body && target !== canvas) ? undefined : PAN_KEYS[e.key];
+      if (step && cameraPoseRef.current) {
+        e.preventDefault();
+        cancelAnimationFrame(cameraTweenRef.current);
+        const r = canvas.getBoundingClientRect();
+        panTo(panCameraByPixels(cameraPoseRef.current, step[0] * r.width, step[1] * r.height, r.width, r.height, r.width / Math.max(1, r.height), view.current.elev));
         return;
       }
       if (e.key === 'Escape') {
@@ -2379,12 +2540,12 @@ export function Rack3DElevationPanel() {
       endInteraction('rack');
       clearGhost();
       resetCableVisual();
-      scene.remove(connectorRing);
+      overlay.remove(connectorRing);
       connectorRing.geometry.dispose();
       connectorMat.dispose();
       looseMaterial.dispose();
     };
-  }, [mode, face, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction, requestRender, applyCameraPose, zoomCameraAt, tweenCamera]);
+  }, [mode, face, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction, requestRender, requestOverlay, requestHold, applyCameraPose, panTo, zoomCameraAt, tweenCamera]);
 
   /* ─── live front-panel state (LEDs / screens): subscribe to the devices drawn in detail ─────────────────────── */
   useEffect(() => {
@@ -2392,9 +2553,9 @@ export function Rack3DElevationPanel() {
     if (!built || !projectId) return;
     const src = createPanelSource(projectId, (id) => built.registry.instancer.ifnamesOf(id));
     panelSourceRef.current = src;
-    const stop = startPanelFeed(built.registry.instancer, src, requestRender);
+    const stop = startPanelFeed(built.registry.instancer, src, requestHold);
     return () => { stop(); panelSourceRef.current = null; };
-  }, [adapted, links, assetsLoaded, projectId, requestRender]);
+  }, [adapted, links, assetsLoaded, projectId, requestHold]);
 
   const toggleMode = (id: Exclude<Mode, null>) => {
     setPick(null);
@@ -2507,15 +2668,10 @@ export function Rack3DElevationPanel() {
                 : { cables: cablesShown.filter((c) => (c.dressing ?? 'auto') === 'auto'), patch: { dressing: 'loose' } }) },
           ],
           [
-            { id: 'view', icon: Eye, label: 'View', hint: 'Front or back, doors, labels, animation', flyout: (
+            { id: 'front', icon: RackFrontIcon, label: 'Front', hint: 'Look at the front of the racks', active: face === 'front', onClick: () => { setBay(null); setFace('front'); } },
+            { id: 'back', icon: RackBackIcon, label: 'Back', hint: 'Look at the rear: power supplies and server network ports', active: face === 'back', onClick: () => { setBay(null); setFace('back'); } },
+            { id: 'view', icon: Eye, label: 'View', hint: 'Doors, labels, animation', flyout: (
               <>
-                <div className="grid grid-cols-2 gap-0.5 rounded-md border border-fg/15 p-0.5" role="group" aria-label="Side of the racks">
-                  {(['front', 'back'] as const).map((side) => (
-                    <button key={side} type="button" aria-pressed={face === side} onClick={() => setFace(side)}
-                      title={side === 'front' ? 'Look at the front of the racks' : 'Look at the rear: power supplies and server network ports'}
-                      className={cn('rounded px-2 py-1 text-xs', face === side ? 'bg-fg/15 text-fg' : 'text-fg/60 hover:text-fg')}>{side === 'front' ? 'Front' : 'Back'}</button>
-                  ))}
-                </div>
                 {rowIds.length > 1 && (
                   <div className="grid grid-cols-3 gap-0.5 rounded-md border border-fg/15 p-0.5" role="group" aria-label="Row of racks">
                     {rowIds.map(({ id, i }, n) => {
@@ -2535,9 +2691,7 @@ export function Rack3DElevationPanel() {
                 </div>
               </>
             ) },
-            { id: 'in', icon: ZoomIn, label: 'Zoom in', onClick: () => zoomCameraAt({ x: 0, y: 0 }, 0.88) },
-            { id: 'out', icon: ZoomOut, label: 'Zoom out', onClick: () => zoomCameraAt({ x: 0, y: 0 }, 1.12) },
-            { id: 'reset', icon: RotateCcw, label: 'Reset view', hint: 'Mouse wheel zooms; middle, right or Shift-drag pans', onClick: resetCamera },
+            { id: 'reset', icon: RotateCcw, label: 'Reset view', hint: 'Wheel or + and - zoom. Drag beside a device, or use the arrow keys, to move the view', onClick: resetCamera },
           ],
         ]}
       />
@@ -2766,10 +2920,15 @@ export function Rack3DElevationPanel() {
             deviceType={selNode?.device_type_id ? deviceTypesById.get(selNode.device_type_id) : undefined}
             racks={viewRacks}
             projectId={projectId}
+            target={bay}
+            onTarget={setBay}
             onClose={() => setHardwareOpen(false)}
           />
         </div>
       )}
+      <div ref={bayTagRef} style={{ display: 'none' }} className="pointer-events-none absolute left-0 top-0 z-10 whitespace-nowrap rounded-md bg-accent px-2 py-1 text-[11px] font-medium text-accent-fg shadow-glass">
+        {bay && `${bay.kind === 'slot' ? slotLabel(bay.id) : bay.id}${bayModules.data ? `, ${(bay.kind === 'slot' ? bayModules.data.slots.find((s) => s.id === bay.id)?.part : bayModules.data.cages.find((c) => c.port === bay.id)?.part) ?? 'empty'}` : ''}`}
+      </div>
 
       {devicePicker && (
         <RackDevicePicker

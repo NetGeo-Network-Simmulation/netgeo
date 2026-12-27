@@ -2,9 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { deviceTypesApi, modulesApi, type CompatibleModule, type DeviceType, type ModuleType, type NodeModuleState, type RackPowerReport } from '@/api/client';
+import { modulesApi, type CompatibleModule, type DeviceType, type ModuleType, type NodeModuleState, type RackPowerReport } from '@/api/client';
 import type { NodeModel, Rack } from '@/api/types';
-import { HARDWARE_PANEL_LEFT, ModuleHardwarePanel } from './ModuleHardwarePanel';
+import { HARDWARE_PANEL_WIDTH, ModuleHardwarePanel, slotLabel } from './ModuleHardwarePanel';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -49,7 +49,6 @@ async function renderPanel(overrides?: { node?: NodeModel; device?: DeviceType; 
     cages: [], installed_modules: [], warnings: [],
   };
   vi.spyOn(modulesApi, 'list').mockResolvedValue([nm8, nm2q, optic, nic]);
-  vi.spyOn(deviceTypesApi, 'compatibleModules').mockResolvedValue([{ module: nm2q, ok: true }]);
   vi.spyOn(modulesApi, 'state').mockResolvedValue(state);
   vi.spyOn(modulesApi, 'compatible').mockResolvedValue(overrides?.compatible ?? [{ module: nm2q, ok: true }]);
   vi.spyOn(modulesApi, 'rackPower').mockResolvedValue(power);
@@ -87,20 +86,17 @@ afterEach(() => {
 });
 
 describe('ModuleHardwarePanel', () => {
-  it('keeps the hardware drawer clear of the 300px Plant toolbar at 980px', async () => {
+  it('stands on the right as a narrow list, beside the racks', async () => {
     await renderPanel();
     const panel = container!.querySelector('aside[aria-label="Device physical hardware"]') as HTMLElement;
     expect(panel.hasAttribute('data-occupant')).toBe(true);
-    expect(panel.style.left).toBe(`${HARDWARE_PANEL_LEFT}px`);
-    expect(HARDWARE_PANEL_LEFT).toBeGreaterThan(136 + 300);
+    expect(panel.className).toContain('right-3');
+    expect(panel.style.width).toBe(`${HARDWARE_PANEL_WIDTH}px`);
+    expect(HARDWARE_PANEL_WIDTH).toBeLessThanOrEqual(400);
   });
 
-  it('asks the server which parts fit each slot of the device type before a slot is chosen', async () => {
-    await renderPanel();
-    await waitForText('Pick a slot or cage');
-    expect(deviceTypesApi.compatibleModules).toHaveBeenCalledWith('cisco-c9300-48p-access', { slot_id: 'nm' });
-    expect(deviceTypesApi.compatibleModules).toHaveBeenCalledWith('cisco-c9300-48p-access', { slot_id: 'psu1' });
-    expect(container!.textContent).toContain('Cisco C9300-NM-2Q');
+  it('names bays in plain words', () => {
+    expect(['psu2', 'fan1', 'nm', 'svc12', 'fabric-b', 'r4s1'].map(slotLabel)).toEqual(['Power supply 2', 'Fan 1', 'Network module', 'Service slot 12', 'Fabric card B', 'R4S1']);
   });
 
   it('shows C9300 network, PSU and fan slots and can swap NM-8X for NM-2Q', async () => {
@@ -113,8 +109,8 @@ describe('ModuleHardwarePanel', () => {
     await act(async () => { button('C9300-NM-8X').click(); });
     await waitForText('C9300-NM-2Q');
     expect(container!.textContent).toContain('2× qsfp 40G');
-    await act(async () => { button('Install').click(); await Promise.resolve(); });
-    expect(modulesApi.install).toHaveBeenCalledWith(node.id, { part: 'C9300-NM-2Q', slot_id: 'nm' });
+    await act(async () => { button('Replace').click(); await Promise.resolve(); });
+    expect(modulesApi.install).toHaveBeenCalledWith(node.id, { part: 'C9300-NM-2Q', slot_id: 'nm', replace: true });
   });
 
   it('sends one install for a double click and keeps the success message (no stale "already holds")', async () => {
@@ -123,19 +119,19 @@ describe('ModuleHardwarePanel', () => {
     await act(async () => { button('C9300-NM-8X').click(); });
     await waitForText('C9300-NM-2Q');
     vi.mocked(modulesApi.install).mockClear();
-    await act(async () => { const b = button('Install'); b.click(); b.click(); await Promise.resolve(); });
-    await waitForText('Hardware installed');
+    await act(async () => { const b = button('Replace'); b.click(); b.click(); await Promise.resolve(); });
+    await waitForText('Cisco C9300-NM-2Q installed.');
     expect(modulesApi.install).toHaveBeenCalledTimes(1);
   });
 
   it('shows a MikroTik optic in its SFP+ cage and reports incompatible vendor locking', async () => {
     const state: NodeModuleState = { slots: [], cages: [{ port: 'sfp-sfpplus1', cage: 'sfp+', speed_mbps: 10000, max_speed_mbps: 10000, part: 'S+85DLC03D' }], installed_modules: [], warnings: [] };
     await renderPanel({ state, compatible: [{ module: optic, ok: false, code: 'host_incompatible', reason: 'Cisco-coded optic is not listed for MikroTik CCR2116' }] });
-    await waitForText('S+85DLC03D');
-    expect(container!.textContent).toContain('10GBASE-SR');
-    await act(async () => { button('S+85DLC03D').click(); });
+    await waitForText('1 of 1 filled');
+    await act(async () => { (container!.querySelector('[aria-label="sfp-sfpplus1, S+85DLC03D"]') as HTMLButtonElement).click(); });
     await waitForText('Cisco-coded optic is not listed for MikroTik CCR2116');
-    expect(button('Install').disabled).toBe(true);
+    expect(container!.textContent).toContain('10GBASE-SR');
+    expect(button('Replace').disabled).toBe(true);
   });
 
   it('a PSU bay lists only fitting parts, own vendor first; other vendors\' locked PSUs need "Show all" (RC4 F15)', async () => {
@@ -154,9 +150,23 @@ describe('ModuleHardwarePanel', () => {
     expect(text).toContain('+1 hidden');
   });
 
+  it('asks before replacing the only power supply, not before replacing one of two', async () => {
+    const psu: ModuleType = { ...nm8, part: 'PWR-C1-1100WAC-P', display_name: 'Cisco 1100 W', category: 'psu', ports: [] };
+    const base: NodeModuleState = { slots: [{ ...device.slots![1]!, state: 'installed', part: 'PWR-C1-715WAC-P' }], cages: [], installed_modules: [], warnings: [] };
+    const health = { psu_state: 'degraded', powered: true, psu_bays: 2, fans_installed: 0, fans_required: 0 };
+    await renderPanel({ state: { ...base, power: { ...health, psu_installed: 1 } } as unknown as NodeModuleState, compatible: [{ module: psu, ok: true }] });
+    await waitForText('PWR-C1-715WAC-P');
+    await act(async () => { button('PWR-C1-715WAC-P').click(); });
+    await waitForText('Cisco 1100 W');
+    await act(async () => { button('Replace').click(); });
+    expect(modulesApi.install).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('It is the only power supply');
+  });
+
   it('asks before pulling a PSU and only removes on confirm (RC4 F22)', async () => {
     await renderPanel();
     await waitForText('PWR-C1-715WAC-P');
+    await act(async () => { button('PWR-C1-715WAC-P').click(); });
     const trash = container!.querySelector('[aria-label="Remove PWR-C1-715WAC-P"]') as HTMLElement;
     await act(async () => { trash.click(); });
     expect(modulesApi.remove).not.toHaveBeenCalled();
@@ -171,8 +181,8 @@ describe('ModuleHardwarePanel', () => {
     const serverDevice = { ...device, id: 'lenovo-sr650-v4', name: 'Lenovo SR650 V4', slots: [{ id: 'ocp0', slot_type: 'ocp3', accepts: ['nic-ocp'], form_factor: 'ocp3', lanes: 16, position: 'rear' as const }] };
     const state: NodeModuleState = { slots: [{ ...serverDevice.slots[0]!, state: 'empty' }], cages: [], installed_modules: [], warnings: [] };
     await renderPanel({ node: serverNode, device: serverDevice, state, compatible: [{ module: nic, ok: true }] });
-    await waitForText('Drop module here');
-    await act(async () => { button('Drop module here').click(); });
+    await waitForText('OCP network card 0');
+    await act(async () => { button('OCP network card 0').click(); });
     await waitForText('ThinkSystem 2-port 100GbE OCP');
     expect(container!.textContent).toContain('1 wattage figures unknown (not zero)');
     await act(async () => { button('Install').click(); await Promise.resolve(); });

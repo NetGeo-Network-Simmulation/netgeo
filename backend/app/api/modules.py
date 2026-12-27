@@ -55,6 +55,7 @@ class InstallRequest(BaseModel):
     slot_id: str | None = Field(default=None, description="Target slot; omit to auto-place (PSU/fan/NIC)")
     port: str | None = Field(default=None, description="Cage interface name for a transceiver/DAC/AOC")
     licenses: list[str] = Field(default_factory=list, description="Activated licence names (un-gates ports)")
+    replace: bool = Field(default=False, description="Take out what the slot or cage holds first, in the same step")
 
 
 def load_catalog() -> Catalog:
@@ -119,16 +120,31 @@ async def get_node_modules(node_id: str, r: Annotated[MemoryRepository, Depends(
     return node_state(node, _device(node), load_catalog())
 
 
+def _emptied(r: MemoryRepository, node: Node, device: dt.DeviceType, catalog: Catalog,
+             slot_id: str | None, port: str | None, dry: bool = False) -> Node:
+    """``node`` with that slot or cage empty; unchanged when it already is. ``dry`` only asks what would fit, so cabled ports do not count."""
+    if port is not None:
+        held = any(c["port"] == port and c["part"] for c in node_state(node, device, catalog)["cages"])
+        return remove_transceiver(node, device, catalog, port) if held else node
+    held = any(s["id"] == slot_id and s["state"] == "installed" for s in node_state(node, device, catalog)["slots"])
+    cabled = set() if dry else {i for link in r._links.values() for i in (link.a_iface, link.b_iface)}
+    return remove_module(node, device, catalog, slot_id or "", cabled) if held else node
+
+
 @router.get("/nodes/{node_id}/modules/compatible")
 async def get_compatible_modules(
     node_id: str, r: Annotated[MemoryRepository, Depends(repo)],
     slot_id: str | None = None, port: str | None = None,
     include_incompatible: Annotated[bool, Query()] = False,
+    replacing: Annotated[bool, Query(description="What fits once the slot or cage is emptied")] = False,
 ) -> list[dict]:
     if (slot_id is None) == (port is None):
         raise ValidationError("give exactly one of slot_id / port")
     node = await _node(r, node_id)
-    return compatible_modules(node, _need_device(node), load_catalog(), slot_id=slot_id, port=port,
+    device, catalog = _need_device(node), load_catalog()
+    if replacing:
+        node = _emptied(r, node, device, catalog, slot_id, port, dry=True)
+    return compatible_modules(node, device, catalog, slot_id=slot_id, port=port,
                               include_incompatible=include_incompatible)
 
 
@@ -154,10 +170,11 @@ async def install(node_id: str, body: InstallRequest, r: Annotated[MemoryReposit
         raise ValidationError("give slot_id or port, not both")
     node = await _node(r, node_id)
     device, catalog = _need_device(node), load_catalog()
+    base = _emptied(r, node, device, catalog, body.slot_id, body.port) if body.replace and (body.slot_id or body.port) else node
     if body.port is not None:
-        new = install_transceiver(node, device, catalog, body.part, body.port)
+        new = install_transceiver(base, device, catalog, body.part, body.port)
     else:
-        new = install_module(node, device, catalog, body.part, body.slot_id, body.licenses)
+        new = install_module(base, device, catalog, body.part, body.slot_id, body.licenses)
         # the rejection already happened in install_module; this only collects the "unknown" warning
         return await _save(r, new, check_hot_swap(node, device, new.installed_modules[-1].slot_id),
                            node, new.installed_modules[-1].slot_id, "insert")

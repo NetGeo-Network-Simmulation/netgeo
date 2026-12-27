@@ -64,6 +64,22 @@
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html"
         }
       }
+    },
+    {
+      "part": "C9K-T2-FANTRAY",
+      "display_name": "Cisco C9K-T2-FANTRAY (fan tray)",
+      "vendor": "Cisco",
+      "category": "fan",
+      "compatible_hosts": [
+        "device:cisco-c9500-distribution"
+      ],
+      "field_provenance": {
+        "compatible_hosts": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "Data sheet Table 9 lists C9K-T2-FANTRAY for the C9500-32C, up to five variable-speed field-replaceable fans, front-to-back airflow. The part's own dimensions are not published."
+        }
+      }
     }
   ]
 }

@@ -14,11 +14,11 @@
  *    places anything.
  * A group's parent button swaps to the active child's icon/color so the
  * engaged tool stays visible without opening the flyout (QA requirement).
- * The flyout reuses the exact hover/focus-within idiom already validated
- * below for the rain-rate popover, so every sub-tool is keyboard-reachable:
- * Tab focuses the parent button, which opens the flyout via
- * `group-focus-within`, then Tab continues into its buttons.
+ * Hover, focus or a click opens a flyout, and only one is ever open: opening
+ * the next closes the last, so they cannot lie over each other. Tab focuses
+ * the parent button, then continues into the flyout's own buttons.
  */
+import { useEffect, useRef, useState } from 'react';
 import { MousePointer2, Radio, Smartphone, RadioTower, Ruler, Trash2, Droplets, MapPin, Building2, Activity, type LucideIcon } from 'lucide-react';
 import { useMapStore, rainRateLabel, type MapTool } from '@/store/mapStore';
 import { useUiStore } from '@/store/uiStore';
@@ -89,6 +89,23 @@ export function MapToolbar() {
   const viewMode     = useUiStore((s) => s.viewMode);
   const setViewMode   = useUiStore((s) => s.setViewMode);
 
+  const [open, setOpen] = useState<string | null>(null);
+  const closing = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(closing.current), []);
+  /** Handlers of a button with a flyout. The short delay lets the pointer cross the gap between the two. */
+  const flyout = (id: string) => ({
+    onPointerEnter: () => { clearTimeout(closing.current); setOpen(id); },
+    onPointerLeave: () => { clearTimeout(closing.current); closing.current = setTimeout(() => setOpen((o) => (o === id ? null : o)), 180); },
+    onFocus: () => { clearTimeout(closing.current); setOpen(id); },
+    onBlur: (e: React.FocusEvent) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen((o) => (o === id ? null : o)); },
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Escape') setOpen(null); },
+  });
+  const tip = (text: string) => !open && (
+    <span className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md border border-hairline bg-panel-2 px-2 py-1 text-[11px] text-fg/90 opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+      {text}
+    </span>
+  );
+
   const handleDelete = () => {
     if (selectedId) { removeDevice(selectedId); selectDevice(null); }
   };
@@ -101,7 +118,6 @@ export function MapToolbar() {
             action, so it stays its own standalone button. */}
         <button
           onClick={() => setTool(SELECT_TOOL.tool)}
-          title={SELECT_TOOL.label}
           aria-label={SELECT_TOOL.label}
           aria-pressed={tool === SELECT_TOOL.tool}
           className={cn(
@@ -115,9 +131,7 @@ export function MapToolbar() {
           }
         >
           <SELECT_TOOL.icon className="h-5 w-5" />
-          <span className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md border border-hairline bg-panel-2 px-2 py-1 text-[11px] text-fg/90 opacity-0 shadow transition-opacity group-hover:opacity-100">
-            {SELECT_TOOL.label}
-          </span>
+          {tip(SELECT_TOOL.label)}
         </button>
 
         <div className="my-0.5 border-t border-fg/10" />
@@ -132,16 +146,16 @@ export function MapToolbar() {
           const color = activeChild?.color;
           const only = group.tools.length === 1 ? group.tools[0]! : null; // nothing to choose: the button is the tool
           return (
-            <div key={group.id} className="group relative">
+            <div key={group.id} className="group relative" {...(only ? {} : flyout(group.id))}>
               <button
-                title={only?.label ?? activeChild?.label ?? group.label}
                 aria-label={only?.label ?? (activeChild ? `${group.label}: ${activeChild.label}` : group.label)}
                 aria-haspopup={only ? undefined : 'true'}
+                aria-expanded={only ? undefined : open === group.id}
                 aria-pressed={only ? tool === only.tool : undefined}
                 onClick={only ? () => {
                   if (viewMode === 'rf') setViewMode('map'); // the link planner panel lives there
                   setTool(tool === only.tool ? 'select' : only.tool);
-                } : undefined}
+                } : () => setOpen(group.id)}
                 className={cn(
                   'relative grid h-10 w-10 place-items-center rounded-lg transition-all duration-fast',
                   activeChild ? 'shadow-lg' : 'text-fg/50 hover:bg-fg/10 hover:text-fg',
@@ -154,11 +168,9 @@ export function MapToolbar() {
               >
                 <Icon className="h-5 w-5" />
               </button>
+              {only && tip(only.label)}
 
-              {/* Flyout — hover or keyboard-focus reveals it (same idiom as
-                  the rain popover below), so every sub-tool stays reachable
-                  by Tab even though it's visually hidden until then. */}
-              {!only && <div className="pointer-events-auto absolute left-[calc(100%+10px)] top-1/2 hidden -translate-y-1/2 group-hover:block group-focus-within:block">
+              {!only && open === group.id && <div className="pointer-events-auto absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2">
                 <div className="glass-strong flex flex-col gap-0.5 rounded-lg border border-fg/15 p-1.5 shadow-glass-lg">
                   <p className="px-1.5 pb-0.5 text-[9px] font-medium text-fg/45">
                     {group.label}
@@ -166,8 +178,7 @@ export function MapToolbar() {
                   {group.tools.map(({ tool: t, icon: SubIcon, label, color: c }) => (
                     <button
                       key={t}
-                      onClick={() => setTool(t)}
-                      title={label}
+                      onClick={() => { setTool(t); setOpen(null); }}
                       aria-label={label}
                       aria-pressed={tool === t}
                       className={cn(
@@ -190,11 +201,11 @@ export function MapToolbar() {
         {viewMode === 'map' && (
           <button
             onClick={() => setViewMode('rf')}
-            title="RF link analysis: link budget, rain fade, line of sight"
             aria-label="Open RF link analysis"
-            className="grid h-10 w-10 place-items-center rounded-lg text-fg/50 transition-all duration-fast hover:bg-fg/10 hover:text-fg"
+            className="group relative grid h-10 w-10 place-items-center rounded-lg text-fg/50 transition-all duration-fast hover:bg-fg/10 hover:text-fg"
           >
             <Activity className="h-5 w-5" />
+            {tip('RF link analysis: link budget, rain fade, line of sight')}
           </button>
         )}
 
@@ -202,26 +213,27 @@ export function MapToolbar() {
         <div className="my-0.5 border-t border-fg/10" />
         <button
           onClick={handleDelete}
-          title="Delete selected device"
           aria-label="Delete selected device"
           disabled={!selectedId}
           className={cn(
-            'grid h-10 w-10 place-items-center rounded-lg transition-all duration-fast',
+            'group relative grid h-10 w-10 place-items-center rounded-lg transition-all duration-fast',
             selectedId
               ? 'text-danger/80 hover:bg-danger/10 hover:text-danger'
               : 'cursor-not-allowed text-fg/20',
           )}
         >
           <Trash2 className="h-5 w-5" />
+          {tip(selectedId ? 'Delete selected device' : 'Select a device to delete it')}
         </button>
 
         {/* Rain rate separator */}
         <div className="my-0.5 border-t border-fg/10" />
 
         {/* Rain indicator button (opens tooltip with slider) */}
-        <div className="group relative">
+        <div className="relative" {...flyout('rain')}>
           <button
-            title={`Rain: ${rainRateLabel(rainRate)} (${rainRate} mm/hr)`}
+            onClick={() => setOpen('rain')}
+            aria-expanded={open === 'rain'}
             aria-label="Rain rate control"
             className={cn(
               'grid h-10 w-10 place-items-center rounded-lg transition-all duration-fast',
@@ -235,7 +247,7 @@ export function MapToolbar() {
           </button>
 
           {/* Rain slider popover */}
-          <div className="pointer-events-auto absolute left-[calc(100%+10px)] top-1/2 -translate-y-1/2 hidden w-56 group-hover:block group-focus-within:block">
+          {open === 'rain' && <div className="pointer-events-auto absolute left-[calc(100%+10px)] top-1/2 w-56 -translate-y-1/2">
             <div className="glass-strong rounded-lg border border-fg/15 p-3 shadow-glass-lg">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-[11px] font-medium text-fg/80">
@@ -262,7 +274,7 @@ export function MapToolbar() {
                 {rainRateLabel(rainRate)}
               </p>
             </div>
-          </div>
+          </div>}
         </div>
 
       </div>

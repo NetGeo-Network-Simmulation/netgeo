@@ -1,22 +1,5 @@
 {
-  "asset_status": {
-    "modules:JPSU-650W-AC-AI": {
-      "reason": "no verified module dimensions: the Juniper QFX5120 and QFX5110 hardware guides (2026-09 PDFs, re-read 2026-10-30) publishes no per-module mm figure (only chassis dimensions and whole-switch weights)",
-      "status": "placeholder"
-    },
-    "modules:JPSU-650W-DC-AFI": {
-      "reason": "no verified module dimensions: the Juniper QFX5120 and QFX5110 hardware guides (2026-09 PDFs, re-read 2026-10-30) publishes no per-module mm figure (only chassis dimensions and whole-switch weights)",
-      "status": "placeholder"
-    },
-    "modules:QFX5110-FANAFI": {
-      "reason": "no verified module dimensions: the Juniper QFX5120 and QFX5110 hardware guides (2026-09 PDFs, re-read 2026-10-30) publishes no per-module mm figure (only chassis dimensions and whole-switch weights)",
-      "status": "placeholder"
-    },
-    "modules:QFX5110-FANAFO": {
-      "reason": "no verified module dimensions: the Juniper QFX5120 and QFX5110 hardware guides (2026-09 PDFs, re-read 2026-10-30) publishes no per-module mm figure (only chassis dimensions and whole-switch weights)",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "routers:juniper-mx204-edge": {
@@ -58,8 +41,14 @@
       "modules:JPSU-1600-C-AC-AFO": {
         "glb": "/3d/modules/jpsu-1600-c-ac-afo.glb"
       },
+      "modules:JPSU-650W-AC-AI": {
+        "glb": "/3d/modules/jpsu-650w-ac-ai.glb"
+      },
       "modules:JPSU-650W-AC-AO": {
         "glb": "/3d/modules/jpsu-650w-ac-ao.glb"
+      },
+      "modules:JPSU-650W-DC-AFI": {
+        "glb": "/3d/modules/jpsu-650w-dc-afi.glb"
       },
       "modules:JPSU-650W-DC-AFO": {
         "glb": "/3d/modules/jpsu-650w-dc-afo.glb"
@@ -72,6 +61,12 @@
       },
       "modules:JPSU-850W-HV-AFO": {
         "glb": "/3d/modules/jpsu-850w-hv-afo.glb"
+      },
+      "modules:QFX5110-FANAFI": {
+        "glb": "/3d/modules/qfx5110-fanafi.glb"
+      },
+      "modules:QFX5110-FANAFO": {
+        "glb": "/3d/modules/qfx5110-fanafo.glb"
       }
     }
   },

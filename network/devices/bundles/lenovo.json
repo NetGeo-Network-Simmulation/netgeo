@@ -1,18 +1,5 @@
 {
-  "asset_status": {
-    "modules:4XC7A08238": {
-      "reason": "no verified module dimensions: Lenovo Press LP0781 gives length 167 x height 63 mm but no card thickness; NVIDIA/Broadcom pages repeat only length x height and the PCI Express CEM thickness drawings are members-only",
-      "status": "placeholder"
-    },
-    "modules:4XC7A62580": {
-      "reason": "no verified three-axis envelope: Lenovo Press LP1364 gives 96 x 69 mm for the low-profile PCIe card but does not publish card thickness",
-      "status": "placeholder"
-    },
-    "modules:4XC7A81883": {
-      "reason": "no verified module dimensions: Lenovo Press LP1693 identifies the exact MCX755106AS-HEAT adapter but publishes no physical dimensions, and NVIDIA's ConnectX-7 specifications page gives only a 167.65 x 68.90 mm card size (no thickness) without binding it to this PID",
-      "status": "placeholder"
-    }
-  },
+  "asset_status": {},
   "assets": {
     "devices": {
       "servers:lenovo-sr650-v4": {
@@ -23,6 +10,15 @@
     "modules": {
       "modules:4XC7A08235": {
         "glb": "/3d/modules/4xc7a08235.glb"
+      },
+      "modules:4XC7A08238": {
+        "glb": "/3d/modules/4xc7a08238.glb"
+      },
+      "modules:4XC7A62580": {
+        "glb": "/3d/modules/4xc7a62580.glb"
+      },
+      "modules:4XC7A81883": {
+        "glb": "/3d/modules/4xc7a81883.glb"
       },
       "modules:LENOVO-SR650V4-CRPS-1300W-48VDC": {
         "glb": "/3d/modules/lenovo-sr650v4-crps-1300w-48vdc.glb"

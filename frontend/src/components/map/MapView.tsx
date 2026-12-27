@@ -2565,7 +2565,7 @@ export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
         {/* One right column from under the chips/basemap rows to above the zoom buttons: toggle, layer list, device
             panel, legend. Flexbox shares the height, so nothing here can cover its neighbour (Surya QA 19 Dec 2026;
             the old version measured the legend once and went stale when it grew). */}
-        <div className={cn('pointer-events-none absolute right-4 top-24 flex flex-col items-end gap-2', plannerOpen ? 'bottom-[21rem]' : 'bottom-20', zc.workspace)}>
+        <div className={cn('map-edge pointer-events-none absolute right-4 top-24 flex flex-col items-end gap-2', plannerOpen ? 'bottom-[21rem]' : 'bottom-20', zc.workspace)}>
           <GisLayerToggle />
           <GisLayerPanel />
           {!rfMode && <MapDevicePanel />}

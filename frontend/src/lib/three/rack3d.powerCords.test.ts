@@ -171,14 +171,12 @@ describe('rack power cords', () => {
       expect(cords).toHaveLength(4);
       expect(cords.map((c) => c.meta.power?.polarity).sort()).toEqual(['+RTN', '+RTN', '-48V', '-48V']);
       expect(new Set(cords.map((c) => c.mediaKey))).toEqual(new Set(['pwrDC', 'pwrDCrtn']));
-      expect((built.root.getObjectByName('power-lugs-dc') as THREE.InstancedMesh).count).toBe(8);
+      expect((built.root.getObjectByName('power-lugs-dc') as THREE.InstancedMesh).count).toBe(4); // on the device's studs; at the other end the bare lead goes into its breaker
       expect(built.root.getObjectByName('pdu-vertical')).toBeUndefined();
-      expect(built.root.getObjectByName('dc-distribution-panel')).toBeTruthy();
-      expect(built.root.getObjectByName('dc-breaker-rows')).toBeTruthy();
-      // RC19 R19-15: default DC rack carries a generic rectifier shelf (4 modules) and labelled breakers
-      expect(built.root.getObjectByName('dc-rectifier-shelf')).toBeTruthy();
-      expect(built.root.getObjectByName('dc-rectifier-modules')).toBeTruthy();
-      expect(built.root.getObjectByName('dc-breaker-labels')).toBeTruthy();
+      // a real 1U distribution unit on the rear rails above everything else, not a panel floating behind the devices
+      const unit = built.root.getObjectByName('dc-distribution-unit')!, rack = built.registry.racks.A!;
+      expect(unit.position.y).toBeGreaterThan(rack.h * 0.89);
+      expect(unit.position.z).toBeCloseTo(-rack.d / 2 + 0.165, 5);
       for (const name of ['power-plugs-c13', 'power-plugs-c14', 'power-plugs-c19', 'power-plugs-c20']) {
         expect(built.root.getObjectByName(name)).toBeUndefined();
       }
@@ -205,7 +203,7 @@ describe('rack power cords', () => {
     try {
       expect(built.registry.devices.plant!.group.getObjectByName('rectifier-modules-merged-plant')).toBeTruthy();
       expect(built.registry.devices.plant!.group.getObjectByName('dc-rectifier-busbar')).toBeTruthy();
-      expect(built.registry.racks.dc!.group.getObjectByName('dc-distribution-panel')).toBeTruthy();
+      expect(built.registry.racks.dc!.group.getObjectByName('dc-distribution-unit')).toBeTruthy();
     } finally { disposeScene(built); }
   });
 });
@@ -249,7 +247,7 @@ describe('-48 V plant in the rack', () => {
   const wired = (devices: DeviceDef[]) => {
     const built = buildScene({ racks: [{ key: 'dc', enclosure: 'apc', powerDomain: 'dc', devices }], links: [] });
     const links = built.registry.cables.map((c) => ({ media: c.mediaKey, devs: c.meta.devs.join('>'), polarity: c.meta.power!.polarity }));
-    const panel = !!built.root.getObjectByName('dc-distribution-panel');
+    const panel = !!built.root.getObjectByName('dc-distribution-unit');
     disposeScene(built);
     return { links, panel };
   };
@@ -258,7 +256,7 @@ describe('-48 V plant in the rack', () => {
       unit('rect', 36, 2, 'chassis-delta-dps-2900b-48-3', 'rectifier'), unit('dcdu', 34, 1, 'chassis-huawei-dcdu-12b'), load('sw', 32),
       unit('bat1', 26, 2, 'chassis-pylontech-us2000c'), unit('bat2', 24, 2, 'chassis-pylontech-us2000c'),
     ]);
-    expect(panel).toBe(false); // the plant's own breakers replace the generic breaker panel
+    expect(panel).toBe(false); // the plant's own breakers replace the unit on the rear rails
     const of = (media: string) => links.filter((l) => l.media === media).map((l) => l.devs).sort();
     expect(of('pwrDC')).toEqual(['rect>dcdu', 'sw>dcdu', 'sw>dcdu']);
     expect(of('pwrDCrtn')).toEqual(of('pwrDC')); // always as a pair
@@ -266,7 +264,7 @@ describe('-48 V plant in the rack', () => {
     expect(of('pwrBatN')).toEqual(of('pwrBatP'));
     expect(of('pwrPE')).toEqual(['bat1', 'bat2']);
   });
-  it('without a distribution unit the loads go straight to the rectifier; without either, to the generic breaker panel', () => {
+  it('without a distribution unit the loads go straight to the rectifier; without either, to the unit on the rear rails', () => {
     expect(wired([unit('rect', 36, 2, 'chassis-delta-dps-2900b-48-3', 'rectifier'), load('sw', 32)]).links.map((l) => l.devs)).toEqual(['rect', 'sw>rect', 'sw>rect', 'sw>rect', 'sw>rect']); // 'rect' alone: its own mains
     const bare = wired([load('sw', 32)]);
     expect(bare.panel).toBe(true);

@@ -4,6 +4,7 @@ import { fetchGlb } from './glbFetch';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { devicePacksApi, http } from '@/api/client';
+import BAYS from './bays.json';
 
 export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   'PWR-C1-715WAC-P': '/3d/modules/pwr-c1-715wac-p.glb',
@@ -249,6 +250,38 @@ export const MODULE_ASSET_URLS: Readonly<Record<string, string>> = {
   '9PXEBM72RT': '/3d/modules/9pxebm72rt.glb',
   'DPR-2900B-48': '/3d/modules/dpr-2900b-48.glb',
   'NETWORK-M3': '/3d/modules/network-m3.glb',
+  // tools/blender/fru_modules.py
+  'C9K-PWR-1600WAC-R': '/3d/modules/c9k-pwr-1600wac-r.glb',
+  'C9K-PWR-1600WDC-R': '/3d/modules/c9k-pwr-1600wdc-r.glb',
+  'C9K-T2-FANTRAY': '/3d/modules/c9k-t2-fantray.glb',
+  'NXA-PAC-650W-PE': '/3d/modules/nxa-pac-650w-pe.glb',
+  'NXA-PAC-650W-PI': '/3d/modules/nxa-pac-650w-pi.glb',
+  'NXA-FAN-35CFM-PE': '/3d/modules/nxa-fan-35cfm-pe.glb',
+  'NXA-FAN-35CFM-PI': '/3d/modules/nxa-fan-35cfm-pi.glb',
+  'JPSU-650W-AC-AI': '/3d/modules/jpsu-650w-ac-ai.glb',
+  'JPSU-650W-DC-AFI': '/3d/modules/jpsu-650w-dc-afi.glb',
+  'QFX5110-FANAFO': '/3d/modules/qfx5110-fanafo.glb',
+  'QFX5110-FANAFI': '/3d/modules/qfx5110-fanafi.glb',
+  'PWR-3KW-AC-V2': '/3d/modules/pwr-3kw-ac-v2.glb',
+  'PWR-2KW-DC-V2': '/3d/modules/pwr-2kw-dc-v2.glb',
+  'ASR-9006-FAN': '/3d/modules/asr-9006-fan.glb',
+  'ASR-9006-FAN-V2': '/3d/modules/asr-9006-fan-v2.glb',
+  'PWR-C1-1900WHV-T': '/3d/modules/pwr-c1-1900whv-t.glb',
+  'nMPSU_AC': '/3d/modules/nmpsu_ac.glb',
+  'nMPSU_DC': '/3d/modules/nmpsu_dc.glb',
+  'PDX701': '/3d/modules/pdx701.glb',
+  'FX701': '/3d/modules/fx701.glb',
+  '9900-SACPWA': '/3d/modules/9900-sacpwa.glb',
+  '9900-SDCPWA': '/3d/modules/9900-sdcpwa.glb',
+  '9900-SFANA': '/3d/modules/9900-sfana.glb',
+  '5960-PWR-AC70': '/3d/modules/5960-pwr-ac70.glb',
+  '5960-PWR-DC40': '/3d/modules/5960-pwr-dc40.glb',
+  '5960-PWR-DC80': '/3d/modules/5960-pwr-dc80.glb',
+  '5960H-FAN': '/3d/modules/5960h-fan.glb',
+  '5960M-FAN': '/3d/modules/5960m-fan.glb',
+  '4XC7A08238': '/3d/modules/4xc7a08238.glb',
+  '4XC7A62580': '/3d/modules/4xc7a62580.glb',
+  '4XC7A81883': '/3d/modules/4xc7a81883.glb',
 };
 
 const cache = new Map<string, THREE.Group>();
@@ -287,8 +320,19 @@ export function emptyModuleFor(chassis: string | undefined, slotId: string): str
   if (chassis === 'chassis-vsol-v5600x7' && /^(svc|csmu|exp)/.test(slotId)) return 'V5600X7-BLANK';
   if (chassis === 'chassis-raisecom-iscom6860' && slotId.startsWith('svc')) return 'ISCOM6860-BLANK-SVC';
   if (chassis === 'chassis-raisecom-iscom6860' && slotId.startsWith('smc')) return 'ISCOM6860-BLANK-SMC';
-  return undefined;
+  return coverFor(chassis, slotId);
 }
+
+/** Sheet-metal cover for an empty bay, one model per size of opening: `BLANK-760X340` is 76 x 34 mm. */
+function coverFor(chassis: string | undefined, slotId: string): string | undefined {
+  const bay = (BAYS as unknown as Record<string, Record<string, number[]>>)[chassis ?? '']?.[slotId];
+  if (!bay) return undefined;
+  const [w, h] = bay.slice(-2) as [number, number]; // a chassis that scales its boards to the slot gives the size they are drawn at last
+  return `BLANK-${Math.round(w * 10)}X${Math.round(h * 10)}`;
+}
+/** Model file of a part the app ships itself. */
+export const moduleAssetUrl = (part: string): string | undefined => MODULE_ASSET_URLS[part]
+  ?? (/^BLANK-\d+X\d+$/.test(part) ? `/3d/modules/covers/${part.toLowerCase()}.glb` : undefined);
 
 export function moduleAnchor(slotId: string): string | undefined {
   const match = /^(psu|fan)(\d+)$/.exec(slotId);
@@ -310,6 +354,12 @@ const SOCKET_AT: Readonly<Record<string, readonly [number, number]>> = {
   'bp72v60art2u': [93.0, 19], 'bpe72v60art2u': [93.0, 19],
   'xn-acpwr-1600w-f': [-21.5, -1.5], 'xn-acpwr-1600w-r': [-21.5, -1.5],
   'xn-dcpwr-1600w-f': [-22.5, -1],
+  // tools/blender/fru_modules.py: inlet towards +x, latch outside it
+  'c9k-pwr-1600wac-r': [16.5, -1], 'c9k-pwr-1600wdc-r': [14, -1], 'nxa-pac-650w-pe': [12.5, -1], 'nxa-pac-650w-pi': [12.5, -1],
+  'jpsu-650w-ac-ai': [12.5, -1], 'jpsu-650w-dc-afi': [10, -1], 'pwr-3kw-ac-v2': [26, -1], 'pwr-2kw-dc-v2': [26, -1],
+  'pwr-c1-1900whv-t': [19.75, -1], 'nmpsu_ac': [12.5, -1], 'nmpsu_dc': [10, -1], 'pdx701': [31, -12],
+  '9900-sacpwa': [21, -7.2], '9900-sdcpwa': [21, -7.2], '5960-pwr-ac70': [12.5, -1], '5960-pwr-dc40': [10, -1],
+  '5960-pwr-dc80': [11, -7.2],
 };
 export function moduleSocket(part: string): readonly [number, number] {
   const file = /([^/]+)\.glb$/.exec(MODULE_ASSET_URLS[part] ?? '')?.[1] ?? part.toLowerCase();
@@ -321,9 +371,9 @@ export async function loadModuleAssets(
   fetchArrayBuffer: (url: string) => Promise<ArrayBuffer> = defaultFetch,
 ): Promise<void> {
   const wanted = [...new Set(parts)].filter((part) => !cache.has(part));
-  const fromPacks: Readonly<Record<string, string>> = wanted.some((part) => !MODULE_ASSET_URLS[part]) ? await packModuleUrls() : {};
+  const fromPacks: Readonly<Record<string, string>> = wanted.some((part) => !moduleAssetUrl(part)) ? await packModuleUrls() : {};
   await Promise.all(wanted.map((part) => {
-    const url = MODULE_ASSET_URLS[part] ?? fromPacks[part];
+    const url = moduleAssetUrl(part) ?? fromPacks[part];
     if (!url) return Promise.resolve();
     if (!inflight.has(part)) {
       inflight.set(part, (async () => {

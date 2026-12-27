@@ -106,6 +106,7 @@ export class DeviceInstancer {
   private view: LodView = { far: false };
   private ownDisposables: { dispose(): void }[] = [];
   private nearIds: string[] = [];
+  private hidden = new Set<string>();
 
   private imp(key: string, mat: () => THREE.Material): ImpBatch {
     let b = this.imps.get(key);
@@ -275,6 +276,14 @@ export class DeviceInstancer {
     return { world: new THREE.Matrix4().multiplyMatrices(e.node.matrixWorld, local), outward: local.elements[14] >= 0 ? 1 : -1 };
   }
 
+  /** Leave the module in that slot out of the picture, while a moving copy of it stands in. */
+  hideModule(dev: string, slotId: string, hide: boolean) {
+    const key = `${dev}/${slotId}`;
+    if (this.hidden.has(key) === hide) return;
+    if (hide) this.hidden.add(key); else this.hidden.delete(key);
+    this.applyView(this.view);
+  }
+
   /** Backend interface names in GLB `port_NNN` order, for the dev-mode mock. */
   ifnamesOf(dev: string): string[] { return [...(this.byDev.get(dev)?.sku?.hooks.ifnameByOrdinal.entries() ?? [])].sort((a, b) => a[0] - b[0]).map((x) => x[1]); }
 
@@ -371,7 +380,7 @@ export class DeviceInstancer {
       let k = 0;
       const ids: string[] = [];
       for (const { e, m } of mb.items) {
-        if (e.level !== 'near' || k >= mb.meshes[0]!.instanceMatrix.count) continue;
+        if (e.level !== 'near' || k >= mb.meshes[0]!.instanceMatrix.count || this.hidden.has(`${e.dev}/${m.slotId}`)) continue;
         mb.parts.forEach((p, i) => { _b.multiplyMatrices(e.world, m.anchorRel); _a.multiplyMatrices(_b, p.rel); mb.meshes[i]!.setMatrixAt(k, _a); });
         ids.push(e.dev); k++;
       }

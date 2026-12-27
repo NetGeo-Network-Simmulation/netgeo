@@ -20,7 +20,8 @@ describe('OLT board assets', () => {
     expect(emptyModuleFor('chassis-vsol-v5600x7', 'svc3')).toBe('V5600X7-BLANK');
     expect(emptyModuleFor('chassis-raisecom-iscom6860', 'svc2')).toBe('ISCOM6860-BLANK-SVC');
     expect(emptyModuleFor('chassis-raisecom-iscom6860', 'smc2')).toBe('ISCOM6860-BLANK-SMC');
-    expect(emptyModuleFor('chassis-raisecom-iscom6860', 'psu2')).toBeUndefined();
+    expect(emptyModuleFor('chassis-cisco-c9500-32c', 'psu2')).toBe('BLANK-760X340'); // any other bay gets a cover of its size
+    expect(emptyModuleFor('chassis-cisco-c9500-32c', 'nosuch')).toBeUndefined();
     expect(emptyModuleFor('chassis-nokia-lightspan-fx16', 'lt16')).toBe('LIGHTSPAN-FX16-BLANK');
   });
 });

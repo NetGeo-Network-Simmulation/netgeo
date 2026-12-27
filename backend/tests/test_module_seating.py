@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import math
+import re
 import struct
 from pathlib import Path
 
@@ -111,6 +112,10 @@ def _bounds(doc: dict) -> tuple[list[float], list[float]]:
     )
 
 
+#: Parts with a modelled handle or latch, which stands out of the bay as on the real thing (tools/blender/fru_modules.py).
+HANDLED = set(re.findall(r"^    '([\w-]+)': \((?:psu|fan)", (ROOT / "tools/blender/fru_modules.py").read_text(encoding="utf-8"), re.M))
+
+
 def _identity_rotation(node: dict) -> bool:
     return math.isclose(abs(node.get("rotation", (0, 0, 0, 1))[3]), 1.0, abs_tol=1e-6)
 
@@ -185,7 +190,8 @@ def test_default_modules_fit_their_anchor_envelopes(key: str) -> None:
         assert abs((lo[0] + hi[0]) / 2) <= TOL_MM
         assert abs((lo[1] + hi[1]) / 2) <= TOL_MM
         plane = extras.get("plane", "rear" if anchor["translation"][2] < 0 else "front")
+        proud = 20.0 if part.lower() in HANDLED else TOL_MM
         if plane == "front":
-            assert abs(hi[2]) <= TOL_MM and lo[2] < -1.0, (key, slot["id"], part, lo, hi)
+            assert -TOL_MM <= hi[2] <= proud and lo[2] < -1.0, (key, slot["id"], part, lo, hi)
         else:
-            assert abs(lo[2]) <= TOL_MM and hi[2] > 1.0, (key, slot["id"], part, lo, hi)
+            assert -proud <= lo[2] <= TOL_MM and hi[2] > 1.0, (key, slot["id"], part, lo, hi)

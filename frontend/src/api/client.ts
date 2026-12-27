@@ -1477,9 +1477,9 @@ export const modulesApi = {
     http.get<NodeModuleState>(`/nodes/${encodeURIComponent(nodeId)}/modules`).then((r) => r.data),
   compatible: (nodeId: string, target: { slot_id?: string; port?: string }, includeIncompatible = true) =>
     http.get<CompatibleModule[]>(`/nodes/${encodeURIComponent(nodeId)}/modules/compatible`, {
-      params: { ...target, include_incompatible: includeIncompatible ? 1 : 0 },
+      params: { ...target, include_incompatible: includeIncompatible ? 1 : 0, replacing: 1 },
     }).then((r) => r.data),
-  install: (nodeId: string, body: { part: string; slot_id?: string; port?: string; licenses?: string[] }) =>
+  install: (nodeId: string, body: { part: string; slot_id?: string; port?: string; licenses?: string[]; /** Take out what is in there first. */ replace?: boolean }) =>
     http.post<{ node: NodeModel; modules: NodeModuleState }>(`/nodes/${encodeURIComponent(nodeId)}/modules`, body).then((r) => r.data),
   remove: (nodeId: string, target: { slot_id?: string; port?: string }) =>
     http.delete<{ node: NodeModel; modules: NodeModuleState }>(`/nodes/${encodeURIComponent(nodeId)}/modules`, { params: target }).then((r) => r.data),

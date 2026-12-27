@@ -13,7 +13,7 @@
     },
     "modules": {
       "devices": 0,
-      "modules": 248
+      "modules": 249
     },
     "olt": {
       "devices": 13,
@@ -53,7 +53,7 @@
     }
   },
   "devices": 172,
-  "modules": 266,
+  "modules": 267,
   "nos": {
     "config_targets": 13,
     "dialect_levels": {
@@ -169,11 +169,11 @@
   },
   "three_d": {
     "bundle_asset_status": {
-      "placeholder": 36
+      "placeholder": 6
     },
     "devices_with_glb": 168,
-    "glb_files": 444,
-    "modules_with_glb": 234
+    "glb_files": 555,
+    "modules_with_glb": 265
   },
   "vendors": 104,
   "version": "1.3.0"
