@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 from app.models import Node, Rack
 from app.services.modules import Catalog
+from app.services.power_graph import is_power_plant
 from app.services.rack_power import node_power
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -134,6 +135,8 @@ def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], c
         if n.rack_id in power:
             power[n.rack_id] += _load_w(n, devices.get(n.device_type_id or ""), catalog, [])
 
+    # rectifiers and batteries stand apart from what they feed wherever there is a rack to spare
+    holds = {r.id: {is_power_plant(devices.get(n.device_type_id or "")) for n in nodes if n.rack_id == r.id} for r in targets}
     baseline = dict(power)
     candidates = [n for n in nodes if n.rack_id is None and (node_ids is None or n.id in node_ids)]
     rows = []
@@ -157,7 +160,8 @@ def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], c
             continue
         watts = _load_w(n, dev, catalog, unknown)
         placed, why = None, "no_free_ru"
-        for rack in targets:
+        plant = is_power_plant(dev)
+        for rack in sorted(targets, key=lambda r: (not plant) in holds[r.id]):
             if not _fits(rack, n):
                 continue
             start = _free_start(used[rack.id], rack.ru_height, ru)
@@ -181,6 +185,7 @@ def plan(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], c
             continue
         rack, start = placed
         used[rack.id].update(range(start, start + ru))
+        holds[rack.id].add(plant)
         power[rack.id] += watts
         power_w, power_status = _power_display(dev)
         placements.append({**base, "rack_id": rack.id, "rack": rack.name, "ru_start": start, "ru_span": ru,

@@ -698,8 +698,9 @@ def iec_c20_inlet(p, x, z, w=33.0, h=18.0):
     _blade(p, x, z - 3.6, 7.0, 2.4, 10.0)
 
 
-def breaker(p, x, z, w=14.0, h=22.0):
-    """Toggle breaker: black moulded housing, a slot along its long side and a small lever thrown to the ON end, green mark."""
+def breaker(p, x, z, w=14.0, h=22.0, live=False):
+    """Toggle breaker: black moulded housing, a slot along its long side and a small lever thrown to the ON end, green mark.
+    `live`: the app puts a handle there that can be thrown (mcb-lever)."""
     pit(p, rect_poly(x, z, w, h, chamfer=1.0), 8.0)
     p.m.box('psu-body', (x, p.inn(3.95), z), (w - 1.0, 7.8, h - 1.0), skip=p.back)
     flat = w > h                                     # lever travels sideways on a wide breaker, up/down on a tall one
@@ -709,7 +710,8 @@ def breaker(p, x, z, w=14.0, h=22.0):
     on = run * .24
     lever = (run * .30, .8, wide * .82) if flat else (wide * .82, .8, run * .30)
     cx, cz = (x + on, z) if flat else (x, z + on)
-    p.m.box('psu-label', (cx, p.inn(.02), cz), lever, skip=p.back)
+    if not live:
+        p.m.box('psu-label', (cx, p.inn(.02), cz), lever, skip=p.back)
     mark = (.9, .10, wide * .7) if flat else (wide * .7, .10, .9)
     p.m.box('led-green', (x - run * .34, p.inn(-.06), z) if flat else (x, p.inn(-.06), z - run * .34), mark, skip=p.back)
 

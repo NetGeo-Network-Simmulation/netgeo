@@ -21,6 +21,7 @@ from app.api.device_types import device_index
 from app.api.modules import load_catalog
 from app.exceptions.base import ValidationError
 from app.models import (
+    BreakerThrow,
     Cable,
     CableCreate,
     CableUpdate,
@@ -39,6 +40,7 @@ from app.services.physical import (
     plant_report,
     unracked_nodes_by_site,
 )
+from app.services.power_graph import is_power_plant, psu_inlets, without_supply
 from app.services.rack_power import rack_power
 from app.services.room import room_state, runtime_min
 from app.services.room_products import floor_tiles, products
@@ -116,6 +118,7 @@ async def _site_state(r: MemoryRepository, site: Site):
     state = room_state(site.room, load, mass, len(racks), {k.name: loads[k.id] for k in racks})
     dark = set(site.room.dark) if site.room else set()   # what the room took down still counts as installed backup
     own = {n.rack_id for n, d in racked if d and (d.power_source or {}).get("kind") in BACKED_UP and (n.power_state == "on" or n.id in dark)}
+    own -= {k.id for k in racks if any(c.startswith("battery:") and not on for c, on in k.breakers.items())}   # its batteries are switched off
     # a -48 V rack lives as long as the rectifier racks that feed it, and draws on their batteries
     fed = {k: s for k, v in reports.items() if v["power_domain"] == "dc" and (s := {f["rack_id"] for f in v["dc_supply"]} - {k}) and s <= own}
     for k, s in fed.items():
@@ -139,7 +142,8 @@ async def _follow_power(r: MemoryRepository, site: Site, dark: list[str]) -> Sit
         now = [i for i in dark if i in known] + [n.id for n in down if n.id not in dark]
     else:
         down, now = [], []
-        for i in dark:
+        cut = {i for k in (await r.topology(site.project_id)).racks for i in k.unfed}   # its own breaker is still open
+        for i in (i for i in dark if i not in cut):
             node = (await r.topology(site.project_id)).nodes if i not in known else [known[i]]
             hit = next((n for n in node if n.id == i and n.power_state == "off"), None)
             if hit:
@@ -202,6 +206,66 @@ async def update_rack(
         return await r.update_rack(rack_id, patch)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
+
+
+@router.post("/racks/{rack_id}/separate-power", response_model=Rack)
+async def separate_power(rack_id: str, r: Annotated[MemoryRepository, Depends(repo)]):
+    """Move the rectifiers and batteries of this rack to one of their own, batteries lowest. Its distribution unit stays."""
+    try:
+        rack = await r.get_rack(rack_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    topo, devices, catalog = await r.topology(rack.project_id), device_index(), load_catalog()
+    of = lambda n: devices.get(n.device_type_id or "")
+    mine = [n for n in topo.nodes if n.rack_id == rack_id]
+    plant = sorted((n for n in mine if is_power_plant(of(n))), key=lambda n: (of(n).power_source["kind"] != "battery", -(n.ru_start or 0)))
+    if not plant:
+        raise ValidationError(f"{rack.name} has no rectifier or battery", code="no_power_plant")
+    need, u = sum((n.ru_span or 1) for n in plant) + 2, 1
+    domains = {i["domain"] for n in mine if n not in plant for i in psu_inlets(n, of(n), catalog)}
+    if "dc" in domains:   # it was a -48 V rack because of the rectifier in it
+        await r.update_rack(rack_id, {"power_domain": "mixed" if "ac" in domains else "dc"})
+    target = await r.add_rack(Rack(id=new_id(), project_id=rack.project_id, site_id=rack.site_id, name=f"{rack.name} power", power_domain="dc",
+                                   ru_height=max(rack.ru_height, need), enclosure_profile=rack.enclosure_profile, row_id=rack.row_id))
+    for n in plant:
+        if of(n).power_source["kind"] != "battery" and u > 1:
+            u = max(u + 1, 20 if target.ru_height >= 40 else u + 1)   # the rectifier at working height
+        updated = await r.update_node(n.id, {"rack_id": target.id, "ru_start": u})
+        await notify.node_changed(r, updated, {"rack_id", "ru_start"})
+        u += n.ru_span or 1
+    return target
+
+
+@router.post("/racks/{rack_id}/breakers", response_model=Rack)
+async def throw_breaker(rack_id: str, body: BreakerThrow, r: Annotated[MemoryRepository, Depends(repo)]):
+    """Switch a DC breaker that stands in this rack. What it alone supplies goes down, and comes back when it is closed again."""
+    try:
+        rack = await r.get_rack(rack_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    kind, _, rest = body.circuit.partition(":")
+    topo = await r.topology(rack.project_id)
+    known = {k.id for k in topo.racks} if kind == "rack" else {n.id for n in topo.nodes}
+    if kind != "spare" and rest.split(":")[0] not in known:
+        raise ValidationError(f"no '{body.circuit}' circuit in this project", code="unknown_circuit")
+    breakers = {c: on for c, on in rack.breakers.items() if c != body.circuit}
+    if body.on != (kind != "spare"):
+        breakers[body.circuit] = body.on
+    await r.update_rack(rack_id, {"breakers": breakers})
+
+    topo = await r.topology(rack.project_id)
+    lost = without_supply(topo.nodes, topo.racks, device_index(), load_catalog(), await r.list_power_feeds(rack.project_id))
+    roomless = {i for s in topo.sites if s.room for i in s.room.dark}
+    for k in topo.racks:
+        mine = {n.id: n for n in topo.nodes if n.rack_id == k.id}
+        down = [n for i, n in mine.items() if i in lost and n.power_state == "on"]
+        up = [mine[i] for i in k.unfed if i in mine and i not in lost]
+        for n, state in [*((n, "off") for n in down), *((n, "on") for n in up if n.power_state == "off" and n.id not in roomless)]:
+            await notify.node_changed(r, await r.update_node(n.id, {"power_state": state}))
+        unfed = sorted({i for i in k.unfed if i in mine and i in lost} | {n.id for n in down})
+        if unfed != k.unfed:
+            await r.update_rack(k.id, {"unfed": unfed})
+    return await r.get_rack(rack_id)
 
 
 # --- cables (NG-PH-02) ------------------------------------------------------

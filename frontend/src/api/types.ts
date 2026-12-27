@@ -423,6 +423,10 @@ export interface Rack {
   power_domain?: 'ac' | 'dc' | 'mixed' | null;
   /** Row of the room (`SiteRoom.rows`) it stands in; unset = the first. */
   row_id?: string | null;
+  /** -48 V breakers in it that somebody threw, by the circuit they carry (see `BreakerHandle`). */
+  breakers?: Record<string, boolean>;
+  /** Devices in it that open breakers took down. */
+  unfed?: string[];
 }
 
 export interface PowerFeed {

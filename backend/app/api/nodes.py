@@ -181,6 +181,9 @@ async def set_power(
     """Power the chassis ``on`` or ``off`` (idempotent). Powered-on nodes refuse module changes in
     slots that are not hot-swappable (see app/services/modules.py)."""
     try:
+        node = await r.get_node(node_id)
+        if body.state == "on" and node.rack_id and node_id in (await r.get_rack(node.rack_id)).unfed:
+            raise Conflict(f"'{node.name}' has no supply: its breaker is off", code="supply_off")
         updated = await r.update_node(node_id, {"power_state": body.state})
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc

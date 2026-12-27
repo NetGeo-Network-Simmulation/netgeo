@@ -3411,7 +3411,7 @@ def delta_dps2900b():
                 rear=[('vents', -200, -34, 200, 20, 7, 3.2, 'slot')],
                 fparts=_rect_bays((-143, -13, 117), -21.0, 125.5, 41.0, 80.0),
                 upper_parts=[('lcd', -174, 21.0, 70, 32, 3)]
-                + [('brk', x, z, 27, 16) for x in (-92, 18, 128) for z in (30, 12)])
+                + [('brk', x, z, 27, 16, True) for x in (-92, 18, 128) for z in (30, 12)])
 
 
 def _eaton(prefix, model, sub, outlets, inlet, W, H, L, ebm=None, card=False, logo=(-205, 26, 6), rear_extra=()):

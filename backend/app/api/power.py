@@ -104,19 +104,18 @@ async def _graph_inputs(r: MemoryRepository, project_id: str):
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
     feeds, devices, catalog = await r.list_power_feeds(project_id), dt.device_index(), load_catalog()
-    return topo.nodes, [*feeds, *implied_dc_feeds(topo.nodes, topo.racks, devices, catalog, feeds)], devices, catalog
+    return topo.nodes, [*feeds, *implied_dc_feeds(topo.nodes, topo.racks, devices, catalog, feeds)], devices, catalog, topo.racks
 
 
 @router.get("/projects/{project_id}/power-graph")
 async def project_power_graph(project_id: str, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
-    nodes, feeds, devices, catalog = await _graph_inputs(r, project_id)
-    return project_view(project_id, nodes, feeds, devices, catalog)
+    return project_view(project_id, *await _graph_inputs(r, project_id))
 
 
 @router.post("/projects/{project_id}/power-graph/simulate")
 async def simulate_power_failure(project_id: str, body: FailureRequest, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
     if not (body.fail_nodes or body.fail_feeds or body.fail_utilities):
         raise ValidationError("name at least one node, feed or utility to fail", code="nothing_to_fail")
-    nodes, feeds, devices, catalog = await _graph_inputs(r, project_id)
+    nodes, feeds, devices, catalog, _racks = await _graph_inputs(r, project_id)
     return project_failure(nodes, feeds, devices, catalog,
                            {"nodes": body.fail_nodes, "feeds": body.fail_feeds, "utilities": body.fail_utilities})

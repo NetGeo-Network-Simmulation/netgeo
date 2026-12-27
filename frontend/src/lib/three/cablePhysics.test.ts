@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { CABLE_BODIES, CableSim, G, cableBody, eiFromDroop, sagLength, settleCable } from './cablePhysics';
+import { CABLE_BODIES, CableSim, G, SET, cableBody, eiFromDroop, sagLength, settleCable } from './cablePhysics';
 
 const V = (x: number, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const len = (p: THREE.Vector3[]) => p.reduce((s, q, i) => (i ? s + q.distanceTo(p[i - 1]!) : 0), 0);
@@ -44,6 +44,18 @@ describe('cable physics against known solutions', () => {
     const free = L - L / n / 2;
     expect(droop / elasticaDroop(body.massPerM * G, body.ei, free)).toBeCloseTo(1, 1);
     expect(droop).toBeGreaterThan(0.15);
+  });
+
+  it('a cable out of its coil lies in a weak helix of f R, a tied one much less', () => {
+    const body = { ...CABLE_BODIES.pwrA!, massPerM: 1e-4 }, R = body.radiusM * 30, L = 4 * Math.PI * R, off = (p: THREE.Vector3[]) => Math.max(...p.map((q) => Math.hypot(q.y, q.z)));
+    const room = { start: [V(0), V(L)], lengthM: L * (1 + SET ** 2 / 2), body, nodes: 80, phase: 0.7 }; // what a helix is longer than its axis
+    const sim = new CableSim({ ...room, held: ends }, 1);
+    for (let i = 0; i < 400; i++) sim.step(0.3);
+    expect(off(sim.points()) / (SET * R)).toBeGreaterThan(0.7);
+    expect(off(sim.points()) / (SET * R)).toBeLessThan(2.6); // its ends stay on the axis
+    const tied = new CableSim({ ...room, held: (i) => i % 8 === 0 }, 1);
+    for (let i = 0; i < 400; i++) tied.step(0.3);
+    expect(off(tied.points())).toBeLessThan(off(sim.points()) / 2);
   });
 
   it('falls at g while nothing holds it', () => {

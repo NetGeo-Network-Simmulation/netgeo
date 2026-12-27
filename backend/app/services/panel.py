@@ -25,7 +25,12 @@ from dataclasses import dataclass, field
 from app.models import Node
 from app.services.events import get_bus
 from app.services.netlab import get_lab_manager
-from app.services.power_graph import _psu_capacity
+from app.services.power_graph import (
+    AUTO_FEED,
+    _psu_capacity,
+    implied_dc_feeds,
+    open_feeds,
+)
 
 BOOT_S = 25.0               # a reset / power-on keeps the chassis "booting" (ports down) this long
 SAMPLE_S = 0.25             # activity bucket window; also the WS push period (4 Hz)
@@ -143,16 +148,21 @@ def _activity(lab, nid: str, name: str, now: float) -> int:
     return s[2]
 
 
-def _graph_rows(repo, pid: str, feeds: list, devices: dict, modules: dict, now: float, racks: list | None = None) -> dict:
+def _graph_rows(repo, pid: str, feeds: list, devices: dict, modules: dict, now: float) -> dict:
     hit = _graph.get(pid)
     if hit and now - hit[0] < GRAPH_TTL_S:
         return hit[1]
     from app.services.power_graph import analyze
     from app.services.rack_power import _consumers
-    nodes = repo.project_nodes(pid)
+    nodes, racks = repo.project_nodes(pid), repo.project_racks(pid)
+    feeds = [*feeds, *implied_dc_feeds(nodes, racks, devices, modules, feeds)]
+    if not feeds:
+        _graph[pid] = (now, {})
+        return {}
     it_rows, incomplete = _consumers(nodes, devices, modules)
     off = [n.id for n in nodes if n.power_state == "off"]              # a switched-off UPS/PDU feeds nothing
-    rows = analyze({n.id: n for n in nodes}, feeds, devices, modules, it_rows, incomplete, {"nodes": off})["nodes"]
+    rows = analyze({n.id: n for n in nodes}, feeds, devices, modules, it_rows, incomplete,
+                   {"nodes": off, "feeds": open_feeds(feeds, nodes, racks)})["nodes"]
     _graph[pid] = (now, rows)
     return rows
 
@@ -164,7 +174,9 @@ class _Ctx:
         self.repo, self.devices, self.lab, self.rows, self.now = repo, devices, lab, rows, now
 
     def power(self, node: Node) -> str:
-        if node.power_state == "off" or (self.rows.get(node.id) or {}).get("state") == "dead":
+        row = self.rows.get(node.id) or {}
+        # with only its -48 V side known a device may have mains besides: ``power_state`` says whether that is all it had
+        if node.power_state == "off" or (row.get("state") == "dead" and not all(f.startswith(AUTO_FEED) for f in row["feeds_in"])):
             return "off"
         rt = _rt.get(node.id)
         return "booting" if rt and rt.boot_until > self.now else "on"
@@ -200,12 +212,15 @@ def _leds(node: Node, device, ctx: _Ctx, power: str, ports: dict) -> dict[str, s
     n_psu = min(max(_psu_capacity(device) or 1, 1), 4)
     feeds_in = row["feeds_in"] if row else []
     live = set(row["feeds_live"]) if row else set()
+    auto = {f.rsplit(":", 1)[1].lstrip("psufixed"): f for f in feeds_in if f.startswith(AUTO_FEED)}
     degraded = False
     for n in range(n_psu):
         if power == "off":
             state = "off"
-        elif not row or not feeds_in:
+        elif not row or not feeds_in or (len(auto) == len(feeds_in) and str(n + 1) not in auto):
             state = "green"
+        elif len(auto) == len(feeds_in):
+            state = "green" if auto[str(n + 1)] in live else "amber"
         elif n >= len(feeds_in):
             state = "off"
         else:
@@ -276,7 +291,7 @@ def _ctx(repo, pid: str, feeds: list) -> _Ctx:
     now = _clock()
     devices, modules = catalog()
     lab = get_lab_manager().peek(pid)
-    rows = _graph_rows(repo, pid, feeds, devices, modules, now) if feeds else {}
+    rows = _graph_rows(repo, pid, feeds, devices, modules, now)
     return _Ctx(repo, devices, lab, rows, now)
 
 

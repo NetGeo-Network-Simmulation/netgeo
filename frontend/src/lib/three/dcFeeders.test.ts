@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DC_DROP_V, dcCable, dcDrop, dcFeeders } from './dcFeeders';
 import { buildScene, disposeScene, type DeviceDef, type RackBay } from './rack3d';
+import { cableFaults } from './cableStandard';
 import type { SiteRoom } from './roomPlan';
 
 const dev = (id: string, u: number, h: number, kind: DeviceDef['kind'], more: Partial<DeviceDef> = {}): DeviceDef => ({ id, u, h, kind, brand: 'T', model: id, accent: 0, chassis: 0x202020, ports: 0, ...more }) as DeviceDef;
@@ -53,13 +54,8 @@ it('dresses the -48 V leads like the rest of the rack: at the side, tied, and ne
   expect(leads).toHaveLength(12 + 8);
   const tight: string[] = [];
   for (const c of leads) {
-    const n = Math.ceil(c.length / 0.01), p = c.curve.getSpacedPoints(n), feeder = c.meta.name.startsWith('feeder-'), least = feeder ? c.radiusM * 8 : 0.038;
-    let bend = Infinity;
-    for (let i = 3; i < n - 2; i++) {
-      const [a, b, q] = [p[i - 1]!, p[i]!, p[i + 1]!], area = b.clone().sub(a).cross(q.clone().sub(a)).length();
-      if (area > 1e-9) bend = Math.min(bend, (a.distanceTo(b) * b.distanceTo(q) * q.distanceTo(a)) / (2 * area));
-    }
-    if (bend < least * 0.8) tight.push(`${c.meta.name} ${(bend * 1000).toFixed(0)} of ${(least * 1000).toFixed(0)} mm`);
+    const n = Math.ceil(c.length / 0.01), p = c.curve.getSpacedPoints(n);
+    tight.push(...cableFaults(c).map((f) => `${c.meta.name} ${f.rule} ${f.value.toFixed(3)} of ${f.limit.toFixed(3)}`));
     // upright stretches stand at a side of the rack; in the middle of it only the few centimetres below a terminal
     let free = 0;
     const rack = built.registry.racks[c.meta.name.includes('-from-') ? 'P' : 'L']!;

@@ -256,6 +256,9 @@ class MemoryRepository:
     def project_nodes(self, pid: str) -> list[Node]:
         return [n for n in self._nodes.values() if n.project_id == pid]
 
+    def project_racks(self, pid: str) -> list[Rack]:
+        return [k for k in self._racks.values() if k.project_id == pid]
+
     def _save(self, lazy: bool = False) -> None:
         """Mark state dirty and write it before returning (an acknowledged create/delete must
         survive a kill). ``lazy`` (high-rate edits: drags, writeback) coalesces to FLUSH_INTERVAL."""

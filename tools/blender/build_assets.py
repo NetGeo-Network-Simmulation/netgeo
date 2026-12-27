@@ -1005,6 +1005,18 @@ def build_mcb_bridge():
     export_glb(obj, 'mcb-bridge.glb')
 
 
+def build_mcb_lever():
+    """Handle of a breaker, on its own so the app can throw it. Origin on its axis in the face of the breaker, +Z into the panel, paddle
+    along -Z, thrown about X. White, as CBI's QY of the usual delays has it; the app tints and scales it for other makes. Shape UNVERIFIED."""
+    clear_scene()
+    parts = [bevelled('hub', (0.0064, 0.0090, 0.0040), (0, 0, -0.0004), WHITE, 0.0016, 2),
+             bevelled('paddle', (0.0064, 0.0046, 0.0120), (0, 0, -0.0060), WHITE, 0.0012, 2)]
+    parts += [bevelled('grip', (0.0052, 0.0004, 0.0006), (0, s * 0.0024, -0.0070 - 0.0016 * k), (0.70, 0.70, 0.70), 0, 1) for s in (-1, 1) for k in range(3)]
+    obj = join(parts, 'mcb-lever')
+    add_material(obj, 'mcb-lever', WHITE)
+    export_glb(obj, 'mcb-lever.glb')
+
+
 def build_lug_ring():
     """One-hole OT (ring) terminal, M6, as the input of a DCDU-12B takes. Origin on the stud, +Z into the panel, cable leaving along
     +Y at y = 0.040. Palm width and barrel UNVERIFIED."""
@@ -1157,8 +1169,7 @@ def build_huawei_dcdu_12b():
     for i in range(10):
         x = -0.138 + 0.030 * i
         painted_box(f'{pre}-breaker-{i}', (0.021, 0.006, 0.013), (x, f - 0.002, 0.0085), f'{pre}-black', (0.015, 0.015, 0.017))
-        painted_box(f'{pre}-toggle-{i}', (0.008, 0.005, 0.0065), (x, f - 0.0070, 0.0100), f'{pre}-toggle', (0.05, 0.05, 0.055))
-        painted_box(f'{pre}-tab-{i}', (0.0085, 0.0012, 0.0022), (x, f - 0.0096, 0.0122), f'{pre}-on', (0.55, 0.05, 0.03))
+        painted_box(f'{pre}-slot-{i}', (0.0088, 0.0004, 0.0098), (x, f - 0.0050, 0.0085), f'{pre}-toggle', (0.05, 0.05, 0.055))  # the handle in it is the app's (mcb-lever)
         painted_box(f'{pre}-connector-{i}', (0.023, 0.016, 0.0155), (x, f - 0.007, -0.0085), f'{pre}-black', (0.015, 0.015, 0.017))
         for sx in (-1, 1):
             painted_cylinder(f'{pre}-gland-{i}-{sx}', 0.0050, 0.002, (x + sx * 0.0054, f - 0.0158, -0.0085), f'{pre}-toggle', (0.05, 0.05, 0.055))
@@ -3206,7 +3217,7 @@ if __name__ == '__main__':
                      'connector-sfp-dac': build_sfp_dac, 'connector-qsfp-dac': build_qsfp_dac, 'connector-sfp-rj45': build_sfp_rj45,
                      'connector-qsfp-lc': lambda: build_qsfp_optical('lc'), 'connector-qsfp-mpo': lambda: build_qsfp_optical('mpo'),
                      'connector-iec-c13': lambda: build_iec_plug('c13'), 'connector-iec-c19': lambda: build_iec_plug('c19'),
-                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug, 'adapter-wall': build_adapter_wall, 'plug-dc-barrel': build_plug_dc_barrel, 'ferrule': build_ferrule, 'mcb-bridge': build_mcb_bridge, 'lug-ring': build_lug_ring, 'lug-ring-small': build_lug_ring_small, 'lug-fork': build_lug_fork, 'lug-ring-90': build_lug_ring_90, 'lug-two-hole-90': build_lug_two_hole_90, 'plug-epc': build_plug_epc, 'plug-dc-inline': build_plug_dc_inline,
+                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug, 'adapter-wall': build_adapter_wall, 'plug-dc-barrel': build_plug_dc_barrel, 'ferrule': build_ferrule, 'mcb-bridge': build_mcb_bridge, 'mcb-lever': build_mcb_lever, 'lug-ring': build_lug_ring, 'lug-ring-small': build_lug_ring_small, 'lug-fork': build_lug_fork, 'lug-ring-90': build_lug_ring_90, 'lug-two-hole-90': build_lug_two_hole_90, 'plug-epc': build_plug_epc, 'plug-dc-inline': build_plug_dc_inline,
                      'outlet-iec-c13': lambda: build_outlet_iec('c13'), 'outlet-iec-c19': lambda: build_outlet_iec('c19'),
                      **{f'{part}-{std}': globals()[f'build_{part}_{std}'] for part in ('outlet', 'plug') for std in ('cee7', 'bs1363', 'nema5', 'as3112')}})
         fast.update({'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,

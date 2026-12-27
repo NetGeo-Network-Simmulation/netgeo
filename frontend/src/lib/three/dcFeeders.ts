@@ -21,7 +21,7 @@ export function dcCable(watts: number | null | undefined, lengthM: number): DcCa
 }
 
 /** One feeder: from a breaker of `dev` in rack `from`, or from the building's DC panel, to distribution unit `unit` of rack `to`. */
-export interface DcFeeder { id: string; to: string; unit: number; side: 'A' | 'B'; from?: string; dev?: string; /** Place among the feeders of that rectifier. */ nth: number; cable: DcCable; label: string }
+export interface DcFeeder { id: string; to: string; unit: number; side: 'A' | 'B'; from?: string; dev?: string; /** Place among the feeders of that rectifier. */ nth: number; cable: DcCable; label: string; /** Name of its breaker (backend: Rack.breakers). */ circuit: string }
 
 /** Small breaker places a feeder takes on a rectifier shelf that has a row of them. */
 export const FEEDER_POLES = 4;
@@ -32,9 +32,10 @@ export function dcFeeders(racks: readonly RackBay[], unitsOf: (b: RackBay) => re
   const sources = racks.flatMap((b) => plantOf(b, 'rectifier').map((d) => ({ rack: b.key, dev: d.id, free: room(DC_TERMINALS[d.chassisAsset!]!.loads.length), used: 0 })));
   return racks.flatMap((b) => {
     if ((b.powerDomain ?? 'ac') === 'ac' || b.enclosure === 'outdoor-nema' || plantOf(b, 'rectifier').length) return [];
+    const own = plantOf(b, 'distribution');
     return unitsOf(b).map((side, unit): DcFeeder => {
       const order = side === 'B' ? [...sources.slice(1), ...sources.slice(0, 1)] : sources, at = order.find((s) => s.used < s.free);
-      return { id: `${b.key}:${unit}`, to: b.key, unit, side, from: at?.rack, dev: at?.dev, nth: at ? at.used++ : 0, cable: dcCable(b.dcLoadW, reachM), label: b.name ?? 'rack' };
+      return { id: `${b.key}:${unit}`, to: b.key, unit, side, from: at?.rack, dev: at?.dev, nth: at ? at.used++ : 0, cable: dcCable(b.dcLoadW, reachM), label: b.name ?? 'rack', circuit: own[unit] ? `node:${own[unit].id}` : `rack:${b.key}:${side}` };
     });
   });
 }

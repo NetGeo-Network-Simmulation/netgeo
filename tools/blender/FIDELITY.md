@@ -159,3 +159,13 @@ Open (not verifiable, stay preview): zte-zxr10-5960-56qu-hc (pack 48 SFP28 + 2 S
 Meshes named `cover_*` belong to a front cover, `cover_hinge` is its lower edge. The app hangs them on that hinge: let down
 while the rack doors stand open, shut with them, and a click moves one cover. `build_vertiv_netsure7100` is the example; the
 places of its terminals are also in `frontend/src/lib/three/dcPlant.ts`.
+
+## Breaker handles
+
+A breaker that carries a circuit is drawn without its handle, only with the slot it moves in (`fx.breaker(..., live=True)`). The app
+puts `mcb-lever.glb` there and throws it; `lever` in `dcPlant.ts` says where, how big and which way.
+
+## Cables
+
+No model contains a cable that is plugged in. Cables are laid by the app under one standard, written down at the top of
+`frontend/src/lib/three/cableStandard.ts` and enforced by `cableStandard.scene.test.ts` for every device in the packs.

@@ -11,6 +11,7 @@ from app.models.schemas import (  # noqa: F401
     AnnotationKind,
     AnnotationsUpdate,
     BomItem,
+    BreakerThrow,
     Cable,
     CableCreate,
     CableMedia,

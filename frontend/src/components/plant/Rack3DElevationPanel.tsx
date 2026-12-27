@@ -111,6 +111,8 @@ import {
   assetFamiliesForScene,
   doorPivotOf,
   toggleDoor,
+  applyBreakers,
+  type BreakerHandle,
   buildScene,
   devicePortWorld,
   disposeScene,
@@ -438,6 +440,7 @@ export function Rack3DElevationPanel() {
   const rackPowerQs = useQueries({
     queries: viewRackIds.map((id) => ({ queryKey: ['rack-power', id], queryFn: () => modulesApi.rackPower(id) })),
   });
+  const sharedPower = rackPowerQs.flatMap((q, i) => (q.data?.warnings ?? []).filter((w) => w.code === 'power_shares_rack').map((w) => ({ rackId: viewRackIds[i]!, message: w.message ?? '' })));
   const shownWatts = useMemo(() => {
     const shown = new Set(viewRackIds);
     if (rackPowerQs.length > 0 && rackPowerQs.every((q) => q.data)) {
@@ -530,6 +533,44 @@ export function Rack3DElevationPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [pendingBreaker, setPendingBreaker] = useState<BreakerHandle | null>(null);
+  /** Racks where somebody wants the power equipment to stay beside the network equipment. */
+  const [keptTogether, setKeptTogether] = useState<ReadonlySet<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('netgeo.powerWithNetwork') ?? '[]') as string[]); } catch { return new Set(); } });
+  /** What a -48 V breaker feeds, in words. */
+  const circuitName = (circuit: string) => {
+    const [kind, id = '', slot] = circuit.split(':');
+    if (kind === 'load') return `${nodeName(id)}, supply ${slot?.replace(/\D+/, '') || 1}`;
+    if (kind === 'node') return nodeName(id);
+    if (kind === 'rack') return `${topoDataRef.current?.racks?.find((k) => k.id === id)?.name ?? 'rack'}, side ${slot}`;
+    return kind === 'battery' ? 'the batteries' : 'nothing yet, it is a spare';
+  };
+  const breakerText = (b: BreakerHandle) => `Breaker ${b.no}, ${b.on ? 'on' : 'off'}: feeds ${circuitName(b.circuit)}`;
+  /** Every handle as the project has it, `also` = one that was thrown just now. */
+  const showBreakers = (also?: { rack: string; circuit: string; on: boolean }) => {
+    const built = builtRef.current;
+    if (built && applyBreakers(built.registry, (id) => {
+      const saved = topoDataRef.current?.racks?.find((k) => k.id === id)?.breakers;
+      return also?.rack === id ? { ...saved, [also.circuit]: also.on } : saved;
+    })) requestRender();
+  };
+  const throwBreaker = async (b: BreakerHandle, on: boolean) => {
+    const { rack, circuit, no } = b;
+    showBreakers({ rack, circuit, on });
+    try {
+      await physicalApi.throwBreaker(rack, circuit, on);
+      setStatus(`Breaker ${no} ${on ? 'on' : 'off'}: feeds ${circuitName(circuit)}`);
+      invalidate();
+    } catch {
+      showBreakers();
+      setError(`Breaker ${no} could not be switched ${on ? 'on' : 'off'}`);
+    }
+  };
+  const requestBreaker = useCallback((b: BreakerHandle) => {
+    if (b.on && !b.circuit.startsWith('spare:')) setPendingBreaker(b); // it takes something down
+    else void throwBreaker(b, !b.on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [autoRackBusy, setAutoRackBusy] = useState(false);
   const [autoRackNotice, setAutoRackNotice] = useState<string | null>(null);
 
@@ -559,6 +600,11 @@ export function Rack3DElevationPanel() {
     onError: (e) => setError((e as unknown as ApiError).message || 'Failed to create rack.'),
   });
 
+  const separatePower = useMutation({
+    mutationFn: (rackId: string) => physicalApi.separatePower(rackId),
+    onSuccess: (rack) => { setStatus(`Moved to ${rack.name}. The feeders run below the floor to what they supply`); invalidate(); },
+    onError: () => setError('Could not move the power equipment to a rack of its own.'),
+  });
   const updateEnclosure = useMutation({
     mutationFn: (v: { rackId: string; profile: string }) =>
       physicalApi.updateRack(v.rackId, { enclosure_profile: v.profile }),
@@ -1350,6 +1396,7 @@ export function Rack3DElevationPanel() {
         built.hall.add(screensRef.current.mesh);
       }
       applyDoors(built.registry, view.current.doors);
+      showBreakers();
       if (rendererRef.current) rendererRef.current.shadowMap.needsUpdate = true;
       applyLabels(built.registry, view.current.labels, view.current.sel);
       applySelection(built.registry, view.current.sel);
@@ -1402,6 +1449,9 @@ export function Rack3DElevationPanel() {
   }, [underfloor, adapted, links, assetsLoaded, structureSpec, roomShape, outdoorNodeMarkers, requestRender]);
 
   /* ─── toggles: mirror React state into the scene ───────────────────────── */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => showBreakers(), [topoQ.data?.racks]);
+
   useEffect(() => {
     view.current.doors = doors;
     if (builtRef.current) applyDoors(builtRef.current.registry, doors);
@@ -1647,6 +1697,12 @@ export function Rack3DElevationPanel() {
       if (!first || first.object.name !== 'button-hit-instanced' || first.instanceId == null) return null;
       const map = first.object.userData.btnMap as { dev: string; action: PanelButton }[] | undefined;
       return map?.[first.instanceId] ?? null;
+    };
+    /** -48 V breaker under the pointer, if no cover, cable or other unit is in front of it. */
+    const hitBreaker = (hits: THREE.Intersection[]): BreakerHandle | null => {
+      const first = hits.find((h) => h.object.name === 'breaker-hit-instanced' || h.object.name === 'button-hit-instanced' || h.object.userData?.link !== undefined
+        || doorPivotOf(h.object)?.userData.lid || hitPort(h) != null || h.object.userData?.dev !== undefined || instancedDev(h) != null);
+      return first?.object.name === 'breaker-hit-instanced' && first.instanceId != null ? (first.object.userData.breakers as BreakerHandle[])[first.instanceId] ?? null : null;
     };
     const raycastFromEvent = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
@@ -2108,7 +2164,7 @@ export function Rack3DElevationPanel() {
       };
       if (mode === 'adddev') { holdView(); return; }
       const hits = raycastFromEvent(e);
-      if (hitButton(hits)) return;
+      if (hitButton(hits) || hitBreaker(hits)) return;
       if (mode === 'cable' && portAt(hits)) return; // a port patches, the chassis still drags
       const devId = hitDevice(hits);
       if (!devId) { holdView(); return; }
@@ -2216,10 +2272,10 @@ export function Rack3DElevationPanel() {
       }
       hideConnector();
       const hover = mode === null ? raycastFromEvent(e) : [];
-      const btn = mode === null ? hitButton(hover) : null, focus = dragCtxRef.current.roomMove.focus;
-      canvas.style.cursor = btn ? 'pointer' : focus && hover[0]?.object.userData.roomItem === focus ? 'grab' : '';
+      const btn = mode === null ? hitButton(hover) : null, breaker = mode === null && !btn ? hitBreaker(hover) : null, focus = dragCtxRef.current.roomMove.focus;
+      canvas.style.cursor = btn || breaker ? 'pointer' : focus && hover[0]?.object.userData.roomItem === focus ? 'grab' : '';
       const r = canvas.getBoundingClientRect();
-      setHoverTip(btn ? { x: e.clientX - r.left, y: e.clientY - r.top, text: BUTTON_LABEL[btn.action] ?? btn.action } : null);
+      setHoverTip(btn ? { x: e.clientX - r.left, y: e.clientY - r.top, text: BUTTON_LABEL[btn.action] ?? btn.action } : breaker ? { x: e.clientX - r.left, y: e.clientY - r.top, text: breakerText(breaker) } : null);
     };
 
     /** Cancel an in-flight drag with zero requests sent — used for Escape
@@ -2409,6 +2465,8 @@ export function Rack3DElevationPanel() {
       }
       const button = hitButton(hits);
       if (button) { requestPanelAction(button.dev, button.action); return; }
+      const breaker = hitBreaker(hits);
+      if (breaker) { setHoverTip(null); requestBreaker(breaker); return; }
       const devId = hitDevice(hits);
       // a cable lies in front of the units: the click is meant for it when nothing of a device is nearer
       const jacket = hits.find((h) => (h.object.userData?.link as CableMeta | undefined)?.ends);
@@ -2765,6 +2823,17 @@ export function Rack3DElevationPanel() {
         </div>
       )}
 
+      {/* rectifiers and batteries stand apart from the network racks (TIA-942, NFPA 76 power areas); allowed, but said */}
+      {sharedPower.filter((s) => !keptTogether.has(s.rackId)).map((s) => (
+        <div key={s.rackId} role="status" className="pointer-events-auto max-w-xl rounded-xl border border-fg/15 bg-panel px-3 py-2 text-xs text-fg/80 shadow-glass">
+          <p>{s.message}. In a room they usually stand in a rack of their own.</p>
+          <div className="mt-1.5 flex gap-1.5">
+            <button type="button" disabled={separatePower.isPending} onClick={() => separatePower.mutate(s.rackId)} className="rounded-md bg-fg/10 px-2 py-1 font-medium text-fg hover:bg-fg/15 disabled:opacity-50">Move to its own rack</button>
+            <button type="button" onClick={() => { const next = new Set(keptTogether).add(s.rackId); setKeptTogether(next); try { localStorage.setItem('netgeo.powerWithNetwork', JSON.stringify([...next])); } catch { /* asked again next time */ } }} className="rounded-md px-2 py-1 text-fg/60 hover:text-fg">Keep it here</button>
+          </div>
+        </div>
+      ))}
+
       {/* NG-PH3D P3: over-length banner (GET /plant, over_length flag). */}
       {overLength.length > 0 && (
         <div className="pointer-events-auto max-w-xl rounded-xl border border-warning/30 bg-panel px-3 py-2 text-xs text-fg/80 shadow-glass">
@@ -3011,6 +3080,20 @@ export function Rack3DElevationPanel() {
           danger
           onConfirm={() => { const p = pendingPanel; setPendingPanel(null); void postPanelAction(p.dev, p.button); }}
           onCancel={() => setPendingPanel(null)}
+        />
+      )}
+
+      {pendingBreaker && (
+        <ConfirmDialog
+          title={`Breaker ${pendingBreaker.no}: ${circuitName(pendingBreaker.circuit)}`}
+          message={pendingBreaker.circuit.startsWith('battery:')
+            ? 'Switched off, this rack has no batteries to run on when the mains fails. Switch it off?'
+            : `Switched off, it no longer feeds ${circuitName(pendingBreaker.circuit)}. What has no other supply goes down. Switch it off?`}
+          confirmLabel="Switch off"
+          cancelLabel="Cancel"
+          danger
+          onConfirm={() => { const b = pendingBreaker; setPendingBreaker(null); void throwBreaker(b, false); }}
+          onCancel={() => setPendingBreaker(null)}
         />
       )}
 

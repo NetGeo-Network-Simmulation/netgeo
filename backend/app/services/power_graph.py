@@ -55,6 +55,15 @@ def rack_power_domain(rack: Rack, nodes: list[Node], devices: dict[str, DeviceTy
     return rack.power_domain
 
 
+def is_power_plant(device: DeviceType | None) -> bool:
+    """Rectifier plant or battery: gear that belongs in a rack of its own. A distribution unit or a rack UPS stands with what it feeds.
+
+    TIA-942 (as summed up by Consulting-Specifying Engineer, "Know the electrical, power components in a data center") puts UPS, batteries
+    and distribution in dedicated spaces; NFPA 76 treats "power areas" (6.10) apart from "signal-processing equipment areas" (6.8);
+    Vertiv's NetSure 7100 manual stands the plant on its own battery rack. One rack for both stays allowed: a shelter has no room for two."""
+    return bool(_ps(device) and str(_ps(device).get("kind", "")).startswith(("rectifier", "battery")))
+
+
 DC_PANEL = "DC panel"     # named source of a DC load when the site has no rectifier: the building's own -48 V panel
 AUTO_FEED = "dc-auto:"    # id prefix of a feed nobody drew
 
@@ -101,6 +110,33 @@ def implied_dc_feeds(nodes: list[Node], racks: list[Rack], devices: dict[str, De
                 if inlet["domain"] == "dc":
                     wire(n, inlet["slot"], "B" if i % 2 else "A", panels or plants)
     return out
+
+
+def open_feeds(feeds: list[PowerFeed], nodes: list[Node], racks: list[Rack]) -> set[str]:
+    """Ids of the feeds an open breaker cuts. A breaker is named by what it feeds, so it does not matter in which rack it stands:
+    any open one on the way (rectifier, then the distribution unit of the rack) takes the supply off."""
+    cut = {c for r in racks for c, on in r.breakers.items() if not on}
+    if not cut:
+        return set()
+    home = {n.id: n.rack_id for n in nodes}
+    return {f.id for f in feeds
+            if cut & {f"load:{f.to_node_id}:{f.to_psu}", f"node:{f.to_node_id}"}
+            or f"rack:{home.get(f.to_node_id)}:{f.side}" in cut and home.get(f.from_node_id or "") != home.get(f.to_node_id)}
+
+
+def without_supply(nodes: list[Node], racks: list[Rack], devices: dict[str, DeviceType], catalog: Catalog,
+                   feeds: list[PowerFeed]) -> set[str]:
+    """Loads that open breakers leave without any supply. An inlet nobody wired is on the mains, so a mixed device lives on."""
+    feeds = [*feeds, *implied_dc_feeds(nodes, racks, devices, catalog, feeds)]
+    cut = open_feeds(feeds, nodes, racks)
+    if not cut:
+        return set()
+    rows = analyze({n.id: n for n in nodes}, feeds, devices, catalog, {}, failed={"feeds": cut})["nodes"]
+    wired: dict[str, set] = {}
+    for f in feeds:
+        wired.setdefault(f.to_node_id, set()).add(f.to_psu)
+    return {n.id for n in nodes if (rows.get(n.id) or {}).get("state") == "dead" and not _ps(devices.get(n.device_type_id or ""))
+            and (None in wired[n.id] or all(i["slot"] in wired[n.id] for i in psu_inlets(n, devices.get(n.device_type_id or ""), catalog)))}
 
 
 def _input_domain(value: str | None) -> str | None:

@@ -100,7 +100,7 @@ describe('a cable on its way to the tray', () => {
     const built = buildScene({ racks: [rack('r1', 'a'), rack('r3', 'a')], links: many, room: null });
     for (const c of built.registry.cables) for (const p of c.curve.getSpacedPoints(300)) {
       const r = Object.values(built.registry.racks).find((q) => Math.abs(p.x - q.x) < q.w / 2);
-      if (r && p.y < r.h && p.z < 0) expect(Math.abs(p.x - r.x), c.meta.name).toBeGreaterThan(0.1);
+      if (r && p.y < r.h && p.z < 0) expect(Math.abs(p.x - r.x), c.meta.name).toBeGreaterThan(c.mediaKey.startsWith('pwr') ? 0.06 : 0.1); // a mains cord starts at a supply 13 cm out and hangs a little to the side
     }
     disposeScene(built);
   }, 30_000); // routes and separates every cable: over the 5 s default when the whole suite loads the machine

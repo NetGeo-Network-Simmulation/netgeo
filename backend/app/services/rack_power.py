@@ -22,6 +22,8 @@ from app.services.power_graph import (
     BASES,
     analyze,
     implied_dc_feeds,
+    is_power_plant,
+    open_feeds,
     psu_inlets,
     rack_power_domain,
     simulate_failure,
@@ -151,20 +153,20 @@ def _consumers(nodes: list[Node], devices: dict[str, DeviceType], catalog: Catal
     return rows, {u["node_id"] for u in unknown}
 
 
-def project_graph(nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, DeviceType], catalog: Catalog) -> dict:
+def project_graph(nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, DeviceType], catalog: Catalog, racks: list[Rack] = ()) -> dict:
     """The feed graph analysis (``power_graph.analyze``) over every node of a project, consumers priced by ``node_power``."""
     rows, incomplete = _consumers(nodes, devices, catalog)
-    return analyze({n.id: n for n in nodes}, feeds, devices, catalog, rows, incomplete)
+    return analyze({n.id: n for n in nodes}, feeds, devices, catalog, rows, incomplete, {"feeds": open_feeds(feeds, nodes, list(racks))})
 
 
 def project_view(project_id: str, nodes: list[Node], feeds: list[PowerFeed], devices: dict[str, DeviceType],
-                 catalog: Catalog) -> dict:
+                 catalog: Catalog, racks: list[Rack] = ()) -> dict:
     """``GET /projects/{id}/power-graph``: the analysis as lists, plus a summary and the loss heat per rack.
 
     Loss heat of every hop is attributed to the rack where the power device sits (``heat_by_rack``, ``None`` rack = unplaced); a
     hop whose efficiency is unknown adds nothing and is counted in ``unknown_heat`` (never guessed).
     """
-    g = project_graph(nodes, feeds, devices, catalog)
+    g = project_graph(nodes, feeds, devices, catalog, racks)
     rows = list(g["nodes"].values())
     consumers = [r for r in rows if r["kind"] == "consumer"]
     heat: dict[str | None, dict[str, float]] = {}
@@ -289,6 +291,11 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
                                    f"but {rack.name} is {article} {domain.upper()} rack",
                     })
     warnings.extend({"code": "power_domain_mismatch", **row} for row in mismatches)
+    own = [n for n in mine if is_power_plant(devices.get(n.device_type_id or ""))]
+    fed = [n for n in mine if n.device_type_id in devices and not getattr(devices[n.device_type_id], "power_source", None) and not devices[n.device_type_id].device_class]
+    if own and fed:
+        warnings.append({"code": "power_shares_rack", "node_ids": [n.id for n in own],
+                         "message": f"{', '.join(n.name for n in own)} share{'s' if len(own) == 1 else ''} {rack.name} with network equipment"})
     ids = {n.id for n in mine}
     source = {n.id for n in mine if getattr(devices.get(n.device_type_id or ""), "power_source", None)}
     done = {n.id: node_power(n, devices.get(n.device_type_id or ""), catalog, unknown) for n in mine if n.id not in source}
@@ -298,7 +305,7 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
     drawn = any(f.from_node_id in ids or f.to_node_id in ids for f in feeds)   # someone wired this rack by hand
     feeds = [*feeds, *implied_dc_feeds(list(nodes), list(racks), devices, catalog, list(feeds))]
     if any(f.from_node_id in ids or f.to_node_id in ids for f in feeds):
-        graph = project_graph(list(nodes), list(feeds), devices, catalog)
+        graph = project_graph(list(nodes), list(feeds), devices, catalog, list(racks))
         if graph["cycle"]:
             warnings.append({"code": "power_cycle", "node_ids": graph["cycle"]})
             graph = None

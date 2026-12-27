@@ -344,6 +344,9 @@ export const physicalApi = {
   createRack: (body: RackCreate) => http.post<Rack>('/racks', body).then((r) => r.data),
   updateRack: (id: string, patch: RackUpdate) =>
     http.patch<Rack>(`/racks/${id}`, patch).then((r) => r.data),
+  separatePower: (id: string) => http.post<Rack>(`/racks/${encodeURIComponent(id)}/separate-power`).then((r) => r.data),
+  throwBreaker: (id: string, circuit: string, on: boolean) =>
+    http.post<Rack>(`/racks/${encodeURIComponent(id)}/breakers`, { circuit, on }).then((r) => r.data),
   createCable: (body: CableCreate) => http.post<Cable>('/cables', body).then((r) => r.data),
   getCable: (id: string) => http.get<Cable>(`/cables/${id}`).then((r) => r.data),
   roomEquipment: () => http.get<RoomProduct[]>('/room-equipment').then((r) => r.data),
@@ -1413,7 +1416,7 @@ export interface RackPowerReport {
     node_id: string; node: string; psu_slot: string; part?: string | null;
     psu_domain: 'ac' | 'dc'; rack_domain: 'ac' | 'dc'; message: string;
   }[];
-  warnings?: { code: string; message?: string; node?: string }[];
+  warnings?: { code: string; message?: string; node?: string; node_ids?: string[] }[];
 }
 
 export const powerFeedsApi = {

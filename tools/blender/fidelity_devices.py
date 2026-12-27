@@ -1167,8 +1167,7 @@ def _netsure_distribution(m, y0):
             m.frustum('screw', 'screw', x, at(38), z + s * 4, 3.0, 2.8, .5, -1, n=10)
             m.box('screw-slot', (x, at(37.4), z + s * 4), (4.4, .1, .8), skip='+y')
         m.box('psu-label', (x, at(20.9), mid - 14), (9, .2, 9), skip='+y')              # rating label
-        m.box('psu-handle', (x, at(15), mid + 3), (6.4, 12, 9), skip='+y')              # lever, up = on
-        m.box('led-green', (x, at(20.9), mid + 14), (6.4, .2, 3), skip='+y')
+        m.box('cavity', (x, at(20.95), mid + 3), (7.0, .1, 14), skip='+y')              # slot of the handle, which the app puts in (mcb-lever)
         m.box('nickel', (x, at(n['mouth']), top + .1), (9.4, 11, .3), skip='-z')        # cage of the top terminal, open upwards
         m.box('cavity', (x, at(n['mouth']), top + .3), (7.6, 8.6, .15), skip='-z')
         m.box('pull-orange', (x, at(52), top - height - 9), (4.6, 4.6, 19), skip='+z')  # supply lead from the feeding bar

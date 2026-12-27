@@ -193,6 +193,8 @@ vyos/frr/forgeos` — itulah "satu intent → banyak config vendor".
 | POST | `/api/lab/{project_id}/seek` | time-travel — rebuild + replay journal ke event tertentu |
 | GET | `/api/projects/{id}/panel-state?nodes=a,b` | state panel depan (port/LED/layar), maks 500 id — lihat §5.1 |
 | POST | `/api/projects/{id}/nodes/{nid}/panel-action` | tombol fisik `{"button":"power\|reset\|uid\|mode\|up\|down\|ok\|esc"}` — lihat §5.1 |
+| POST | `/api/racks/{id}/breakers` | MCB -48 V on/off `{"circuit":"load:<node>:<psu>\|node:<dcdu>\|rack:<rack>:<A\|B>\|battery:<rectifier>\|spare:<unit>:<n>","on":false}`; beban tanpa suplai lain ikut padam (`Rack.unfed`) dan hidup lagi saat MCB dinyalakan |
+| POST | `/api/racks/{id}/separate-power` | pindahkan rectifier dan baterai ke rak sendiri; DCDU tetap di rak beban |
 | WS | `/ws/topology` | status node/link, telemetry realtime; `panel-sub` -> delta `panel` (§5.1) |
 | WS | `/ws/console/{node_id}` | stream konsol node (`/lab`) |
 

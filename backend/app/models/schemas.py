@@ -677,6 +677,15 @@ class Rack(_Base):
     power_domain: RackPowerDomain = "ac"
     # ``RoomRow.id`` of the row it stands in; None or a row that is gone == the first one.
     row_id: str | None = Field(None, max_length=64)
+    # DC breakers standing in this rack that are not in their normal position (a wired one is on, a spare one off), by what they
+    # feed: ``load:<node>:<psu>``, ``node:<distribution unit>``, ``rack:<rack>:<side>``, ``battery:<rectifier>``, ``spare:<unit>:<n>``.
+    breakers: dict[str, bool] = Field(default_factory=dict, max_length=400)
+    unfed: list[str] = Field(default_factory=list, max_length=500)   # nodes of this rack that open breakers took down; set by the server
+
+
+class BreakerThrow(_Base):
+    circuit: str = Field(pattern=r"^(load|node|rack|battery|spare):[\w.:\-]{1,150}$")
+    on: bool
 
 
 class CableTransceiver(_Base):
