@@ -12,7 +12,7 @@ Lab jaringan open-source yang berjalan sepenuhnya di komputer atau server Anda.
 [![Release](https://img.shields.io/github/v/release/NetGeo-Network-Simmulation/netgeo?include_prereleases)](https://github.com/NetGeo-Network-Simmulation/netgeo/releases)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-<sub><!-- stats:begin -->v1.3.0 | 104 vendor | 172 data perangkat | 266 modul | 168/172 perangkat bermodel | 13 target konfigurasi | 2534 fungsi uji<!-- stats:end --></sub>
+<sub><!-- stats:begin -->v1.3.0 | 104 vendor | 172 data perangkat | 266 modul | 168/172 perangkat bermodel | 13 target konfigurasi | 2536 fungsi uji<!-- stats:end --></sub>
 
 </div>
 
