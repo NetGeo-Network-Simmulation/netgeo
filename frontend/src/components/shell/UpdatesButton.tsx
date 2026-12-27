@@ -8,7 +8,7 @@
  * surface progress until the backend restarts.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Loader2, RefreshCw } from 'lucide-react';
 import {
   updateApi,
@@ -117,6 +117,16 @@ export function UpdatesButton() {
     return () => clearInterval(t);
   }, [autoCheck, check]);
 
+  // Asked once, after the first-run dialogs; clicking elsewhere only postpones it to the next start.
+  const queryClient = useQueryClient();
+  const idle = useUiStore((s) => s.activeModal === null);
+  const [askLater, setAskLater] = useState(false);
+  const ask = idle && !askLater && prefs?.asked === false && !autoCheck;
+  const answer = async (on: boolean) => {
+    setAskLater(true);
+    queryClient.setQueryData(UPDATE_PREFS_KEY, await updateApi.setSettings(on));
+  };
+
   useEffect(() => () => clearInterval(pollRef.current), []);
 
   // QA-visual #2: the shared secret is typed into a themed dialog (password
@@ -181,6 +191,19 @@ export function UpdatesButton() {
         )}
       </button>
 
+      {ask && (
+        <Popover anchorRef={rootRef} onClose={() => setAskLater(true)} role="dialog" className="w-72 p-3 text-[13px] text-fg/85">
+          <p className="font-semibold">Check for updates automatically?</p>
+          <p className="mt-1 text-xs text-fg/60">
+            NetGeo asks GitHub for a new version when it opens and once a day. Nothing about your projects is sent. You can change this in Settings.
+          </p>
+          <div className="mt-3 flex justify-end gap-2">
+            <button onClick={() => void answer(false)} className="rounded-md px-3 py-1.5 text-xs text-fg/70 hover:bg-fg/10">No thanks</button>
+            <button onClick={() => void answer(true)} className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg">Turn on</button>
+          </div>
+        </Popover>
+      )}
+
       {open && (
         <Popover anchorRef={rootRef} onClose={closeModal} className="w-72 p-3 text-[13px] text-fg/85">
           <div className="mb-2 flex items-center justify-between">
@@ -217,19 +240,31 @@ export function UpdatesButton() {
           {available ? (
             <>
               {info?.notes && (
-                <p className="mt-2 max-h-24 overflow-auto whitespace-pre-wrap text-xs text-fg/60">
+                <p className="mt-2 max-h-24 overflow-auto whitespace-pre-wrap break-words text-xs text-fg/60">
                   {plainNotes(info.notes)}
                 </p>
               )}
-              <button
-                onClick={apply}
-                disabled={busy || info?.can_apply === false}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg disabled:opacity-50"
-              >
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                Update &amp; restart
-              </button>
-              {info?.token_required && (
+              {info?.can_apply === false ? (
+                <a
+                  href={info.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg"
+                >
+                  <Download className="h-4 w-4" />
+                  Download update
+                </a>
+              ) : (
+                <button
+                  onClick={apply}
+                  disabled={busy}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg disabled:opacity-50"
+                >
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  Update &amp; restart
+                </button>
+              )}
+              {info?.can_apply !== false && info?.token_required && (
                 <p className="mt-1 text-[11px] text-fg/40">
                   You&apos;ll be asked for the update token (UPDATE_TOKEN).
                 </p>

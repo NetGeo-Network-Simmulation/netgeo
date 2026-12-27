@@ -80,7 +80,7 @@ kebijakan keamanan konten di `backend/app/main.py`, `frontend/src/config/`,
 | Anda mencari tempat | `nominatim.openstreetmap.org` | Teks pencarian dan alamat IP Anda |
 | Anda mengimpor fitur peta suatu area | `overpass-api.de` | Kotak batas area dan alamat IP Anda |
 | Profil elevasi/line-of-sight diminta | `api.open-elevation.com` | Koordinat yang ditanyakan dan alamat IP Anda |
-| Cek pembaruan: Anda menekan "Check now" (tombol Updates di menu bar), atau Anda mengaktifkan "Check for updates automatically" di Settings > General (nonaktif secara default; env `NETGEO_AUTO_UPDATE_CHECK` untuk server/headless), maka saat aplikasi dibuka lalu tiap 24 jam | `api.github.com` (rilis/tag repositori NetGeo) | Permintaan (alamat IP server Anda, user agent `netgeo-updater`); tanpa data pemakaian |
+| Cek pembaruan: Anda menekan "Check now" (tombol Updates di menu bar), atau Anda mengaktifkan pengecekan otomatis, saat NetGeo menanyakannya sekali setelah pertama dibuka atau di Settings > General (nonaktif secara default; env `NETGEO_AUTO_UPDATE_CHECK` untuk server/headless), maka saat aplikasi dibuka lalu tiap 24 jam | `api.github.com` (rilis/tag repositori NetGeo) | Permintaan (alamat IP server Anda, user agent `netgeo-updater`); tanpa data pemakaian |
 | Anda menekan "Update": updater host | `github.com` (git fetch repositori) dan `api.github.com` | Permintaan protokol git dari host Anda |
 | Anda membuka panel uplink node cloud | `1.1.1.1` port 53 (uji koneksi TCP dari backend) | Hanya pembukaan koneksi TCP; tanpa data |
 | Anda menjalankan lab dengan image router sumber terbuka yang belum ada di mesin | `quay.io` (image FRR, digest dipatok) lewat Podman lokal Anda | Pull registry kontainer standar |

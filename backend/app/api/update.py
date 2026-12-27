@@ -54,11 +54,12 @@ def update_check() -> dict:
 
 class UpdateSettings(BaseModel):
     auto_check: bool
+    asked: bool = True  # False until the user answers once; the UI then asks
 
 
 @router.get("/update/settings")
 def update_settings() -> UpdateSettings:
-    return UpdateSettings(auto_check=updater.auto_check_enabled())
+    return UpdateSettings(auto_check=updater.auto_check_enabled(), asked=updater.auto_check_choice() is not None)
 
 
 @router.put("/update/settings")

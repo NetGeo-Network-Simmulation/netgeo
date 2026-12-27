@@ -32,9 +32,8 @@ def test_check_uses_code_version(monkeypatch):
         lambda repo: {"version": "v99.0.0", "notes": "", "url": "", "published_at": ""},
     )
     payload = updater.check()
-    assert payload["current"] == config_mod.APP_VERSION
+    assert payload["current"].split("-")[0] == config_mod.APP_VERSION
     assert payload["update_available"] is True
-    assert payload["can_apply"] is True
     assert payload["token_required"] is False
 
 
@@ -45,7 +44,6 @@ def test_check_reports_token_required(monkeypatch):
         lambda repo: {"version": "v99.0.0", "notes": "", "url": "", "published_at": ""},
     )
     payload = updater.check()
-    assert payload["can_apply"] is True
     assert payload["token_required"] is True
 
 
@@ -143,10 +141,10 @@ async def test_settings_endpoint_roundtrip_makes_no_call(client, monkeypatch, tm
     calls = _no_network(monkeypatch)
     monkeypatch.setattr(get_settings(), "NETGEO_PREFS_STORE", str(tmp_path / "p.json"))
     monkeypatch.setattr(get_settings(), "NETGEO_AUTO_UPDATE_CHECK", False)
-    assert (await client.get("/api/update/settings")).json() == {"auto_check": False}
+    assert (await client.get("/api/update/settings")).json() == {"auto_check": False, "asked": False}
     resp = await client.put("/api/update/settings", json={"auto_check": True})
-    assert resp.json() == {"auto_check": True}
-    assert (await client.get("/api/update/settings")).json() == {"auto_check": True}
+    assert resp.json() == {"auto_check": True, "asked": True}
+    assert (await client.get("/api/update/settings")).json() == {"auto_check": True, "asked": True}
     assert calls == []
 
 
@@ -161,7 +159,7 @@ async def test_manual_check_still_contacts_github(client, monkeypatch):
     monkeypatch.setattr(get_settings(), "NETGEO_AUTO_UPDATE_CHECK", False)
     monkeypatch.setattr(
         updater, "_get_json",
-        lambda url: hits.append(url) or {"tag_name": "v99.0.0"},
+        lambda url: hits.append(url) or ({"tag_name": "v99.0.0"} if url.endswith("latest") else [{"tag_name": "v99.0.0"}]),
     )
     resp = await client.get("/api/update/check")
     assert resp.json()["update_available"] is True
@@ -169,9 +167,37 @@ async def test_manual_check_still_contacts_github(client, monkeypatch):
 
 
 @pytest.mark.parametrize("channel, latest, offered", [
-    ("alpha", "v1.3.0", True), ("alpha", "v1.2.125.2", False), ("alpha", "v1.3.0-alpha.2", False), ("stable", "v1.3.0", False), ("stable", "v1.3.1", True)])
-def test_an_alpha_is_offered_the_finished_build_of_its_own_number(monkeypatch, channel, latest, offered):
+    ("alpha.2", "v1.3.0", True), ("alpha.2", "v1.2.125.2", False), ("alpha.2", "v1.3.0-alpha.2", False), ("alpha.2", "v1.3.0-alpha.1", False),
+    ("alpha.2", "v1.3.0-alpha.10", True), ("alpha.2", "v1.3.0-beta.1", True), ("stable", "v1.3.0", False), ("stable", "v1.3.1", True)])
+def test_an_alpha_is_offered_newer_alphas_and_the_finished_build(monkeypatch, channel, latest, offered):
     monkeypatch.setattr(config_mod, "APP_VERSION", "1.3.0")
     monkeypatch.setattr(updater, "APP_CHANNEL", channel)
     monkeypatch.setattr(updater, "_latest_release", lambda repo: {"version": latest, "notes": "", "url": "", "published_at": ""})
     assert updater.check()["update_available"] is offered
+
+
+def test_an_alpha_reads_the_release_list_and_takes_the_highest(monkeypatch):
+    urls: list[str] = []
+    listed = [{"tag_name": "v1.2.126"}, {"tag_name": "v1.3.0-alpha.3"}, {"tag_name": "v1.3.0-alpha.2"}, {"tag_name": "v1.4.0", "draft": True}]
+    monkeypatch.setattr(updater, "APP_CHANNEL", "alpha.2")
+    monkeypatch.setattr(updater, "_get_json", lambda url: urls.append(url) or listed)
+    assert updater._latest_release("o/r")["version"] == "v1.3.0-alpha.3"
+    monkeypatch.setattr(updater, "APP_CHANNEL", "stable")
+    monkeypatch.setattr(updater, "_get_json", lambda url: urls.append(url) or {"tag_name": "v1.2.126"})
+    assert updater._latest_release("o/r")["version"] == "v1.2.126"
+    assert "per_page" in urls[0] and urls[1].endswith("/latest")
+
+
+@pytest.mark.parametrize("latest, frozen, host, can", [
+    ("v99.0.0", False, True, True), ("v99.0.0", True, True, False), ("v99.0.0", False, False, False), ("v99.0.0-alpha.1", False, True, False)])
+def test_only_a_server_install_applies_an_update_itself(monkeypatch, tmp_path, latest, frozen, host, can):
+    s = get_settings()
+    trigger = tmp_path / ("" if host else "missing") / "update.request"
+    monkeypatch.setattr(s, "UPDATE_TRIGGER_FILE", str(trigger))
+    monkeypatch.setattr(s, "UPDATE_STATUS_FILE", str(tmp_path / "update.status"))
+    monkeypatch.setattr(updater.sys, "frozen", frozen, raising=False)
+    monkeypatch.setattr(updater, "_latest_release", lambda repo: {"version": latest, "notes": "", "url": "https://x/r", "published_at": ""})
+    assert updater.check()["can_apply"] is can
+    done = updater.apply()
+    assert done["state"] == ("queued" if can else "error") and trigger.exists() is can
+    assert can or "https://x/r" in done["message"]

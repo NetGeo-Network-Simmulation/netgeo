@@ -1663,6 +1663,7 @@ export interface UpdateCheck {
   url?: string;
   published_at?: string;
   checked_at: number;
+  /** False on the desktop app and bare containers: offer `url` instead of apply(). */
   can_apply?: boolean;
   /** True when the backend has UPDATE_TOKEN configured — apply() must then
    *  send the matching X-Update-Token header on top of the admin session. */
@@ -1684,9 +1685,9 @@ export interface UpdateStatus {
 }
 export const updateApi = {
   /** Opt-in for automatic checks (default off). Reading/writing it never contacts GitHub. */
-  settings: () => http.get<{ auto_check: boolean }>('/update/settings').then((r) => r.data),
+  settings: () => http.get<{ auto_check: boolean; asked?: boolean }>('/update/settings').then((r) => r.data),
   setSettings: (auto_check: boolean) =>
-    http.put<{ auto_check: boolean }>('/update/settings', { auto_check }).then((r) => r.data),
+    http.put<{ auto_check: boolean; asked?: boolean }>('/update/settings', { auto_check }).then((r) => r.data),
   check: () => http.get<UpdateCheck>('/update/check').then((r) => r.data),
   status: () => http.get<UpdateStatus>('/update/status').then((r) => r.data),
   apply: (token?: string) =>

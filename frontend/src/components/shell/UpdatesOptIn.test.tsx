@@ -85,6 +85,45 @@ describe('automatic update check is opt-in', () => {
     await until(() => check.mock.calls.length === 1);
   });
 
+  it('asks once, saves the answer, and starts checking on yes', async () => {
+    const settings = vi.spyOn(updateApi, 'settings').mockResolvedValue({ auto_check: false, asked: false });
+    const save = vi.spyOn(updateApi, 'setSettings').mockResolvedValue({ auto_check: true, asked: true });
+    const check = vi.spyOn(updateApi, 'check').mockResolvedValue(CHECK);
+    await mount(<UpdatesButton />);
+    await settled(settings);
+    const yes = () => Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'Turn on');
+    await until(() => !!yes());
+    expect(check).not.toHaveBeenCalled();
+    await act(async () => { yes()!.click(); });
+    await until(() => check.mock.calls.length === 1);
+    expect(save).toHaveBeenCalledWith(true);
+    expect(yes()).toBeUndefined();
+  });
+
+  it('does not ask while a first-run dialog is open or once answered', async () => {
+    const settings = vi.spyOn(updateApi, 'settings').mockResolvedValue({ auto_check: false, asked: true });
+    await mount(<UpdatesButton />);
+    await settled(settings);
+    expect(document.body.textContent).not.toContain('Check for updates automatically?');
+    act(() => root.unmount());
+    settings.mockResolvedValue({ auto_check: false, asked: false });
+    useUiStore.getState().openModal('onboarding');
+    await mount(<UpdatesButton />);
+    await tick(30);
+    expect(document.body.textContent).not.toContain('Check for updates automatically?');
+  });
+
+  it('offers a download link where the app cannot update itself', async () => {
+    vi.spyOn(updateApi, 'settings').mockResolvedValue({ auto_check: true, asked: true });
+    vi.spyOn(updateApi, 'check').mockResolvedValue({ ...CHECK, latest: '1.1.0', update_available: true, can_apply: false, url: 'https://example.test/r' });
+    await mount(<UpdatesButton />);
+    await act(async () => { useUiStore.getState().openModal('updates'); });
+    const link = () => document.querySelector<HTMLAnchorElement>('a[href="https://example.test/r"]');
+    await until(() => link() !== null);
+    expect(link()!.textContent).toContain('Download update');
+    expect(document.body.textContent).not.toContain('Update & restart');
+  });
+
   it('settings toggle is off by default and persists the choice', async () => {
     vi.spyOn(devicePacksApi, 'list').mockResolvedValue([]);
     vi.spyOn(mapsApi, 'status').mockResolvedValue({ available: false, path: null, region: null, attribution: null });

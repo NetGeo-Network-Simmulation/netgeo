@@ -80,7 +80,7 @@ background. The program contacts the third-party services below, and only these 
 | You search for a place | `nominatim.openstreetmap.org` | Your search text and IP address |
 | You import map features of an area | `overpass-api.de` | The bounding box of the area and your IP address |
 | Terrain elevation or line-of-sight profiles are requested | `api.open-elevation.com` | The coordinates being queried and your IP address |
-| Update check: you press "Check now" (menu-bar Updates button), or you turn on "Check for updates automatically" in Settings > General (off by default; env `NETGEO_AUTO_UPDATE_CHECK` for server/headless installs), in which case on open and then every 24 hours | `api.github.com` (release/tags of the NetGeo repository) | The request (your server's IP address, user agent `netgeo-updater`); no usage data |
+| Update check: you press "Check now" (menu-bar Updates button), or you turn on automatic checks, either when NetGeo asks once after the first start or in Settings > General (off by default; env `NETGEO_AUTO_UPDATE_CHECK` for server/headless installs), in which case on open and then every 24 hours | `api.github.com` (release/tags of the NetGeo repository) | The request (your server's IP address, user agent `netgeo-updater`); no usage data |
 | You press "Update": the host updater | `github.com` (git fetch of the repository) and `api.github.com` | Git protocol requests from your host |
 | You open the uplink panel of a cloud node | `1.1.1.1` port 53 (TCP reachability probe from the backend) | Only the TCP connection setup; no data |
 | You start a lab that uses an open-source router image and it is not on the machine yet | `quay.io` (FRR image, pinned digest) via your local Podman | Standard container-registry pull |

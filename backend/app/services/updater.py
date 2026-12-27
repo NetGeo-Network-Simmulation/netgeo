@@ -20,7 +20,9 @@ Standard library only — no new dependencies.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -30,6 +32,7 @@ from app.core.config import APP_CHANNEL, get_settings
 from app.core.fileio import write_private_text
 
 _RELEASES_LATEST = "https://api.github.com/repos/{repo}/releases/latest"
+_RELEASES = "https://api.github.com/repos/{repo}/releases?per_page=10"
 _TAGS = "https://api.github.com/repos/{repo}/tags"
 # Keep each request short so the worst case (releases/latest miss → tags fallback)
 # stays well under the frontend's request timeout and never feels like a hang.
@@ -45,7 +48,7 @@ def normalize(version: str) -> str:
 
 def _parts(version: str) -> tuple[int, ...]:
     out: list[int] = []
-    for chunk in normalize(version).split("-")[0].split("."):  # 1.3.0-alpha.2 counts as 1.3.0
+    for chunk in normalize(version).split("-")[0].split("."):
         digits = ""
         for ch in chunk:
             if ch.isdigit():
@@ -56,13 +59,16 @@ def _parts(version: str) -> tuple[int, ...]:
     return tuple(out) or (0,)
 
 
+def _rank(version: str) -> tuple:
+    """Sort key: 1.3.0-alpha.1 < 1.3.0-alpha.2 < 1.3.0-beta.1 < 1.3.0."""
+    pre = normalize(version).partition("-")[2]
+    words = tuple((0, int(w), "") if w.isdigit() else (1, 0, w) for w in pre.split(".")) if pre else ()
+    return (_parts(version) + (0,) * 8)[:8], not pre, words
+
+
 def is_newer(candidate: str, current: str) -> bool:
     """True when ``candidate`` is a strictly higher version than ``current``."""
-    a, b = _parts(candidate), _parts(current)
-    length = max(len(a), len(b))
-    a += (0,) * (length - len(a))
-    b += (0,) * (length - len(b))
-    return a > b
+    return _rank(candidate) > _rank(current)
 
 
 # --------------------------------------------------------------------------- #
@@ -83,13 +89,20 @@ def _get_json(url: str) -> object:
 def _latest_release(repo: str) -> dict | None:
     """Latest published release, falling back to the newest tag.
 
+    ``releases/latest`` never names a prerelease, so an alpha or beta build reads
+    the release list instead and takes the highest version in it.
+
     The tags fallback only runs when GitHub *answered* but reported no published
     release (HTTP 404). On a network failure (timeout / DNS / connection refused)
     we return immediately rather than burning a second timeout on a host we just
     failed to reach — that keeps the worst-case latency to a single request.
     """
     try:
-        rel = _get_json(_RELEASES_LATEST.format(repo=repo))
+        if APP_CHANNEL == "stable":
+            rel = _get_json(_RELEASES_LATEST.format(repo=repo))
+        else:
+            found = [r for r in _get_json(_RELEASES.format(repo=repo)) if r.get("tag_name") and not r.get("draft")]
+            rel = max(found, key=lambda r: _rank(r["tag_name"]), default=None)
         if isinstance(rel, dict) and rel.get("tag_name"):
             return {
                 "version": rel["tag_name"],
@@ -131,14 +144,20 @@ def _prefs_path() -> Path | None:
     return Path(raw).expanduser() if raw else None
 
 
-def auto_check_enabled() -> bool:
-    """Stored choice if the user ever made one, else the env default (False)."""
+def auto_check_choice() -> bool | None:
+    """What the user chose, or None when they were never asked."""
     path = _prefs_path()
     try:
         value = json.loads(path.read_text(encoding="utf-8")).get(_PREF) if path else None
     except (OSError, ValueError, AttributeError):
         value = None
-    return value if isinstance(value, bool) else bool(get_settings().NETGEO_AUTO_UPDATE_CHECK)
+    return value if isinstance(value, bool) else None
+
+
+def auto_check_enabled() -> bool:
+    """Stored choice if the user ever made one, else the env default (False)."""
+    choice = auto_check_choice()
+    return bool(get_settings().NETGEO_AUTO_UPDATE_CHECK) if choice is None else choice
 
 
 def set_auto_check(enabled: bool) -> bool:
@@ -159,6 +178,15 @@ def set_auto_check(enabled: bool) -> bool:
 # --------------------------------------------------------------------------- #
 # Public API used by the router.
 # --------------------------------------------------------------------------- #
+def _can_apply(version: str) -> bool:
+    """Only a server install has something that carries out an update (self-update.sh, stable releases only).
+    The desktop app and a bare container get a download link instead."""
+    settings = get_settings()
+    if getattr(sys, "frozen", False) or "-" in version:
+        return False
+    return settings.UPDATE_INPROC or os.access(Path(settings.UPDATE_TRIGGER_FILE).parent, os.W_OK)
+
+
 def check() -> dict:
     """Compare the running version with the latest GitHub release.
 
@@ -167,7 +195,7 @@ def check() -> dict:
     so the UI can tell "GitHub unreachable" apart from "backend unreachable".
     """
     settings = get_settings()
-    current = settings.APP_VERSION
+    current = settings.APP_VERSION if APP_CHANNEL == "stable" else f"{settings.APP_VERSION}-{APP_CHANNEL}"
     latest = _latest_release(settings.GITHUB_REPO)
     if latest is None:
         return {
@@ -175,23 +203,20 @@ def check() -> dict:
             "latest": None,
             "update_available": False,
             "checked_at": int(time.time()),
-            "can_apply": True,
+            "can_apply": False,
             "token_required": bool(settings.UPDATE_TOKEN),
             "error": "Could not reach GitHub to check for updates.",
         }
     return {
         "current": current,
         "latest": normalize(latest["version"]),
-        # `releases/latest` never names a prerelease: the same number there is the finished build of this alpha or beta
-        "update_available": is_newer(latest["version"], current)
-        or (APP_CHANNEL != "stable" and "-" not in latest["version"] and not is_newer(current, latest["version"])),
+        "update_available": is_newer(latest["version"], current),
         "notes": latest["notes"],
         "url": latest["url"],
         "published_at": latest["published_at"],
         "checked_at": int(time.time()),
-        # Applying always works for an authenticated admin; UPDATE_TOKEN is an
-        # optional extra header the UI must collect when configured.
-        "can_apply": True,
+        # UPDATE_TOKEN is an optional extra header the UI must collect when configured.
+        "can_apply": _can_apply(latest["version"]),
         "token_required": bool(settings.UPDATE_TOKEN),
     }
 
@@ -225,6 +250,8 @@ def apply() -> dict:
     target = check()
     if not target.get("update_available"):
         return {"state": "up-to-date", "message": "Already on the latest version."}
+    if not target["can_apply"]:
+        return {"state": "error", "message": f"This copy cannot update itself. Download the new version from {target['url']}"}
 
     trigger = Path(settings.UPDATE_TRIGGER_FILE)
     try:
