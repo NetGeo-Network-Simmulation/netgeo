@@ -113,7 +113,7 @@ def _bounds(doc: dict) -> tuple[list[float], list[float]]:
 
 
 #: Parts with a modelled handle or latch, which stands out of the bay as on the real thing (tools/blender/fru_modules.py).
-HANDLED = set(re.findall(r"^    '([\w-]+)': \((?:psu|fan)", (ROOT / "tools/blender/fru_modules.py").read_text(encoding="utf-8"), re.M))
+HANDLED = set(re.findall(r"^    '([\w-]+)': \((?:psu|fan)", (ROOT / "tools/blender/fru_modules.py").read_text(encoding="utf-8"), re.MULTILINE))
 
 
 def _identity_rotation(node: dict) -> bool:

@@ -388,6 +388,7 @@ def _build_rollout(key, out):
         logo_x, logo_y, logo_w, logo_h = sku.get('round_logo', (0, 20, 70, 16))
         logo_hole = fx.rect_poly(logo_x, logo_y, logo_w, logo_h)
         m.fill('face', [top_ol, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+        m.fill('face', [logo_hole], hz - .05, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
         m.fill('shell', [outline], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
         for (x0, y0), (x1, y1) in zip(outline, outline[1:] + outline[:1]):
             m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz - bev), (x0, y0, hz - bev)],
@@ -410,10 +411,11 @@ def _build_rollout(key, out):
                Vector((0, 0, 1)))
         m.part = None
         count = len(sku.get('ports', {}).get('rj45', ())) or 1
-        panel_w = 18 * count + 16
+        jacks = sku.get('jacks') or [((i - (count - 1) / 2) * 18, 0) for i in range(count)]
+        panel_w = 2 * max(abs(x) for x, _ in jacks) + 34
         side = fx.Panel(m, -ry + .5, -1, spec.swatch_uv('ear-white'), panel_w, max(18, sku['H'] - 10), chamfer=3)
-        for i in range(count):
-            fx.rj45(side, (i - (count - 1) / 2) * 18, 0, leds=('led-off', 'led-off'))
+        for x, z in jacks:
+            fx.rj45(side, x, z, leds=('led-off', 'led-off'))
         side.build()
         # XV3-8 uses a wall/ceiling plate, not a fabricated radio pole clamp.
         m.box('ear-silver', (0, 0, -hz + 2), (sku['W'] * .56, sku['L'] * .44, 4), skip='-z')
@@ -438,6 +440,7 @@ def _build_rollout(key, out):
         zr = hz - dome
         crown_ring = [(x * crown, y * crown) for x, y in ring]
         m.fill('face', [crown_ring, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+        m.fill('face', [logo_hole], hz - .05, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
         steps = 5
         for k in range(steps):
             t0, t1 = k / steps, (k + 1) / steps
@@ -2005,7 +2008,7 @@ def _rect_module(out, label, width, height, depth, skin='cisco'):
     m = fx.Model('rect', sku)
     # RC4 round 3: a board's faceplate sits 2.75 mm into the slot so its ejector levers can stand proud of it while the
     # module still ends at the slot face (y = -0.1, the published envelope); a filler panel stays flush.
-    filler = not ports and not label
+    filler = not label
     rec = 0.0 if filler else 2.75
     panel = fx.Panel(m, -.1 + rec, -1, spec.swatch_uv('psu-body'), width, height, skirt=2, chamfer=.7)
     m.box('psu-body', (0, (depth + rec) / 2, 0), (width, depth - rec, height), skip='-y')

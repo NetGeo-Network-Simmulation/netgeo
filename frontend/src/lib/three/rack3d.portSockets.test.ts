@@ -32,8 +32,8 @@ it('puts every port of every vendor model in the socket the model draws for it',
     disposeScene(built);
   }
   expect(seen).toBeGreaterThan(80);
-  // the table takes the first cages of a kind it sees; these three carry marks of their own, which name the right one (SFP+ beside combo cages, management beside console, a jack in the underside)
-  expect(wrong.map((w) => w.split(' ')[0])).toEqual(['chassis-dlink-dgs-3630-52pc', 'chassis-celestica-es1500-48', 'chassis-ubiquiti-u7-pro']);
+  // the table takes the first cages of a kind it sees; these two carry marks of their own, which name the right one (SFP+ beside combo cages, management beside console)
+  expect(wrong.map((w) => w.split(' ')[0])).toEqual(['chassis-dlink-dgs-3630-52pc', 'chassis-celestica-es1500-48']);
 }, 60_000);
 
 it('keeps the 48 jacks of a C9300 on their own numbers when an uplink module adds ports', async () => {

@@ -608,9 +608,7 @@ def _rack(prefix, skin, W, H, L, model, groups, logo_x=132, brand=None, strip=Fa
         front.append(('text', x, z + h / 2 + 2.6, label, 1.4, 'c', 'ink_dim'))
     front += list(notes)
     rear = [('text', -W / 2 + 18, min(15.5, H / 2 - 3), 'FAN / POWER', 1.4, 'l', 'ink_dim')]
-    top = [('vents', -W / 2 + 18, -L / 2 + 20, W / 2 - 18, L / 2 - 20, 7, 3.2, 'slot'),
-           ('rect', W / 2 - 112, -L / 2 + 18, W / 2 - 18, -L / 2 + 52, 'sticker'),
-           ('text', W / 2 - 65, -L / 2 + 35, model, 2.2, 'c', 'ink_dark')]
+    top = [('vents', -W / 2 + 18, -L / 2 + 20, W / 2 - 18, L / 2 - 20, 7, 3.2, 'slot')]
     return {'prefix': prefix, 'skin': skin, 'W': W, 'H': H, 'L': L, 'ports': ports,
             'front': front, 'rear': rear, 'top': top, 'extras': list(extras),
             'bays': [b[:5] for b in bays], 'screws': not strip and H >= 30}
@@ -858,6 +856,7 @@ def rb5009():
     extras = [('led-green', -101, 3.4, '', 0), ('led-off', -101, -3.4, '', 0)]
     sku = _rack('rb5009', 'mikrotik', 220, 22, 125, 'RB5009UG+S+IN', [
         ('sfp', [(-72.1, 0)], 1), ('rj45', frus, 1)], brand=brand, extras=extras)
+    sku['top'] = []  # its slots are modelled
     h = Hooks().run('front', 'sfp', 'sfp', 1, sku['ports']['sfp'], ['sfp-sfpplus1'], leds='sfp', cage='sfp+')
     h.run('front', 'rj45', 'eth', 2, sku['ports']['rj45'], [f'ether{i}' for i in range(1, 9)], leds='rj45')
     return _hooked(sku, h)
@@ -892,9 +891,9 @@ def c9166():
     # left of the body centre; the console/DC cluster is right of it.
     brand = {'logo': (-100, 12.0, 6.5), 'title': (-100, 1.0, 3.6, 'l'), 'line': (-100, -4.0, 20)}
     extras = [('console', 13.0, -7.0, 'CON', 2.0), ('led-green', 94, 11, 'STATUS', 5.0), ('reset', -32.0, -7.0, 'RST', -17.0)]
-    sku = _ap('c9166', 'cisco', 241.3, 56.9, 241.3, 'Catalyst 9166', [(-9.4, -7.0)], brand, extras,
+    sku = _ap('c9166', 'cisco-ap', 241.3, 56.9, 241.3, 'Catalyst 9166', [(-9.4, -7.0)], brand, extras,
               notes=[('text', -9.4, 2.0, 'MGIG/PoE', 1.4, 'c', 'ink_dim')],
-              vents=[('vents', -108, -24, -20, -9, 5, 2.4, 'slot')], chamfer=14.0)
+              chamfer=26.0) | {'top_radome': True, 'top_led': (0, -88), 'top': [], 'jacks': [(-9.4, -7.0)]}  # smooth white housing, one status LED on the face (V, hardware features)
     h = Hooks()
     for ordinal, name in enumerate(('radio-2g4', 'radio-5g', 'radio-6g'), 1):
         h.port('top', 'radio', 'wifi', ordinal, 0, 0, name, virtual=True)
@@ -1038,7 +1037,7 @@ def huawei_ma5800_x2():
 def huawei_ne40e():
     sku = _modular_shelf('huawei-ne40e-m2k', 'huawei', 442, 88.1, 220, 'NE40E-M2K', 2,
                          rear_frus={'psu': [-80, 80]})
-    sku['ports'] = {'qsfp': _grid(4, -170, pitch=20, rows=2), 'sfp': _grid(24, -75, pitch=13.2)}
+    sku['ports'] = {'qsfp': _grid(4, -170, pitch=20, rows=2), 'sfp': _grid(12, -88, pitch=13.2) + _grid(12, 24, pitch=13.2)}  # six columns on either side of the divider
     return sku
 
 
@@ -2801,7 +2800,7 @@ def paloalto_pa560():
               ('led-green', 113, 7.6, 'PWR', 15.7), ('led-off', 121, -7.6, 'ALM', -15.0)]
     notes = [_divider(-82), _divider(-45), ('text', -95, 15.5, 'RJ-45', 1.4, 'c', 'ink_dim'),
              ('text', 24, 18.3, 'SFP', 1.4, 'c', 'ink_dim'), ('text', 56, 18.3, 'SFP+', 1.4, 'c', 'ink_dim')]
-    brand = {'logo': (-144, 7.5, 5.6), 'title': (-144, -3.5, 3.4, 'l'), 'line': (-144, -8.5, -20)}
+    brand = {'logo': (-161, 13.5, 5.0), 'title': (-161, 4.0, 3.4, 'l'), 'line': None}  # clear of port 1
     sku = _rack('paloalto-pa560', 'paloalto', 330.2, 44.2, 307.3, 'PA-560', [
         ('rj45', rj, 1), ('sfp', sfp, 17), ('sfp', sfpp, 21)],
         brand=brand, extras=extras, notes=notes)
@@ -2984,6 +2983,9 @@ for _name, _face, _accent, _aspect, _light in (
     }
 
 
+SKINS['cisco-ap'] = SKINS['engenius'] | {'accent': SKINS['cisco']['accent'], 'logo': 'cisco', 'logo_aspect': SKINS['cisco']['logo_aspect']}
+
+
 def _pwr(prefix, skin, W, H, L, model, sub, logo, front=(), rear=(), fparts=(), rparts=(), **kw):
     """Data-driven power device. fparts / rparts: (kind, x, z, ...) parts the builder turns into geometry."""
     lx, lz, lh = logo
@@ -2993,9 +2995,7 @@ def _pwr(prefix, skin, W, H, L, model, sub, logo, front=(), rear=(), fparts=(), 
     if sub:
         items.append(('text', lx, lz - lh / 2 - 9.8, sub, 1.4, 'l', 'ink_dim'))
     wide = W > 150 and L > 120
-    top = [('vents', -W / 2 + 25, -L / 2 + 30, W / 2 - 25, L / 2 - 30, 8, 3.4, 'slot'),
-           ('rect', W / 2 - 110, -L / 2 + 24, W / 2 - 30, -L / 2 + 54, 'sticker'),
-           ('text', W / 2 - 70, -L / 2 + 39, model or prefix, 2.0, 'c', 'ink_dark')] if wide else []
+    top = [('vents', -W / 2 + 25, -L / 2 + 30, W / 2 - 25, L / 2 - 30, 8, 3.4, 'slot')] if wide else []
     return {'prefix': prefix, 'skin': skin, 'W': W, 'H': H, 'L': L, 'front': items + list(front), 'rear': list(rear),
             'top': top, 'fparts': list(fparts), 'rparts': list(rparts), 'ears': 150 < W < 470, 'screws': False, **kw}
 

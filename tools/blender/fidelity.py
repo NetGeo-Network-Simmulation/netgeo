@@ -25,6 +25,7 @@ from itertools import pairwise
 import bmesh
 import bpy
 from mathutils import Vector
+from mathutils.geometry import delaunay_2d_cdt
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import fidelity_spec as spec
@@ -64,6 +65,15 @@ def rj45_poly(x, z, w, h, notch_w=3.4, notch_h=1.3):
     a, b, n = w / 2, h / 2, notch_w / 2
     return [(x - a, z - b), (x + a, z - b), (x + a, z + b), (x + n, z + b), (x + n, z + b + notch_h),
             (x - n, z + b + notch_h), (x - n, z + b), (x - a, z + b)]
+
+
+def _within(p, loop):
+    """Is the point inside the closed loop."""
+    inside = False
+    for (x0, y0), (x1, y1) in zip(loop, [*loop[1:], loop[0]]):
+        if (y0 > p[1]) != (y1 > p[1]) and p[0] < (x1 - x0) * (p[1] - y0) / (y1 - y0) + x0:
+            inside = not inside
+    return inside
 
 
 # ─── geometry accumulator ────────────────────────────────────────────────────
@@ -111,11 +121,26 @@ class Model:
         """Triangulate an outer loop with holes lying in one plane (y=level or z=level)."""
         bm = self._bm(mat)
         axis = 1 if plane == 'y' else 2
-        edges = []
+        # a constrained Delaunay triangulation, then what lies in the outer loop and in no hole. bmesh's triangle_fill
+        # left a triangle over a port or a gap in the plate on a few panels
+        pts, edges = [], []
         for loop in loops:
-            vs = [bm.verts.new((a, level, b) if plane == 'y' else (a, b, level)) for a, b in loop]
-            edges += [bm.edges.new((vs[i], vs[(i + 1) % len(vs)])) for i in range(len(vs))]
-        faces = [g for g in bmesh.ops.triangle_fill(bm, edges=edges)['geom'] if isinstance(g, bmesh.types.BMFace)]
+            n = len(pts)
+            pts += [Vector((a, b)) for a, b in loop]
+            edges += [(n + i, n + (i + 1) % len(loop)) for i in range(len(loop))]
+        flat, _, tris, *_ = delaunay_2d_cdt(pts, edges, [], 0, 1e-5)
+        vs, faces = {}, []
+        for tri in tris:
+            c = sum((flat[i] for i in tri), Vector((0, 0))) / 3
+            if sum(_within(c, loop) for loop in loops) % 2 == 0:
+                continue
+            for i in tri:
+                if i not in vs:
+                    a, b = flat[i]
+                    vs[i] = bm.verts.new((a, level, b) if plane == 'y' else (a, b, level))
+            faces.append(bm.faces.new([vs[i] for i in tri]))
+        for f in faces:
+            f.normal_update()
         bmesh.ops.reverse_faces(bm, faces=[f for f in faces if f.normal[axis] * nsign < 0])
         layer = bm.loops.layers.uv.active
         for f in faces:
@@ -574,6 +599,8 @@ def logo(p, sku):
     y = p.out(min(.16, p.outset)) if p.outset else p.inn(.1)
     if not p.outset:
         p.hole(rect_poly(x + width / 2, z, width, height))
+    # the published model has no mark: a blank plate closes its place
+    p.m.fill('face', [rect_poly(x + width / 2, z, width, height)], y - p.side * .05, p.side, p.uv)
     p.m.part = 'logo'
     p.m.face('logo', [(x, y, z - height / 2), (x + width, y, z - height / 2),
                       (x + width, y, z + height / 2), (x, y, z + height / 2)],

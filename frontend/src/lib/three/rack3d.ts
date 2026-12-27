@@ -3643,12 +3643,12 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
 
   function makeLabel(text: string, pos: THREE.Vector3) {
     const cvs = document.createElement('canvas');
-    cvs.width = 512;
+    cvs.width = Math.max(512, Math.ceil(text.length * 23 + 36)); // monospace, 23 px a character
     cvs.height = 96;
     const ctx = cvs.getContext('2d')!;
     ctx.fillStyle = 'rgba(15,15,14,0.86)';
     ctx.beginPath();
-    ctx.roundRect(2, 20, 508, 56, 12);
+    ctx.roundRect(2, 20, cvs.width - 4, 56, 12);
     ctx.fill();
     ctx.fillStyle = '#FAF9F5';
     ctx.font = '600 38px ui-monospace, monospace';
@@ -3660,7 +3660,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     registry.disposables.push(spriteMat);
     const sprite = new THREE.Sprite(spriteMat);
     sprite.name = 'cable-label';
-    sprite.scale.set(0.86, 0.161, 1);
+    sprite.scale.set((0.86 * cvs.width) / 512, 0.161, 1);
     sprite.position.copy(pos);
     sprite.visible = false;
     root.add(sprite);
@@ -4891,7 +4891,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       lay('floor-power-brush', track(mat('floor-brush', 0x0d0e10, { roughness: 1, metalness: 0 })), brush);
       const short = (n: string) => n.replace('Transfer switch', 'ATS').replace('Building mains', 'Mains').replace('Generator', 'Genset');
       const leads = under.runs.filter((r) => r.feed);
-      const named = [...under.runs.filter((r) => r.dc?.k === 0).map((r) => { const f = r.dc!.feeder, m = runLength(r) + 5; return { r, text: `${f.dev ? 'Rectifier' : 'DC panel'}-${f.label} ${f.side} ${f.cable.size} ${Math.ceil(m)}m ${dcDrop(f.cable, m).toFixed(1)}V` }; }),
+      const named = [...under.runs.filter((r) => r.dc?.k === 0).map((r) => { const f = r.dc!.feeder, m = runLength(r) + 5; return { r, text: `${f.dev ? 'Rectifier' : 'DC panel'}-${f.label} ${f.side} ${f.cable.size.replace('1x', '')} mm² ${Math.ceil(m)} m ${dcDrop(f.cable, m).toFixed(1)} V` }; }),
         ...under.runs.filter((r) => !r.feed && !r.dc).map((r) => ({ r, text: `${r.rack ? 'Rectifier' : short(r.from)}-${short(r.to)} ${r.cable.size} ${Math.ceil(runLength(r))}m` })),
         ...[...new Set(leads.map((r) => r.to))].map((to) => { const own = leads.filter((r) => r.to === to); return { r: own[own.length >> 1]!, text: `${own.length} PDU-${short(to)} ${own[0]!.cable.size}` }; })];
       for (const { r, text } of named) {
@@ -5043,7 +5043,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       if (!m.isMesh || Array.isArray(m.material)) return;
       const see = m.material.transparent || m.material.alphaTest > 0 || m.material.alphaToCoverage; // mesh doors and glass let the light through
       m.castShadow = !see && !m.userData.noShadow;
-      m.receiveShadow = !see;
+      m.receiveShadow = !see && m.name !== 'room-wall'; // the ceiling lights of a room wash its walls evenly
     });
   }
   if (!lines || !plan) return { root, registry, trayY, rowWidthM: rowWidth, hall };

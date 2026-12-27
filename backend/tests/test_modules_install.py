@@ -400,3 +400,31 @@ def test_unpowered_node_takes_its_links_down():
     assert not build_model(topo).links["l"].up
     topo.nodes[0] = a.model_copy(update={"power_state": "on"})
     assert build_model(topo).links["l"].up
+
+
+async def test_api_replaces_in_one_step_and_keeps_the_old_one_when_refused(client, packs):
+    pid, node = await make_node(client)
+    url = f"/api/nodes/{node['id']}/modules"
+    await client.post(url, json={"part": "NIM-4G", "slot_id": "nim0"})
+    held = (await client.post(url, json={"part": "NIM-SFP", "slot_id": "nim0"})).status_code
+    assert held >= 400                                                         # full, and not told to take anything out
+    fits = (await client.get(f"{url}/compatible", params={"slot_id": "nim0", "replacing": 1})).json()
+    assert "NIM-SFP" in str(fits)
+    swapped = await client.post(url, json={"part": "NIM-SFP", "slot_id": "nim0", "replace": True})
+    assert swapped.status_code == 201
+    names_now = {i["name"] for i in (await client.get(f"/api/nodes/{node['id']}")).json()["interfaces"]}
+    assert any(n.startswith("Sfp") for n in names_now)
+    assert not any(n.startswith("GigabitEthernet0/1/") for n in names_now)
+    # refused: the module that was there stays
+    assert (await client.post(url, json={"part": "PSU-700", "slot_id": "nim0", "replace": True})).status_code >= 400
+    slots = {s["id"]: s for s in (await client.get(url)).json()["slots"]}
+    assert "NIM-SFP" in str(slots["nim0"])
+    # a port of the module carries a cable: it stays as well
+    await client.post(url, json={"part": "NIM-4G", "slot_id": "nim0", "replace": True})
+    peer = (await client.post("/api/nodes", json={"project_id": pid, "name": "peer", "interfaces": [
+        {"id": "", "node_id": "", "name": "ge9", "type": "eth", "speed": 1000}]})).json()
+    port = next(i for i in (await client.get(f"/api/nodes/{node['id']}")).json()["interfaces"] if i["module_ref"] == "nim0")
+    link = await client.post("/api/links", json={"project_id": pid, "a_iface": port["id"], "b_iface": peer["interfaces"][0]["id"]})
+    assert link.status_code == 201, link.text
+    refused = await client.post(url, json={"part": "NIM-SFP", "slot_id": "nim0", "replace": True})
+    assert (refused.status_code, refused.json()["error"]["code"]) == (409, "ports_in_use")

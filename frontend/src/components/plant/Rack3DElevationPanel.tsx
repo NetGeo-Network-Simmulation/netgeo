@@ -453,7 +453,7 @@ export function Rack3DElevationPanel() {
     const worst = hold.reduce((m, h) => (h[1] < m[1] ? h : m));
     return {
       text: `${Math.round(need.reduce((s, n) => s + n.airflow_m3h, 0))} m³/h air, ${need.reduce((s, n) => s + n.tiles, 0)} perforated tiles`,
-      hint: `At full load. Without cooling the busiest rack's air reaches ${a.limit_c} °C in about ${worst[0]} to ${worst[1]} min. Assumes ${a.supply_c} °C supply, ${a.delta_t_k} K rise, ${a.underfloor_pa} Pa under the floor, tiles ${Math.round((a.tile_open_ratio ?? 0) * 100)} % open, ${a.room_m3_per_rack} m³ of room per rack.`,
+      hint: `At full load. Without cooling the busiest rack's air reaches ${a.limit_c} °C in about ${[...new Set(worst)].join(' to ')} min. Assumes ${a.supply_c} °C supply, ${a.delta_t_k} K rise, ${a.underfloor_pa} Pa under the floor, tiles ${Math.round((a.tile_open_ratio ?? 0) * 100)} % open, ${a.room_m3_per_rack} m³ of room per rack.`,
     };
   }, [rackPowerQs]);
 
