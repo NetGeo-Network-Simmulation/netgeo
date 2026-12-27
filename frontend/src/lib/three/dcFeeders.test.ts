@@ -46,3 +46,28 @@ describe('-48 V feeders between racks', () => {
     }
   });
 });
+
+it('dresses the -48 V leads like the rest of the rack: at the side, tied, and never bent tighter than their datasheet allows', () => {
+  const built = buildScene({ racks: [bay('P', [rect('r1')]), bay('L', [load('s1', 10), load('s2', 14), load('s3', 20)])], links: [], floor: true, room });
+  const leads = built.registry.cables.filter((c) => /^pwrDC/.test(c.mediaKey));
+  expect(leads).toHaveLength(12 + 8);
+  const tight: string[] = [];
+  for (const c of leads) {
+    const n = Math.ceil(c.length / 0.01), p = c.curve.getSpacedPoints(n), feeder = c.meta.name.startsWith('feeder-'), least = feeder ? c.radiusM * 8 : 0.038;
+    let bend = Infinity;
+    for (let i = 3; i < n - 2; i++) {
+      const [a, b, q] = [p[i - 1]!, p[i]!, p[i + 1]!], area = b.clone().sub(a).cross(q.clone().sub(a)).length();
+      if (area > 1e-9) bend = Math.min(bend, (a.distanceTo(b) * b.distanceTo(q) * q.distanceTo(a)) / (2 * area));
+    }
+    if (bend < least * 0.8) tight.push(`${c.meta.name} ${(bend * 1000).toFixed(0)} of ${(least * 1000).toFixed(0)} mm`);
+    // upright stretches stand at a side of the rack; in the middle of it only the few centimetres below a terminal
+    let free = 0;
+    const rack = built.registry.racks[c.meta.name.includes('-from-') ? 'P' : 'L']!;
+    for (let i = 5; i < n - 5; i++) if (Math.abs(p[i + 1]!.y - p[i - 1]!.y) > 0.0199 && Math.abs(p[i]!.x - rack.x) < 0.13) free++;
+    expect(free, c.meta.name).toBeLessThan(15);
+  }
+  expect(tight).toEqual([]);
+  const bands = built.root.getObjectByName('cable-straps-instanced') as { count: number } | undefined;
+  expect(bands!.count).toBeGreaterThanOrEqual(10);
+  disposeScene(built);
+});

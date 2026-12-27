@@ -12,7 +12,7 @@
  */
 import { cableGeometry, type CableEnd } from './cableGeometry';
 import * as THREE from 'three';
-import { CABLE_BODIES, settleCable, type Obstacle } from './cablePhysics';
+import { cableBody, type CableBody, CABLE_BODIES, settleCable, type Obstacle } from './cablePhysics';
 import { FEEDER_POLES, dcDrop, dcFeeders, type DcFeeder } from './dcFeeders';
 import { PLENUM, RECTIFIERS, powerRuns, runLength, type DcRun, type PduFeed } from './powerRuns';
 import { OUTSIDE_Y, baseY, itemModel, type RoomRow, type SiteRoom } from './roomPlan';
@@ -2066,8 +2066,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       g.add(mergeParts('pdu-vertical', mats.pdu, pduBodies));
       if (outletGeos.length) g.add(mergeParts('pdu-outlets-merged', mats.port, outletGeos));
       for (const sx of [1, -1]) { // feed-coloured end cap: A red at +x, B blue at -x
-        const cap = box(0.058, 0.03, 0.056, mats.media[sx > 0 ? 'pwrA' : 'pwrB']!.bt, 'pdu-feed-cap-' + (sx > 0 ? 'a' : 'b'));
-        cap.position.set(sx * (w / 2 - PDU_INSET), pduBottom + pduH + 0.015, -d / 2 + 0.1);
+        const cap = box(0.058, 0.012, 0.056, mats.media[sx > 0 ? 'pwrA' : 'pwrB']!.bt, 'pdu-feed-cap-' + (sx > 0 ? 'a' : 'b'));
+        cap.position.set(sx * (w / 2 - PDU_INSET), pduBottom + pduH + 0.006, -d / 2 + 0.1);
         g.add(cap);
       }
     }
@@ -4131,6 +4131,9 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     return (hide: boolean) => { im.setMatrixAt(k, hide ? none : keep); im.instanceMatrix.needsUpdate = true; };
   };
   const feeders = part ? part.feeders : (opts.room || opts.floor) && !plan ? feedersOf(opts, opts.room ?? undefined) : [];
+  /** Stretches where DC cables are tied to a rail or a lacing bar. */
+  const tied: { media: 'dc'; in: (q: THREE.Vector3) => boolean; from: number; to: number; post: number; bar?: THREE.Box3 }[] = [];
+  const lacing: THREE.BufferGeometry[] = [];
   const feederBrush: THREE.BufferGeometry[] = []; // where they go through the base of the rack and the floor
   const lugs: { pos: THREE.Vector3; quat: THREE.Quaternion; color: THREE.Color; radius: number }[] = [];
   const C19_R = 0.005, C19_BEND = 0.05; // SJT 12/3 ~10 mm OD, 5xOD (UNVERIFIED OD)
@@ -4237,16 +4240,32 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       [0, 1].forEach((k) => lug(k ? 'pwrDCrtn' : 'pwrDC', stud(k), new THREE.Vector3(0, 0, -1)));
       return true;
     };
+    /** The units of this rack as the leads behind them meet them, and the rear door. */
+    const behind = (own: string): Obstacle[] => [{ lo: [-99, -1, -rack.d / 2 - 1], hi: [99, 9, -rack.d / 2 + 0.004] }, ...b.devices.flatMap((o): Obstacle[] => {
+      const e = registry.devices[o.id];
+      if (!e || o.kind === 'duct' || o.kind === 'patch') return [];
+      const y = e.group.position.y, half = (o.h * U) / 2, dp = Math.min(o.bodyDepthM ?? (o.kind === 'server' ? 0.72 : 0.42), rack.d - 0.18);
+      return [{ lo: [rack.x - 0.226, y - half, e.faceZ - dp + (o.id === own ? 0.004 : 0)], hi: [rack.x + 0.226, y + half, e.faceZ] }];
+    })];
+    /** A stiff lead as it really lies: tied where `tied` says so, elsewhere bent by its own copper and weight between terminal and tie. */
+    const dressed = (pts: THREE.Vector3[], bend: number, body: CableBody, tied: (p: THREE.Vector3) => boolean, obstacles: Obstacle[], slack = 0.004, straight = 0.034) => {
+      let laid = finely(pts);
+      if (pts.length < 12) for (const f of [1.8, 1.4, 1, 0.8, 0.6, 0.45]) { const round = filletPolyline(pts, bend * f); if (round) { laid = finely(round); break; } }
+      const asLaid = new THREE.CatmullRomCurve3(laid, false, 'centripetal');
+      if (opts.gravity === false || registry.instancer.large) return asLaid;
+      const length = asLaid.getLength(), nodes = Math.min(120, Math.max(20, Math.ceil(length / 0.016))), stiff = Math.ceil(straight / (length / nodes));
+      const rest = finely(settleCable({ start: laid, body, obstacles, nodes, lengthM: length * (1 + slack), held: (k, n, p) => k <= stiff || k >= n - stiff || tied(p) }, 140));
+      const spaced = (c: THREE.Vector3[]) => tightestBend(new THREE.CatmullRomCurve3(c, false, 'centripetal').getSpacedPoints(Math.ceil(length / 0.008)));
+      return spaced(rest) >= Math.min(bend, spaced(laid)) * 0.95 ? new THREE.CatmullRomCurve3(rest, false, 'centripetal') : asLaid;
+    };
     // Leads of a rack without a plant of its own: up the inside of the power strips, then across below the distribution unit to a
     // breaker each. The lowest device takes the outermost lane and the breaker nearest to it, so no lead crosses another.
     const rearLoads: { def: DeviceDef; inlet: PowerInletDef; start: THREE.Vector3 }[] = [];
     const dressRearLoads = (loads: typeof rearLoads) => {
       const units = rearDcUnits(b, { d: rack.d, h: rack.h, u: b.ruHeight ?? 42 }), spots = DC_TERMINALS[REAR_DC]!.loads.map(([x, y]) => [-x / 1000, y / 1000] as const);
       if (!units.length) return;
-      const zl = -rack.d / 2 + 0.055, radius = MEDIA.pwrDC!.r, bend = MEDIA.pwrDC!.minBendM!, smooth = (pts: THREE.Vector3[]) => {
-        for (const f of [1, 0.85, 0.7, 0.55]) { const round = filletPolyline(pts, bend * f); if (round) return new THREE.CatmullRomCurve3(finely(round), false, 'centripetal'); }
-        return new THREE.CatmullRomCurve3(finely(pts), false, 'centripetal');
-      };
+      const unitBoxes = units.map((u): Obstacle => ({ lo: [rack.x - 0.241, u.y - U / 2, u.z], hi: [rack.x + 0.241, u.y + U / 2, u.z + DCDU_DEPTH] }));
+      const zl = -rack.d / 2 + 0.055, radius = MEDIA.pwrDC!.r, bend = MEDIA.pwrDC!.minBendM!;
       for (const [side, sx] of [['A', 1], ['B', -1]] as const) {
         const list = loads.filter((l) => (l.inlet.side ?? 'A') === side).sort((p, q) => p.start.y - q.start.y);
         const breakers = spots.filter(([x]) => x * sx > 0).sort((p, q) => sx * (q[0] - p[0])).slice(-DC_PER_SIDE);
@@ -4259,7 +4278,10 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             const media = k ? 'pwrDCrtn' : 'pwrDC', pitch = radius * 2 + 0.003, z = zl + (k - (passes ? 2 : 0)) * pitch;
             const stud = start.clone().add(new THREE.Vector3(sx * (k ? -0.007 : 0.007), k ? 0.0055 : -0.0055, 0)), lane = rack.x + sx * (0.182 - i * pitch), across = unit.y - 0.036 - (n * 2 + k) * pitch;
             const end = new THREE.Vector3(rack.x + bx + sx * (k ? -0.0054 : 0.0054), unit.y + by, unit.z - 0.012);
-            const curve = smooth([stud, new THREE.Vector3(stud.x, stud.y, z), new THREE.Vector3(lane, stud.y + 0.03 + Math.abs(lane - stud.x) * 0.8, z), new THREE.Vector3(lane, across, z), new THREE.Vector3(end.x, across, z), new THREE.Vector3(end.x, end.y, end.z - 0.045), end]);
+            // straight out of the supply, a wide sweep to the side of the rack, up along the lacing bar, and as wide a sweep to its breaker
+            const out = Math.max(z, stud.z - 0.06), tie = stud.y + 0.07 + Math.hypot(lane - stud.x, out - z) * 0.3; // cut to length: from its straight end right to the first tie
+            const curve = dressed([stud, new THREE.Vector3(stud.x, stud.y, out), new THREE.Vector3(lane, tie, z), new THREE.Vector3(lane, across, z), new THREE.Vector3(end.x, across, z), new THREE.Vector3(end.x, end.y, end.z - 0.045), end],
+              bend, CABLE_BODIES.pwrDC!, (p) => Math.abs(p.x - lane) < 0.004 && Math.abs(p.z - z) < 0.004 && p.y > tie + 0.03 && p.y < across - 0.09, [...behind(def.id), ...unitBoxes]);
             const boot: CableEnd = { free: 0, boot: { length: 0.014, r0: radius * 1.3, r1: radius * 1.08 }, tint: [0.35, 0.35, 0.35] };
             lay(media, curve, `power-${def.id}-${inlet.slotId}-${k ? 'rtn' : 'neg'}`, [def.id], k ? '+RTN' : '-48V', undefined, inlet, [boot, boot]);
             lug(media, stud, new THREE.Vector3(0, 0, -1));
@@ -4270,41 +4292,46 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     /** This rack's end of a -48 V feeder: from the studs of its distribution unit, or the breaker of its rectifier, down to the floor. */
     const feederLeg = (f: DcFeeder) => {
       const r = f.cable.odM / 2, bend = f.cable.bendM, pitch = f.cable.odM * 1.15 + 0.005, name = `feeder-${f.id}`, boot: CableEnd = { free: 0, boot: { length: 0.02, r0: r * 1.12, r1: r * 1.02 }, tint: [0.35, 0.35, 0.35] };
-      const leg = (end: 'to' | 'from', k: number, pts: THREE.Vector3[], devs: string[]) => {
-        let round: THREE.Vector3[] | null = null;
-        for (const q of [1, 0.8, 0.6, 0.45]) if ((round = filletPolyline(pts, bend * q))) break;
-        lay(k ? 'pwrDCrtn' : 'pwrDC', new THREE.CatmullRomCurve3(finely(round ?? pts), false, 'centripetal'), `${name}-${end}-${k ? 'rtn' : 'neg'}`, devs, k ? '+RTN' : '-48V', r, undefined, [boot, undefined]);
+      const mm2 = Number(f.cable.size.split('x').pop()), body = cableBody(f.cable.odM, Math.round(mm2 / 0.132), 0.00041); // class 5 copper, 0.41 mm strands
+      const leg = (end: 'to' | 'from', k: number, pts: THREE.Vector3[], devs: string[], tied: (p: THREE.Vector3) => boolean, obstacles: Obstacle[]) => {
+        lay(k ? 'pwrDCrtn' : 'pwrDC', dressed(pts, bend, body, tied, obstacles, 0.004, 0.018), `${name}-${end}-${k ? 'rtn' : 'neg'}`, devs, k ? '+RTN' : '-48V', r, undefined, [boot, undefined]);
         const hole = pts.at(-1)!;
         registry.floorEnds.set(`${f.id}:${end}:${k}`, hole.clone());
         for (const y of [0.001, 0.042]) feederBrush.push(boxGeo(r * 2 + 0.03, 0.004, r * 2 + 0.03, hole.x, y, hole.z));
       };
-      /** Off the front of a unit to an empty rack unit, straight back through it and down behind everything: a rack this wide has no way
-       *  past its rails for a cable this thick. Each cable keeps its own place across the rack, so none meets another. */
-      const fromFront = (end: 'to' | 'from', stud: (k: number) => THREE.Vector3, devs: string[]) => {
-        const y0 = stud(0).y, units = b.ruHeight ?? 42, high = (u: number) => { const [lo, hi] = rackUnitYRange(u, 1); return (lo + hi) / 2; };
-        const empty = Array.from({ length: units }, (_, i) => i + 1).filter((u) => !b.devices.some((d) => u >= d.u && u < d.u + d.h) && Math.abs(high(u) - y0) > Math.max(0.075, bend));
-        const y = empty.map(high).sort((p, q) => Math.abs(p - y0) + (p > y0 ? 0.3 : 0) - Math.abs(q - y0) - (q > y0 ? 0.3 : 0))[0];
-        if (y === undefined) return;
+      /** Off the front of a unit: out, a sweep to the side, and down along the front rail, tied to it, into the floor. The outermost cable takes
+       *  the outer place on the rail and each next one passes below it, so none crosses another. */
+      const downTheRail = (end: 'to' | 'from', nth: number, stud: (k: number) => THREE.Vector3, devs: string[]) => {
+        const s = stud(0).x + stud(1).x >= 2 * rack.x ? 1 : -1;
         for (const k of [0, 1]) {
-          const p = stud(k), front = p.z + 0.066, down = -rack.d / 2 + 0.17;
-          leg(end, k, [p, new THREE.Vector3(p.x, p.y, front), new THREE.Vector3(p.x, y, front), new THREE.Vector3(p.x, y, down), new THREE.Vector3(p.x, 0, down)], devs);
+          const p = stud(k), i = 2 * nth + ((p.x - stud(1 - k).x) * s > 0 ? 0 : 1), layer = i >> 1, fall = Math.min(1, (p.y - 0.12) / 0.55), y = p.y - (0.4 + i * pitch * 1.2) * fall;
+          const x = rack.x + s * (0.256 - r - (i % 2) * pitch), z = rack.d / 2 - 0.09 + 0.018 + r + layer * pitch;
+          // over in one quarter turn as deep as the door allows, then one long S to the rail: a thick lead spreads its bend, it has no corners
+          const front = rack.d / 2 - 0.024, turn = 0.085 * fall, crest = new THREE.Vector3(p.x, p.y - turn, front), foot = new THREE.Vector3(x, y, z), reach = (crest.y - y) * 0.5;
+          const sweep = [...new THREE.CubicBezierCurve3(p, p.clone().setZ(p.z + (front - p.z) * 0.62), crest.clone().setY(crest.y + turn * 0.5), crest).getSpacedPoints(8),
+            ...new THREE.CubicBezierCurve3(crest, crest.clone().setY(crest.y - reach), foot.clone().setY(y + reach), foot).getSpacedPoints(16).slice(1)];
+          leg(end, k, [...sweep.slice(0, -1), ...Array.from({ length: Math.ceil(y / 0.05) + 1 }, (_, q, all = Math.ceil(y / 0.05)) => new THREE.Vector3(x, y * (1 - q / all), z))], devs, (q) => Math.abs(q.x - x) < 0.004 && q.y < y - 0.03,
+            [{ lo: [rack.x - 0.3, 0, -rack.d / 2], hi: [rack.x + 0.3, rack.h, rack.d / 2 - 0.084] }, { lo: [rack.x - 0.3, 0, rack.d / 2 - 0.006], hi: [rack.x + 0.3, rack.h, rack.d] },
+              ...[-1, 1].map((e): Obstacle => ({ lo: [rack.x + e * 0.32 - 0.0615, 0, rack.d / 2 - 0.1], hi: [rack.x + e * 0.32 + 0.0615, rack.h, rack.d / 2] }))]); // the units and rails behind it, the door in front
           lug(k ? 'pwrDCrtn' : 'pwrDC', p, new THREE.Vector3(0, 0, 1), r);
+          tied.push({ media: 'dc', in: (q) => Math.abs(q.x - (rack.x + s * 0.235)) < 0.035 && q.z > rack.d / 2 - 0.085, from: 0.12, to: y - 0.02, post: rack.x + s * 0.241 });
         }
       };
       if (f.from === b.key) {
         // a breaker for a thick pair is as wide as several small ones
         const u = plant.find((q) => q.def.id === f.dev), end = u?.loads.at(-1), poles = u && u.t.loads.length > 4 ? FEEDER_POLES : 1, spots = u?.loads.splice(-poles) ?? [];
-        if (u && end) fromFront('from', (k) => onPanel(u, [spots.reduce((m, q) => m + q[0], 0) / spots.length, end[1]], (k ? 0.5 : -0.5) * pitch, 0.004), [u.def.id]);
+        if (u && end) downTheRail('from', f.nth, (k) => onPanel(u, [spots.reduce((m, q) => m + q[0], 0) / spots.length, end[1]], (k ? 0.5 : -0.5) * pitch, 0.004), [u.def.id]);
       }
       if (f.to !== b.key) return;
       const own = plant.filter((u) => u.t.role === 'distribution')[f.unit];
-      if (own) { fromFront('to', (k) => onPanel(own, own.t.input![k]!, 0, 0.01), [own.def.id]); return; }
+      if (own) { downTheRail('to', f.unit, (k) => onPanel(own, own.t.input![k]!, 0, 0.01), [own.def.id]); return; }
       const at = rearDcUnits(b, { d: rack.d, h: rack.h, u: b.ruHeight ?? 42 })[f.unit];
       if (!at) return;
-      for (const k of [0, 1]) { // up behind everything else in the middle of the rack, across and into its stud; the cable of the outer stud passes over the other
-        const [sx, sy] = DC_TERMINALS[REAR_DC]!.input![k]!, x = rack.x - sx / 1000, y = at.y + sy / 1000, z = -rack.d / 2 + 0.008 + r, over = y + (1 - k) * pitch, riser = rack.x + (f.side === 'A' ? 0.04 : -0.02) - (1 - k) * pitch - (f.unit >> 1) * 0.09;
-        const stud = new THREE.Vector3(x, y, at.z - 0.01);
-        leg('to', k, [stud, new THREE.Vector3(x, y, stud.z - 0.025), new THREE.Vector3(x, over, z), new THREE.Vector3(riser, over, z), new THREE.Vector3(riser, 0, z)], []);
+      for (const k of [0, 1]) { // up beside the lacing bar, behind the load leads, then a sweep forward into its stud. Side B lies behind side A
+        const [sx, sy] = DC_TERMINALS[REAR_DC]!.input![k]!, x = rack.x - sx / 1000, y = at.y + sy / 1000, layer = f.side === 'B' ? 0 : 1;
+        const lane = rack.x + 0.176 - r - k * pitch + 0.004, z = -rack.d / 2 + 0.007 + r + layer * (f.cable.odM + 0.002), stud = new THREE.Vector3(x, y, at.z - 0.01);
+        leg('to', k, [stud, new THREE.Vector3(x, y, z), new THREE.Vector3(x, y - 0.05, z), new THREE.Vector3(lane, y - 0.17, z), new THREE.Vector3(lane, 0, z)], [], (q) => Math.abs(q.x - lane) < 0.004 && q.y < y - 0.24,
+          [...behind(''), { lo: [-99, -1, -rack.d / 2 - 1], hi: [99, 9, z - r - 0.001] }]); // it does not bulge back into the one behind it
         lug(k ? 'pwrDCrtn' : 'pwrDC', stud, new THREE.Vector3(0, 0, -1), r);
       }
     };
@@ -4523,6 +4550,21 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     });
     dressRearLoads(rearLoads);
     for (const f of feeders) feederLeg(f);
+    const rearDc = rearDcUnits(b, { d: rack.d, h: rack.h, u: b.ruHeight ?? 42 });
+    if (rearDc.length) for (const s of [1, -1]) { // a lacing bar on either side, which the DC leads are tied to
+      const side = s === 1 ? 'A' : 'B', own = rearLoads.filter((l) => (l.inlet.side ?? 'A') === side).map((l) => l.start.y), fed = s === 1 && feeders.some((f) => f.to === b.key);
+      if (!own.length && !fed) continue;
+      const lo = 0.1, hi = Math.min(...rearDc.map((u) => u.y)) - 0.05, z = -rack.d / 2 + 0.095, bar = rack.x + s * 0.1895;
+      // edge on beside the power strip: mains cords pass behind it. Where a supply sits right in front of it the bar has a gap for the cord
+      const past = cords.flatMap((c) => c.curve.getSpacedPoints(80)).filter((q) => Math.abs(q.x - bar) < 0.012 && Math.abs(q.z - z) < 0.02).map((q) => q.y).sort((p, q) => p - q);
+      let from = lo;
+      for (const y of [...past, hi + 0.02]) {
+        if (y - 0.02 - from > 0.05) lacing.push(boxGeo(0.002, y - 0.02 - from, 0.012, bar, (from + y - 0.02) / 2, z));
+        from = Math.max(from, y + 0.02);
+      }
+      tied.push({ media: 'dc', in: (q) => Math.abs(q.x - (rack.x + s * 0.16)) < 0.034 && q.z < z - 0.004, from: fed ? 0.14 : Math.min(...own) + 0.12, to: hi - 0.06, post: bar,
+        bar: new THREE.Box3(new THREE.Vector3(bar - 0.001, 0, z - 0.006), new THREE.Vector3(bar + 0.001, 9, z + 0.006)) });
+    }
     makeRoom(cords);
     for (const g of groups.values()) {
       const pair = mats.media[g.feed]!;
@@ -4589,6 +4631,27 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         }
       }
     }
+    // DC leads: -48 V and return in one tie, at the same distances
+    const dcRuns = tied.length ? registry.cables.filter((c) => /^pwrDC/.test(c.mediaKey)).map((c) => ({ r: c.radiusM, pts: c.curve.getSpacedPoints(Math.min(400, Math.ceil(c.length / 0.02))) })) : [];
+    const seen = new Set<string>();
+    for (const t of tied) {
+      const key = `${t.post.toFixed(3)}:${t.bar ? 'rear' : 'front'}`;
+      if (seen.has(key)) continue; // one row of ties for all the cables on that rail
+      seen.add(key);
+      const top = Math.max(...tied.filter((o) => `${o.post.toFixed(3)}:${o.bar ? 'rear' : 'front'}` === key).map((o) => o.to));
+      for (let y = t.from, step = 0.2; y < top; y += step) {
+        const box = new THREE.Box3();
+        for (const run of dcRuns) {
+          const k = run.pts.findIndex((q, j) => { const o = run.pts[j + 1]; return o && (q.y - y) * (o.y - y) <= 0 && t.in(q); });
+          if (k >= 0) box.expandByPoint(run.pts[k]!.clone().setY(y).addScalar(run.r)).expandByPoint(run.pts[k]!.clone().setY(y).addScalar(-run.r));
+        }
+        if (box.isEmpty()) { step = 0.05; continue; }
+        if (t.bar) box.union(new THREE.Box3(t.bar.min.clone().setY(y), t.bar.max.clone().setY(y)));
+        const size = box.getSize(new THREE.Vector3()), thick = Math.max(size.x, size.z);
+        step = thick < 0.01 ? 0.15 : thick < 0.03 ? 0.2 : 0.3;
+        straps.push({ at: box.getCenter(new THREE.Vector3()).setY(y), size, power: true, post: t.post });
+      }
+    }
     if (straps.length) {
       const strapMat = track(mat('cable-strap', 0x0e0e10, { roughness: 0.85, metalness: 0, side: THREE.DoubleSide }));
       const band = new THREE.InstancedMesh(track(new THREE.CylinderGeometry(1, 1, 1, 26, 1, true)), strapMat, straps.length);
@@ -4618,6 +4681,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     im.raycast = () => {};
     root.add(im); // stays visible from afar: a cord without its plug would end in the air
   }
+  if (lacing.length) root.add(mergeParts('lacing-bars', track(mat('lacing-bar', 0x9a9da1, { roughness: 0.45, metalness: 0.7 })), lacing));
   if (feederBrush.length) root.add(mergeParts('feeder-brush', track(mat('feeder-brush', 0x0d0e10, { roughness: 1, metalness: 0 })), feederBrush));
   const plugMat = plugs.length ? track(mat('power-plug', 0xffffff, { roughness: 0.85, metalness: 0, vertexColors: true })) : null;
   for (const kind of ['iec-c13', 'iec-c19', 'iec-c14', 'iec-c20'] as const) {

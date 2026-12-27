@@ -401,7 +401,10 @@ def _build_rollout(key, out):
             m.box('jack-plastic', (lx, ly, hz + .1), (7, 7, .2), skip='-z')   # stays inside the 0.5 mm height tolerance
             m.box('led-green', (lx, ly, hz + .25), (4, 4, .3), skip='-z')
         for item in sku.get('hooks', ()):  # side port plate sits on the front (-y) wall
-            m.empty(item['name'], item['x'], -ry, item['z'], **item['extras'], plane='front')
+            if item['plane'] == 'top':
+                m.empty(item['name'], item['x'], item['z'], hz, **item['extras'], plane='top')
+            elif item['t'] != 'led':  # LED quads wait for the plate they lie on
+                m.empty(item['name'], item['x'], -ry, item['z'], **item['extras'], plane='front')
         m.part = 'logo'
         m.face('logo', [(logo_x - logo_w / 2, logo_y - logo_h / 2, hz),
                         (logo_x + logo_w / 2, logo_y - logo_h / 2, hz),
@@ -417,6 +420,9 @@ def _build_rollout(key, out):
         for x, z in jacks:
             fx.rj45(side, x, z, leds=('led-off', 'led-off'))
         side.build()
+        for item in sku.get('hooks', ()):
+            if item['t'] == 'led':
+                m.led_quad(item['name'], side, item['x'], item['z'], item['w'], item['h'], item['sw'], plane='front', **item['extras'])
         # XV3-8 uses a wall/ceiling plate, not a fabricated radio pole clamp.
         m.box('ear-silver', (0, 0, -hz + 2), (sku['W'] * .56, sku['L'] * .44, 4), skip='-z')
         for x in (-sku['W'] * .20, sku['W'] * .20):
