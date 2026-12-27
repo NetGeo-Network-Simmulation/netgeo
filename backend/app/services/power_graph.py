@@ -155,7 +155,7 @@ def _rack_map(racks: list[Rack] | dict[str, Rack] | None) -> dict[str, Rack]:
 
 # --- connector compatibility ----------------------------------------------------------------------------------------
 _IEC_ACCEPTS = {"c13": {"c14"}, "c19": {"c20", "c14"}, "c13|c19": {"c14", "c20"}}   # outlet class -> inlet classes
-_DC_BREAKER_ACCEPTS = {"dc-ring-lug", "dc-fork-lug", "dc-two-hole-lug", "dc-terminal-block"}
+_DC_BREAKER_ACCEPTS = {"dc-ring-lug", "dc-fork-lug", "dc-two-hole-lug", "dc-terminal-block", "dc-plug"}
 _DC_BUSBAR_ACCEPTS = {"dc-ring-lug", "dc-two-hole-lug"}
 
 

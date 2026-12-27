@@ -42,6 +42,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -928,6 +929,155 @@ def build_adapter_wall():
     obj = join(parts, 'adapter-wall')
     add_material(obj, 'adapter-wall', WHITE)
     export_glb(obj, 'adapter-wall.glb')
+
+
+TINNED = (0.62, 0.61, 0.57)
+SHRINK = (0.030, 0.030, 0.033)
+
+
+def _tongue(name, width, length, holes, dia, thick=0.0016, fork=False, y0=0.0):
+    """Flat palm of a lug in the XY plane, back face at z = 0 (against the terminal), with its bolt holes; +Y towards the barrel."""
+    half, n = width / 2, 14
+    outline = [(half * math.cos(a), y0 - half * math.sin(a)) for a in (math.pi - math.pi * k / n for k in range(n + 1))]
+    outline = [(-x, y) for x, y in outline][::-1] + [(half, length), (-half, length)]
+    if fork:
+        gap = dia / 2
+        outline = [(-half, y0 - half), (-gap, y0 - half), (-gap, y0), *[(-gap * math.cos(math.pi * k / 10), y0 + gap * math.sin(math.pi * k / 10)) for k in range(1, 10)], (gap, y0), (gap, y0 - half), (half, y0 - half), (half, length), (-half, length)]
+        holes = []
+    bm = bmesh.new()
+    loops = [outline] + [[(x + dia / 2 * math.cos(2 * math.pi * k / 18), y + dia / 2 * math.sin(2 * math.pi * k / 18)) for k in range(18)] for x, y in holes]
+    edges = []
+    for loop in loops:
+        vs = [bm.verts.new((x, y, 0)) for x, y in loop]
+        edges += [bm.edges.new((vs[k], vs[(k + 1) % len(vs)])) for k in range(len(vs))]
+    bmesh.ops.triangle_fill(bm, edges=edges, use_beauty=True)
+    ext = bmesh.ops.extrude_face_region(bm, geom=list(bm.faces))
+    bmesh.ops.translate(bm, vec=(0, 0, -thick), verts=[g for g in ext['geom'] if isinstance(g, bmesh.types.BMVert)])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    return paint_vc(obj, TINNED)
+
+
+def _along_y(obj, z):
+    """A lathe made along Z, laid along +Y at depth z."""
+    obj.rotation_euler = (math.radians(-90), 0, 0)
+    obj.location = (0, 0, z)
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=False)
+    return obj
+
+
+def _screw(name, x, y, r, z=-0.0016):
+    """Hex bolt head and washer on a lug."""
+    head = lathe(name, [(z, r * 1.55), (z - 0.0009, r * 1.55), (z - 0.0009, r * 1.12), (z - r * 0.95, r * 1.12), (z - r * 0.95, 0.0001)], (0.50, 0.50, 0.52), sides=18)
+    head.location = (x, y, 0)
+    return head
+
+
+def _lug(filename, parts):
+    obj = join(parts, filename)
+    add_material(obj, filename, WHITE)
+    export_glb(obj, f'{filename}.glb')
+
+
+def build_lug_two_hole():
+    """Two-hole compression lug of a rectifier's load terminal: 1/4 in holes on 5/8 in centres, 0.625 in wide (Vertiv NetSure 7100
+    installation manual IM582127000). Origin between the holes on the terminal, +Z into it, cable leaving along +Y at y = 0.056.
+    Barrel length and palm thickness UNVERIFIED."""
+    clear_scene()
+    hole, pitch = 0.0067, 0.015875
+    y = 0.026
+    barrel = _along_y(lathe('barrel', [(y - 0.003, 0.0040), (y, 0.0066), (y + 0.014, 0.0066)], TINNED, sides=22), -0.0066)
+    sleeve = _along_y(lathe('sleeve', [(y + 0.010, 0.0070), (y + 0.0104, 0.0077), (y + 0.029, 0.0080), (y + 0.030, 0.0068)], SHRINK, sides=22), -0.0066)
+    _lug('lug-two-hole', [_tongue('palm', 0.0156, y, [(0, -pitch / 2), (0, pitch / 2)], hole, 0.0024, y0=-pitch / 2), barrel, sleeve,
+                          _screw('bolt-a', 0, -pitch / 2, 0.0040, -0.0024), _screw('bolt-b', 0, pitch / 2, 0.0040, -0.0024)])
+
+
+def build_lug_ring():
+    """One-hole OT (ring) terminal, M6, as the input of a DCDU-12B takes. Origin on the stud, +Z into the panel, cable leaving along
+    +Y at y = 0.040. Palm width and barrel UNVERIFIED."""
+    clear_scene()
+    y = 0.014
+    barrel = _along_y(lathe('barrel', [(y - 0.003, 0.0036), (y, 0.0060), (y + 0.012, 0.0060)], TINNED, sides=20), -0.0060)
+    sleeve = _along_y(lathe('sleeve', [(y + 0.009, 0.0064), (y + 0.0094, 0.0070), (y + 0.025, 0.0073), (y + 0.026, 0.0062)], SHRINK, sides=20), -0.0060)
+    _lug('lug-ring', [_tongue('palm', 0.0150, y, [(0, 0)], 0.0064, 0.0020), barrel, sleeve, _screw('nut', 0, 0, 0.0038, -0.0020)])
+
+
+def _small_barrel(y, z):
+    return [_along_y(lathe('barrel', [(y - 0.002, 0.0018), (y, 0.0031), (y + 0.008, 0.0031)], TINNED, sides=16), z),
+            _along_y(lathe('sleeve', [(y + 0.005, 0.0033), (y + 0.0053, 0.0037), (y + 0.018, 0.0038), (y + 0.019, 0.0032)], SHRINK, sides=16), z)]
+
+
+def build_lug_ring_small():
+    """Ring terminal on a supply's screw (No. 6 / M4), 10 mm2 and thinner. Cable leaves along +Y at y = 0.028. UNVERIFIED barrel."""
+    clear_scene()
+    _lug('lug-ring-small', [_tongue('palm', 0.0085, 0.009, [(0, 0)], 0.0043, 0.0011), *_small_barrel(0.009, -0.0031), _screw('screw', 0, 0, 0.0024, -0.0011)])
+
+
+def build_lug_fork():
+    """Fork terminal under an M3 clamp screw (Cisco PWR-C1-715WDC). Cable leaves along +Y at y = 0.028. UNVERIFIED barrel."""
+    clear_scene()
+    _lug('lug-fork', [_tongue('palm', 0.0066, 0.009, [], 0.0033, 0.0009, fork=True), *_small_barrel(0.009, -0.0031), _screw('screw', 0, 0, 0.0021, -0.0009)])
+
+
+def _out(objs, y):
+    """Turns barrels made along +Y so that they stand off the terminal instead: a right-angle lug, the cable leaving along -Z."""
+    for obj in objs:
+        obj.rotation_euler = (math.radians(-90), 0, 0)
+        obj.location = (0, y, 0)
+        bpy.ops.object.select_all(action='DESELECT')
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=False)
+    return objs
+
+
+def build_lug_ring_90():
+    """Right-angle ring terminal: eye flat on the panel, barrel straight out of it at y = 0.010; cable leaves along -Z at z = -0.022."""
+    clear_scene()
+    _lug('lug-ring-90', [_tongue('palm', 0.0085, 0.0125, [(0, 0)], 0.0043, 0.0011), *_out(_small_barrel(0.003, 0), 0.0100), _screw('screw', 0, 0, 0.0024, -0.0011)])
+
+
+def build_lug_two_hole_90():
+    """Right-angle two-hole lug, 1/4 in holes on 5/8 in centres: barrel straight out of the terminal at y = 0.020; cable leaves along -Z at z = -0.022."""
+    clear_scene()
+    pitch = 0.015875
+    _lug('lug-two-hole-90', [_tongue('palm', 0.0118, 0.0235, [(0, -pitch / 2), (0, pitch / 2)], 0.0067, 0.0016, y0=-pitch / 2), *_out(_small_barrel(0.003, 0), 0.0195),
+                             _screw('bolt-a', 0, -pitch / 2, 0.0036, -0.0016), _screw('bolt-b', 0, pitch / 2, 0.0036, -0.0016)])
+
+
+def _two_pole(filename, w, h, body, nose, shade, latch):
+    """Two-pole cable plug: origin on the socket's face, contacts towards +Z, both leads leaving along -Z at x = +-w/4."""
+    clear_scene()
+    parts = [bevelled('nose', (w * 0.86, h * 0.80, nose), (0, 0, nose / 2), shade, 0.0006, 1),
+             bevelled('body', (w, h, body), (0, 0, -body / 2), shade, 0.0014, 3),
+             bevelled('waist', (w * 0.94, h * 0.90, 0.0050), (0, 0, -body - 0.0020), shade, 0.0012, 2)]
+    for side in (-1, 1):
+        parts.append(lathe(f'gland{side}', [(-body - 0.004, h * 0.30), (-body - 0.013, h * 0.29), (-body - 0.0145, h * 0.24)], shade, sides=16))
+        parts[-1].location = (side * w / 4, 0, 0)
+        for k in range(4):
+            parts.append(bevelled('grip', (0.0007, h * 0.55, 0.0014), (side * w / 2, 0, -body * 0.30 - k * 0.0032), (0.09, 0.09, 0.10), 0.0002, 1))
+    parts.append(bevelled('latch', (w * 0.34, 0.0024, body * 0.72), (0, h / 2 + 0.0008, -body * 0.42), latch, 0.0006, 2))
+    parts.append(bevelled('thumb', (w * 0.38, 0.0040, 0.0060), (0, h / 2 + 0.0018, -body * 0.80), latch, 0.0008, 2))
+    obj = join(parts, filename)
+    add_material(obj, filename, WHITE)
+    export_glb(obj, f'{filename}.glb')
+
+
+def build_plug_epc():
+    """Tool-less two-pole plug for the outputs of a DCDU-12B (EPC5 on LOAD0-5, EPC4 on LOAD6-9). Outline UNVERIFIED."""
+    _two_pole('plug-epc', 0.0216, 0.0150, 0.0240, 0.0060, (0.050, 0.052, 0.058), (0.10, 0.22, 0.46))
+
+
+def build_plug_dc_inline():
+    """Two-pole plug of a DC supply that takes its cable ready made (Cisco C9K-PWR-1600WDC-R: "DC input connector"). Outline UNVERIFIED."""
+    _two_pole('plug-dc-inline', 0.0260, 0.0140, 0.0300, 0.0070, (0.050, 0.050, 0.054), (0.075, 0.075, 0.080))
 
 
 def build_plug_dc_barrel():
@@ -3033,7 +3183,7 @@ if __name__ == '__main__':
                      'connector-sfp-dac': build_sfp_dac, 'connector-qsfp-dac': build_qsfp_dac, 'connector-sfp-rj45': build_sfp_rj45,
                      'connector-qsfp-lc': lambda: build_qsfp_optical('lc'), 'connector-qsfp-mpo': lambda: build_qsfp_optical('mpo'),
                      'connector-iec-c13': lambda: build_iec_plug('c13'), 'connector-iec-c19': lambda: build_iec_plug('c19'),
-                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug, 'adapter-wall': build_adapter_wall, 'plug-dc-barrel': build_plug_dc_barrel,
+                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug, 'adapter-wall': build_adapter_wall, 'plug-dc-barrel': build_plug_dc_barrel, 'lug-two-hole': build_lug_two_hole, 'lug-ring': build_lug_ring, 'lug-ring-small': build_lug_ring_small, 'lug-fork': build_lug_fork, 'lug-ring-90': build_lug_ring_90, 'lug-two-hole-90': build_lug_two_hole_90, 'plug-epc': build_plug_epc, 'plug-dc-inline': build_plug_dc_inline,
                      'outlet-iec-c13': lambda: build_outlet_iec('c13'), 'outlet-iec-c19': lambda: build_outlet_iec('c19'),
                      **{f'{part}-{std}': globals()[f'build_{part}_{std}'] for part in ('outlet', 'plug') for std in ('cee7', 'bs1363', 'nema5', 'as3112')}})
         fast.update({'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,

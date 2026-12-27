@@ -3,7 +3,7 @@ import { DC_TERMINALS } from './dcPlant';
 import type { RackBay } from './rack3d';
 
 /** H07RN-F single-core cable, Nexans TRIFLEX datasheet: size mm², largest outer diameter mm, conductor resistance at 20 °C Ω/km, current laid fixed in free air at 30 °C, A. */
-const CORE1 = [[6, 9.8, 3.3, 55], [10, 11.9, 1.91, 76], [16, 13.4, 1.21, 102], [25, 15.8, 0.78, 129], [35, 17.9, 0.554, 161], [50, 20.6, 0.386, 198]] as const;
+const CORE1 = [[6, 9.8, 3.3, 55], [10, 11.9, 1.91, 76], [16, 13.4, 1.21, 102], [25, 15.8, 0.78, 129], [35, 17.9, 0.554, 161]] as const; // the input of a DCDU-12B takes one pair of at most 35 mm²
 /** Copper at the 60 °C a rubber cable may reach, against 20 °C (IEC 60228 temperature correction). */
 const WARM = 1 + 0.00393 * 40;
 /** ETSI EN 300 132-2 V2.4.6: nominal voltage; protection at 1.5 times the largest steady current (4.6); the supply network it is tested against drops no more than 1 V. */

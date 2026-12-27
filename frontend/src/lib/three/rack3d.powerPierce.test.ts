@@ -25,8 +25,8 @@ const devices = (dcToo: boolean): DeviceDef[] => [
   ...(dcToo ? [dev('dcsw', 8, 1, 'switch', { bodyDepthM: 0.4, powerInlets: [dc('psu1', 'A'), dc('psu2', 'B')] }), dev('mx', 6, 1, 'switch', { chassisAsset: 'chassis-juniper-mx204', bodyDepthM: 0.47, powerInlets: [dc('psu1', 'A'), dc('psu2', 'B')] })] : []),
 ];
 
-async function hits(enclosure: string, outletStandard: string, powerDomain: string, more: object[] = []): Promise<string[]> {
-  const input = { racks: [{ key: 'A', enclosure, outletStandard, powerDomain, devices: devices(powerDomain !== 'ac') }, ...more], links: [], ...(more.length ? { floor: true, room: { width_m: 6, depth_m: 6, height_m: 2.7, walls: true, items: [] } } : {}) } as unknown as BuildOptions;
+async function hits(enclosure: string, outletStandard: string, powerDomain: string, more: object[] = [], own = devices(powerDomain !== 'ac')): Promise<string[]> {
+  const input = { racks: [{ key: 'A', enclosure, outletStandard, powerDomain, devices: own }, ...more], links: [], ...(more.length ? { floor: true, room: { width_m: 6, depth_m: 6, height_m: 2.7, walls: true, items: [] } } : {}) } as unknown as BuildOptions;
   await loadAssetFamilies(assetFamiliesForScene(input as never), read);
   const built = buildScene(input);
   built.root.updateMatrixWorld(true);
@@ -59,12 +59,20 @@ async function hits(enclosure: string, outletStandard: string, powerDomain: stri
       }
     }
   });
-  // two cords may touch, never share the same place
-  const lines = cords.map((c) => ({ c, pts: c.curve.getSpacedPoints(Math.ceil(c.length / 0.006)) }));
+  // two cords may touch, never share the same place: a jacket gives a little, measured by the thinner of the two (a thin cord would vanish in a thick one)
+  const lines = cords.map((c) => ({ c, pts: c.curve.getSpacedPoints(Math.ceil(c.length / 0.003)) }));
   lines.forEach(({ c, pts }, i) => lines.slice(i + 1).forEach((o) => {
-    const inside = pts.filter((p, k) => k > 5 && k < pts.length - 5 && o.pts.some((q, j) => j > 5 && j < o.pts.length - 5 && p.distanceTo(q) < (c.radiusM + o.c.radiusM) * 0.7));
+    const inside = pts.filter((p, k) => k > 10 && k < pts.length - 10 && o.pts.some((q, j) => j > 10 && j < o.pts.length - 10 && Math.abs(p.y - q.y) < 0.03 && p.distanceTo(q) < c.radiusM + o.c.radiusM - Math.min(c.radiusM, o.c.radiusM) * 0.5));
     if (inside.length) { found.set(`${c.meta.name} x ${o.c.meta.name}`, inside.length); where.set(`${c.meta.name} x ${o.c.meta.name}`, inside[0]!); }
   }));
+  // cables tied together leave no gap: a mains cord that slips between two of them, touching neither, is as wrong as one that goes through
+  const tied = lines.filter((l) => l.c.mediaKey.startsWith('pwrDC')), mains = lines.filter((l) => !l.c.mediaKey.startsWith('pwrDC') && !l.c.mediaKey.startsWith('pwrBat') && l.c.mediaKey !== 'pwrPE');
+  for (const rack of Object.values(built.registry.racks)) for (const sx of [-1, 1]) for (let y = 0.2; y < rack.h * 0.86; y += 0.01) {
+    const here = tied.flatMap(({ pts }) => { const i = pts.findIndex((p, k) => pts[k + 1] && (p.y - y) * (pts[k + 1]!.y - y) <= 0 && sx * (p.x - rack.x) > 0.15 && sx * (p.x - rack.x) < 0.27 && p.z < 0); return i < 0 ? [] : [pts[i]!]; });
+    if (here.length < 2) continue;
+    const box = new THREE.Box2().setFromPoints(here.map((p) => new THREE.Vector2(p.x, p.z)));
+    for (const m of mains) for (const p of m.pts) if (Math.abs(p.y - y) < 0.005 && box.containsPoint(new THREE.Vector2(p.x, p.z))) { found.set(`${m.c.meta.name} between tied DC cables`, (found.get(`${m.c.meta.name} between tied DC cables`) ?? 0) + 1); where.set(`${m.c.meta.name} between tied DC cables`, p); }
+  }
   disposeScene(built);
   return [...found].map(([k, v]) => `${enclosure}/${outletStandard}/${powerDomain}: ${k} (${v}${where.has(k) ? ` near ${where.get(k)!.toArray().map((n) => n.toFixed(3)).join(' ')}` : ''})`);
 }
@@ -75,12 +83,15 @@ it('no power cord goes through a device, a shelf, a power strip, a distribution 
   invalidatePackAssetRegistry();
   await loadRackAssets(['apc', 'rittal'], read);
   await loadBrandAssets(['chassis-actiontec-xg-99m', 'chassis-cisco-c9500-32c', 'chassis-cisco-c9300-48p-nm8x', 'chassis-dell-r760', 'chassis-juniper-mx204'] as never, read);
-  await loadModuleAssets(['PWR-C1-715WAC-P', 'C9K-PWR-1600WAC-R'], read);
+  await loadModuleAssets(['PWR-C1-715WAC-P', 'C9K-PWR-1600WAC-R', 'C9K-PWR-1600WDC-R'], read);
   const all: string[] = [];
   for (const domain of ['ac', 'mixed', 'dc']) for (const outlets of ['iec', 'cee7', 'nema5', 'bs1363']) all.push(...await hits('apc', outlets, domain));
   all.push(...await hits('rittal', 'cee7', 'mixed'));
   // fed from the rectifier in the rack beside it, below the floor
   const plant = { key: 'P', enclosure: 'apc', powerDomain: 'dc', devices: [dev('rect', 20, 5, 'rectifier', { chassisAsset: 'chassis-vertiv-netsure-7100-17k5', bodyDepthM: 0.442 }), dev('below', 14, 2, 'server', { bodyDepthM: 0.7 })] };
   for (const domain of ['mixed', 'dc']) all.push(...await hits('apc', 'iec', domain, [plant]));
+  // the rack of Surya's picture, 27 Dec 2026: a wall adapter whose thin cord crosses the feeders, and a switch with two DC supplies on one side
+  const user = [devices(false)[0]!, { ...devices(false)[1]!, moduleMounts: [{ slotId: 'psu1', part: 'C9K-PWR-1600WDC-R' }, { slotId: 'psu2', part: 'C9K-PWR-1600WDC-R' }], powerInlets: [dc('psu1', 'A'), dc('psu2', 'B')] }];
+  all.push(...await hits('apc', 'cee7', 'mixed', [plant], user));
   expect(all.join('\n')).toBe('');
 }, 120_000);

@@ -1308,7 +1308,7 @@ export interface ModuleType {
   speed_mbps?: number | null;
   airflow?: string | null;
   input?: 'ac' | 'dc' | 'hvdc' | 'ac-hvdc' | null;
-  inlet_type?: 'iec-c14' | 'iec-c20' | 'dc-ring-lug' | 'dc-fork-lug' | 'dc-two-hole-lug' | 'dc-terminal-block' | 'anderson' | null;
+  inlet_type?: 'iec-c14' | 'iec-c20' | 'dc-ring-lug' | 'dc-fork-lug' | 'dc-two-hole-lug' | 'dc-terminal-block' | 'dc-plug' | 'anderson' | null;
   input_voltage?: { nominal_v?: number | null; min_v?: number | null; max_v?: number | null } | null;
   ports: { pattern?: string; count?: number; type?: string; speed_mbps?: number; cage?: string }[];
   power?: { typical_w?: number | null; max_w?: number | null; rated_w?: number | null } | null;

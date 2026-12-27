@@ -92,8 +92,14 @@
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/mx204/mx204.pdf",
           "note": "DC -40 to -72 V (MX204 hardware guide)."
+        },
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "Ring lugs, 14-16 AWG."
         }
-      }
+      },
+      "inlet_type": "dc-ring-lug"
     },
     {
       "part": "JNP-FAN-1RU",

@@ -171,7 +171,11 @@ describe('rack power cords', () => {
       expect(cords).toHaveLength(4);
       expect(cords.map((c) => c.meta.power?.polarity).sort()).toEqual(['+RTN', '+RTN', '-48V', '-48V']);
       expect(new Set(cords.map((c) => c.mediaKey))).toEqual(new Set(['pwrDC', 'pwrDCrtn']));
-      expect((built.root.getObjectByName('power-lugs-dc') as THREE.InstancedMesh).count).toBe(4); // on the device's studs; at the other end the bare lead goes into its breaker
+      // a ring on each stud of the device, and one two-pole plug per pair in the distribution unit
+      const ends = built.registry.terminals.map((e) => e.family).sort();
+      expect(ends).toEqual(['lug-ring-small', 'lug-ring-small', 'lug-ring-small', 'lug-ring-small', 'plug-epc', 'plug-epc']);
+      // IEC 60445:2021, 6.2.4: white for the negative line conductor, red for the positive one
+      expect([MEDIA.pwrDC!.jacket >> 16 > 200 && (MEDIA.pwrDC!.jacket & 255) > 200, MEDIA.pwrDCrtn!.jacket >> 16 > 150 && (MEDIA.pwrDCrtn!.jacket & 255) < 60]).toEqual([true, true]);
       expect(built.root.getObjectByName('pdu-vertical')).toBeUndefined();
       // a real 1U distribution unit on the rear rails above everything else, not a panel floating behind the devices
       const unit = built.root.getObjectByName('dc-distribution-unit')!, rack = built.registry.racks.A!;

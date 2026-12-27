@@ -240,8 +240,14 @@
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-power-supply.html",
           "note": "Listed for the C9300 series in the HIG PSU table; the per-SKU matrix (Product Overview, Table 18) was not parsed, so fit on the 48P specifically is UNVERIFIED."
+        },
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Wiring-the-DC-Input-Power-Source.html",
+          "note": "Fork-type terminals on an M3 screw terminal block, 20 A branch circuit."
         }
-      }
+      },
+      "inlet_type": "dc-fork-lug"
     },
     {
       "part": "PWR-C1-BLANK",

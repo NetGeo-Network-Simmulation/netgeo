@@ -51,7 +51,7 @@ class ModuleType(BaseModel):
     input: Literal["ac", "dc", "hvdc", "ac-hvdc"] | None = None
     inlet_type: Literal[
         "iec-c14", "iec-c20", "dc-ring-lug", "dc-fork-lug",
-        "dc-two-hole-lug", "dc-terminal-block", "anderson",
+        "dc-two-hole-lug", "dc-terminal-block", "dc-plug", "anderson",
     ] | None = None
     input_voltage: dict | None = None
     ports: list[dict] = Field(default_factory=list)

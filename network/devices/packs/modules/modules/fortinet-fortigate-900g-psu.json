@@ -70,8 +70,14 @@
           "status": "V",
           "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
           "note": "DC supply for the -DC SKUs, delivered with a 3 m DC cable; the datasheet system input is 48-60 VDC."
+        },
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "Ring terminals, at least 12 AWG (FortiGate 900G)."
         }
-      }
+      },
+      "inlet_type": "dc-ring-lug"
     }
   ]
 }

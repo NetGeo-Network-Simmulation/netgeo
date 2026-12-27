@@ -68,6 +68,8 @@ function bootProfile(b: NonNullable<CableEnd['boot']>): [number, number][] {
 /** Sweep `legs` round jackets of radius `r` along `curve`; `ends` = [start, end] plugs. */
 export function cableGeometry(
   curve: THREE.Curve<THREE.Vector3>, r: number, legs: 1 | 2, ends: readonly [CableEnd | undefined, CableEnd | undefined] = [undefined, undefined], sides = 10,
+  /** Second colour of a two-coloured jacket, divided by the first: down one half of it, as on green-and-yellow earth. */
+  stripe?: readonly [number, number, number],
 ): THREE.BufferGeometry {
   const path = flatten(curve);
   const L = path.length;
@@ -151,7 +153,7 @@ export function cableGeometry(
           d.set(0, 0, 0).addScaledVector(n, Math.cos(a)).addScaledVector(b, Math.sin(a));
           pos.push(c.x + d.x * ring.r, c.y + d.y * ring.r, c.z + d.z * ring.r);
           nor.push((d.x - t.x * ring.slope) / m, (d.y - t.y * ring.slope) / m, (d.z - t.z * ring.slope) / m);
-          if (tint) col.push(...tint); else col.push(1, 1, 1);
+          if (tint) col.push(...tint); else if (stripe && Math.sin(a) < -0.1) col.push(...stripe); else col.push(1, 1, 1);
         }
       }
       for (let j = 0; j < strip.length - 1; j++) {

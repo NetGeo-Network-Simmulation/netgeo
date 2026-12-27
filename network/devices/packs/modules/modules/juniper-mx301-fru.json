@@ -80,8 +80,14 @@
           "status": "UNVERIFIED",
           "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/topic-map/power-system.html",
           "note": "The AFO suffix is read as airflow out on other Juniper platforms, but the MX301 airflow direction was not read, so none is set."
+        },
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
+          "note": "Ring lugs, 12-14 AWG, as given for the 850 W DC supply of the QFX5120."
         }
-      }
+      },
+      "inlet_type": "dc-ring-lug"
     },
     {
       "part": "JPSU-850W-HV-AFO",

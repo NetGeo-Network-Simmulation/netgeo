@@ -62,8 +62,14 @@
         "compatibility": {
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html"
+        },
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/hardware/install/b_catalyst_9500_hig/9500_installing-fru.html",
+          "note": "\"Plug the DC power cable into the DC power supply\"; the figure names a \"DC input connector\". Cable is bought separately, bare at the other end. Connector outline not published."
         }
-      }
+      },
+      "inlet_type": "dc-plug"
     },
     {
       "part": "C9K-T2-FANTRAY",

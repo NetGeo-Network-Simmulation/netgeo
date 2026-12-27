@@ -21,7 +21,7 @@ import { solidCables, type SolidCable, type Limit } from './cableContact';
 import { coilCurve, coilSpec, coilThickness, splitSides, lengthFor, stockFor, type CableDressing, type CoilSpec } from './cableTidy';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import BAYS from './bays.json';
-import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type MainsFamily, type RoomFamily, type StructureFamily } from './bootAssets';
+import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type MainsFamily, type RoomFamily, type StructureFamily, type TerminalFamily } from './bootAssets';
 import { emptyModuleFor, getModuleAsset, moduleAnchor, moduleSocket } from './moduleAssets';
 import { getRackAsset } from './rackAssets';
 import { R1_PORT_ANCHORS } from './r1Anchors';
@@ -161,14 +161,17 @@ export const MEDIA: Record<string, MediaSpec> = {
   // Server Technology, Panduit), a convention, not a standard.
   pwrA: { label: 'AC power cord, feed A', jacket: 0x17171a, boot: 0x96281f, r: 0.0038, minBendM: 0.038 },
   pwrB: { label: 'AC power cord, feed B', jacket: 0x17171a, boot: 0x28489a, r: 0.0038, minBendM: 0.038 },
-  // Telecom DC runs as a pair: -48 V blue, return (0 V) black, the convention of Huawei site installations (and Surya's
-  // reference cabinets). Colours differ per operator; labels, not colour, remain authority.
-  pwrDC: { label: 'DC -48 V lead', jacket: 0x16467f, boot: 0x16467f, r: 0.0042, minBendM: 0.038 },
-  // battery leads and earth: orange positive / black negative as supplied with Pylontech modules; yellow-green protective earth
+  // -48 V runs as a pair: IEC 60445:2021 clause 6.2.4, white for the negative line conductor, red for the positive one (the return, which is
+  // earthed at the plant). Blue is kept for neutrals there; blue/black pairs are a vendor's habit. 10 mm² H07V-K, the most an output of a DCDU-12B takes.
+  pwrDC: { label: 'DC -48 V lead', jacket: 0xe4e2da, boot: 0xe4e2da, r: 0.00315, minBendM: 0.0252 },
+  // battery leads and earth: orange positive / black negative as supplied with Pylontech modules; green-and-yellow protective earth (IEC 60445)
   pwrBatP: { label: 'Battery + lead', jacket: 0xc4501a, boot: 0xc4501a, r: 0.0045, minBendM: 0.038 },
   pwrBatN: { label: 'Battery - lead', jacket: 0x17171a, boot: 0x17171a, r: 0.0045, minBendM: 0.038 },
-  pwrPE: { label: 'Protective earth', jacket: 0x8fa81c, boot: 0x8fa81c, r: 0.0026, minBendM: 0.02 },
-  pwrDCrtn: { label: 'DC RTN (0 V) lead', jacket: 0x17171a, boot: 0x17171a, r: 0.0042, minBendM: 0.038 },
+  pwrPE: { label: 'Protective earth', jacket: 0xd6c21c, boot: 0x1f7a36, r: 0.0026, minBendM: 0.02 },
+  pwrDCrtn: { label: 'DC RTN (0 V, +) lead', jacket: 0xa81a1c, boot: 0xa81a1c, r: 0.00315, minBendM: 0.0252 },
+  // between racks: rubber H07RN-F, which is made in black only, so its polarity is on sleeves at both ends
+  pwrDCfeed: { label: 'DC -48 V feeder', jacket: 0x1b1b1d, boot: 0xe4e2da, r: 0.0067, minBendM: 0.0536 },
+  pwrDCfeedrtn: { label: 'DC RTN (0 V, +) feeder', jacket: 0x1b1b1d, boot: 0xa81a1c, r: 0.0067, minBendM: 0.0536 },
 };
 
 /** Official cable profiles used by routing, tube radius and strain relief.
@@ -269,7 +272,7 @@ export type PortType = 'rj45' | 'sfp28' | 'qsfp28' | 'bay' | 'lc' | 'pon' | 'mpo
 export type DeviceKind = 'odf' | 'patch' | 'duct' | 'pdu' | 'switch' | 'fw' | 'server' | 'olt' | 'rectifier';
 export type RackPowerDomain = 'ac' | 'dc' | 'mixed';
 export type PowerInletType = 'iec-c14' | 'iec-c20' | 'dc-ring-lug' | 'dc-fork-lug' |
-  'dc-two-hole-lug' | 'dc-terminal-block' | 'anderson';
+  'dc-two-hole-lug' | 'dc-terminal-block' | 'dc-plug' | 'anderson';
 
 /** One installed/default PSU inlet. The adapter resolves this from the module
  *  catalogue; legacy fixtures may omit it. */
@@ -482,6 +485,8 @@ export interface CableEntry {
 export interface Registry {
   /** What to hide of the cord of a supply, by `device/slot`. */
   cordParts: Map<string, ((hide: boolean) => void)[]>;
+  /** What every -48 V lead ends in. */
+  terminals: { family: TerminalFamily; at: THREE.Vector3; lead: string }[];
   /** Where -48 V feeders go through the floor, by `feeder:to|from:conductor`. */
   floorEnds: Map<string, THREE.Vector3>;
   racks: Record<string, RackEntry>;
@@ -1209,11 +1214,18 @@ function dcJack(chassis: string | undefined): { x: number; y: number } | undefin
   return at && { x: at[0]! / 1000, y: at[1]! / 1000 };
 }
 
+/** Cable ends by terminal: where the lead starts, `along` the way it leaves and `off` the panel; a two-pole plug holds both leads, `apart` each side of its middle. */
+const DC_END: Record<TerminalFamily, { along: number; off: number; apart?: number }> = {
+  'lug-two-hole': { along: 0.056, off: 0.0066 }, 'lug-ring': { along: 0.040, off: 0.006 }, 'lug-ring-small': { along: 0.028, off: 0.0031 }, 'lug-fork': { along: 0.028, off: 0.0031 },
+  'lug-ring-90': { along: 0.010, off: 0.022 }, 'lug-two-hole-90': { along: 0.0195, off: 0.022 }, 'plug-epc': { along: 0, off: 0.0385, apart: 0.0054 }, 'plug-dc-inline': { along: 0, off: 0.0445, apart: 0.0065 },
+};
 /** Distribution unit of a -48 V rack that has no plant of its own: a real 1U model, 65 mm deep, so it fits on the rear rails. */
 export const REAR_DC: ChassisFamily = 'chassis-huawei-dcdu-12b';
 const DCDU_DEPTH = 0.065;
 /** Its outer breakers stay free: a lead from the lane beside them would have to turn too sharply. */
 const DC_PER_SIDE = 4;
+/** Where the DC leads climb: between the rear rail and the power strip, 27 mm deep. `x` from the middle of the rack to the outer edge, `z` from its rear. */
+const DC_LANE = { x: 0.2475, z: 0.1415 };
 export const hasOwnPlant = (devices: readonly DeviceDef[]) => devices.some((d) => d.chassisAsset && ['rectifier', 'distribution'].includes(DC_TERMINALS[d.chassisAsset]?.role ?? ''));
 /** Rack position of each of these units: y in the middle of its U, z of its front, which looks to the rear. */
 export function rearDcUnits(rack: { devices: readonly DeviceDef[]; powerDomain?: RackPowerDomain } | undefined, size: { d: number; h: number; u: number }): { y: number; z: number; side: 'A' | 'B' }[] {
@@ -1364,24 +1376,6 @@ function c13PlugGeometry(odRadius: number, wide = 1, deep = 1): THREE.BufferGeom
   return merged;
 }
 
-/** Simple ring lug: an eye, barrel and conductor tail, with the cable axis on
- *  local Y like the IEC plug geometry so the same endpoint transform applies. */
-function ringLugGeometry(odRadius: number): THREE.BufferGeometry {
-  const ring = new THREE.TorusGeometry(0.0065, 0.0017, 6, 14);
-  ring.rotateX(Math.PI / 2);
-  const neck = new THREE.CylinderGeometry(0.0034, 0.0056, 0.005, 14).toNonIndexed();
-  neck.translate(0, 0.0035, 0);
-  const barrel = new THREE.CylinderGeometry(odRadius * 1.16, odRadius * 1.16, 0.009, 14).toNonIndexed();
-  barrel.translate(0, 0.0095, 0);
-  const metal = [0.62, 0.6, 0.54], shrink = [0.03, 0.03, 0.032]; // tinned copper eye, heat-shrink over the crimp
-  for (const [g, c] of [[ring, metal], [neck, metal], [barrel, shrink]] as const) {
-    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.getAttribute('position').count }, () => c).flat(), 3));
-  }
-  const merged = mergeGeometries([ring.toNonIndexed(), neck, barrel], false)!;
-  ring.dispose(); neck.dispose(); barrel.dispose();
-  return merged;
-}
-
 /** PSU inlets for legacy fixtures: real DeviceDefs carry the adapter-resolved
  *  list; only incomplete fixture data falls back to the old count heuristic. */
 export function powerInletsForDevice(def: DeviceDef): PowerInletDef[] {
@@ -1519,6 +1513,7 @@ export function assetFamiliesForScene(
       const std = rack.outletStandard ?? 'iec';
       if (std === 'iec') { result.add('outlet-iec-c13'); result.add('outlet-iec-c19'); } else { result.add(`outlet-${std}`); result.add(`plug-${std}`); }
     }
+    if ((rack.powerDomain ?? 'ac') !== 'ac') for (const f of Object.keys(DC_END) as TerminalFamily[]) result.add(f);
     for (const device of rack.devices) {
       devices.set(device.id, device);
       if (device.chassisAsset && DC_TERMINALS[device.chassisAsset]?.role === 'battery') result.add('plug-battery');
@@ -1645,7 +1640,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   const plan = !part && input.room?.rows?.some((r, i) => i > 0 || r.z || r.turn) ? input.room.rows : null;
   const opts: BuildOptions = { ...input, links: plan ? [] : input.links, racks: plan ? [] : input.racks.map((b) => ({ ...b, devices: b.devices.map(measured) })) };
   const mats = makeMaterials();
-  const registry: Registry = { cordParts: new Map(), floorEnds: new Map(),
+  const registry: Registry = { cordParts: new Map(), floorEnds: new Map(), terminals: [],
     racks: {}, devices: {}, cables: [], fans: [], packets: [], labels: [], doors: [], disposables: [], fineDetail: [], coarseDetail: [],
     instancer: part?.instancer ?? new DeviceInstancer(),
   };
@@ -1661,6 +1656,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       hall.add(row);
       Object.assign(registry.racks, own.racks);
       Object.assign(registry.devices, own.devices);
+      registry.terminals.push(...own.terminals);
       own.floorEnds.forEach((v, k) => registry.floorEnds.set(k, v));
       own.cordParts.forEach((v, k) => registry.cordParts.set(k, v));
       for (const list of ['fans', 'labels', 'doors', 'disposables', 'fineDetail', 'coarseDetail'] as const) (registry[list] as unknown[]).push(...own[list]);
@@ -4132,10 +4128,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   };
   const feeders = part ? part.feeders : (opts.room || opts.floor) && !plan ? feedersOf(opts, opts.room ?? undefined) : [];
   /** Stretches where DC cables are tied to a rail or a lacing bar. */
-  const tied: { media: 'dc'; in: (q: THREE.Vector3) => boolean; from: number; to: number; post: number; bar?: THREE.Box3 }[] = [];
-  const lacing: THREE.BufferGeometry[] = [];
+  const tied: { media: 'dc'; in: (q: THREE.Vector3) => boolean; from: number; to: number; post: number; rear?: boolean }[] = [];
   const feederBrush: THREE.BufferGeometry[] = []; // where they go through the base of the rack and the floor
-  const lugs: { pos: THREE.Vector3; quat: THREE.Quaternion; color: THREE.Color; radius: number }[] = [];
   const C19_R = 0.005, C19_BEND = 0.05; // SJT 12/3 ~10 mm OD, 5xOD (UNVERIFIED OD)
   for (const b of bays) {
     const rack = registry.racks[b.key]!;
@@ -4182,7 +4176,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const len = curve.getLength(), stock = POWER_STOCK_M.find((m) => m >= len) ?? Math.ceil(len), key = `${b.key}:${media}:plant`;
       const g = groups.get(key) ?? { feed: media, connector: 'plant', geoms: [], cords: [] };
       groups.set(key, g);
-      g.geoms.push(cableGeometry(curve, r, 1, ends, 10 + smoother));
+      g.geoms.push(cableGeometry(curve, r, 1, ends, 10 + smoother, media === 'pwrPE' ? tintOver(MEDIA.pwrPE!.boot, MEDIA.pwrPE!.jacket) : undefined));
       g.cords.push({
         parts: [], serviceLoops: [], curve, mediaKey: media, length: len, profileKey: media, radiusM: r, minBendM: MEDIA[media]!.minBendM,
         serviceLoopAllowed: false, stockLengthM: stock, excessLengthM: stock - len,
@@ -4192,9 +4186,29 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       });
       } });
     };
-    const lug = (media: string, pos: THREE.Vector3, dir: THREE.Vector3, r = MEDIA[media]!.r) => lugs.push({
-      pos, color: mats.media[media]!.bt.color, radius: r, quat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir),
-    });
+    /** Puts a cable end on its terminal and says where lead `k` leaves it. `into` the panel, `exit`: the way the cable leaves (a plug's: which way its latch looks). */
+    const terminal = (family: TerminalFamily, pos: THREE.Vector3, into: THREE.Vector3, exit: THREE.Vector3, lead: string, cord?: string) => {
+      const e = DC_END[family], right = new THREE.Vector3().crossVectors(into, exit.clone().negate());
+      mainsInstances.push({ fam: family, pos, quat: mainsQuat(into, exit), cord });
+      registry.terminals.push({ family, at: pos.clone(), lead });
+      return (k = 0) => pos.clone().addScaledVector(exit, e.along).addScaledVector(into, -e.off).addScaledVector(right, (e.apart ?? 0) * (k ? 1 : -1));
+    };
+    const IN = new THREE.Vector3(0, 0, -1), OUT = new THREE.Vector3(0, 0, 1), DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);
+    /** The end a supply takes; a ring where its vendor does not say (`inferred`). `square`: the lead leaves straight away from the panel. */
+    const supplyEnd = (inlet: PowerInletDef, square: boolean): TerminalFamily => (inlet.inletType === 'dc-plug' ? 'plug-dc-inline' : inlet.inletType === 'dc-fork-lug' ? 'lug-fork' : inlet.inletType === 'dc-two-hole-lug' ? 'lug-two-hole-90' : square ? 'lug-ring-90' : 'lug-ring-small');
+    /** Both ends of a pair at a supply on the rear. */
+    const atSupply = (inlet: PowerInletDef, start: THREE.Vector3, square: boolean, sx: number, name: string, cord: string): { from: (k: number) => THREE.Vector3; dir: THREE.Vector3 } => {
+      const family = supplyEnd(inlet, square);
+      if (DC_END[family].apart) { const from = terminal(family, start.clone(), OUT, UP, name, cord); return { from, dir: IN }; }
+      const exit = square || family.endsWith('-90') ? UP : new THREE.Vector3(sx, 0, 0), ends = [0, 1].map((k) => terminal(family, start.clone().add(new THREE.Vector3(sx * (k ? -0.007 : 0.007), k ? 0.0055 : -0.0055, 0)), OUT, exit, name, cord));
+      return { from: (k) => ends[k]!(0), dir: exit === UP ? IN : exit };
+    };
+    /** The end on a breaker of the plant, seen from the front. */
+    const atBreaker = (u: Unit, spot: Spot, name: string): ((k: number) => THREE.Vector3) => {
+      if (u.t.role === 'distribution') return terminal('plug-epc', onPanel(u, spot, 0, 0.002), IN, UP, name);
+      const ends = [0, 1].map((k) => terminal('lug-two-hole-90', onPanel(u, spot, k ? 0.0062 : -0.0062, 0.002), IN, DOWN, name));
+      return (k) => ends[k]!(0);
+    };
     /** A -48 V / return pair between two places, dressed through the side channel like any other cable of the rack. */
     const pair = (from: (k: number) => THREE.Vector3, to: (k: number) => THREE.Vector3, media: readonly [string, string], name: string, devs: string[], inlet?: PowerInletDef, r?: number) => {
       powerRun = true;
@@ -4235,9 +4249,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     const feedFromPlant = (def: DeviceDef, inlet: PowerInletDef, start: THREE.Vector3): boolean => {
       const at = freeBreaker(inlet.sourceDev);
       if (!at) return false;
-      const stud = (k: number) => start.clone().add(new THREE.Vector3(k ? 0.007 : -0.007, k ? -0.004 : 0.004, 0));
-      pair(stud, (k) => onPanel(at.u, at.spot, k ? 0.0054 : -0.0054, 0.012), ['pwrDC', 'pwrDCrtn'], `power-${def.id}-${inlet.slotId}`, [def.id, at.u.def.id], inlet);
-      [0, 1].forEach((k) => lug(k ? 'pwrDCrtn' : 'pwrDC', stud(k), new THREE.Vector3(0, 0, -1)));
+      const name = `power-${def.id}-${inlet.slotId}`, supply = atSupply(inlet, start, true, 1, name, `${def.id}/${inlet.slotId}`), breaker = atBreaker(at.u, at.spot, name);
+      pair(supply.from, breaker, ['pwrDC', 'pwrDCrtn'], name, [def.id, at.u.def.id], inlet);
       return true;
     };
     /** The units of this rack as the leads behind them meet them, and the rear door. */
@@ -4247,6 +4260,11 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const y = e.group.position.y, half = (o.h * U) / 2, dp = Math.min(o.bodyDepthM ?? (o.kind === 'server' ? 0.72 : 0.42), rack.d - 0.18);
       return [{ lo: [rack.x - 0.226, y - half, e.faceZ - dp + (o.id === own ? 0.004 : 0)], hi: [rack.x + 0.226, y + half, e.faceZ] }];
     })];
+    /** What stands either side of the DC lane: the rear rails and the power strips. */
+    const besideLane: Obstacle[] = [-1, 1].flatMap((s): Obstacle[] => {
+      const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): Obstacle => ({ lo: [rack.x + Math.min(s * x0, s * x1), y0, -rack.d / 2 + z0], hi: [rack.x + Math.max(s * x0, s * x1), y1, -rack.d / 2 + z1] });
+      return [box(0.2125, 0.3, 0, rack.h, 0.1545, 0.2), ...((b.powerDomain ?? 'ac') === 'dc' ? [] : [box(rack.w / 2 - PDU_INSET - 0.029, 0.3, rack.h * 0.1, rack.h * 0.9, 0.03, 0.1285)])];
+    });
     /** A stiff lead as it really lies: tied where `tied` says so, elsewhere bent by its own copper and weight between terminal and tie. */
     const dressed = (pts: THREE.Vector3[], bend: number, body: CableBody, tied: (p: THREE.Vector3) => boolean, obstacles: Obstacle[], slack = 0.004, straight = 0.034) => {
       let laid = finely(pts);
@@ -4265,82 +4283,80 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const units = rearDcUnits(b, { d: rack.d, h: rack.h, u: b.ruHeight ?? 42 }), spots = DC_TERMINALS[REAR_DC]!.loads.map(([x, y]) => [-x / 1000, y / 1000] as const);
       if (!units.length) return;
       const unitBoxes = units.map((u): Obstacle => ({ lo: [rack.x - 0.241, u.y - U / 2, u.z], hi: [rack.x + 0.241, u.y + U / 2, u.z + DCDU_DEPTH] }));
-      const zl = -rack.d / 2 + 0.055, radius = MEDIA.pwrDC!.r, bend = MEDIA.pwrDC!.minBendM!;
+      const radius = MEDIA.pwrDC!.r, bend = MEDIA.pwrDC!.minBendM!, zc = -rack.d / 2 + DC_LANE.z;
       for (const [side, sx] of [['A', 1], ['B', -1]] as const) {
         const list = loads.filter((l) => (l.inlet.side ?? 'A') === side).sort((p, q) => p.start.y - q.start.y);
         const breakers = spots.filter(([x]) => x * sx > 0).sort((p, q) => sx * (q[0] - p[0])).slice(-DC_PER_SIDE);
+        const feeder = feeders.find((f) => f.to === b.key && f.side === side), outer = DC_LANE.x - (feeder ? 2 * feeder.cable.odM + 0.003 : 0);
         list.forEach(({ def, inlet, start }, i) => {
           const own = units.filter((q) => q.side === side), unit = own[Math.min(own.length - 1, Math.floor(i / DC_PER_SIDE))] ?? units[0]!, n = i % DC_PER_SIDE, [bx, by] = breakers[n % breakers.length]!;
-          // both supplies on one side of the device: the one bound for the far side goes behind the other's leads
-          const passes = loads.some((o) => o.def === def && o.inlet !== inlet && (o.start.x - start.x) * sx > 0 && (o.start.x - rack.x) * sx < 0);
+          const name = `power-${def.id}-${inlet.slotId}`, supply = atSupply(inlet, start, false, sx, name, `${def.id}/${inlet.slotId}`);
+          const plug = terminal('plug-epc', new THREE.Vector3(rack.x + bx, unit.y + by, unit.z), OUT, UP, name);
           for (const k of [0, 1]) {
-            // the pair shares a lane, one lead behind the other, so the two never have to pass each other
-            const media = k ? 'pwrDCrtn' : 'pwrDC', pitch = radius * 2 + 0.003, z = zl + (k - (passes ? 2 : 0)) * pitch;
-            const stud = start.clone().add(new THREE.Vector3(sx * (k ? -0.007 : 0.007), k ? 0.0055 : -0.0055, 0)), lane = rack.x + sx * (0.182 - i * pitch), across = unit.y - 0.036 - (n * 2 + k) * pitch;
-            const end = new THREE.Vector3(rack.x + bx + sx * (k ? -0.0054 : 0.0054), unit.y + by, unit.z - 0.012);
-            // straight out of the supply, a wide sweep to the side of the rack, up along the lacing bar, and as wide a sweep to its breaker
-            const out = Math.max(z, stud.z - 0.06), tie = stud.y + 0.07 + Math.hypot(lane - stud.x, out - z) * 0.3; // cut to length: from its straight end right to the first tie
-            const curve = dressed([stud, new THREE.Vector3(stud.x, stud.y, out), new THREE.Vector3(lane, tie, z), new THREE.Vector3(lane, across, z), new THREE.Vector3(end.x, across, z), new THREE.Vector3(end.x, end.y, end.z - 0.045), end],
-              bend, CABLE_BODIES.pwrDC!, (p) => Math.abs(p.x - lane) < 0.004 && Math.abs(p.z - z) < 0.004 && p.y > tie + 0.03 && p.y < across - 0.09, [...behind(def.id), ...unitBoxes]);
-            const boot: CableEnd = { free: 0, boot: { length: 0.014, r0: radius * 1.3, r1: radius * 1.08 }, tint: [0.35, 0.35, 0.35] };
-            lay(media, curve, `power-${def.id}-${inlet.slotId}-${k ? 'rtn' : 'neg'}`, [def.id], k ? '+RTN' : '-48V', undefined, inlet, [boot, boot]);
-            lug(media, stud, new THREE.Vector3(0, 0, -1));
+            // up the sheltered lane between the rear rail and the power strip, which no mains cord ever crosses; -48 V and return one behind the other
+            const media = k ? 'pwrDCrtn' : 'pwrDC', z = zc + (k ? 1 : -1) * (radius + 0.0004), lane = rack.x + sx * (outer - radius - i * (2 * radius + 0.0012));
+            const from = supply.from(k), end = plug(k), top = unit.y - 0.2 - n * 0.012, out = from.clone().addScaledVector(supply.dir, 0.04);
+            const tie = Math.min(top - 0.1, from.y + 0.09 + Math.hypot(lane - out.x, Math.max(0, out.z - z)) * 0.3), door = new THREE.Vector3(rack.x + sx * Math.min(0.186, Math.abs(lane - rack.x)), tie - 0.07, z); // cut to length: right to the first tie, past the rail on its inner side
+            const curve = dressed([from, out, door, new THREE.Vector3(lane, tie, z), new THREE.Vector3(lane, top, z), new THREE.Vector3(rack.x + sx * Math.min(0.176, Math.abs(lane - rack.x)), top + 0.085, z), new THREE.Vector3(end.x, end.y - 0.05, end.z - 0.055), new THREE.Vector3(end.x, end.y, end.z - 0.03), end],
+              bend, CABLE_BODIES.pwrDC!, (p) => Math.abs(p.x - lane) < 0.003 && Math.abs(p.z - z) < 0.003 && p.y > tie + 0.03 && p.y < top - 0.03, [...behind(def.id), ...unitBoxes, ...besideLane], 0.006, 0.02);
+            lay(media, curve, `${name}-${k ? 'rtn' : 'neg'}`, [def.id], k ? '+RTN' : '-48V', undefined, inlet, [undefined, undefined]);
           }
         });
       }
     };
     /** This rack's end of a -48 V feeder: from the studs of its distribution unit, or the breaker of its rectifier, down to the floor. */
     const feederLeg = (f: DcFeeder) => {
-      const r = f.cable.odM / 2, bend = f.cable.bendM, pitch = f.cable.odM * 1.15 + 0.005, name = `feeder-${f.id}`, boot: CableEnd = { free: 0, boot: { length: 0.02, r0: r * 1.12, r1: r * 1.02 }, tint: [0.35, 0.35, 0.35] };
+      const r = f.cable.odM / 2, bend = f.cable.bendM, pitch = f.cable.odM * 1.15 + 0.005, name = `feeder-${f.id}`, sleeve = (k: number): CableEnd => { const m = MEDIA[k ? 'pwrDCfeedrtn' : 'pwrDCfeed']!; return { free: 0, band: { at: 0.05, length: 0.06, tint: tintOver(m.boot, m.jacket) } }; };
       const mm2 = Number(f.cable.size.split('x').pop()), body = cableBody(f.cable.odM, Math.round(mm2 / 0.132), 0.00041); // class 5 copper, 0.41 mm strands
       const leg = (end: 'to' | 'from', k: number, pts: THREE.Vector3[], devs: string[], tied: (p: THREE.Vector3) => boolean, obstacles: Obstacle[]) => {
-        lay(k ? 'pwrDCrtn' : 'pwrDC', dressed(pts, bend, body, tied, obstacles, 0.004, 0.018), `${name}-${end}-${k ? 'rtn' : 'neg'}`, devs, k ? '+RTN' : '-48V', r, undefined, [boot, undefined]);
+        lay(k ? 'pwrDCfeedrtn' : 'pwrDCfeed', dressed(pts, bend, body, tied, obstacles, 0.004, 0.018), `${name}-${end}-${k ? 'rtn' : 'neg'}`, devs, k ? '+RTN' : '-48V', r, undefined, [sleeve(k), undefined]);
         const hole = pts.at(-1)!;
         registry.floorEnds.set(`${f.id}:${end}:${k}`, hole.clone());
         for (const y of [0.001, 0.042]) feederBrush.push(boxGeo(r * 2 + 0.03, 0.004, r * 2 + 0.03, hole.x, y, hole.z));
       };
       /** Off the front of a unit: out, a sweep to the side, and down along the front rail, tied to it, into the floor. The outermost cable takes
        *  the outer place on the rail and each next one passes below it, so none crosses another. */
-      const downTheRail = (end: 'to' | 'from', nth: number, stud: (k: number) => THREE.Vector3, devs: string[]) => {
+      const downTheRail = (end: 'to' | 'from', nth: number, family: TerminalFamily, stud: (k: number) => THREE.Vector3, devs: string[]) => {
         const s = stud(0).x + stud(1).x >= 2 * rack.x ? 1 : -1;
         for (const k of [0, 1]) {
-          const p = stud(k), i = 2 * nth + ((p.x - stud(1 - k).x) * s > 0 ? 0 : 1), layer = i >> 1, fall = Math.min(1, (p.y - 0.12) / 0.55), y = p.y - (0.4 + i * pitch * 1.2) * fall;
+          const p = terminal(family, stud(k), IN, DOWN, name)(), i = 2 * nth + ((p.x - stud(1 - k).x) * s > 0 ? 0 : 1), layer = i >> 1, fall = Math.min(1, (p.y - 0.12) / 0.5), y = p.y - (0.34 + i * pitch * 1.2) * fall;
           const x = rack.x + s * (0.256 - r - (i % 2) * pitch), z = rack.d / 2 - 0.09 + 0.018 + r + layer * pitch;
-          // over in one quarter turn as deep as the door allows, then one long S to the rail: a thick lead spreads its bend, it has no corners
-          const front = rack.d / 2 - 0.024, turn = 0.085 * fall, crest = new THREE.Vector3(p.x, p.y - turn, front), foot = new THREE.Vector3(x, y, z), reach = (crest.y - y) * 0.5;
-          const sweep = [...new THREE.CubicBezierCurve3(p, p.clone().setZ(p.z + (front - p.z) * 0.62), crest.clone().setY(crest.y + turn * 0.5), crest).getSpacedPoints(8),
-            ...new THREE.CubicBezierCurve3(crest, crest.clone().setY(crest.y - reach), foot.clone().setY(y + reach), foot).getSpacedPoints(16).slice(1)];
+          // one long S from under the lug to the rail: a thick lead spreads its bend, it has no corners. It leaves the panel a little, clear of the units below
+          const foot = new THREE.Vector3(x, y, z), reach = (p.y - y) * 0.5, sweep = new THREE.CubicBezierCurve3(p, p.clone().setY(p.y - reach).setZ(Math.max(p.z, z)), foot.clone().setY(y + reach), foot).getSpacedPoints(24);
           leg(end, k, [...sweep.slice(0, -1), ...Array.from({ length: Math.ceil(y / 0.05) + 1 }, (_, q, all = Math.ceil(y / 0.05)) => new THREE.Vector3(x, y * (1 - q / all), z))], devs, (q) => Math.abs(q.x - x) < 0.004 && q.y < y - 0.03,
             [{ lo: [rack.x - 0.3, 0, -rack.d / 2], hi: [rack.x + 0.3, rack.h, rack.d / 2 - 0.084] }, { lo: [rack.x - 0.3, 0, rack.d / 2 - 0.006], hi: [rack.x + 0.3, rack.h, rack.d] },
               ...[-1, 1].map((e): Obstacle => ({ lo: [rack.x + e * 0.32 - 0.0615, 0, rack.d / 2 - 0.1], hi: [rack.x + e * 0.32 + 0.0615, rack.h, rack.d / 2] }))]); // the units and rails behind it, the door in front
-          lug(k ? 'pwrDCrtn' : 'pwrDC', p, new THREE.Vector3(0, 0, 1), r);
           tied.push({ media: 'dc', in: (q) => Math.abs(q.x - (rack.x + s * 0.235)) < 0.035 && q.z > rack.d / 2 - 0.085, from: 0.12, to: y - 0.02, post: rack.x + s * 0.241 });
         }
       };
       if (f.from === b.key) {
         // a breaker for a thick pair is as wide as several small ones
         const u = plant.find((q) => q.def.id === f.dev), end = u?.loads.at(-1), poles = u && u.t.loads.length > 4 ? FEEDER_POLES : 1, spots = u?.loads.splice(-poles) ?? [];
-        if (u && end) downTheRail('from', f.nth, (k) => onPanel(u, [spots.reduce((m, q) => m + q[0], 0) / spots.length, end[1]], (k ? 0.5 : -0.5) * pitch, 0.004), [u.def.id]);
+        if (u && end) downTheRail('from', f.nth, 'lug-two-hole', (k) => onPanel(u, [spots.reduce((m, q) => m + q[0], 0) / spots.length, end[1]], (k ? 0.5 : -0.5) * pitch, 0.004), [u.def.id]);
       }
       if (f.to !== b.key) return;
       const own = plant.filter((u) => u.t.role === 'distribution')[f.unit];
-      if (own) { downTheRail('to', f.unit, (k) => onPanel(own, own.t.input![k]!, 0, 0.01), [own.def.id]); return; }
+      if (own) { downTheRail('to', f.unit, 'lug-ring', (k) => onPanel(own, own.t.input![k]!, 0, 0.004), [own.def.id]); return; }
       const at = rearDcUnits(b, { d: rack.d, h: rack.h, u: b.ruHeight ?? 42 })[f.unit];
       if (!at) return;
-      for (const k of [0, 1]) { // up beside the lacing bar, behind the load leads, then a sweep forward into its stud. Side B lies behind side A
-        const [sx, sy] = DC_TERMINALS[REAR_DC]!.input![k]!, x = rack.x - sx / 1000, y = at.y + sy / 1000, layer = f.side === 'B' ? 0 : 1;
-        const lane = rack.x + 0.176 - r - k * pitch + 0.004, z = -rack.d / 2 + 0.007 + r + layer * (f.cable.odM + 0.002), stud = new THREE.Vector3(x, y, at.z - 0.01);
-        leg('to', k, [stud, new THREE.Vector3(x, y, z), new THREE.Vector3(x, y - 0.05, z), new THREE.Vector3(lane, y - 0.17, z), new THREE.Vector3(lane, 0, z)], [], (q) => Math.abs(q.x - lane) < 0.004 && q.y < y - 0.24,
-          [...behind(''), { lo: [-99, -1, -rack.d / 2 - 1], hi: [99, 9, z - r - 0.001] }]); // it does not bulge back into the one behind it
-        lug(k ? 'pwrDCrtn' : 'pwrDC', stud, new THREE.Vector3(0, 0, -1), r);
+      // up the lane between rail and power strip on the side of its feed, then to the studs from below. Those of B are on the far side of the
+      // upper unit: its pair leaves the lane last of all, above the strips, and crosses between the two units behind everything else
+      const sx = f.side === 'A' ? 1 : -1, zc = -rack.d / 2 + DC_LANE.z;
+      for (const k of [0, 1]) {
+        const [ix, iy] = DC_TERMINALS[REAR_DC]!.input![k]!, exit = sx > 0 ? DOWN : new THREE.Vector3(-0.5, -0.866, 0), from = terminal('lug-ring', new THREE.Vector3(rack.x - ix / 1000, at.y + iy / 1000, at.z), OUT, exit, name)();
+        const gap = f.cable.odM * 0.53, lane = rack.x + sx * (DC_LANE.x - r - (sx > 0 ? k : 1 - k) * (f.cable.odM + 0.0015)), foot = sx > 0 ? from.y - 0.24 : at.y - 0.27;
+        const over = (x: number, y: number, z: number) => new THREE.Vector3(rack.x + x + (k ? -1 : 1) * gap * (x < -0.17 ? 1 : 0), at.y + y + (k ? 1 : -1) * gap * (x < -0.17 ? 0.5 : 1), -rack.d / 2 + z);
+        const path = sx > 0 ? new THREE.CubicBezierCurve3(from, from.clone().setY(from.y - 0.12), new THREE.Vector3(lane, foot + 0.12, zc), new THREE.Vector3(lane, foot, zc)).getSpacedPoints(20)
+          : new THREE.CatmullRomCurve3([from, from.clone().add(new THREE.Vector3(-0.014, -0.022, -0.02)), over(0.11, -0.078, 0.062), over(-0.02, -0.079, 0.056), over(-0.13, -0.072, 0.082), over(-0.196, -0.077, 0.122), new THREE.Vector3(lane, at.y - 0.145, zc), new THREE.Vector3(lane, foot, zc)], false, 'centripetal').getSpacedPoints(36);
+        leg('to', k, [...path.slice(0, -1), ...Array.from({ length: 13 }, (_, q) => new THREE.Vector3(lane, foot * (1 - q / 12), zc))], [], (q) => sx < 0 || (Math.abs(q.x - lane) < 0.003 && q.y < foot - 0.03), [...behind(''), ...besideLane]);
       }
     };
     const batteries = plant.filter((u) => u.t.role === 'battery').sort((p, q) => q.def.u - p.def.u), shelf = plant.find((u) => u.t.role === 'rectifier');
     for (const u of plant) {
       if (u.t.role !== 'distribution' || !shelf?.loads.length) continue; // the distribution unit hangs on the plant's largest output
       const spot = shelf.loads.pop()!, input = u.t.input!;
-      pair((k) => onPanel(shelf, spot, k ? 0.005 : -0.005, 0.004), (k) => onPanel(u, input[k]!, 0, 0.010), ['pwrDC', 'pwrDCrtn'], `plant-${u.def.id}`, [shelf.def.id, u.def.id], undefined, 0.0055);
-      [0, 1].forEach((k) => lug(k ? 'pwrDCrtn' : 'pwrDC', onPanel(u, input[k]!, 0, 0.008), new THREE.Vector3(0, 0, 1)));
+      const ends = [0, 1].map((k) => terminal('lug-ring-90', onPanel(u, input[k]!, 0, 0.004), IN, UP, `plant-${u.def.id}`));
+      pair(atBreaker(shelf, spot, `plant-${u.def.id}`), (k) => ends[k]!(), ['pwrDC', 'pwrDCrtn'], `plant-${u.def.id}`, [shelf.def.id, u.def.id], undefined, 0.0046); // 25 mm² H07V-K, 9.2 mm
     }
     /** Right-angle battery plug on a terminal, cable leaving up or down; returns where the cable starts. */
     const batteryPlug = (u: Unit, spot: Spot, positive: boolean, dir: 1 | -1) => {
@@ -4376,9 +4392,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     });
     for (const u of plant) { // protective earth to the front rail
       if (!u.t.earth) continue;
-      const p = onPanel(u, u.t.earth, 0, 0.004), rail = new THREE.Vector3(rack.x - MOUNT_W / 2, p.y - 0.03, u.d.faceZ + 0.004);
+      const p = terminal('lug-ring-90', onPanel(u, u.t.earth, 0, 0.002), IN, UP, `earth-${u.def.id}`)(), rail = terminal('lug-ring-90', new THREE.Vector3(rack.x - MOUNT_W / 2, p.y - 0.05, u.d.faceZ + 0.002), IN, UP, `earth-${u.def.id}`)();
       lay('pwrPE', new THREE.CubicBezierCurve3(p, p.clone().add(new THREE.Vector3(0, 0, 0.03)), rail.clone().add(new THREE.Vector3(0.01, -0.02, 0.034)), rail), `earth-${u.def.id}`, [u.def.id], undefined);
-      lug('pwrPE', p, new THREE.Vector3(0, 0, 1)); lug('pwrPE', rail, new THREE.Vector3(0, -0.3, 1).normalize());
     }
     const chassis = b.devices.flatMap((o) => {
       const e = registry.devices[o.id];
@@ -4551,19 +4566,9 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     dressRearLoads(rearLoads);
     for (const f of feeders) feederLeg(f);
     const rearDc = rearDcUnits(b, { d: rack.d, h: rack.h, u: b.ruHeight ?? 42 });
-    if (rearDc.length) for (const s of [1, -1]) { // a lacing bar on either side, which the DC leads are tied to
-      const side = s === 1 ? 'A' : 'B', own = rearLoads.filter((l) => (l.inlet.side ?? 'A') === side).map((l) => l.start.y), fed = s === 1 && feeders.some((f) => f.to === b.key);
-      if (!own.length && !fed) continue;
-      const lo = 0.1, hi = Math.min(...rearDc.map((u) => u.y)) - 0.05, z = -rack.d / 2 + 0.095, bar = rack.x + s * 0.1895;
-      // edge on beside the power strip: mains cords pass behind it. Where a supply sits right in front of it the bar has a gap for the cord
-      const past = cords.flatMap((c) => c.curve.getSpacedPoints(80)).filter((q) => Math.abs(q.x - bar) < 0.012 && Math.abs(q.z - z) < 0.02).map((q) => q.y).sort((p, q) => p - q);
-      let from = lo;
-      for (const y of [...past, hi + 0.02]) {
-        if (y - 0.02 - from > 0.05) lacing.push(boxGeo(0.002, y - 0.02 - from, 0.012, bar, (from + y - 0.02) / 2, z));
-        from = Math.max(from, y + 0.02);
-      }
-      tied.push({ media: 'dc', in: (q) => Math.abs(q.x - (rack.x + s * 0.16)) < 0.034 && q.z < z - 0.004, from: fed ? 0.14 : Math.min(...own) + 0.12, to: hi - 0.06, post: bar,
-        bar: new THREE.Box3(new THREE.Vector3(bar - 0.001, 0, z - 0.006), new THREE.Vector3(bar + 0.001, 9, z + 0.006)) });
+    if (rearDc.length) for (const s of [1, -1]) { // the DC leads on either side are tied to the rear rail
+      const side = s === 1 ? 'A' : 'B', own = rearLoads.filter((l) => (l.inlet.side ?? 'A') === side).map((l) => l.start.y), fed = feeders.some((f) => f.to === b.key && f.side === side);
+      if (own.length || fed) tied.push({ media: 'dc', in: (q) => Math.abs(q.x - (rack.x + s * 0.205)) < 0.046 && Math.abs(q.z + rack.d / 2 - DC_LANE.z) < 0.014, from: fed ? 0.14 : Math.min(...own) + 0.2, to: Math.min(...rearDc.map((u) => u.y)) - 0.26, post: rack.x + s * 0.2, rear: true });
     }
     makeRoom(cords);
     for (const g of groups.values()) {
@@ -4635,10 +4640,10 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     const dcRuns = tied.length ? registry.cables.filter((c) => /^pwrDC/.test(c.mediaKey)).map((c) => ({ r: c.radiusM, pts: c.curve.getSpacedPoints(Math.min(400, Math.ceil(c.length / 0.02))) })) : [];
     const seen = new Set<string>();
     for (const t of tied) {
-      const key = `${t.post.toFixed(3)}:${t.bar ? 'rear' : 'front'}`;
+      const key = `${t.post.toFixed(3)}:${t.rear ? 'rear' : 'front'}`;
       if (seen.has(key)) continue; // one row of ties for all the cables on that rail
       seen.add(key);
-      const top = Math.max(...tied.filter((o) => `${o.post.toFixed(3)}:${o.bar ? 'rear' : 'front'}` === key).map((o) => o.to));
+      const top = Math.max(...tied.filter((o) => `${o.post.toFixed(3)}:${o.rear ? 'rear' : 'front'}` === key).map((o) => o.to));
       for (let y = t.from, step = 0.2; y < top; y += step) {
         const box = new THREE.Box3();
         for (const run of dcRuns) {
@@ -4646,7 +4651,6 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
           if (k >= 0) box.expandByPoint(run.pts[k]!.clone().setY(y).addScalar(run.r)).expandByPoint(run.pts[k]!.clone().setY(y).addScalar(-run.r));
         }
         if (box.isEmpty()) { step = 0.05; continue; }
-        if (t.bar) box.union(new THREE.Box3(t.bar.min.clone().setY(y), t.bar.max.clone().setY(y)));
         const size = box.getSize(new THREE.Vector3()), thick = Math.max(size.x, size.z);
         step = thick < 0.01 ? 0.15 : thick < 0.03 ? 0.2 : 0.3;
         straps.push({ at: box.getCenter(new THREE.Vector3()).setY(y), size, power: true, post: t.post });
@@ -4681,7 +4685,6 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     im.raycast = () => {};
     root.add(im); // stays visible from afar: a cord without its plug would end in the air
   }
-  if (lacing.length) root.add(mergeParts('lacing-bars', track(mat('lacing-bar', 0x9a9da1, { roughness: 0.45, metalness: 0.7 })), lacing));
   if (feederBrush.length) root.add(mergeParts('feeder-brush', track(mat('feeder-brush', 0x0d0e10, { roughness: 1, metalness: 0 })), feederBrush));
   const plugMat = plugs.length ? track(mat('power-plug', 0xffffff, { roughness: 0.85, metalness: 0, vertexColors: true })) : null;
   for (const kind of ['iec-c13', 'iec-c19', 'iec-c14', 'iec-c20'] as const) {
@@ -4702,15 +4705,6 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     const scale = new THREE.Vector3(1, model && source ? 0.6 : 1, 1), inward = new THREE.Vector3(0, model ? (source ? 0.0155 : 0.026) : 0, 0);
     list.forEach((p, k) => { const q = model ? p.quat.clone().multiply(TURN) : p.quat; m4.compose(inward.clone().applyQuaternion(q).add(p.pos), q, scale); im.setMatrixAt(k, m4); im.setColorAt(k, p.color); if (p.cord) cordPart(p.cord, instanceOf(im, k)); });
     root.add(im);
-  }
-  if (lugs.length) {
-    const lugMat = track(mat('power-lug', 0xffffff, { roughness: 0.3, metalness: 0.78, vertexColors: true }));
-    const im = new THREE.InstancedMesh(track(ringLugGeometry(MEDIA.pwrDC!.r)), lugMat, lugs.length);
-    im.name = 'power-lugs-dc';
-    const m4 = new THREE.Matrix4();
-    lugs.forEach((lug, i) => { m4.compose(lug.pos, lug.quat, new THREE.Vector3().setScalar(lug.radius / MEDIA.pwrDC!.r)); im.setMatrixAt(i, m4); });
-    root.add(im);
-    registry.fineDetail.push(im);
   }
 
   // NG-PH3D 3a: flush the queued rj45/lc boot instances — one InstancedMesh
@@ -4924,7 +4918,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         const to = registry.floorEnds.get(`${f.id}:to:${k}`), from = registry.floorEnds.get(`${f.id}:from:${k}`), r = registry.racks[f.to], row = plan?.[r?.row ?? 0];
         return to && r && (from || !f.dev) ? [{ feeder: f, k, to: [to.x, to.z], from: from && [from.x, from.z], dir: row?.turn ? 1 : -1 }] : [];
       }));
-      const under = powerRuns(room, feeds, z0, between), sheath: THREE.BufferGeometry[] = [], rings: Record<'A' | 'B', THREE.BufferGeometry[]> = { A: [], B: [] }, dcSheath: [THREE.BufferGeometry[], THREE.BufferGeometry[]] = [[], []], brush: THREE.BufferGeometry[] = [];
+      const under = powerRuns(room, feeds, z0, between), sheath: THREE.BufferGeometry[] = [], rings: Record<'A' | 'B', THREE.BufferGeometry[]> = { A: [], B: [] }, dcSheath: [THREE.BufferGeometry[], THREE.BufferGeometry[]] = [[], []], dcMarks: [THREE.BufferGeometry[], THREE.BufferGeometry[]] = [[], []], brush: THREE.BufferGeometry[] = [];
       for (const run of under.runs) {
         const pts = run.pts.map((p) => new THREE.Vector3(...p)), r = run.cable.odM / 2;
         if (run.shelf) pts.unshift(pts[0]!.clone().add(new THREE.Vector3(0, 0, -run.shelf.rear * run.shelf.reach))); // in at the back of the shelf
@@ -4932,10 +4926,11 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         if (!curve) continue;
         const len = curve.getLength();
         (run.dc ? dcSheath[run.dc.k]! : sheath).push(new THREE.TubeGeometry(curve, Math.min(400, Math.ceil(len / 0.04)), r, 8, false));
-        if (run.feed) for (let at = 0.12; at < len; at += 1.5) { // the feed's colour, repeated along the way
+        const marks = run.dc ? dcMarks[run.dc.k]! : run.feed ? rings[run.feed] : null;
+        if (marks) for (let at = 0.12; at < len; at += 1.5) { // the feed's or the polarity's colour, repeated along the way
           const u = Math.min(1, at / len), ring = new THREE.CylinderGeometry(r * 1.08, r * 1.08, 0.04, 10, 1, true);
           ring.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangentAt(u))).translate(...curve.getPointAt(u).toArray());
-          rings[run.feed].push(ring);
+          marks.push(ring);
         }
         if (!run.dc) for (const [x, z] of run.holes) brush.push(boxGeo(r * 2 + 0.05, 0.004, r * 2 + 0.05, x, 0.001, z));
       }
@@ -4948,8 +4943,10 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         hall.add(mesh);
       };
       lay('floor-power-cables', track(mat('power-sheath', 0x17181a, { roughness: 0.8, metalness: 0 })), sheath);
-      lay('floor-dc-neg', mats.media.pwrDC!.jk, dcSheath[0]);
-      lay('floor-dc-rtn', mats.media.pwrDCrtn!.jk, dcSheath[1]);
+      lay('floor-dc-neg', mats.media.pwrDCfeed!.jk, dcSheath[0]);
+      lay('floor-dc-rtn', mats.media.pwrDCfeedrtn!.jk, dcSheath[1]);
+      lay('floor-dc-marks-neg', mats.media.pwrDC!.jk, dcMarks[0]);
+      lay('floor-dc-marks-rtn', mats.media.pwrDCrtn!.jk, dcMarks[1]);
       lay('floor-power-rings-a', mats.media.pwrA!.bt, rings.A);
       lay('floor-power-rings-b', mats.media.pwrB!.bt, rings.B);
       lay('floor-power-brush', track(mat('floor-brush', 0x0d0e10, { roughness: 1, metalness: 0 })), brush);

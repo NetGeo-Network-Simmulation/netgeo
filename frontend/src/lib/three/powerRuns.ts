@@ -71,11 +71,12 @@ export function powerRuns(room: SiteRoom, feeds: readonly PduFeed[], wallZ: numb
   const mains: End = { name: 'Building mains', x: ats ? ats.x : 0, z: wallZ + 0.02, half: room.width_m / 2 - 0.3 };
   const board = ats ? end(ats) : mains;
 
-  const laid: { a: P3; b: P3; r: number }[] = [];
-  const free = (pts: P3[], r: number) => pts.every((a, k) => {
+  const laid: { a: P3; b: P3; r: number; pair?: string }[] = [];
+  /** The two conductors of one feeder lie against each other; anything else keeps its distance. */
+  const free = (pts: P3[], r: number, pair?: string) => pts.every((a, k) => {
     const b = pts[k + 1];
     return !b || laid.every((o) => {
-      const gap = (r + o.r) * 1.15 + 0.004;
+      const gap = pair && o.pair === pair ? (r + o.r) * 1.01 : (r + o.r) * 1.15 + 0.004;
       for (let q = 0; q < 3; q++) if (Math.max(a[q]!, b[q]!) + gap < Math.min(o.a[q]!, o.b[q]!) || Math.min(a[q]!, b[q]!) - gap > Math.max(o.a[q]!, o.b[q]!)) return true;
       return apart(a, b, o.a, o.b) >= gap;
     });
@@ -110,8 +111,8 @@ export function powerRuns(room: SiteRoom, feeds: readonly PduFeed[], wallZ: numb
       }
       pts.push([x1, high, z1]);
       if (to.y !== undefined) pts.push([x1, to.y, z1]);
-      if (!free(pts, r)) continue;
-      for (let k = 1; k < pts.length; k++) laid.push({ a: pts[k - 1]!, b: pts[k]!, r });
+      if (!free(pts, r, from.dc?.feeder.id)) continue;
+      for (let k = 1; k < pts.length; k++) laid.push({ a: pts[k - 1]!, b: pts[k]!, r, pair: from.dc?.feeder.id });
       used.add(place);
       runs.push({ ...from, to: to.name, cable, pts, holes: [...(start.y !== undefined ? [[x0, z0] as [number, number]] : []), ...(to.y !== undefined ? [[x1, z1] as [number, number]] : [])] });
       return;
