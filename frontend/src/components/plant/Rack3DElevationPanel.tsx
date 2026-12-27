@@ -212,6 +212,7 @@ export function Rack3DElevationPanel() {
   const cameraPoseRef = useRef<CameraPose | null>(null);
   const cameraTweenRef = useRef(0);
   const requestRenderRef = useRef<() => void>(() => {});
+  const prepareRef = useRef<() => void>(() => {});
   const requestRender = useCallback(() => requestRenderRef.current(), []);
   /** Pointer highlights, a loose cable end and the ghost of a dragged unit: drawn over the picture, so they never disturb it. */
   const overlayRef = useRef(new THREE.Scene());
@@ -1222,8 +1223,13 @@ export function Rack3DElevationPanel() {
       if (!view.current.anim) refineWait = setTimeout(refine, 320);
     };
     let asked: 'overlay' | 'hold' | 'view' | null = null; // the lightest redraw that will do; null = everything
-    let last = performance.now();
+    let last = performance.now(), compiling = 0;
+    prepareRef.current = () => {
+      const turn = ++compiling, open = () => { if (compiling === turn) { compiling = 0; requestRenderRef.current(); } };
+      refiner.compile().then(open, open);
+    };
     const scheduler = createRackRenderScheduler((now) => {
+      if (compiling) return; // the picture on screen stays until the new scene can be drawn without a pause
       const kind = asked;
       asked = null;
       if (kind && kind !== 'view' && !view.current.anim && !swapRef.current?.active) {
@@ -1278,6 +1284,7 @@ export function Rack3DElevationPanel() {
       clearTimeout(refineWait);
       cancelAnimationFrame(refineFrame);
       refiner.dispose();
+      prepareRef.current = () => {};
       requestRenderRef.current = () => {};
       lightRenderRef.current = () => {};
       scheduler.dispose();
@@ -1375,6 +1382,7 @@ export function Rack3DElevationPanel() {
       placeCamera();
     }
     framedRef.current = frame;
+    prepareRef.current();
     if (!swapRef.current?.active) requestRender(); // a module on the move is shown in the picture as it stands
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adapted, links, fitCamera, placeCamera, assetsLoaded, structureSpec, roomShape, outdoorNodeMarkers, requestRender]);

@@ -142,11 +142,29 @@ export class StillRefiner {
     this.mix.k.value = 0;
     this.pass(this.show, null);
   }
-  private paint() {
-    const { renderer, scene, cam } = this, size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  /** Have the driver build the shader programs of a new scene beside the page: drawing before they are ready stops everything for seconds. */
+  async compile() {
+    const { renderer, scene, cam } = this;
+    this.target();
+    renderer.setRenderTarget(this.from!);
+    const waiting = renderer.compile(scene, cam) as unknown as Set<THREE.Material>;
+    renderer.setRenderTarget(null);
+    // not compileAsync: it throws in a timer, and never answers, once one of the materials is disposed meanwhile
+    const programOf = (m: THREE.Material) => (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram;
+    for (const until = performance.now() + 6000; waiting.size && performance.now() < until;) {
+      await new Promise((next) => setTimeout(next, 10));
+      waiting.forEach((m) => { if (programOf(m)?.isReady() ?? true) waiting.delete(m); });
+    }
+  }
+  private target() {
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     this.from ??= new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 }); // the plain picture has only this for clean edges
     if (this.from.width !== size.x || this.from.height !== size.y) this.from.setSize(size.x, size.y);
-    renderer.setRenderTarget(this.from);
+  }
+  private paint() {
+    const { renderer, scene, cam } = this;
+    this.target();
+    renderer.setRenderTarget(this.from!);
     renderer.clear();
     renderer.render(scene, cam);
     renderer.setRenderTarget(null);
