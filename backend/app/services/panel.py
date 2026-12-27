@@ -263,9 +263,13 @@ def _pages(node: Node, device, ctx: _Ctx, rt: _Rt, ports: dict) -> list[list[str
     now, rated = row.get(rt.basis) or {}, ps.get("rated_w")
     load = now.get("p_out_w") if row else 0.0   # not in the power graph: nothing is plugged into it
     basis = "TYPICAL" if rt.basis == "typical" else "MAXIMUM"
-    pct = f"{round(100 * load / rated)}%" if rated and load is not None else "--"
     src = {"mains": "MAINS", "battery": "BATTERY", "dead": "NONE"}.get(row.get("state"), "MAINS")
-    watts = f"{round(load)} W" if load is not None else "-- W"
+    # something it feeds has no published draw: what is known is the least it can be, and nothing known is not zero
+    low = bool(now.get("load_lower_bound"))
+    if low and not load:
+        load = None
+    watts = "LOAD NOT PUBLISHED" if low and load is None else f"{'OVER ' if low else ''}{round(load)} W" if load is not None else "-- W"
+    pct = f"{round(100 * load / rated)}%" if rated and load is not None else "--"
     output = [f"LOAD, {basis}", watts, f"{pct} OF {rated:g} W" if rated else "RATING NOT PUBLISHED"]
     if kind == "ups":
         mins = (now.get("runtime") or {}).get("runtime_min")

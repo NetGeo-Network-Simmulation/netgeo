@@ -532,7 +532,7 @@ def analyze(nodes: dict[str, Node], feeds: list[PowerFeed], devices: dict[str, D
                 ps, p_out = _ps(dev[v]), sum(feed_w[basis].get(f.id, 0.0) for f in outs)
                 hop = source_input(ps, p_out, ctx[v][0])
                 row = {"p_out_w": p_out, "p_in_w": hop["p_in_w"], "heat_w": hop["heat_w"], "eta": hop["eta"],
-                       "lower_bound": hop["lower_bound"] or below, "heat": source_heat(ps, p_out, ctx[v][0]),
+                       "lower_bound": hop["lower_bound"] or below, "load_lower_bound": below, "heat": source_heat(ps, p_out, ctx[v][0]),
                        "overload": bool(ps.get("rated_w") and p_out > ps["rated_w"])}
                 if getattr(dev[v], "battery", None):
                     row["runtime"] = runtime(dev[v].battery, ps.get("rated_w"), p_out, ctx[v][1], ctx[v][2])

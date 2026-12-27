@@ -89,3 +89,15 @@ def test_a_spare_one_is_off_until_somebody_closes_it(client):
     assert post(circuit="load:nobody:fixed1", on=False).status_code == 422
     assert post(circuit="fuse:x", on=False).status_code == 422
     assert client.post("/api/racks/none/breakers", json={"circuit": "battery:p1", "on": False}).status_code == 404
+
+
+def test_a_draw_nobody_published_is_not_shown_as_zero(client):
+    DEV["dark"] = DEV["sw"].model_copy(update={"id": "dark", "power_watts_idle": None, "power_watts_max": None})
+    repo = get_repo()
+    try:
+        repo._nodes["sw"] = repo._nodes["sw"].model_copy(update={"device_type_id": "dark"})
+        panel._graph.clear()
+        lines = client.get(f"/api/projects/{PID}/panel-state?nodes=p1").json()["nodes"]["p1"]["screen"]["lines"]
+    finally:
+        DEV.pop("dark")
+    assert "LOAD NOT PUBLISHED" in lines and "0 W" not in lines
