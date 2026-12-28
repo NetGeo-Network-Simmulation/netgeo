@@ -7,6 +7,7 @@
       "vendor": "Dell",
       "category": "psu",
       "input": "ac-hvdc",
+      "inlet_type": "iec-c14",
       "power": {
         "rated_w": 700
       },
@@ -15,6 +16,11 @@
         "device:dell-r760-server"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1",
+          "note": "C14 (R760 supply table)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
@@ -43,6 +49,7 @@
       "vendor": "Dell",
       "category": "psu",
       "input": "ac-hvdc",
+      "inlet_type": "iec-c14",
       "power": {
         "rated_w": 800
       },
@@ -51,6 +58,11 @@
         "device:dell-r760-server"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1",
+          "note": "C14 (R760 supply table)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
@@ -79,6 +91,7 @@
       "vendor": "Dell",
       "category": "psu",
       "input": "ac-hvdc",
+      "inlet_type": "iec-c14",
       "power": {
         "rated_w": 1100
       },
@@ -87,6 +100,11 @@
         "device:dell-r760-server"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1",
+          "note": "C14 (R760 supply table)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
@@ -115,6 +133,7 @@
       "vendor": "Dell",
       "category": "psu",
       "input": "ac-hvdc",
+      "inlet_type": "iec-c14",
       "power": {
         "rated_w": 1400
       },
@@ -123,6 +142,11 @@
         "device:dell-r760-server"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1",
+          "note": "C14 (R760 supply table)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
@@ -151,6 +175,7 @@
       "vendor": "Dell",
       "category": "psu",
       "input": "ac-hvdc",
+      "inlet_type": "iec-c14",
       "power": {
         "rated_w": 1400
       },
@@ -159,6 +184,11 @@
         "device:dell-r760-server"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1",
+          "note": "C14 (R760 supply table)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
@@ -223,6 +253,7 @@
       "vendor": "Dell",
       "category": "psu",
       "input": "ac-hvdc",
+      "inlet_type": "iec-c16",
       "power": {
         "rated_w": 1800
       },
@@ -231,6 +262,11 @@
         "device:dell-r760-server"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1",
+          "note": "C15 cord (R760 supply table)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
@@ -259,6 +295,7 @@
       "vendor": "Dell",
       "category": "psu",
       "input": "ac-hvdc",
+      "inlet_type": "iec-c20",
       "power": {
         "rated_w": 2400
       },
@@ -267,6 +304,11 @@
         "device:dell-r760-server"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1",
+          "note": "C20 (R760 supply table)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
@@ -295,6 +337,7 @@
       "vendor": "Dell",
       "category": "psu",
       "input": "ac-hvdc",
+      "inlet_type": "iec-c22",
       "power": {
         "rated_w": 2800
       },
@@ -303,6 +346,11 @@
         "device:dell-r760-server"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1",
+          "note": "C21 cord (R760 supply table)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
@@ -367,6 +415,7 @@
       "vendor": "Dell",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-plug",
       "power": {
         "rated_w": 1100
       },
@@ -374,6 +423,11 @@
         "device:dell-r760-server"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "UNVERIFIED",
+          "source": "https://downloads.dell.com/manuals/common/XR11_XR12_rg4_en-us.pdf",
+          "note": "Plug that clicks into the supply, as Dell describes for its -(48-60) V 1100 W 27 A supply in the XR11/XR12 cabling guide; not stated for the R760 itself."
+        },
         "power": {
           "status": "V",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
@@ -864,6 +918,7 @@
       "vendor": "Lenovo",
       "category": "psu",
       "input": "ac",
+      "inlet_type": "iec-c14",
       "power": {
         "rated_w": 800
       },
@@ -873,6 +928,11 @@
         "device:lenovo-sr650-v4"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "C14 (product guide, table 90)."
+        },
         "power": {
           "status": "V",
           "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
@@ -906,6 +966,7 @@
       "vendor": "Lenovo",
       "category": "psu",
       "input": "ac",
+      "inlet_type": "iec-c14",
       "power": {
         "rated_w": 800
       },
@@ -915,6 +976,11 @@
         "device:lenovo-sr650-v4"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "C14 (product guide, table 90)."
+        },
         "power": {
           "status": "V",
           "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
@@ -948,6 +1014,7 @@
       "vendor": "Lenovo",
       "category": "psu",
       "input": "ac",
+      "inlet_type": "iec-c14",
       "power": {
         "rated_w": 1300
       },
@@ -957,6 +1024,11 @@
         "device:lenovo-sr650-v4"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "C14 (product guide, table 90)."
+        },
         "power": {
           "status": "V",
           "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
@@ -990,6 +1062,7 @@
       "vendor": "Lenovo",
       "category": "psu",
       "input": "ac",
+      "inlet_type": "iec-c14",
       "power": {
         "rated_w": 1300
       },
@@ -999,6 +1072,11 @@
         "device:lenovo-sr650-v4"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "C14 (product guide, table 90)."
+        },
         "power": {
           "status": "V",
           "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
@@ -1068,6 +1146,7 @@
       "vendor": "Lenovo",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-dsub",
       "power": {
         "rated_w": 1300
       },
@@ -1075,6 +1154,11 @@
         "device:lenovo-sr650-v4"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "-48 V, 38 A, 3V3 connector (product guide, table 90)."
+        },
         "power": {
           "status": "V",
           "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
@@ -1098,6 +1182,7 @@
       "vendor": "Lenovo",
       "category": "psu",
       "input": "ac",
+      "inlet_type": "iec-c14",
       "power": {
         "rated_w": 2000
       },
@@ -1107,6 +1192,11 @@
         "device:lenovo-sr650-v4"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "C14 (product guide, table 90)."
+        },
         "power": {
           "status": "V",
           "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
@@ -1140,6 +1230,7 @@
       "vendor": "Lenovo",
       "category": "psu",
       "input": "ac",
+      "inlet_type": "iec-c20",
       "power": {
         "rated_w": 2700
       },
@@ -1149,6 +1240,11 @@
         "device:lenovo-sr650-v4"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "C20 (product guide, table 90)."
+        },
         "power": {
           "status": "V",
           "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
@@ -1182,6 +1278,7 @@
       "vendor": "Lenovo",
       "category": "psu",
       "input": "ac",
+      "inlet_type": "iec-c20",
       "power": {
         "rated_w": 2700
       },
@@ -1191,6 +1288,11 @@
         "device:lenovo-sr650-v4"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "C20 (product guide, table 90)."
+        },
         "power": {
           "status": "V",
           "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
@@ -1224,6 +1326,7 @@
       "vendor": "Lenovo",
       "category": "psu",
       "input": "ac",
+      "inlet_type": "iec-c20",
       "power": {
         "rated_w": 3200
       },
@@ -1233,6 +1336,11 @@
         "device:lenovo-sr650-v4"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+          "note": "C20 (product guide, table 90)."
+        },
         "power": {
           "status": "V",
           "source": "https://pubs.lenovo.com/sr650-v4/server_specifications_technical",
@@ -1332,6 +1440,7 @@
       "vendor": "NetApp",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-dsub",
       "power": {
         "rated_w": null
       },
@@ -1340,6 +1449,11 @@
         "device:netapp-aff-a90"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html",
+          "note": "The DC supply takes a D-SUB power cable held by two thumbscrews."
+        },
         "power": {
           "status": "UNVERIFIED",
           "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/power-supply-replace.html",

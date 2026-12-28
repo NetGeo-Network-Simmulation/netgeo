@@ -37,6 +37,7 @@
       "vendor": "Cisco",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-two-hole-lug",
       "power": {
         "rated_w": 2100
       },
@@ -44,6 +45,11 @@
         "device:cisco-asr9006-core"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/iosxr/asr9000/hardware-install/hig/b-asr9k-hardware-installation-guide/b-asr9k-hardware-installation-guide_chapter_01.pdf",
+          "note": "Dual-hole lugs over M6 studs at 15.88 mm centres, Panduit LCD4-14AF-L or LCD6-14AF-L; plastic cover over the version 2 terminals."
+        },
         "power": {
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",

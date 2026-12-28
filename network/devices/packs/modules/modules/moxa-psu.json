@@ -43,6 +43,7 @@
       "vendor": "Moxa",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-plug",
       "power": {
         "rated_w": null
       },
@@ -51,6 +52,11 @@
         "device:moxa-mds-g4028-l3-4xgs"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://moxa.com/getmedia/bdd37656-44c4-4814-9c28-7f4f7b77d890/moxa-mds-g4000-mds-g4000-l3-series-qig-v1.4.pdf",
+          "note": "Pluggable terminal block: the stripped wires are held by its springs, then the block goes into its receptor."
+        },
         "power": {
           "status": "UNVERIFIED",
           "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
@@ -115,6 +121,7 @@
       "vendor": "Moxa",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-plug",
       "power": {
         "rated_w": null
       },
@@ -123,6 +130,11 @@
         "device:moxa-mds-g4028-l3-4xgs"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://moxa.com/getmedia/bdd37656-44c4-4814-9c28-7f4f7b77d890/moxa-mds-g4000-mds-g4000-l3-series-qig-v1.4.pdf",
+          "note": "Pluggable terminal block: the stripped wires are held by its springs, then the block goes into its receptor."
+        },
         "power": {
           "status": "UNVERIFIED",
           "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",

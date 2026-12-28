@@ -170,7 +170,7 @@ def psu_inlets(node: Node, device: DeviceType | None, catalog: Catalog | None) -
         domain = "ac"  # wall-wart/brick: its mains side plugs into the rack PDU; the DC input stays inside the brick
     if domain and int(fixed.get("count") or 0) > 0:
         for i in range(int(fixed["count"])):
-            out.append({"slot": f"fixed{i + 1}", "part": None, "domain": domain, "inlet": None,
+            out.append({"slot": f"fixed{i + 1}", "part": None, "domain": domain, "inlet": fixed.get("inlet_type"),
                         "input": fixed.get("input")})
     return out
 
@@ -190,8 +190,9 @@ def _rack_map(racks: list[Rack] | dict[str, Rack] | None) -> dict[str, Rack]:
 
 
 # --- connector compatibility ----------------------------------------------------------------------------------------
-_IEC_ACCEPTS = {"c13": {"c14"}, "c19": {"c20", "c14"}, "c13|c19": {"c14", "c20"}}   # outlet class -> inlet classes
-_DC_BREAKER_ACCEPTS = {"dc-ring-lug", "dc-fork-lug", "dc-two-hole-lug", "dc-terminal-block", "dc-plug"}
+# outlet class -> inlet classes; a C16 takes a C14-C15 cord, a C22 a C20-C21 cord
+_IEC_ACCEPTS = {"c13": {"c14", "c16"}, "c19": {"c20", "c22", "c14"}, "c13|c19": {"c14", "c16", "c20", "c22"}}
+_DC_BREAKER_ACCEPTS = {"dc-ring-lug", "dc-fork-lug", "dc-two-hole-lug", "dc-terminal-block", "dc-plug", "dc-dsub"}
 _DC_BUSBAR_ACCEPTS = {"dc-ring-lug", "dc-two-hole-lug"}
 
 
@@ -215,7 +216,7 @@ def _norm(token: str) -> tuple[str, str] | None:
 def connector_compat(outlet: str, inlet: str) -> bool | None:
     """True / False when both pack tokens are known connectors, None (unverified) when either is not.
 
-    IEC: a C13 outlet cord fits C14 only, a C19 outlet fits C20 (and C14: a C19 to C14 cord exists), a combined C13/C19 outlet
+    IEC: a C13 outlet cord fits C14 and C16, a C19 outlet fits C20 and C22 (and C14: a C19 to C14 cord exists), a combined C13/C19 outlet
     (``iec-cx``) fits both. NEMA: a socket (``...r``) takes the plug (``...p``) of the same blade layout, and a 5-20R also takes
     a 5-15P. IEC 60309 must match exactly (keying). DC takes DC. Different families never mate.
     """

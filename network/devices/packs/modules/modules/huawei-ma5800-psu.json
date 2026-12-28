@@ -7,6 +7,7 @@
       "vendor": "Huawei",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-ring-lug",
       "power": {
         "rated_w": null
       },
@@ -14,6 +15,11 @@
         "device:huawei-ma5800-x7-chassis"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "UNVERIFIED",
+          "source": "https://www.thunder-link.com/h901pila",
+          "note": "Two 100 A OT (ring) terminals; from a reseller, no Huawei page read."
+        },
         "power": {
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
@@ -42,6 +48,7 @@
       "vendor": "Huawei",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-ring-lug",
       "power": {
         "rated_w": null
       },
@@ -49,6 +56,11 @@
         "device:huawei-ma5800-x7-chassis"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "UNVERIFIED",
+          "source": "https://www.thunder-link.com/h901pila",
+          "note": "Two 100 A OT (ring) terminals; from a reseller, no Huawei page read."
+        },
         "power": {
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",

@@ -1072,7 +1072,13 @@
         "device:huawei-ma5800-x2"
       ],
       "input": "dc",
+      "inlet_type": "dc-dsub",
       "field_provenance": {
+        "inlet_type": {
+          "status": "UNVERIFIED",
+          "source": "https://www.telecomate.com/h901pisa",
+          "note": "3V3 power port; from a reseller, no Huawei page read."
+        },
         "power": {
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",

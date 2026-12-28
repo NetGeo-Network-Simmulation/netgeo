@@ -50,8 +50,8 @@ class ModuleType(BaseModel):
     airflow: str | None = None             # fans
     input: Literal["ac", "dc", "hvdc", "ac-hvdc"] | None = None
     inlet_type: Literal[
-        "iec-c14", "iec-c20", "dc-ring-lug", "dc-fork-lug",
-        "dc-two-hole-lug", "dc-terminal-block", "dc-plug", "anderson",
+        "iec-c14", "iec-c16", "iec-c20", "iec-c22", "dc-ring-lug", "dc-fork-lug",
+        "dc-two-hole-lug", "dc-terminal-block", "dc-plug", "dc-dsub", "anderson",
     ] | None = None
     input_voltage: dict | None = None
     ports: list[dict] = Field(default_factory=list)

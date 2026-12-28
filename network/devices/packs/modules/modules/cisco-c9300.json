@@ -213,6 +213,7 @@
       "vendor": "Cisco",
       "category": "psu",
       "input": "ac",
+      "inlet_type": "iec-c16",
       "power": {
         "rated_w": 715
       },
@@ -228,6 +229,11 @@
         "device:cisco-c9300-48p-access"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/technical-specs.html",
+          "note": "The cords Cisco lists for this supply end in a C15 connector, which goes into a C16 inlet."
+        },
         "power": {
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",

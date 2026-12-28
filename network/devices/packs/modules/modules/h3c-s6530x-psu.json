@@ -67,6 +67,7 @@
       "vendor": "H3C",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-plug",
       "power": {
         "rated_w": 450
       },
@@ -74,6 +75,11 @@
         "device:h3c-s6530x-48y8c"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "UNVERIFIED",
+          "source": "https://www.h3c.com/en/d_202305/1850038_294551_0.htm",
+          "note": "H3C DC cords end in a connector that is pushed into the receptacle and screwed down; the outline for this supply was not read."
+        },
         "power": {
           "status": "V",
           "source": "https://www.h3c.com/en/d_202305/1850038_294551_0.htm",

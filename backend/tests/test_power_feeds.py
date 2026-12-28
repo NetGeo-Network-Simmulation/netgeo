@@ -5,6 +5,7 @@ import pytest
 
 from app.api import device_types as dt
 from app.api.device_types import DeviceType
+from app.api.modules import load_catalog
 from app.exceptions.base import AppException
 from app.models import InstalledModule, PowerFeed, Rack
 from app.services.modules import ModuleType
@@ -35,10 +36,19 @@ def refused(f, ns, others=()):
     ("nema-5-20r", "nema-5-20p", True), ("nema-5-20r", "nema-5-15p", True), ("nema-l5-30r", "nema-l5-30p", True),
     ("nema-l5-30r", "nema-5-20p", False), ("iec-60309-2p+e-6h", "iec-60309-2p+e-6h", True),
     ("iec-60309-2p+e-6h", "iec-60309-3p+e-6h", False), ("iec-c13", "dc-48v", False), ("dc-breaker-load", "dc-48v", True),
+    ("iec-c13", "iec-c16", True), ("iec-c19", "iec-c22", True), ("iec-c13", "iec-c22", False), ("dc-breaker-load", "dc-dsub", True),
     ("iec-c13", "iec", None), ("iec-c13", "hardwire-3w", None),
 ])
 def test_connector_compat(outlet, inlet, verdict):
     assert connector_compat(outlet, inlet) is verdict
+
+
+def test_every_supply_in_the_packs_can_be_fed():
+    """An inlet type nobody can plug into would refuse the feed of a real device."""
+    for part, module in load_catalog().items():
+        if module.category == "psu" and module.inlet_type:
+            outlets = ("dc-breaker-load",) if module.input == "dc" else ("iec-c13", "iec-c19")
+            assert any(connector_compat(o, module.inlet_type) for o in outlets), f"{part}: {module.inlet_type}"
 
 
 def test_dc_connector_families_must_match_the_psu_inlet():

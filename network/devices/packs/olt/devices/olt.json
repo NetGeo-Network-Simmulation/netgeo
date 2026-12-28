@@ -464,6 +464,7 @@
         "kind": "shelf-feed",
         "count": 2,
         "input": "dc",
+        "inlet_type": "dc-two-hole-lug",
         "redundant": true,
         "note": "-48/-60 V DC, fully redundant dual feed (branch A and B) into the shelf; not a PSU module."
       },
@@ -477,6 +478,11 @@
         "tx_power_dbm": { "gpon_class_b+": 3.0, "xgs_n2": 6.0 }
       },
       "field_provenance": {
+        "power_supply_inlet": {
+          "status": "UNVERIFIED",
+          "source": "https://manualslib.com/manual/1603920/Nokia-7360-Intelligent-Services-Access-Manager-Fx-Series.html?page=107",
+          "note": "2 AWG two-hole copper lug, 1/4 in studs at 5/8 in (7360 ISAM FX ANSI installation manual, a third-party copy); assumed to hold for the Lightspan FX."
+        },
         "model_name": {
           "status": "V",
           "source": "https://www.nokia.com/broadband-access/gigabit-fiber/lightspan-fx-fiber-olt/",

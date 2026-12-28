@@ -103,6 +103,7 @@
       "vendor": "Arista",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-ring-lug",
       "airflow": "front-to-back",
       "power": {
         "rated_w": 500,
@@ -113,6 +114,11 @@
         "device:arista-7050cx3-32c-spine"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.arista.com/en/qsg-7280-series-1ru-gen3/7280-series-1ru-gen3-cabling-the-switch",
+          "note": "Ring or spade/fork lugs, 14 AWG or larger, 9 in-lb (Arista quick start table)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
@@ -150,6 +156,7 @@
       "vendor": "Arista",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-ring-lug",
       "airflow": "back-to-front",
       "power": {
         "rated_w": 500,
@@ -160,6 +167,11 @@
         "device:arista-7050cx3-32c-spine"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.arista.com/en/qsg-7280-series-1ru-gen3/7280-series-1ru-gen3-cabling-the-switch",
+          "note": "Ring or spade/fork lugs, 14 AWG or larger, 9 in-lb (Arista quick start table)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
@@ -349,6 +361,7 @@
       "vendor": "Arista",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-ring-lug",
       "airflow": "front-to-back",
       "power": {
         "rated_w": 500,
@@ -359,6 +372,11 @@
         "device:arista-7050sx3-48yc8c-leaf"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.arista.com/en/qsg-7280-series-1ru-gen3/7280-series-1ru-gen3-cabling-the-switch",
+          "note": "Compression lugs, ring or spade/fork, on the - and + terminals (Arista quick start guide)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
@@ -396,6 +414,7 @@
       "vendor": "Arista",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-ring-lug",
       "airflow": "back-to-front",
       "power": {
         "rated_w": 500,
@@ -406,6 +425,11 @@
         "device:arista-7050sx3-48yc8c-leaf"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.arista.com/en/qsg-7280-series-1ru-gen3/7280-series-1ru-gen3-cabling-the-switch",
+          "note": "Compression lugs, ring or spade/fork, on the - and + terminals (Arista quick start guide)."
+        },
         "power": {
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",

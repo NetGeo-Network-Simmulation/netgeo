@@ -1453,6 +1453,7 @@
         "kind": "dc-input",
         "count": 1,
         "input": "dc",
+        "inlet_type": "dc-terminal-block",
         "note": "12/24/48 VDC terminal-block input; no mains supply in the unit."
       },
       "physical": {"ru": 0, "form_factor": "DIN-rail with optional wall kit", "width_mm": 58, "depth_mm": 105, "height_mm": 135, "weight_kg": 1.03},
@@ -1465,6 +1466,11 @@
         "rear_power_layout": {"status": "UNVERIFIED", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "Terminal/ground presence is published, but precise placement is not stored; the GLB draws only a generic DIN clip."},
         "leds": {"status": "UNVERIFIED", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "A complete LED legend was not verified; the curated faceplate uses one generic power indicator."},
         "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.moxa.com/getmedia/dd5f9f88-00e4-4264-877a-a982410f8ea3/moxa-edr-g9010-series-datasheet-v2.1.pdf", "note": "Port pitch, offsets, DIN clip shape and neutral colours are proportional cues."},
+        "power_supply_inlet": {
+          "status": "UNVERIFIED",
+          "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp",
+          "note": "Terminal block, as this entry has always said; not read again in Moxa's manual."
+        },
         "power_supply": {
           "status": "UNVERIFIED",
           "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp",

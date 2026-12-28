@@ -1822,11 +1822,17 @@
         "kind": "fixed-internal",
         "count": 2,
         "input": "dc",
+        "inlet_type": "dc-plug",
         "redundant": true,
         "note": "Dual power feed, DC; the feed is a chassis input, not a PSU module."
       },
       "physical": {"ru": 1, "form_factor": "1U rackmount", "width_mm": 440, "depth_mm": 250},
       "field_provenance": {
+        "power_supply_inlet": {
+          "status": "UNVERIFIED",
+          "source": "https://butikk.lastmile.no/media/multicase/documents/ceragon/ip50cx_installation_guide_%20rev_b01.pdf",
+          "note": "Both wires go into a cable connector on the IP-50C and IP-50CX (Ceragon guides, reseller copies); not stated for the IP-50GP."
+        },
         "ru": {"status": "V", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Compact 1RU indoor unit."},
         "dimensions": {"status": "UNVERIFIED", "source": "https://www.ceragon.com/products/ip-50gp", "note": "Vendor page publishes 1RU but no width or depth; 440 x 250 mm visual envelope is authored."},
         "port_inventory": {"status": "V", "source": "https://www.ceragon.com/products/ip-50gp", "note": "2 x 1/10/25 GbE SFP28, 6 x 1/10 GbE SFP+ and 4 radio ports. Radio connectors are represented as SFP+ because the pack has no BBU port type."},

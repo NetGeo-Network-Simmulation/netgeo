@@ -7,6 +7,7 @@
       "vendor": "NVIDIA",
       "category": "psu",
       "input": "ac",
+      "inlet_type": "iec-c20",
       "airflow": "front-to-back",
       "power": {
         "rated_w": 3000
@@ -16,6 +17,11 @@
         "device:nvidia-sn5600-spine-400g"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/accessory-and-replacement-parts",
+          "note": "250 V 16 A cord with a C19 connector."
+        },
         "power": {
           "status": "V",
           "source": "https://networking-docs.nvidia.com/sn5000hw/accessory-and-replacement-parts",

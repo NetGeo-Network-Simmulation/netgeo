@@ -18,7 +18,7 @@ Also checks each pack's manifest.json: id present and matching its directory
 name, and device_count matching the number of devices actually found under
 devices/*.json — cheap, real drift checks for a drop-in-JSON mechanism.
 
-Sourcing rules (R1..R5, `source_findings`): every shipped number comes from its maker's page. The hosts that
+Sourcing rules (R1..R6, `source_findings`): every shipped number comes from its maker's page. The hosts that
 count as the maker's own are in network/devices/source_hosts.json; its `known_failures` lists what does not
 pass yet and may only shrink (an entry that passes is a finding too).
     R1 a V entry on one of the maker's hosts (or a shared regulator/standards host), and none on another host
@@ -26,6 +26,7 @@ pass yet and may only shrink (an entry that passes is a finding too).
     R3 no wattage or weight that is only UNVERIFIED (a size may stay: the model is drawn with it, labelled estimated)
     R4 a vendor-neutral item is marked `generic` and carries no size or watts; a NetGeo design is marked `own_design`
     R5 R1 for room_equipment.json
+    R6 a -48 V supply names what its cable ends in (inlet_type), with a provenance entry; so does every other inlet_type
 
 Usage: python3 scripts/validate_packs.py   (exit 1 on findings)
 """
@@ -120,6 +121,12 @@ def _item_rules(item: dict, hosts: list[str], module: bool) -> dict[str, str]:
             out["R2"] = f"{block}.{key} {value} has no provenance entry"
         elif entry and entry.get("status") != "V" and (block == "power" or key.startswith("weight")):
             out["R3"] = f"{block}.{key} {value} is UNVERIFIED: use null"
+    supply = item if module and item.get("category") == "psu" else item.get("power_supply") or {}
+    entry = provenance.get("inlet_type" if module else "power_supply_inlet")
+    if supply.get("inlet_type") and not entry:
+        out["R6"] = "inlet_type has no provenance entry"
+    elif supply.get("input") == "dc" and supply.get("kind") != "external-adapter" and not supply.get("inlet_type"):
+        out["R6"] = "a DC supply without inlet_type: what does its cable end in?"
     if "weight_g" in blocks["physical"]:
         out["R2"] = "weight_g: the unit is weight_kg"
     if any(p.get("type") == "eth" and (p.get("speed_mbps") or 0) > 10000 for p in item.get("ports") or []):

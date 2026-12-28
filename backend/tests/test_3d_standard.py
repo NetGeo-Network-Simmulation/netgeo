@@ -18,6 +18,9 @@ DEVICES = triage.pack_devices()
 FLAT_KINDS = {"ap", "host", "odf", "patch", "duct", "pdu", "dc-pdu", "ats", "battery"}  # no rack rear to speak of
 TOL_MM, MAX_BYTES, MAX_TOTAL = 3.0, 1_500_000, 35_000_000
 
+# pack `inlet_type` -> the inlet the model draws for it, where the names differ
+INLETS = {t: t for t in ("iec-c14", "iec-c20", "dc-plug")} | {"dc-ring-lug": "dc-terminal", "dc-two-hole-lug": "dc-studs"}
+
 NO_ATLAS = "a build_assets.py model of plain materials, no printed face"
 FEW = "the maker's pages in the pack state no more parts for the rear"
 ALLOW: dict[str, dict[str, str]] = {
@@ -104,6 +107,13 @@ def _failures(key: str) -> dict[str, str]:
     missing = {m for m in missing if f"slot_{m.replace('_bay_', '')}" not in nodes}
     if missing:
         bad["anchors"] = f"no {sorted(missing)[:4]}"
+    # 10: power inlets of a supply that is built in, of the kind the pack names
+    supply = dev.get("power_supply") or {}
+    if phys.get("ru") and supply.get("count") and supply.get("input") in ("ac", "dc", "ac-hvdc") and supply.get("kind") != "external-adapter" and not any(s["slot_type"] == "psu" for s in slots):
+        inlets = [e.get("type", "") for n, e in nodes.items() if n.startswith("inlet_")]
+        fits = INLETS.get(supply.get("inlet_type"), "dc-" if supply["input"] == "dc" else "iec-")
+        if len(inlets) < supply["count"] or not all(t.startswith(fits) for t in inlets):
+            bad["inlets"] = f"{inlets} for {supply['count']} x {supply.get('inlet_type') or supply['input']}"
     # 7: legible faces
     if dev["kind"] != "ap":
         if not face:

@@ -88,6 +88,7 @@
         "kind": "shelf-feed",
         "count": 2,
         "input": "dc",
+        "inlet_type": "dc-plug",
         "note": "Two front -48 VDC power connectors are verified. Nominal -48 VDC; operating -38.0 to -58.5 VDC; the public material does not state whether the two feeds are redundant, so no redundancy flag is stored."
       },
       "physical": {
@@ -101,6 +102,11 @@
         "fan_trays": 1
       },
       "field_provenance": {
+        "power_supply_inlet": {
+          "status": "UNVERIFIED",
+          "source": "https://tempestns.com/wp-content/uploads/2022/09/Ericsson-KDU-137001511-Baseband-6648-Datasheet.pdf",
+          "note": "ET20 A connector, one per feed, at the front; read from a copy of the Ericsson data sheet (table 7) on a reseller site."
+        },
         "base_sku": {
           "status": "UNVERIFIED",
           "source": "https://nsso.cdot.in/public/latest_updates/ITSAR207012403.pdf",
@@ -1196,11 +1202,17 @@
         "kind": "dc-input",
         "count": 1,
         "input": "dc",
+        "inlet_type": "dc-plug",
         "redundant": false,
         "note": "Two-pin OCTIS -48 VDC power interface."
       },
       "physical": {"ru": 0, "form_factor": "pole-mount", "width_mm": 621.9, "depth_mm": 153.3, "weight_kg": 23.7, "height_mm": 482.1},
       "field_provenance": {
+        "power_supply_inlet": {
+          "status": "V",
+          "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf",
+          "note": "Two-pin OCTIS connector."
+        },
         "dimensions": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "G2 base node: 621.9 x 482.1 x 153.3 mm (W x H x D), 23.7 kg."},
         "port_inventory": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "Two SFP+ data ports, one Gigabit Ethernet data port and one Gigabit Ethernet management port; only one data port is active at a time."},
         "power_typical_w": {"status": "V", "source": "https://resourcesapi.taranawireless.com/storage/resource_files/documentation/1765240715_IG-BN-2025-12-08.pdf", "note": "G2 uses about 420 W."},

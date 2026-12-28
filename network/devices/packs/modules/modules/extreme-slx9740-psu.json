@@ -121,6 +121,7 @@
       "vendor": "Extreme",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-plug",
       "airflow": "front-to-back",
       "power": {
         "rated_w": 1600
@@ -136,6 +137,11 @@
         "device:extreme-slx-9740-40c"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/HW/20.2.1/slx9740/GUID-4FF648FE-508E-4913-90AC-8BEC011E179A.shtml",
+          "note": "The supplied cable ends in a connector that is plugged into the supply; the connector type is not named."
+        },
         "power": {
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-E1E1AFAF-728B-4F4E-A53D-4A20DFCC0BCC.shtml",

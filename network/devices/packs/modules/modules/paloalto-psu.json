@@ -7,6 +7,7 @@
       "vendor": "Palo Alto Networks",
       "category": "psu",
       "input": "ac",
+      "inlet_type": "iec-c20",
       "power": {
         "rated_w": 2700
       },
@@ -14,6 +15,11 @@
         "device:paloalto-pa5550-dc-ngfw"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-electrical-specifications/pa-5500-series-firewall-power-cord-types",
+          "note": "The listed cords end in a C19 connector."
+        },
         "power": {
           "status": "V",
           "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-specifications/pa-5500-series-firewall-electrical-specifications",
@@ -37,6 +43,7 @@
       "vendor": "Palo Alto Networks",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-plug",
       "power": {
         "rated_w": null
       },
@@ -44,6 +51,11 @@
         "device:paloalto-pa5550-dc-ngfw"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/pa-5500-series-firewall-installation/connect-power-to-the-pa-5500-series-firewall",
+          "note": "Both leads go into a connector that is plugged into the supply and held by a strap; the type is not named."
+        },
         "power": {
           "status": "UNVERIFIED",
           "source": "https://docs.paloaltonetworks.com/hardware/pa-5500-hardware-reference/before-you-begin/parts-list-and-required-tools",
@@ -117,6 +129,7 @@
       "vendor": "Palo Alto Networks",
       "category": "psu",
       "input": "dc",
+      "inlet_type": "dc-ring-lug",
       "power": {
         "rated_w": 450
       },
@@ -124,6 +137,11 @@
         "device:paloalto-pa3410-ngfw"
       ],
       "field_provenance": {
+        "inlet_type": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/connect-power-pa-3400-series/connect-dc-power-to-a-pa-3400-series-firewall.html",
+          "note": "Ring lugs on the positive and negative terminal screws."
+        },
         "power": {
           "status": "V",
           "source": "https://docs.paloaltonetworks.com/hardware/pa-3400-hardware-reference/pa-3400-series-specifications/electrical-specs-pa-3400-series",

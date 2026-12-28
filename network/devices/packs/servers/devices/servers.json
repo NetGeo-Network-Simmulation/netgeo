@@ -687,8 +687,9 @@
         "depth_mm": 755,
         "height_mm": 130
       },
-      "power_supply": {"kind": "internal-unspecified", "count": 2, "input": "ac", "redundant": true, "note": "Two IEC 60320-C20 inlets, redundant; the Everpure datasheet prints no PSU wattage, part number or hot-swap statement, so no bays are modelled."},
+      "power_supply": {"kind": "internal-unspecified", "count": 2, "input": "ac", "inlet_type": "iec-c20", "redundant": true, "note": "Two IEC 60320-C20 inlets, redundant; the Everpure datasheet prints no PSU wattage, part number or hot-swap statement, so no bays are modelled."},
       "field_provenance": {
+        "power_supply_inlet": {"status": "UNVERIFIED", "source": "https://netboxlabs.com/ndx/purestorage/purestorage-flasharray-x70-r5/", "note": "2 x IEC 60320-C20 inlets, from the NetBox community database; no Everpure page read."},
         "power_supply": {"status": "UNVERIFIED", "source": "https://netboxlabs.com/ndx/purestorage/purestorage-flasharray-x70-r5/", "note": "secondary only, checked 2026-10-25: 2 x IEC 60320-C20 inlets, redundant, from the NetBox community database (netboxlabs.com). purestorage.com (Everpure) FlashArray//X datasheet gives only whole-system typical/peak power (1,370-1,616 W for //X70 R5) and states no inlet type, PSU redundancy or management-port set."},
         "ru": {
           "status": "V",
