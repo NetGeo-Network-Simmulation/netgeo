@@ -40,10 +40,30 @@ def _net(addr: str, mask: str | None) -> IPv4Network:
     return IPv4Network((addr, str(IPv4Address(int(IPv4Address(mask)) ^ 0xFFFFFFFF))), strict=False)
 
 
+_REDIST = {"connected": ("connected",), "direct": ("connected",), "static": ("static",), "bgp": ("ebgp", "ibgp"), "isis": ("isis",), "rip": ("rip",)}
+
+
+def _all_routes(lines: list[str], w: list[str]) -> bool:
+    """A ``redistribute`` without a route-map, or with one that permits everything (no ``match``): the simulation has no redistribution filter."""
+    if "route-map" not in w[:-1]:
+        return True
+    head, on, seen = ["route-map", w[w.index("route-map") + 1]], False, False
+    for raw in lines:
+        t = raw.split()
+        if not raw.startswith(" "):
+            on = t[:2] == head and t[2:3] != ["deny"]
+            seen |= on
+            if t[:2] == head and t[2:3] == ["deny"]:
+                return False
+        elif on and t[:1] == ["match"]:
+            return False
+    return seen
+
+
 def parse_ospf(lines: list[str]) -> dict | None:
     """``{"router_id", "nets": [(IPv4Network, area)], "hello", "dead", "iface_timers"}`` or None without ``router ospf``."""
     out: dict = {"router_id": None, "nets": [], "hello": None, "dead": None, "passive": set(), "active": set(), "default": None,
-                 "iface": {}, "area_auth": {}, "ifaces": {}}
+                 "iface": {}, "area_auth": {}, "ifaces": {}, "redistribute": {}}
     on, ctx = False, ""
     for raw in lines:
         st = raw.strip()
@@ -68,6 +88,10 @@ def parse_ospf(lines: list[str]) -> dict | None:
                     out["active"].add(w[-1])
                 elif w[0] == "area" and len(w) >= 3 and w[2] == "authentication":
                     out["area_auth"][_area(w[1])] = "md5" if w[3:4] == ["message-digest"] else "text"
+                elif w[0] == "redistribute" and len(w) >= 2 and _all_routes(lines, w):
+                    for src in _REDIST.get(w[1], ()):
+                        out["redistribute"][src] = {"metric": int(w[w.index("metric") + 1]) if "metric" in w[:-1] else 1 if w[1] == "bgp" else 20,
+                                                    "metric_type": int(w[w.index("metric-type") + 1][-1]) if "metric-type" in w[:-1] else 2}
                 elif w[:2] == ["default-information", "originate"]:
                     out["default"] = ("always" in w, int(w[w.index("metric") + 1]) if "metric" in w else 1,
                                       int(w[w.index("metric-type") + 1]) if "metric-type" in w else 2)
@@ -139,7 +163,28 @@ def as_ios(nos: str, lines: list[str]) -> list[str]:
             out.append(f" network {w[1]}/{w[2]}" if w[2].isdigit() else f" network {w[1]} mask {w[2]}")
         elif top.startswith("router bgp") and nos == "vrp" and w[0] == "peer" and w[2:] == ["advertise-community"]:
             out.append(f" neighbor {w[1]} send-community")
-        elif top.startswith("router bgp") and nbr and w[0] == "send-community":
+        elif top.startswith("router bgp") and nos == "vrp" and w[0] == "peer" and len(w) >= 3 and (what := {
+                "next-hop-local": "next-hop-self", "reflect-client": "route-reflector-client", "ignore": "shutdown"}.get(w[2])):
+            out.append(f" neighbor {w[1]} {what}")
+        elif top.startswith("router bgp") and nos == "vrp" and w[0] == "peer" and w[2:3] == ["connect-interface"] and len(w) >= 4:
+            out.append(f" neighbor {w[1]} update-source {w[3]}")
+        elif top.startswith("router ospf") and nos == "vrp" and w[0] == "import-route" and len(w) >= 2:
+            src = {"direct": "connected", "static": "static", "bgp": "bgp", "isis": "isis", "rip": "rip"}.get(w[1])
+            if src and "route-policy" not in w:
+                cost = f" metric {w[w.index('cost') + 1]}" if "cost" in w[:-1] else " metric 1"
+                out.append(f" redistribute {src}{cost}" + (f" metric-type {w[w.index('type') + 1]}" if "type" in w[:-1] else ""))
+        elif top.startswith("router ospf") and nos == "vrp" and w[:1] == ["default-route-advertise"]:
+            out.append(" default-information originate" + (" always" if "always" in w else ""))
+        elif top.startswith("interface ") and nos == "vrp" and w[0] == "ospf" and len(w) >= 3:
+            if w[1] == "cost":
+                out.append(f" ip ospf cost {w[2]}")
+            elif w[1] == "timer" and w[2:3] in (["hello"], ["dead"]) and len(w) == 4:
+                out.append(f" ip ospf {w[2]}-interval {w[3]}")
+            elif w[1] == "authentication-mode" and w[2] in ("md5", "hmac-md5") and len(w) >= 5:
+                out += [" ip ospf authentication message-digest", f" ip ospf message-digest-key {w[3]} md5 {w[-1]}"]
+            elif w[1] == "authentication-mode" and w[2] == "simple" and len(w) >= 4:
+                out += [" ip ospf authentication", f" ip ospf authentication-key {w[-1]}"]
+        elif top.startswith("router bgp") and nbr and w[0] in ("send-community", "next-hop-self", "route-reflector-client", "update-source", "shutdown"):
             out.append(f" neighbor {nbr} {st}")
         elif top.startswith("router bgp") and w[0] == "neighbor" and len(w) == 2:
             nbr = w[1]
@@ -150,10 +195,16 @@ def as_ios(nos: str, lines: list[str]) -> list[str]:
     return out + tail
 
 
+def live_junos(lines: list[str]) -> list[str]:
+    """``set`` lines without those a ``deactivate`` line switches off."""
+    off = [tuple(ln.split()[1:]) for ln in lines if ln.startswith("deactivate ")]
+    return [ln for ln in lines if not any(tuple(ln.split()[1:len(p) + 1]) == p for p in off)] if off else lines
+
+
 def parse_junos(lines: list[str]) -> dict | None:
     """Same shape as :func:`parse_ospf` from committed ``set protocols ospf area A interface IF [hello-interval|dead-interval N]``
     lines (``nets`` is empty, ``ifaces`` maps port -> area)."""
-    out: dict = {"router_id": None, "nets": [], "ifaces": {}, "hello": None, "dead": None, "passive": set()}
+    out: dict = {"router_id": None, "nets": [], "ifaces": {}, "hello": None, "dead": None, "passive": set(), "iface": {}}
     on = False
     for raw in lines:
         w = raw.split()
@@ -167,7 +218,13 @@ def parse_junos(lines: list[str]) -> dict | None:
                 if w[7:8] == ["passive"]:
                     out["passive"].add(port)
                 elif w[7:8] in (["hello-interval"], ["dead-interval"]) and len(w) == 9:
-                    out["hello" if w[7][0] == "h" else "dead"] = float(w[8])
+                    out["iface"].setdefault(port, {})[w[7][0]] = float(w[8])
+                elif w[7:8] == ["metric"] and len(w) == 9:
+                    out["iface"].setdefault(port, {})["cost"] = int(w[8])
+                elif w[7:9] == ["authentication", "simple-password"] and len(w) >= 10:
+                    out["iface"].setdefault(port, {}).update(type="text", key=w[-1].strip('"'))
+                elif w[7:9] == ["authentication", "md5"] and w[10:11] == ["key"] and len(w) >= 12:
+                    out["iface"].setdefault(port, {}).update(type="md5", md5=f"{w[9]}:{w[11].strip(chr(34))}")
         except (ValueError, IndexError):
             continue
     return out if on else None
@@ -253,6 +310,15 @@ def _sync_lags(s: CliSession) -> None:
                 got = ciscofam.facts(s.runcfg.lines)[0].get(name, {})
                 lag.ips, lag.enabled = list(got.get("ips", ())), not got.get("shut")
             else:
+                if dev.nos == "ios" and f"interface {name}" not in s.runcfg.lines:  # IOS creates the port-channel with its first member's settings
+                    at = next((i for i, ln in enumerate(s.runcfg.lines) if ln == f"interface {members[0]}"), None)
+                    block = []
+                    for ln in s.runcfg.lines[at + 1:] if at is not None else ():
+                        if not ln.startswith(" "):
+                            break
+                        if ln.split()[:1] == ["switchport"] or ln.strip() == "no switchport":
+                            block.append(ln)
+                    s.runcfg.lines[at if at is not None else len(s.runcfg.lines):at if at is not None else len(s.runcfg.lines)] = [f"interface {name}", *block, "!"]
                 _replay_block(s, name)
 
 
@@ -432,6 +498,18 @@ def _sync_svis(s: CliSession, was: str) -> None:
     dev.sync_connected_routes()
 
 
+def _access_uses(lines: list[str], vlan: int) -> int:
+    return sum(ln.split() == ["switchport", "access", "vlan", str(vlan)] for ln in lines)
+
+
+def drop_vlan(s: CliSession, vlan: int) -> None:
+    """``no vlan N``: the VLAN is gone. Its ports carry nothing and its SVI goes down until the VLAN is made again, by ``vlan N`` or
+    by a new ``switchport access vlan N``. VLANs that never had a block of their own (labs built in the UI) are left alone."""
+    gone = s.device.__dict__.setdefault("removed_vlans", {})
+    gone[vlan] = _access_uses(s.runcfg.lines, vlan)
+    sync(s)
+
+
 def _sync_vlan_state(s: CliSession) -> None:
     """``vlan N`` / ``shutdown`` (or ``state suspend``): the VLAN stops forwarding on this switch and its SVI goes down (N-67)."""
     from engine.netstack.switching import Switch
@@ -445,7 +523,13 @@ def _sync_vlan_state(s: CliSession) -> None:
             vlans = [int(v) for v in w[1].split(",") if v.isdigit()] if w[:1] == ["vlan"] and len(w) == 2 else []
         elif vlans and (w == ["shutdown"] or w == ["state", "suspend"]):
             down.update(vlans)
-    s.device.suspended_vlans = down
+    made = {int(v) for ln in s.runcfg.lines if ln.startswith("vlan ") and len(ln.split()) == 2 for v in ln.split()[1].split(",") if v.isdigit()}
+    gone = s.device.__dict__.get("removed_vlans")
+    if gone is None:  # a rebuilt lab: what was down without a `shutdown` in the text had been removed
+        gone = s.device.removed_vlans = {v: _access_uses(s.runcfg.lines, v) for v in s.device.suspended_vlans - made}
+    for v in [v for v, uses in gone.items() if v in made or _access_uses(s.runcfg.lines, v) > uses]:
+        del gone[v]
+    s.device.suspended_vlans = down | set(gone)
 
 
 def _sync_nat_dhcp_ios(s: CliSession) -> None:
@@ -673,7 +757,7 @@ def _classful(addr: str) -> IPv4Network:
 def parse_bgp(lines: list[str]) -> dict | None:
     """``{"asn", "router_id", "neighbors": {ip: asn}, "networks": [IPv4Network], "connected": bool, "opts": {ip: {flag}},
     "cluster_id"}`` from ``router bgp``."""
-    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False, "opts": {}, "cluster_id": None}
+    out: dict = {"asn": None, "router_id": None, "neighbors": {}, "networks": [], "connected": False, "opts": {}, "source": {}, "cluster_id": None}
     ctx = ""
     for raw in lines:
         st = raw.strip()
@@ -693,9 +777,11 @@ def parse_bgp(lines: list[str]) -> dict | None:
             elif w[0] == "neighbor" and w[2:3] == ["remote-as"] and len(w) == 4:
                 ras = out["asn"] if w[3] == "internal" else int(w[3])
                 out["neighbors"][IPv4Address(w[1])] = ras
-            elif w[0] == "neighbor" and len(w) >= 3 and w[2] in ("route-reflector-client", "next-hop-self"):
-                flag = "rr_client" if w[2][0] == "r" else "next_hop_self_all" if w[3:4] == ["all"] else "next_hop_self"
+            elif w[0] == "neighbor" and len(w) >= 3 and w[2] in ("route-reflector-client", "next-hop-self", "shutdown"):
+                flag = "shutdown" if w[2] == "shutdown" else "rr_client" if w[2][0] == "r" else "next_hop_self_all" if w[3:4] == ["all"] else "next_hop_self"
                 out["opts"].setdefault(IPv4Address(w[1]), set()).add(flag)
+            elif w[0] == "neighbor" and w[2:3] == ["update-source"] and len(w) >= 4:
+                out["source"][IPv4Address(w[1])] = "".join(w[3:])
             elif w[0] == "neighbor" and w[2:3] == ["send-community"] and (not w[3:] or {"standard", "both"} & set(w[3:])):
                 out["opts"].setdefault(IPv4Address(w[1]), set()).add("community")
             elif w[:2] == ["bgp", "cluster-id"] and len(w) == 3:
@@ -881,7 +967,7 @@ def sync_junos_policy(s: CliSession, cfg: dict | None = None) -> None:
     """Import/export policies of the committed config onto the live peers; Junos re-runs them at commit."""
     from engine.netstack.cli import vshow
 
-    cfg = cfg or parse_junos_bgp(s.runcfg.lines)
+    cfg = cfg or parse_junos_bgp(live_junos(s.runcfg.lines))
     p = next((p for p in getattr(s.device, "processes", ()) if p.proto == "bgp"), None)
     if cfg and p is not None and (any(cfg["policy"].values()) or getattr(p, "cli_policy", False)):
         p.cli_policy = True
@@ -914,7 +1000,9 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
         cur.from_cli = True
     elif cfg["router_id"]:
         cur.router_id = cfg["router_id"]
-    mine = getattr(cur, "from_cli", False)  # a speaker built from intent.bgp only gains console peers/networks
+    mine = getattr(cur, "from_cli", False)
+    cur.strict_source = mine and dev.nos in ("ios", "eos", "nxos", "vrp")
+    # a speaker built from intent.bgp only gains console peers/networks
     for ip in [ip for ip in cur.peers if mine and ip not in cfg["neighbors"]]:
         cur.shutdown_neighbor(net, ip)
         del cur.peers[ip]
@@ -924,12 +1012,23 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
         if ip in cur.peers:
             cur.shutdown_neighbor(net, ip)
         cur.add_neighbor(ip, ras)
+        cur.peers[ip].admin_down = "shutdown" in cfg.get("opts", {}).get(ip, ())
+        cur.peers[ip].update_source = cfg.get("source", {}).get(ip)
         if cur._started:
             cur._begin_connect(net, cur.peers[ip])
     changed = mine and cur.cluster_id != cfg.get("cluster_id")
     cur.cluster_id = cfg.get("cluster_id") if mine else cfg.get("cluster_id") or cur.cluster_id
     for ip in cfg["neighbors"]:
         flags, peer = cfg.get("opts", {}).get(ip, set()), cur.peers[ip]
+        if mine and "shutdown" in flags:
+            cur.shutdown_neighbor(net, ip)
+        elif mine:
+            cur.no_shutdown_neighbor(net, ip)
+        if mine and peer.update_source != (src := cfg.get("source", {}).get(ip)):  # the session moves to the new address
+            peer.update_source = src
+            if cur._started and not peer.admin_down:
+                cur.shutdown_neighbor(net, ip)
+                cur.no_shutdown_neighbor(net, ip)
         new = ("rr_client" in flags, "next_hop_self" in flags or "next_hop_self_all" in flags, "next_hop_self_all" in flags)
         if not mine:  # intent.bgp flags stay; the console only adds
             new = tuple(a or b for a, b in zip(new, (peer.rr_client, peer.next_hop_self, peer.next_hop_self_all)))
@@ -942,6 +1041,8 @@ def apply_bgp(s: CliSession, cfg: dict | None) -> None:
             changed = True
     if changed and cur._started:
         cur._advertise_all(net)
+    if mine and dev.nos in ("ios", "nxos", "vrp"):
+        cur.network_needs_route = True
     nets = list(dict.fromkeys(cfg["networks"]))
     if cfg["connected"]:
         nets += [i.network for ifc in dev.interfaces.values() if not ifc.uncabled for i in ifc.ips if i.network not in nets]
@@ -1460,8 +1561,7 @@ def sync(s: CliSession) -> None:
 def apply_routing(s: CliSession, lines: list[str]) -> None:
     """BGP + OSPF from running-config statements: IOS shape, Junos ``set`` lines, NX-OS/XR/VRP through :func:`as_ios`."""
     dev = s.device
-    if dev.nos != "junos":
-        lines = as_ios(dev.nos, lines)
+    lines = live_junos(lines) if dev.nos == "junos" else as_ios(dev.nos, lines)
     bgp = parse_junos_bgp(lines) if dev.nos == "junos" else parse_bgp(lines)
     if bgp and dev.nos == "junos":
         bgp["networks"] = junos_export(dev, bgp.pop("export"), bgp.pop("discard"))
@@ -1485,6 +1585,8 @@ def apply_routing(s: CliSession, lines: list[str]) -> None:
                             and (cur.hello_interval, cur.dead_interval) == (hello, dead)
                             and set(cur.iface_names or ()) == set(joined)):
         apply_ospf_iface(s.net, cur, cfg)
+        if cur.redistribute != cur._parse_redistribute(cfg.get("redistribute")):
+            cur.set_redistribute(s.net, cfg.get("redistribute"))
         return
     if cur is not None:
         cur.stop()
@@ -1492,6 +1594,7 @@ def apply_routing(s: CliSession, lines: list[str]) -> None:
     if cur is not None:
         proc.replace(cur)
     proc.default_info = default
+    proc.redistribute = proc._parse_redistribute(cfg.get("redistribute"))
     proc.from_cli = True
     proc.pid = cfg.get("pid") or "1"  # the configured process id, shown by `show ip ospf ...` (N-35)
     apply_ospf_iface(s.net, proc, cfg)
@@ -1531,8 +1634,12 @@ def apply_ospf_iface(net, proc, cfg: dict) -> None:
 def replay_ospf_iface(s: CliSession) -> None:
     """A rebuilt lab (Stop/Play) runs OSPF from the stored intent: put the console's per-interface settings back."""
     proc = next((p for p in getattr(s.device, "processes", ()) if p.proto == "ospf"), None)
-    cfg = parse_ospf(s.runcfg.lines) if proc is not None and s.runcfg is not None else None
+    if proc is None or s.runcfg is None:
+        return
+    nos = s.device.nos
+    cfg = parse_junos(live_junos(s.runcfg.lines)) if nos == "junos" else parse_ospf(as_ios(nos, s.runcfg.lines))
     if cfg is not None:
+        proc.default_info = cfg.get("default")
         apply_ospf_iface(s.net, proc, cfg)
 
 

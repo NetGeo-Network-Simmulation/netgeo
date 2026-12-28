@@ -34,6 +34,7 @@ from app.models import (
     Scenario,
     Site,
 )
+from app.models.schemas import WhatIfScenario
 from app.utils.ids import new_id
 
 ARCHIVE_FORMAT = "netgeo-archive"
@@ -58,6 +59,7 @@ _SECTIONS: dict[str, type] = {
     "configs": ConfigArtifact,
     "fiber_paths": FiberPath,
     "rf_studies": RfStudy,
+    "whatif": WhatIfScenario,
 }
 
 
@@ -145,8 +147,19 @@ def remap(parsed: dict, new_project_id: str) -> dict:
         # anything unresolved is kept verbatim.
         return iface_map.get(ref) or node_map.get(ref) or ref
 
+    ids = {**node_map, **iface_map, **link_map, **site_map, **rack_map}
+
+    def moved(value):
+        """``value`` with every id of the old project replaced, also inside keys such as ``load:<node>:psu1``."""
+        if isinstance(value, str):
+            return ids.get(value) or ":".join(ids.get(x, x) for x in value.split(":"))
+        if isinstance(value, dict):
+            return {moved(k): moved(v) for k, v in value.items()}
+        return [moved(v) for v in value] if isinstance(value, list) else value
+
     sites = [
-        s.model_copy(update={"id": site_map[s.id], "project_id": new_project_id})
+        s.model_copy(update={"id": site_map[s.id], "project_id": new_project_id,
+                             "room": s.room.model_copy(update={"dark": moved(s.room.dark)}) if s.room else s.room})
         for s in parsed["sites"]
     ]
     racks = [
@@ -155,6 +168,7 @@ def remap(parsed: dict, new_project_id: str) -> dict:
                 "id": rack_map[r.id],
                 "project_id": new_project_id,
                 "site_id": site_map.get(r.site_id) if r.site_id else None,
+                "breakers": moved(r.breakers), "unfed": moved(r.unfed),
             }
         )
         for r in parsed["racks"]
@@ -217,8 +231,15 @@ def remap(parsed: dict, new_project_id: str) -> dict:
         for f in parsed["power_feeds"]
     ]
     scenarios = [
-        s.model_copy(update={"id": new_id(), "project_id": new_project_id})
+        s.model_copy(update={"id": new_id(), "project_id": new_project_id,
+                             "steps": [x.model_copy(update={"params": moved(x.params)}) for x in s.steps]})
         for s in parsed["scenarios"]
+    ]
+    whatif = [
+        w.model_copy(update={"id": new_id(), "project_id": new_project_id,
+                             "mutations": [m.model_copy(update={"target_id": moved(m.target_id)}) for m in w.mutations],
+                             "probes": [p.model_copy(update={"src": moved(p.src), "dst": moved(p.dst)}) for p in w.probes]})
+        for w in parsed.get("whatif", [])
     ]
     configs = [
         c.model_copy(
@@ -245,4 +266,5 @@ def remap(parsed: dict, new_project_id: str) -> dict:
         "configs": configs,
         "fiber_paths": fiber_paths,
         "rf_studies": rf_studies,
+        "whatif": whatif,
     }

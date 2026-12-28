@@ -206,6 +206,7 @@ CFG = _pats([
     ("vrf context <name?>", "vrfctx", "g"), ("vlan <id?>", "vlan", "g"),
     ("route-map <name> <action> <seq?>", "rmapblk", "g"),
     ("ip access-list <name?>", "acl", "g"),
+    ("<seq>", "aceno", "acl"),
     *[(f"{seq}{a} <rest...>", "ace", "acl") for seq in ("", "<seq> ") for a in ("permit", "deny", "remark")],
     ("ip domain-lookup", "cfg", "g"),
     *[(f"ip {k} <rest...>", "cfg", "g") for k in _IP_GEN],
@@ -1003,7 +1004,7 @@ def h_cfg(s, c):
 
 
 _SHARED = ("noop", "ghost", "hostname", "desc", "shut", "vname", "rid", "rd", "swmode", "swaccess", "swnative",
-           "swtrunk", "vlan", "mtu")
+           "swtrunk", "vlan", "mtu", "aceno")
 FAM.handlers.update({
     **{n: getattr(iosxe, "h_" + n) for n in _SHARED},
     "switchport": eos.h_switchport, "ghost_ospf": iosxe.h_ghost, "ghost_bgp": iosxe.h_ghost,

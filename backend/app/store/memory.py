@@ -364,6 +364,7 @@ class MemoryRepository:
             "configs": [c for c in self._configs.values() if c.node_id in node_ids],
             "fiber_paths": [f for f in self._fiber_paths.values() if f.project_id == pid],
             "rf_studies": [s for s in self._rf_studies.values() if s.project_id == pid],
+            "whatif": [s for s in self._whatif.values() if s.project_id == pid],
         }
 
     async def topology(self, pid: str) -> Topology:
@@ -434,6 +435,10 @@ class MemoryRepository:
                 for k, v in patch.items()
                 if v is not None or k in self._NULLABLE_NODE_FIELDS
             }
+            if (name := filtered.get("name")) and name != node.name and any(
+                    n.name == name and n.id != nid and n.project_id == node.project_id for n in self._nodes.values()):
+                from app.exceptions.base import Conflict
+                raise Conflict(f"another device is already named {name!r}", code="name_taken")
             # site_id is the truth. A node placed into a rack inherits the rack's
             # site so the two can never disagree; reject rather than reconcile
             # afterwards (NG-PH-01 A1.3).

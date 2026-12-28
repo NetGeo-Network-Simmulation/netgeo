@@ -149,7 +149,7 @@ def _vendor_cli_nos(device_type_id: str) -> str | None:
     from engine.netstack.cli.dialects import canonical_nos
 
     dt = device_index().get(device_type_id)
-    return next((canonical_nos(str(x)) for x in (dt.nos if dt else []) if canonical_nos(str(x)) in ("fortios", "panos")), None)
+    return next((canonical_nos(str(x)) for x in ((dt.nos or []) if dt else []) if canonical_nos(str(x)) in ("fortios", "panos")), None)
 
 
 def _ros_bridge_plan(node) -> dict | None:
@@ -384,7 +384,7 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             b,
             bandwidth_bps=float(l.bandwidth) * _MBPS,
             delay=(l.delay + _num(q.get("latency_ms"), 0, 10_000)) / 1000.0,
-            loss=min(100.0, l.loss + _num(q.get("loss_pct"), 0, 100)),
+            loss=min(1.0, l.loss + _num(q.get("loss_pct"), 0, 100) / 100.0),
             mtu=l.mtu,
             up=str(l.status) == "up" and not ends & unpowered and not q.get("down"),
             kind=str(l.type),
@@ -592,6 +592,8 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             ebgp_requires_policy=bool(bgp_cfg.get("ebgp_requires_policy", False)),
         )
         proc.cluster_id = bgp_cfg.get("cluster_id") or None
+        proc.network_needs_route = bool(bgp_cfg.get("network_needs_route"))
+        proc.strict_source = bool(bgp_cfg.get("strict_source"))
         proc.from_cli = bool(bgp_cfg.get("console"))  # the console edits/removes its peers after a rebuild (R02)
         rmaps: dict[str, RouteMap] = {}
         for name, entries in (bgp_cfg.get("route_maps") or {}).items():
@@ -615,7 +617,10 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                     route_map_out=rmaps.get(rm_out, RouteMap()) if rm_out else None,
                 )
                 proc.peers[IPv4Address(nb["ip"])].next_hop_self_all = bool(nb.get("next_hop_self_all", False))
-                proc.peers[IPv4Address(nb["ip"])].send_community = bool(nb.get("send_community", True))
+                peer = proc.peers[IPv4Address(nb["ip"])]
+                peer.send_community = bool(nb.get("send_community", True))
+                peer.admin_down = bool(nb.get("shutdown", False))
+                peer.update_source = nb.get("update_source") or None
             except (KeyError, ValueError) as exc:
                 logger.warning("%s: bad bgp neighbor %r: %s", dev.name, nb, exc)
         # networks: "10.0.0.0/24" or {"prefix": ..., "communities": [...]}
@@ -679,6 +684,7 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
                     lease_s=int(pool.get("lease_s", 86400)),
                     range_start=int(pool.get("range_start", 10)),
                     range_end=int(pool.get("range_end", 250)),
+                    excluded=tuple((int(lo), int(hi)) for lo, hi in pool.get("excluded") or ()),
                 )
             )
         except (KeyError, ValueError) as exc:
@@ -808,6 +814,7 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
 
             junos.sim_filters(s.device, s.j.active)
             cfgsim._sync_stp(s)
+            cfgsim.replay_ospf_iface(s)
             cfgsim.sync_junos_policy(s)
             continue
         if nos == "ios":
@@ -818,10 +825,9 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
             from engine.netstack.cli import cfgsim
 
             cfgsim._sync_stp(s)  # per-port STP cost / port-priority / BPDU guard (N-41)
+        if nos in ("ios", "eos", "nxos", "vrp"):
+            cfgsim.replay_ospf_iface(s)  # per-interface OSPF hello/dead/cost/auth (N-65), default-information
         if nos in ("ios", "eos"):
-            from engine.netstack.cli import cfgsim
-
-            cfgsim.replay_ospf_iface(s)  # per-interface OSPF hello/dead/cost/auth (N-65)
             cfgsim._sync_gre(s)  # GRE source/destination live only in the console text
         if nos in ("ios", "eos", "nxos", "vrp"):
             from engine.netstack.cli import vshow

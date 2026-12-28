@@ -336,7 +336,8 @@ def test_hostname_changes_prompt_and_config_only(lab):
 def test_ospf_statements_are_running_config_only(lab):
     s, *_ = lab
     _cfg(s, "router ospf 1", "router-id 10.9.9.9", "network 10.5.0.0 0.0.255.255 area 1",
-         "passive-interface Loopback0", "default-information originate", "auto-cost reference-bandwidth 10000")
+         "passive-interface Loopback0", "default-information originate")
+    assert "not simulated" in s.execute("auto-cost reference-bandwidth 10000")
     text = _run(s)
     block = text.split("router ospf 1\n")[1].split("!")[0].splitlines()
     assert " router-id 10.9.9.9" in block and " router-id 10.255.255.1" not in block

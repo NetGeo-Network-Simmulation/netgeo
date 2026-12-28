@@ -196,7 +196,8 @@ def apply(dev, lists, binds) -> None:
     """Install the console-bound ACLs; ACLs set from the node intent on other ports are left alone."""
     old = getattr(dev, "acl4_named", {})
     keep = {(n, t): r for n, ents in old.items() for t, r in ents if r is not None}
-    named = {n: [(t, keep.get((n, t), r)) for t, r in ents] for n, ents in lists.items()}  # counters survive
+    # counters survive, but only of a rule that is still the same one (Junos names rules by position)
+    named = {n: [(t, k if (k := keep.get((n, t))) is not None and k == r else r) for t, r in ents] for n, ents in lists.items()}
     dev.acl4_named = named
     for d, ifname in getattr(dev, "acl4_bound", {}):
         (dev.acl_in if d == "in" else dev.acl_out).pop(ifname, None)
@@ -210,11 +211,46 @@ def apply(dev, lists, binds) -> None:
                 (dev.acl6_in if d == "in" else dev.acl6_out).setdefault(ifname, [])
 
 
+def order(lines: list[str], nos: str) -> str:
+    """Entries of every IPv4 list in the order of their sequence numbers, in the text itself: what runs, what ``show`` prints and what a rebuild
+    reads are then the same. An entry typed without a number goes last. IOS and EOS refuse a number that is taken; NX-OS and VRP edit that entry."""
+    step, note, i = 5 if nos == "vrp" else 10, "", 0
+    while i < len(lines):
+        w = lines[i].split()
+        i += 1
+        if lines[i - 1].startswith(" ") or not (w[:2] == ["ip", "access-list"] or w[:2] == ["acl", "number"]):
+            continue
+        j = i
+        while j < len(lines) and lines[j].startswith(" "):
+            j += 1
+        seen, rest, tail = {}, [], []
+        for ln in lines[i:j]:
+            t = ln.split()
+            if nos == "vrp" and t[:1] == ["rule"]:
+                t = t[1:]
+            if t[1:2] and t[0].isdigit() and t[1] in ("permit", "deny", "remark"):
+                n = int(t[0])
+                if n in seen and nos in ("ios", "eos"):
+                    note = "% Duplicate sequence number\n"
+                    continue
+            elif t[:1] and t[0] in ("permit", "deny", "remark"):
+                n = (max(seen, default=0) // step + 1) * step
+            else:
+                (tail if seen else rest).append(ln)
+                continue
+            seen[n] = ln
+        if seen:
+            lines[i:j] = [*rest, *(seen[n] for n in sorted(seen)), *tail]
+        i = j
+    return note
+
+
 def sync(s) -> str:
     """Re-derive the device's IPv4 ACLs from its running config; a note for ACEs typed but not simulated."""
     dev = s.device
     if s.runcfg is None or not hasattr(dev, "acl_in"):
         return ""
+    dup = order(s.runcfg.lines, dev.nos)
     if dev.nos == "vrp":
         apply(dev, *vrp_acls(s.runcfg.lines))
         return ""
@@ -222,7 +258,7 @@ def sync(s) -> str:
     apply(dev, lists, binds)
     bad = unsupported(s.runcfg.lines)
     new, s.acl4_warned = bad - getattr(s, "acl4_warned", set()), bad
-    return "".join(f"% NetGeo: ACE not simulated (never matches) - {b}\n" for b in sorted(new))
+    return dup + "".join(f"% NetGeo: ACE not simulated (never matches) - {b}\n" for b in sorted(new))
 
 
 def matches(dev, name: str, ace: str) -> int:

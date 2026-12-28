@@ -345,6 +345,7 @@ CFG = _pats([
     ("remark <rest...>", "ace", "acl-std acl-ext acl6"),
     ("<seq> permit <rest...>", "ace", "acl-std acl-ext acl6"), ("<seq> deny <rest...>", "ace", "acl-std acl-ext acl6"),
     ("<seq> remark <rest...>", "ace", "acl-std acl-ext acl6"),
+    ("<seq>", "aceno", "acl-std acl-ext"),
     ("sequence <seq> permit <rest...>", "ace", "acl6"), ("sequence <seq> deny <rest...>", "ace", "acl6"),
     # route-map
     ("match <rest...>", "cfg", "rmap"), ("set <rest...>", "cfg", "rmap"), ("continue <rest...>", "cfg", "rmap"),
@@ -765,7 +766,8 @@ def _range_run(s: CliSession, line: str) -> str:
         res = _dispatch(s, line, 0, _pats_for(s, True), cfg=True)
         out = res if out is None else out
         if not (s.stack and s.stack[-1][1] == f"interface {m}"):
-            s.if_range = None
+            if s.if_range is members:  # a new `interface range` typed inside this one has set its own members
+                s.if_range = None
             return out
         cfgsim.sync(s)
     s.stack.clear()
@@ -1036,7 +1038,9 @@ def h_vlan(s, c):
     if not (c.w[1].isdigit() and 1 <= int(c.w[1]) <= 4094):
         raise Bad(1)
     if c.neg:
-        return _negate(s, f"vlan {c.w[1]}")
+        _negate(s, f"vlan {c.w[1]}")
+        cfgsim.drop_vlan(s, int(c.w[1]))
+        return ""
     _put(s, f"vlan {c.w[1]}", header=True)
     s.dialect.sync(s)
     return ""
@@ -1055,7 +1059,7 @@ def h_dhcppool(s, c):
 def h_natsrc(s, c):
     """`ip nat inside source list ACL interface IF overload` names its outside port; other forms are kept as written."""
     w = list(c.w)
-    if not c.neg and w[2:4] == ["inside", "source"] and "interface" in w[4:]:
+    if w[2:4] == ["inside", "source"] and "interface" in w[4:]:
         at = w.index("interface", 4) + 1
         if at >= len(w):
             raise Incomplete
@@ -1372,6 +1376,22 @@ def h_rt(s, c):
 _PROTOS = _words(
     "ip tcp udp icmp ospf eigrp gre esp ahp pim igmp ipinip sctp nos pcp ahp ipv6 icmpv6"
 )
+
+
+def h_aceno(s, c):
+    """``no 10`` in a list removes entry 10; the number alone is no command."""
+    if not c.neg:
+        raise Incomplete
+    rc, head = s.runcfg, s.stack[-1][1]
+    at = rc.lines.index(head) if head in rc.lines else len(rc.lines)
+    for i in range(at + 1, len(rc.lines)):
+        if not rc.lines[i].startswith(" "):
+            break
+        if rc.lines[i].split()[0] == c.w[0]:
+            del rc.lines[i]
+            s.dialect.sync(s)
+            break
+    return ""
 
 
 def h_ace(s, c):

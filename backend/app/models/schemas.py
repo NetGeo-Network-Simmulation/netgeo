@@ -426,10 +426,10 @@ class LinkCreate(_Base):
     a_iface: str
     b_iface: str
     type: LinkType = LinkType.virtual
-    bandwidth: int = 1000
-    delay: float = 1.0         # ms one-way; keep API-created links realistic too
-    loss: float = 0.0
-    mtu: int = 1500
+    bandwidth: int = Field(1000, ge=1, le=800_000)
+    delay: float = Field(1.0, ge=0, le=10_000)         # ms one-way; keep API-created links realistic too
+    loss: float = Field(0.0, ge=0, le=1)
+    mtu: int = Field(1500, ge=68, le=65_535)
     status: LinkStatus = LinkStatus.up
 
 
@@ -437,10 +437,10 @@ class LinkUpdate(_Base):
     # Re-port (UX-BE): moving an end to another interface keeps the Link id and its Cable.
     a_iface: str | None = None
     b_iface: str | None = None
-    bandwidth: int | None = None
-    delay: float | None = None
-    loss: float | None = None
-    mtu: int | None = None
+    bandwidth: int | None = Field(None, ge=1, le=800_000)
+    delay: float | None = Field(None, ge=0, le=10_000)
+    loss: float | None = Field(None, ge=0, le=1)
+    mtu: int | None = Field(None, ge=68, le=65_535)
     status: LinkStatus | None = None
 
 
@@ -777,7 +777,7 @@ class CableCreate(_Base):
     project_id: str
     link_id: str
     media: CableMedia = CableMedia.cat6
-    length_m: float = 1.0
+    length_m: float = Field(1.0, ge=0)
     label: str = ""
     transceivers: tuple[CableTransceiver | None, CableTransceiver | None] = (None, None)
     cable_profile: str | None = None
@@ -788,7 +788,7 @@ class CableCreate(_Base):
 
 class CableUpdate(_Base):
     media: CableMedia | None = None
-    length_m: float | None = None
+    length_m: float | None = Field(None, ge=0)
     label: str | None = None
     transceivers: tuple[CableTransceiver | None, CableTransceiver | None] | None = None
     cable_profile: str | None = None

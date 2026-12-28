@@ -236,7 +236,7 @@ def c_help(s, a, inp):
 
 # =============================== network ==========================================
 def _flags(i) -> tuple[str, str]:
-    carrier = i.attachment is not None and i.attachment.up
+    carrier = i.is_up
     if not i.enabled:
         return "BROADCAST,MULTICAST", "DOWN"
     return ("BROADCAST,MULTICAST,UP,LOWER_UP", "UP") if carrier or i.virtual and i.is_up else ("NO-CARRIER,BROADCAST,MULTICAST,UP", "DOWN")

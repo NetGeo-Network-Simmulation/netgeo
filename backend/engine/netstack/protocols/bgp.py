@@ -413,6 +413,7 @@ class _Peer:
     router_id: str = ""                  # learned from the peer's OPEN
     rr_client: bool = False
     admin_down: bool = False             # neighbor administratively shut down
+    update_source: str | None = None     # port whose address the session and next-hop-self use
     hold_seq: int = 0                    # sequence-guard for the Hold Timer
     connect_retry_seq: int = 0           # sequence-guard for the ConnectRetryTimer
     transitions: list[tuple[float, str]] = field(default_factory=list)
@@ -480,6 +481,8 @@ class BgpProcess:
         self.cluster_id: str | None = None  # RFC 4456 §7; a reflector without one uses its router-id
         # (prefix, communities, origin) advertised by this speaker
         self.networks: list[tuple[IPv4Network, tuple[str, ...], str]] = []
+        self.strict_source = False       # vendor consoles: without update-source the session leaves from the egress port
+        self.network_needs_route = False  # IOS, NX-OS, VRP consoles: `network` announces only what is in the routing table
         self._started = False
         self._next_port = _EPHEMERAL  # next ephemeral TCP source port for an outgoing connection
         router.processes.append(self)
@@ -717,13 +720,24 @@ class BgpProcess:
         self._arm_keepalive(net, peer)
 
     # ----- transport ---------------------------------------------------------------
+    def _source_of(self, peer: _Peer) -> IPv4Address | None:
+        """Address of the port ``neighbor X update-source IF`` names."""
+        port = self.router.interfaces.get(peer.update_source or "")
+        return port.ip.ip if port is not None and port.ip and port.is_up else None
+
+    def _originated(self, prefix: IPv4Network) -> bool:
+        """IOS, NX-OS and VRP announce a ``network`` only while the same prefix is in the routing table."""
+        return not self.network_needs_route or any(r.prefix == prefix and r.source not in ("ebgp", "ibgp") for r in self.router.routes)
+
     def _send(self, net: Network, peer: _Peer, msg, flags: str = "PSH") -> bool:
         route = self.router.egress_for(peer.ip)
         src_ip = route[0].ip.ip if route and route[0].ip else None
         directly_connected = bool(
             route and any(peer.ip in address.network for address in route[0].ips)
         )
-        if peer.remote_asn == self.asn and not directly_connected:
+        if (chosen := self._source_of(peer)) is not None:
+            src_ip = chosen
+        elif peer.remote_asn == self.asn and not directly_connected and not self.strict_source:
             try:
                 router_id = IPv4Address(self.router_id)
             except ValueError:
@@ -901,7 +915,8 @@ class BgpProcess:
         """Re-run the decision when an iBGP NEXT_HOP's reachability changed (IGP converged
         or failed after the UPDATE). shortcut: polled at the keepalive cadence, not
         event-driven next-hop tracking; upgrade if a lab times sub-keepalive failover."""
-        sig = tuple(self._resolvable(a.next_hop) for p in self.peers.values() for a in p.rib_in.values())
+        sig = (tuple(self._resolvable(a.next_hop) for p in self.peers.values() for a in p.rib_in.values()),
+               tuple(self._originated(n) for n, _c, _o in self.networks))
         if sig != getattr(self, "_nh_sig", sig):
             self._decide_and_install(net)
             self._advertise_all(net)
@@ -1008,7 +1023,7 @@ class BgpProcess:
 
     def _advertise(self, net: Network, peer: _Peer) -> None:
         route = self.router.egress_for(peer.ip)
-        my_nh = route[0].ip.ip if route and route[0].ip else None
+        my_nh = self._source_of(peer) or (route[0].ip.ip if route and route[0].ip else None)
         if my_nh is None:
             return
         is_ibgp_peer = peer.remote_asn == self.asn
@@ -1033,7 +1048,7 @@ class BgpProcess:
         ifs = self.router.interfaces.values()
         dead = {ip.network for i in ifs if i.uncabled for ip in i.ips} - {ip.network for i in ifs if not i.uncabled for ip in i.ips}
         for prefix, comms, origin in self.networks:
-            if prefix in dead:
+            if prefix in dead or not self._originated(prefix):
                 continue
             offer(
                 prefix,

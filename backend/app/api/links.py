@@ -90,7 +90,10 @@ async def create_link(body: LinkCreate, r: Annotated[MemoryRepository, Depends(r
             raise Conflict(f"link {link_id} already exists")
         except StoreNotFound:
             pass
-    nodes = (await r.topology(body.project_id)).nodes
+    try:
+        nodes = (await r.topology(body.project_id)).nodes
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
     known = {x for n in nodes for x in (n.id, *(i.id for i in n.interfaces))}
     by_name = {n.name: n.id for n in nodes}  # frontend fallback: a node *name* means "a new port on it"
     refs = []
@@ -99,6 +102,8 @@ async def create_link(body: LinkCreate, r: Annotated[MemoryRepository, Depends(r
         if ref not in known and ref not in by_name.values():
             raise ValidationError(f"unknown link endpoint {ref!r}", code="unknown_endpoint")
         refs.append(ref)
+    if refs[0] == refs[1]:
+        raise ValidationError("a link needs two different ports", code="same_port")
     body = body.model_copy(update={"a_iface": refs[0], "b_iface": refs[1]})
     _check_media(nodes, refs, str(body.type))
     def build(all_nodes: dict):

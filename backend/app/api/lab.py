@@ -259,6 +259,8 @@ async def lab_ping(
         return await _emul_ping(topo, src_node, dst_node, link, min(body.count, 50))
     if src_node is not None and any(n.mode == NodeMode.emul for n in topo.nodes):
         raise SimulationError("mixed-mode forwarding unsupported: sim-to-emul ping")
+    if src_node is not None and (down := console_service.powered_off(src_node)) is not None:
+        raise SimulationError(down)
 
     def work():
         lab = _lab_for(topo)
@@ -286,6 +288,9 @@ async def lab_traceroute(
     r: Annotated[MemoryRepository, Depends(repo)],
 ):
     topo = await _topo(r, project_id)
+    src_node = _topo_node(topo, body.src)
+    if src_node is not None and (down := console_service.powered_off(src_node)) is not None:
+        raise SimulationError(down)
 
     def work():
         lab = _lab_for(topo)

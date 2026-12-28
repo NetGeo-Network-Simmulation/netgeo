@@ -1748,7 +1748,17 @@ CFGH = {
 
 
 # =============================== sim effects =====================================
+def _live(root: N) -> N:
+    """The tree without what ``deactivate`` switched off."""
+    if not any(c.inactive or c.kids for c in root.kids.values()):
+        return root
+    out = copy.copy(root)
+    out.kids = {k: _live(c) for k, c in root.kids.items() if not c.inactive}
+    return out
+
+
 def _facts(root: N) -> dict[str, set]:
+    root = _live(root)
     f: dict[str, set] = {k: set() for k in ("addr", "addr6", "down", "static", "static6", "switch")}
     vlan_ids = {k[0]: next((x[1] for x, _c in _kids(c, "vlan-id")), None)
                 for _, v in _kids(root, "vlans") for k, c in v.kids.items()}

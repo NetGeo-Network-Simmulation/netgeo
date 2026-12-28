@@ -43,6 +43,8 @@ def _ospf(dev: Router, old: dict) -> dict | None:
         out["name"] = name
     if (passive := proc.passive) or "passive" in old:
         out["passive"] = sorted(passive)
+    if (redist := {k: {"metric": m, "metric_type": t} for k, (m, t) in proc.redistribute.items()}) or "redistribute" in old:
+        out["redistribute"] = redist
     return out
 
 
@@ -55,9 +57,9 @@ def _bgp(dev: Router, old: dict) -> dict | None:
     return {**old, "console": True, "asn": proc.asn, "router_id": proc.router_id,  # console-owned across a rebuild (R02)
             "neighbors": [{**{k: v for k, v in prev.get(str(ip), {}).items() if k != "send_community"}, "ip": str(ip),
                            "asn": p.remote_asn, "rr_client": p.rr_client, "next_hop_self": p.next_hop_self,
-                           "next_hop_self_all": p.next_hop_self_all, **({} if p.send_community else {"send_community": False})}
+                           "next_hop_self_all": p.next_hop_self_all, "shutdown": p.admin_down, "update_source": p.update_source, **({} if p.send_community else {"send_community": False})}
                           for ip, p in proc.peers.items()],
-            "networks": [str(n) for n, _c, _o in proc.networks], "cluster_id": proc.cluster_id}
+            "networks": [str(n) for n, _c, _o in proc.networks], "network_needs_route": proc.network_needs_route, "strict_source": proc.strict_source, "cluster_id": proc.cluster_id}
 
 
 def _vlan(i) -> dict | None:
@@ -123,6 +125,11 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
             if not val:
                 intent.pop(key, None)
     if isinstance(dev, Router):
+        routes6 = [{"prefix": str(r.prefix), "next_hop": str(r.next_hop)} for r in getattr(dev, "routes6", ()) if r.source == "static" and r.next_hop is not None]
+        if routes6 != [{"prefix": x.get("prefix"), "next_hop": x.get("next_hop")} for x in intent.get("static_routes6") or []]:
+            intent["static_routes6"] = routes6  # console `ipv6 route` survives a rebuild
+            if not routes6:
+                del intent["static_routes6"]
         routes = [{"prefix": str(r.prefix), "next_hop": str(r.next_hop), **({"distance": r.distance} if r.distance is not None else {})} for r in dev.routes
                   if r.source == "static" and r.next_hop is not None]
         if routes != (intent.get("static_routes") or []):
@@ -165,7 +172,8 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         if not nat and intent.get("nat"):
             del intent["nat"]
         pools = [{"network": str(p.network), "gateway": str(p.gateway), **({"dns": str(p.dns)} if p.dns else {}),
-                  "lease_s": p.lease_s, "range_start": p.range_start, "range_end": p.range_end} for p in dev.dhcp_pools]
+                  "lease_s": p.lease_s, "range_start": p.range_start, "range_end": p.range_end,
+                  **({"excluded": [list(x) for x in p.excluded]} if p.excluded else {})} for p in dev.dhcp_pools]
         if pools != ((intent.get("dhcp_server") or {}).get("pools") or []):
             intent["dhcp_server"] = {**(intent.get("dhcp_server") or {}), "pools": pools}
             if not pools:

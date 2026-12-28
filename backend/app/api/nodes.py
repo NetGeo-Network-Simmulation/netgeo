@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.deps import repo, translate_not_found
-from app.exceptions.base import Conflict, ValidationError
+from app.exceptions.base import Conflict, NotFound, ValidationError
 from app.models import (
     IfaceType,
     Interface,
@@ -73,6 +73,8 @@ async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(r
     nid = str(body.id) if body.id else new_id()
     if body.id and await _exists(r.get_node, nid):
         raise Conflict(f"node {nid} already exists")
+    if not await _exists(r.get_project, body.project_id):
+        raise NotFound(f"project {body.project_id} not found")
     ifaces = [
         i if i.id else i.model_copy(update={"id": new_id(), "node_id": nid})
         for i in body.interfaces

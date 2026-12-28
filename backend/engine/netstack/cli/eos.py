@@ -87,7 +87,7 @@ from dataclasses import dataclass, field
 from ipaddress import IPv4Interface, IPv4Network, IPv6Address, IPv6Network
 from typing import TYPE_CHECKING
 
-from engine.netstack.cli import acl6, iosxe
+from engine.netstack.cli import acl6, cfgsim, iosxe
 from engine.netstack.cli.iosxe import (
     _PROTOS,
     _RD,
@@ -246,6 +246,7 @@ CFG = _pats([
     *[(f"{k} <rest...>", "cfg", "bgp bgp-vrf bgp-af") for k in _BGP_GEN],
     # ---- vlan / acl / route-map / management / mlag
     ("name <word?>", "vname", "vlan"), ("state <rest...>", "cfg", "vlan"), ("trunk <rest...>", "cfg", "vlan"),
+    ("<seq>", "aceno", "acl acl-std"),
     ("permit <rest...>", "ace", "acl acl-std"), ("deny <rest...>", "ace", "acl acl-std"),
     ("remark <rest...>", "ace", "acl acl-std"),
     ("<seq> permit <rest...>", "ace", "acl acl-std"), ("<seq> deny <rest...>", "ace", "acl acl-std"),
@@ -801,6 +802,7 @@ def h_vlan(s, c):
     if c.neg:
         for v in vs:
             _negate(s, f"vlan {v}")
+            cfgsim.drop_vlan(s, v)
         return ""
     if len(vs) > 1 or not c.w[1].isdigit():
         for v in vs:   # ponytail: no multi-VLAN mode, each VLAN is created and the mode stays
@@ -1507,7 +1509,7 @@ def start(s: CliSession) -> None:
 # handlers whose grammar and text are the same as IOS-XE's are shared; the EOS-specific ones above win
 _SHARED = ("noop", "ghost", "cfg", "hostname", "desc", "shut", "vname", "rid", "rd", "rmap", "swmode", "swaccess",
            "swnative", "swtrunk", "ipv6addr")
-HANDLERS = {**{n: getattr(iosxe, "h_" + n) for n in _SHARED},
+HANDLERS = {"aceno": iosxe.h_aceno, **{n: getattr(iosxe, "h_" + n) for n in _SHARED},
             **{k[2:]: v for k, v in globals().items() if k.startswith("h_") and callable(v)}}
 
 

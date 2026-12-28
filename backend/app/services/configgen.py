@@ -205,7 +205,8 @@ def _context(node: Node, version: str, vendor: str | None = None) -> dict:
     def nm(name: str) -> str:
         return native_name(name, vendor, speeds.get(name, 1000), ports)
 
-    interfaces = [{**i, "name": nm(i["name"]), "loopback": bool(_LOOPBACK.fullmatch(i["name"]))} for i in raw]
+    # the templates write IPv4 lines; an IPv6-only port has none (its text is kept in the stored console config)
+    interfaces = [{**i, "ip": [x for x in i.get("ip") or [] if ":" not in str(x)], "name": nm(i["name"]), "loopback": bool(_LOOPBACK.fullmatch(i["name"]))} for i in raw]
     vrfs = [{**v, "interfaces": [nm(n) for n in v["interfaces"]]} if v.get("interfaces") else v
             for v in intent.get("vrfs", [])]
     isis = intent.get("isis")

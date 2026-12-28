@@ -158,7 +158,7 @@ _BGP_GEN = _words(
 _PEER_OPTS = _words(
     "description ebgp-max-hop password next-hop-local reflect-client route-policy timer group substitute-as "
     "allow-as-loop bfd advertise-community advertise-ext-community keep-all-routes default-route-advertise "
-    "ip-prefix filter-policy as-path-filter route-update-interval"
+    "ip-prefix filter-policy as-path-filter route-update-interval ignore"
 )
 _VPNAF_GEN = _words("apply-label tnl-policy import export prefix-limit routing-table")
 _UI_GEN = _words("authentication-mode set protocol idle-timeout screen-length user acl shell")
@@ -1108,7 +1108,10 @@ def _vrf_known(s: CliSession, name: str) -> bool:
 def h_vlan(s, c):
     v = _vid(c, 1)
     if c.neg:
+        if f"interface Vlanif{v}" in s.runcfg.lines:
+            return "Error: The VLAN has a VLANIF interface. Please delete it first.\n"
         _undo(s, f"vlan {v}")
+        s.runcfg.lines[:] = [ln for ln in s.runcfg.lines if ln.split() != ["port", "default", "vlan", str(v)]]  # its access ports fall back to VLAN 1
         return _batch(s, {v}, add=False)
     _put(s, f"vlan {v}", header=True)
     return ""

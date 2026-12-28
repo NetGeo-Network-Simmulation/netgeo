@@ -186,7 +186,8 @@ def test_interface_level_ospf_area_prints_dotted(lab):
 
 
 def test_router_ospf_block_and_no_network_statement(lab):
-    s = _cfg(lab[0], "router ospf 1", "router-id 10.255.255.9", "auto-cost reference-bandwidth 100 Gbps")
+    s = _cfg(lab[0], "router ospf 1", "router-id 10.255.255.9")
+    assert "not simulated" in s.execute("auto-cost reference-bandwidth 100 Gbps")
     assert "router ospf 1\n  router-id 10.255.255.9\n" in s.execute("do show running-config")
     assert s.execute("network 10.0.0.0/8 area 0").endswith(INVALID)     # NX-OS enables OSPF per interface, not per network
     assert s.execute("router-id 300.1.1.1").endswith(INVALID)

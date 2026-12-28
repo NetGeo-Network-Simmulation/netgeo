@@ -81,6 +81,8 @@ async def import_archive(body: dict, r: Annotated[MemoryRepository, Depends(repo
             await r.add_fiber_path(path)
         for study in remapped["rf_studies"]:
             await r.add_rf_study(study)
+        for case in remapped["whatif"]:
+            await r.add_whatif(case)
     except Exception as exc:  # all-or-nothing: never leave a half-made project behind
         await r.delete_project(project.id)
         if isinstance(exc, StoreNotFound):
