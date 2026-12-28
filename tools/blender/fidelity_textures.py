@@ -168,7 +168,7 @@ def face_atlas(sku):
     draw = ImageDraw.Draw(img)
     for region, base in (('front', skin['face']), ('rear', skin['rear']), ('top', skin['top'])):
         x, y, w, h = atlas[region]
-        draw.rectangle((0, y - spec.ATLAS_PAD, atlas['size'][0] - 1, y + h + spec.ATLAS_PAD - 1), fill=base)
+        draw.rectangle((max(0, x - spec.ATLAS_PAD // 2), y - spec.ATLAS_PAD, atlas['size'][0] - 1, y + h + spec.ATLAS_PAD - 1), fill=base)
     for region, base, mirror in (('front', skin['face'], False), ('rear', skin['rear'], True), ('top', skin['top'], False)):
         plate = Plate(sku, region, base, skin['brushed'] if region != 'top' else 0, mirror)
         plate.draw(sku[region], skin, colors)
@@ -176,7 +176,7 @@ def face_atlas(sku):
             plate.bake_ao([(x, z) for v in sku.get('ports', {}).values() for x, z in v] + list(sku.get('eth', [])) + list(sku.get('sfp', []))
                           + [(b[1], b[2]) for b in sku.get('bays', ())] + [(e[1], e[2]) for e in sku.get('extras', ()) if e[0] in ('rj45', 'rj45n', 'console', 'usb', 'sfp')])
         plate.paste(img)
-    img.save(os.path.join(OUT, f"{sku['prefix']}-face.png"), optimize=True)
+    img.save(os.path.join(OUT, f"{sku['prefix']}-face.png"), compress_level=1)  # a build embeds it and glb_webp.py packs it for good
     print('wrote', sku['prefix'], img.size)
 
 
@@ -287,4 +287,5 @@ if __name__ == '__main__':
         if len(sys.argv) < 2 or key in sys.argv[1:]:
             sku = build()
             face_atlas(sku)
-            logo_texture(sku)
+            if spec.SKINS[sku['skin']]['logo']:
+                logo_texture(sku)

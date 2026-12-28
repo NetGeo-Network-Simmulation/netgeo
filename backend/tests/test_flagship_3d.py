@@ -58,7 +58,7 @@ FLAGSHIP = {
     "switches:cisco-c9500-distribution": ("cisco/c9500-32c.glb", set(), 0),
     "switches:cisco-n9k-c93180yc-fx3-leaf": ("cisco/n93180yc-fx3.glb", set(), 0),
     "routers:cisco-c8235-e-g2-access": ("cisco/c8235-e-g2.glb", {"reset"}, 0),
-    "wireless-ap:cisco-c9166-wifi6e": ("cisco/c9166.glb", set(), 0),
+    "wireless-ap:cisco-c9166-wifi6e": ("cisco/c9166.glb", {"reset"}, 0),
     "routers:cisco-asr9006-core": ("cisco/asr9006.glb", set(), 0),
     "switches:huawei-s5735-l48t4s-a-v2": ("huawei/s5735-l48t4s-a-v2.glb", {"mode", "pnp"}, 0),
     "olt:huawei-ma5800-x7-chassis": ("huawei/ma5800-x7.glb", set(), 0),

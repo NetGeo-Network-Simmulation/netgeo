@@ -30,6 +30,7 @@ from mathutils.geometry import delaunay_2d_cdt
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import fidelity_spec as spec
 
+PACK = None  # the pack entry of the device that is being built (fidelity_devices sets it), None for a module or an enclosure
 TEX_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'textures')
 
 
@@ -83,6 +84,7 @@ class Model:
     def __init__(self, prefix, sku):
         self.prefix, self.sku, self.meshes, self.part = prefix, sku, {}, None
         self.controls = []  # every button, pinhole and display drawn: `finish` makes the ones without a hook of their own work
+        self.sockets, self.rear_parts = [], {}  # every connector drawn and every kind of part on the rear: `finish` hooks and records them
         self.empties, self.leds = [], []  # interaction hooks: named empties + LED quads (see FIDELITY.md)
         self.vertex_groups = []  # drawn geometry groups, tagged as `_CAGEIDX` for visual regression
         self._group_start = {}
@@ -236,9 +238,51 @@ class Model:
             used.add(name)
             self.empty(name, c[2], c[1].y, c[3], action=action, w_mm=max(6.0, c[4]), h_mm=max(6.0, c[5]), plane='front' if c[1].side < 0 else 'rear')
 
+    def wire_ports(self):
+        """`port_NNN` hooks for a chassis whose spec lists none: each pack interface, in pack order, takes the next connector of its
+        kind in drawing order (management ports take what the data ports leave). Every port hook learns how deep its connector is."""
+        if self.sku.get('prefix') != self.prefix:
+            return
+        if PACK and not any(n.startswith('port_') for n, _, _ in self.empties):
+            boards = any(s.get('default_module') for s in PACK.get('slots') or [] if s['slot_type'] not in ('psu', 'fan'))
+            free, ports = list(self.sockets), [] if boards else spec.pack_ports(PACK)  # the boards the app seats bring the ports with them
+            for n, (ifname, ptype, role) in sorted(enumerate(ports, 1), key=lambda t: 'mgmt' in t[1][2] or 'management' in t[1][2]):
+                if ptype == 'wifi':  # a radio has no connector: it is anchored at the middle of the top
+                    self.empty(f'port_{n:03d}', 0, 0, self.sku['H'] / 2, type='radio', pack_type=ptype, ordinal=n, ifname=ifname, virtual=True, plane='top')
+                    continue
+                kinds = spec.connectors(ifname, ptype, role)
+                s = next((s for kind in kinds for s in free if s['kind'] == kind), None)
+                if s is None:
+                    print(f"NOPORT {self.prefix} {ifname} ({ptype}): no connector of that kind is drawn", flush=True)
+                    continue
+                free.remove(s)
+                extra = {'role': role} if role else {}
+                self.empty(f'port_{n:03d}', s['x'], s['p'].y, s['z'], type=ptype if s['kind'] == 'sfp' and ptype != 'gpon' else s['kind'], pack_type=ptype,
+                           ordinal=n, ifname=ifname, plane=s['p'].name, **extra)
+                self.port_leds(n, s)
+        for name, (x, _, z), extras in self.empties:
+            if name.startswith('port_') and not extras.get('virtual'):
+                near = [s for s in self.sockets if abs(s['x'] - x) < 1 and abs(s['z'] - z) < 1 and s['p'].name == extras.get('plane')]
+                if near:
+                    extras['recess_mm'] = round(near[-1]['depth'], 1)
+
+    def port_leds(self, n, s):
+        """The lights of port `n`: two in the windows of a jack, one beside a cage (above it, else below, where nothing else is drawn)."""
+        p = Plane(self, s['top'], s['p'].side) if s['p'].outset > 0 else s['p']
+        more = {'plane': s['p'].name, 'port': f'port_{n:03d}'}
+        if s['kind'] == 'rj45':
+            for sign, kind in ((-1, 'link'), (1, 'act')):
+                self.led_quad(f'led_p{n:03d}_{kind}', p, s['x'] + sign * 4.0, s['z'] + 3.99, scheme='rj45-2led', **more)
+        elif s['kind'] in ('sfp', 'qsfp'):
+            off = max(6.0, s['h'] / 2 + 1.0)
+            z = next((z for z in (s['z'] + off, s['z'] - off) if abs(z) < self.sku['H'] / 2 - .6 and not any(
+                o['p'].side == s['p'].side and abs(o['x'] - s['x']) < o['w'] / 2 + .8 and abs(o['z'] - z) < o['h'] / 2 + .45 for o in self.sockets)), s['z'] + off)
+            self.led_quad(f'led_p{n:03d}_link', p, s['x'], z, 1.6, .9, scheme='sfp-1led', **more)
+
     def finish(self, materials, names=None):
         """Create one scene object per (material, part), scaled to metres. Returns the objects."""
         self.wire_controls()
+        self.wire_ports()
         objs = []
         led_bm_key = None
         if self.leds:
@@ -272,6 +316,11 @@ class Model:
             bm.free()
             mesh.materials.append(materials[mat])
             obj = bpy.data.objects.new(name, mesh)
+            if mat == 'face' and part is None and self.sku.get('prefix') == self.prefix:  # what the standard's test cannot measure in packed geometry
+                obj['atlas_px_mm'] = round(spec.atlas(self.sku)['s'], 2)
+                if self.sku.get('front_access'):
+                    obj['front_access'] = self.sku['front_access']
+                obj['rear_parts'] = ' '.join(f'{k}:{n}' for k, n in sorted(self.rear_parts.items()))
             bpy.context.scene.collection.objects.link(obj)
             objs.append(obj)
         for name, loc, extras in self.empties:
@@ -290,6 +339,12 @@ class Plane:
 
     def __init__(self, m, y, side):
         self.m, self.y, self.side = m, y, side
+        self.name = 'front' if side < 0 else 'rear'
+
+    def mark(self, kind):
+        """Count a part on the rear of the device (`rear_parts` of the exported face)."""
+        if self.side > 0:
+            self.m.rear_parts[kind] = self.m.rear_parts.get(kind, 0) + 1
 
     def out(self, d):
         return self.y + self.side * d
@@ -354,25 +409,45 @@ class Panel(Plane):
     def build(self):
         outer = self.outer
         holes = _separate_holes(self.holes)
-        self.m.fill('face', [outer] + holes, self.y, self.side, self.uv)
+        for s in self.m.sockets:  # a connector drawn inside a larger opening has no plate of its own around it: not a socket
+            if s['p'] is self and not any(h is s['hole'] for h in holes):
+                s['depth'] = 0
+        self.plate(outer, holes)
         for (x0, z0), (x1, z1) in zip(outer, outer[1:] + outer[:1]):
             dx, dz = x1 - x0, z1 - z0
             self.m.quad('psu-body', [(x0, self.y, z0), (x1, self.y, z1),
                                      (x1, self.inn(self.skirt), z1), (x0, self.inn(self.skirt), z0)],
                         Vector((dz, 0, -dx)))
 
+    def plate(self, outer, holes):
+        self.m.fill('face', [outer] + holes, self.y, self.side, self.uv)
+
+
+class Card(Panel):
+    """The face of a board: a plain plate of its own, set into an opening of the shelf."""
+
+    def __init__(self, m, y, x, z, w, h, sw='blank-plate'):
+        super().__init__(m, y, -1, None, w, h, skirt=1.0)
+        self.outer, self.sw = rect_poly(x, z, w, h), sw
+
+    def plate(self, outer, holes):
+        self.m.fill('detail', [outer] + holes, self.y, self.side, self.sw)
+
 
 # ─── port primitives ─────────────────────────────────────────────────────────
-def _opening(p, poly, x, z, w, h, ring_sw, proud, depth, wall_sw='cavity-wall', back_sw='cavity'):
+def _opening(p, poly, x, z, w, h, ring_sw, proud, depth, wall_sw='cavity-wall', back_sw='cavity', kind='opening'):
     """Recessed frame, cavity walls and back wall within the permitted envelope."""
+    p.mark(kind)
     outer = rect_poly(x, z, w, h)
     recessed = p.outset <= 0
-    hole = p.hole(outer if recessed else poly)
+    cut = p.hole(outer if recessed else poly)
+    hole = ccw(poly) if recessed else cut
     top = p.inn(.1) if recessed else p.out(min(proud, p.outset))
     p.m.fill('detail', [outer, hole], top, p.side, ring_sw)
     p.m.wall(ring_sw, outer, p.y, top, inward=False)
     p.m.wall(wall_sw, hole, top, p.inn(depth), inward=True)
     p.m.fill('detail', [hole], p.inn(depth), p.side, back_sw)
+    p.m.sockets.append({'kind': kind, 'p': p, 'x': x, 'z': z, 'w': w, 'h': h, 'top': top, 'depth': depth, 'hole': cut})
     return top
 
 
@@ -409,7 +484,7 @@ def rj45(p, x, z, w=11.9, h=9.1, leds=None, surround=None, contacts=True):
     t, nh = .65, 1.3
     ow, oh = w - 2 * t, h - 2 * t - nh
     poly = rj45_poly(x, z + (h / 2 - t - nh - oh / 2), ow, oh, notch_h=nh)
-    _opening(p, poly, x, z, w, h, surround or 'nickel', .6, 8.0)
+    _opening(p, poly, x, z, w, h, surround or 'nickel', .6, 8.0, kind='console' if surround else 'rj45' if contacts else 'rj11')
     if contacts:
         for i in range(8):
             cx = x + (i - 3.5) * 1.02
@@ -434,7 +509,7 @@ def sfp_cage(p, x, z, w=SFP_OPEN[0], h=SFP_OPEN[1], quad=False, populated=None, 
     transceiver but drops the spring fingers, card-edge slot, bore ring detail and pull tab (dense line cards)."""
     t = .4
     poly = rect_poly(x, z, w - 2 * t, h - 2 * t, chamfer=0 if lite else .7)
-    top = _opening(p, poly, x, z, w, h, 'cage', .5, depth)
+    top = _opening(p, poly, x, z, w, h, 'cage', .5, depth, kind='qsfp' if quad else 'sfp')
     fingers = 7 if quad else 5
     for s in (() if lite else (1, -1)):
         edge = z + s * (h / 2 - t)
@@ -473,27 +548,33 @@ def qsfp_cage(p, x, z, w=17.2, h=9.0, **kw):
 
 def usb_a(p, x, z, w=13.0, h=7.0, tongue='usb-blue'):
     t = .6
-    _opening(p, rect_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, 'nickel', .5, 9.0)
+    _opening(p, rect_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, 'nickel', .5, 9.0, kind='usb-a')
     p.m.box(tongue, (x, p.inn(5.6), z - .5), (w - 2 * t - 2.2, 6.0, 1.5), skip='+y')
     for sign in (-1, 1):  # shield retention tabs on the frame
         p.m.box('nickel-dark', (x + sign * (w / 2 - t * .5), p.inn(.1) if p.outset <= 0 else p.out(.4), z), (t * .9, .14, 2.2), skip=p.back)
 
 
-def socket(p, x, z, w, h, ring='nickel-dark', depth=8.0):
+def socket(p, x, z, w, h, ring='nickel-dark', depth=8.0, kind='opening'):
     """Plain shielded rectangular opening (StackWise, StackPower, SD slot, generic proprietary ports)."""
     t = .6
-    _opening(p, rect_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, ring, .5, depth)
+    _opening(p, rect_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, ring, .5, depth, kind=kind)
 
 
 def sc_apc(p, x, z, w=12.6, h=9.6):
     """SC/APC simplex adapter (GPON ONT optical port): shielded square opening with the green APC dust cap seated in it."""
-    socket(p, x, z, w, h, depth=9.0)
+    socket(p, x, z, w, h, depth=9.0, kind='sc-apc')
     p.m.box('pull-green', (x, p.inn(2.6), z), (w - 3.6, 4.6, h - 3.6), skip=p.back)
+
+
+def dc_jack(p, x, z):
+    """Round DC inlet for a barrel plug: plastic housing, bore and centre pin."""
+    _opening(p, circle_poly(x, z, 3.3, 16), x, z, 9.4, 9.4, 'jack-plastic', .5, 8.0, kind='inlet')
+    p.m.frustum('pin', 'pin', x, p.inn(8.0), z, 1.0, .9, 5.5, p.side, n=8)
 
 
 def iec_inlet(p, x, z, w=24.0, h=13.0):
     """Fixed-supply IEC C14 inlet: keyed (two lower corners cut, IEC 60320; cut size derived, UNVERIFIED) opening with three pins."""
-    _opening(p, _key_poly(x, z, w - 1.2, h - 1.2, 2.0), x, z, w, h, 'nickel-dark', .5, 9.0)
+    _opening(p, _key_poly(x, z, w - 1.2, h - 1.2, 2.0), x, z, w, h, 'nickel-dark', .5, 9.0, kind='inlet')
     for dx, dz in ((-6, 2), (6, 2), (0, -2.4)):
         p.m.box('pin', (x + dx, p.inn(6), z + dz), (1.8, 3.5, 1.0), skip=p.back)
 
@@ -512,13 +593,13 @@ def lcm(p, x, z, w=30.0, h=18.0):
 
 def usb_c(p, x, z, w=9.6, h=3.9):
     t = .55
-    _opening(p, stadium_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, 'nickel', .5, 6.5)
+    _opening(p, stadium_poly(x, z, w - 2 * t, h - 2 * t), x, z, w, h, 'nickel', .5, 6.5, kind='usb-c')
     p.m.box('usb-black', (x, p.inn(4.2), z), (w - 2 * t - 2.6, 4.4, .5), skip='+y')
 
 
 def micro_usb(p, x, z, w=7.8, h=3.4):
     poly = [(x - 2.5, z - 1.1), (x + 2.5, z - 1.1), (x + 3.3, z - .3), (x + 3.3, z + 1.1), (x - 3.3, z + 1.1), (x - 3.3, z - .3)]
-    _opening(p, poly, x, z, w, h, 'nickel', .5, 5.5)
+    _opening(p, poly, x, z, w, h, 'nickel', .5, 5.5, kind='micro-usb')
 
 
 def rj45_console(p, x, z, w=11.9, h=9.1):
@@ -530,7 +611,8 @@ def reset_pinhole(p, x, z, r=.8):
     p.m.controls.append(('btn', p, x, z, 5.0, 5.0, 'reset'))
     ring = circle_poly(x, z, r * 2.2, 10)
     recessed = p.outset <= 0
-    hole = p.hole(ring if recessed else circle_poly(x, z, r, 10))
+    cut = p.hole(ring if recessed else circle_poly(x, z, r, 10))
+    hole = circle_poly(x, z, r, 10) if recessed else cut
     top = p.inn(.1) if recessed else p.out(min(.35, p.outset))
     p.m.fill('detail', [ring, hole], top, p.side, 'nickel')
     p.m.wall('nickel', ring, p.y, top, inward=False)
@@ -541,6 +623,7 @@ def reset_pinhole(p, x, z, r=.8):
 def fan_tray(p, x, z, w=34.0, h=34.0, r=14.5, blades=7):
     """Hot-swap fan module: raised housing, round opening, seven blades on a hub,
     two grille rings and a cross spoke standing a hair proud of the housing."""
+    p.mark('fan')
     outer = rect_poly(x, z, w, h, chamfer=1.2)
     recessed = p.outset <= 0
     top = p.inn(.1) if recessed else p.out(min(.9, p.outset))
@@ -573,6 +656,7 @@ def fan_tray(p, x, z, w=34.0, h=34.0, r=14.5, blades=7):
 def psu_module(p, x, z, w, h, proud, inlet=True):
     """Power-supply module: body block, vented end face, IEC C14 inlet with pins,
     two status LEDs and a grab handle. `proud` is how far it stands out of the plate."""
+    p.mark('psu')
     end = rect_poly(x, z, w, h)
     p.hole(end)
     allowed = min(proud, p.outset)
@@ -629,6 +713,8 @@ def rack_ear(m, side, y, W, ear_w, H, sw='ear-silver', flange=55.0, thick=3.0):
 
 def logo(p, sku):
     """Put the vendor mark on its own `logo` object/material so the app can hide it."""
+    if not spec.SKINS[sku['skin']]['logo']:
+        return
     _, _, x, z, height = next(item for item in sku['front'] if item[0] == 'logo')
     width = height * spec.SKINS[sku['skin']]['logo_aspect']
     y = p.out(min(.16, p.outset)) if p.outset else p.inn(.1)
@@ -665,6 +751,7 @@ def _key_poly(x, z, w, h, k):
 
 def iec_outlet(p, x, z, kind='c13', lock=False):
     """Female C13 (UPS/PDU) or C19/Cx outlet: keyed pocket with line, neutral and earth blades."""
+    p.mark('outlet')
     w, h, k, sp = {'c13': (21.5, 15.5, 3.4, 6.2), 'c19': (29.8, 21.0, 4.6, 8.8)}[kind]
     pit(p, _key_poly(x, z, w, h, k), 9.0)
     for sgn in (-1, 1):
@@ -676,6 +763,7 @@ def iec_outlet(p, x, z, kind='c13', lock=False):
 
 def nema_outlet(p, x, z, kind='5-20'):
     """NEMA 5-15R / 5-20R (rounded-rectangle receptacle; only the 20 A one has the T-slot) or L5-30R (round locking receptacle)."""
+    p.mark('outlet')
     if kind in ('5-20', '5-15'):
         pit(p, rect_poly(x, z, 27.0 if kind == '5-20' else 24.0, 22.0, chamfer=3.0), 11.0)
         _blade(p, x - 6.5, z + 3.0, 2.4, 7.5, 11.0)
@@ -692,7 +780,7 @@ def nema_outlet(p, x, z, kind='5-20'):
 
 def iec_c20_inlet(p, x, z, w=33.0, h=18.0):
     """Fixed C20 appliance inlet: shielded opening, two vertical blades and the wide earth blade."""
-    socket(p, x, z, w, h, depth=10.0)
+    socket(p, x, z, w, h, depth=10.0, kind='inlet')
     for dx in (-9.0, 9.0):
         _blade(p, x + dx, z + 2.4, 2.4, 6.6, 10.0)
     _blade(p, x, z - 3.6, 7.0, 2.4, 10.0)
@@ -701,6 +789,7 @@ def iec_c20_inlet(p, x, z, w=33.0, h=18.0):
 def breaker(p, x, z, w=14.0, h=22.0, live=False):
     """Toggle breaker: black moulded housing, a slot along its long side and a small lever thrown to the ON end, green mark.
     `live`: the app puts a handle there that can be thrown (mcb-lever)."""
+    p.mark('breaker')
     pit(p, rect_poly(x, z, w, h, chamfer=1.0), 8.0)
     p.m.box('psu-body', (x, p.inn(3.95), z), (w - 1.0, 7.8, h - 1.0), skip=p.back)
     flat = w > h                                     # lever travels sideways on a wide breaker, up/down on a tall one
@@ -718,6 +807,7 @@ def breaker(p, x, z, w=14.0, h=22.0, live=False):
 
 def terminal_block(p, x, z, w, h, n, depth=12.0):
     """Hard-wire terminal compartment: recessed pocket, bus bar and `n` slotted clamp screws."""
+    p.mark('terminal')
     pit(p, rect_poly(x, z, w, h, chamfer=.8), depth)
     p.m.box('nickel-dark', (x, p.inn(depth - 2.0), z), (w - 3.0, 4.0, h * .42), skip=p.back)
     pitch = (w - 9.0) / max(1, n - 1) if n > 1 else 0
@@ -729,12 +819,59 @@ def terminal_block(p, x, z, w, h, n, depth=12.0):
 
 def cord_boot(p, x, z, r=9.0, depth=20.0):
     """Fixed power-cord gland inside the envelope: collar pocket with the rubber cable root rising to the panel."""
+    p.mark('cord')
     pit(p, circle_poly(x, z, r + 2.2, 22), depth - 2.0)
     p.m.frustum('rubber', 'rubber', x, p.inn(depth - 2.0), z, r, r * .78, depth - 2.8, p.side, n=18)
 
 
+def ground_stud(p, x, z):
+    """Protective-earth stud: hex nut and threaded post in a shallow well, inside the envelope."""
+    p.mark('ground')
+    pit(p, circle_poly(x, z, 6.0, 20), 4.0)
+    p.m.frustum('nickel', 'nickel', x, p.inn(4.0), z, 4.6, 4.6, 2.0, p.side, n=6)
+    p.m.frustum('contact-gold', 'contact-gold', x, p.inn(2.0), z, 2.2, 2.0, 1.9, p.side, n=12)
+
+
+def case_screws(p, W, H):
+    """The four cover screws of a sheet-metal rear, left out where something else is drawn."""
+    at = [(sx * (W / 2 - 6), sz * (H / 2 - 6)) for sx in (-1, 1) for sz in (-1, 1)]
+    at = [(x, z) for x, z in at if clear(p, x, z, 2.2, 2.2)]
+    for x, z in at:
+        screw(p, x, z, r=1.5)
+    if at:
+        p.mark('screws')
+
+
+def clear(p, x, z, a, b):
+    """Is the rectangle of half sides a, b around (x, z) free of openings."""
+    return not any(min(u for u, _ in h) < x + a and max(u for u, _ in h) > x - a and min(v for _, v in h) < z + b and max(v for _, v in h) > z - b for h in p.holes)
+
+
+def vent_field(p, x0, z0, x1, z1, pitch, d, kind, keep=()):
+    """Perforation cut into the plate, on the same staggered grid as the painted one (`Plate.vents`). It leaves out the openings that are
+    already there and the outlines in `keep`; at most 500 holes a field, so a large one gets a coarser grid."""
+    share = .87 if kind == 'hex' else 3.4
+    while (x1 - x0) * (z1 - z0) / (pitch * pitch * share) > 500:
+        pitch, d = pitch * 1.15, d * 1.15
+    a, b = (d / 2, d / 2) if kind == 'hex' else (d * 1.4, d * .28)
+    step, cut, taken = pitch * (1 if kind == 'hex' else 3.4), [], [*p.holes, *keep]
+    for row in range(int((z1 - z0) / (pitch * (.87 if kind == 'hex' else 1)))):
+        z = z0 + pitch / 2 + row * pitch * (.87 if kind == 'hex' else 1)
+        x = x0 + a + (step / 2 if row % 2 else 0)
+        while x + a <= x1:
+            if not any(min(u for u, _ in h) < x + a + .6 and max(u for u, _ in h) > x - a - .6 and min(v for _, v in h) < z + b + .6
+                       and max(v for _, v in h) > z - b - .6 for h in taken):
+                cut.append([(x + a * math.cos(math.pi / 3 * k), z + a * math.sin(math.pi / 3 * k)) for k in range(6)] if kind == 'hex' else rect_poly(x, z, 2 * a, 2 * b))
+            x += step
+    for poly in cut:
+        pit(p, poly, 5.0)
+    if cut:
+        p.mark('vent')
+
+
 def vent_slots(p, x, z, w, h, n, depth=6.0):
     """`n` horizontal intake slots filling a w x h area."""
+    p.mark('vent')
     pitch = h / n
     for i in range(n):
         pit(p, rect_poly(x, z + h / 2 - pitch * (i + .5), w, pitch * .45, chamfer=.3), depth)
@@ -742,6 +879,7 @@ def vent_slots(p, x, z, w, h, n, depth=6.0):
 
 def vent_hex(p, x, z, w, h, r=2.0, depth=5.0):
     """Hexagonal perforation filling a w x h area (flat-top hexes, r = circumradius, 12% web)."""
+    p.mark('vent')
     dx, dz = 1.5 * r * 1.12, math.sqrt(3) * r * 1.12
     cols, rows = int(w // dx), int(h // dz)
     for i in range(cols):
@@ -754,6 +892,7 @@ def vent_hex(p, x, z, w, h, r=2.0, depth=5.0):
 
 def vent_zigzag(p, x0, x1, za, zb, n, thick=1.3, depth=2.0):
     """Chevron band: n teeth between x0..x1, rising from za to zb and back (thick = vertical stroke width)."""
+    p.mark('vent')
     for i in range(n):
         xa, xb = x0 + i * (x1 - x0) / n, x0 + (i + 1) * (x1 - x0) / n
         pit(p, [(xa, za), ((xa + xb) / 2, zb), (xb, za), (xb, za - thick), ((xa + xb) / 2, zb - thick), (xa, za - thick)], depth)
@@ -823,6 +962,8 @@ def make_materials(prefix, skin_name):
     tree.links.new(emit.outputs['Color'], bsdf.inputs['Emission Color'])
     bsdf.inputs['Emission Strength'].default_value = 1.0
     mats['detail'] = mat
+    if not skin['logo']:
+        return mats
 
     mat, bsdf, tree = new('logo')
     mat.name = 'logo'
