@@ -1333,19 +1333,21 @@ function sideCordCurve(inlet: THREE.Vector3, end: THREE.Vector3, exit: THREE.Vec
   const known = cordShapes.get(key);
   if (known) return at(known);
   const body = new THREE.Vector3(inlet.x, inlet.y, inlet.z - plug), depth = Math.max(0.05, body.z - end.z), span = body.distanceTo(end);
+  const sx = Math.sign(end.x - body.x) || 1;
   const inPdu = (p: THREE.Vector3) => Math.abs(p.x - pdu.x) < 0.03 && p.z > pdu.z && p.z < pdu.z + 0.056;
   let best: THREE.Vector3[] = [body, end], score = -Infinity;
   for (const droop of [0.05, 0.02, 0]) { // hanging free, or flatter where a shelf is right below
     if (score > -Infinity) break;
     for (const out of [0.6, 0.85, 0.4, 1.1]) {
-      for (const back of [0.35, 0.5, 0.22, 0.75]) {
+      for (const back of [0.35, 0.5, 0.22, 0.75, 0.12]) {
         const swing = new THREE.CubicBezierCurve3(body, new THREE.Vector3(body.x, body.y, body.z - Math.max(0.045, depth * out)),
           end.clone().addScaledVector(exit, Math.max(0.05, span * back)), end);
         const trace = (n: number) => swing.getSpacedPoints(n).map((p, i) => p.setY(p.y - span * droop * Math.sin((Math.PI * i) / n) ** 2));
         const rough = trace(24);
         if (rough.some((p, i) => p.z < zMin || (i < 23 && inPdu(p))) || hits(rough)) continue;
         const bend = tightestBend(rough); // past three times what it needs a wider bend is no nicer, a shorter cord that hangs less is
-        const s = Math.min(bend, minBend * 3) - swing.getLength() * 0.3 - Math.max(0, Math.min(inlet.y, end.y) - Math.min(...rough.map((p) => p.y))) * 0.6;
+        const s = Math.min(bend, minBend * 2.2) - swing.getLength() * 0.3 - Math.max(0, Math.min(inlet.y, end.y) - Math.min(...rough.map((p) => p.y))) * 0.6
+          - Math.max(0, Math.min(sx * inlet.x, sx * end.x) - Math.min(...rough.map((p) => sx * p.x))) * 2; // nor does it swing out into the middle of the rack
         if (s > score) { best = trace(72); score = s; }
         if (bend < minBend) score -= 0.02;
       }
@@ -3930,7 +3932,9 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const xs = [l.a, l.b].flatMap(([d, port]) => (registry.devices[d]?.rackKey === key ? registry.devices[d]!.portRefs[port]?.x ?? [] : []));
       return xs.length && (l.cable?.dressing ?? 'auto') === 'auto' ? [{ id, left: xs.reduce((s, x) => s + Math.abs(x + post), 0), right: xs.reduce((s, x) => s + Math.abs(x - post), 0) }] : [];
     });
-    const own = hasOwnPlant(bays.find((q) => q.key === key)?.devices ?? []);
+    // the leads of a -48 V plant count only where the data passes them
+    const here = bays.find((q) => q.key === key)?.devices ?? [], dc = here.filter((d) => (d.chassisAsset && d.chassisAsset in DC_TERMINALS) || powerInletsForDevice(d).some((i) => i.domain === 'dc')), patched = here.filter((d) => opts.links.some((l) => l.a[0] === d.id || l.b[0] === d.id));
+    const own = hasOwnPlant(here) && Math.min(...patched.map((d) => d.u)) < Math.max(...dc.map((d) => d.u + d.h));
     if (!own || runs.length > BUNDLE_MAX) for (const [id, side] of splitSides(runs, BUNDLE_MAX, own ? 1 : 0.2)) sideOf.set(`${rack.x}:${id}`, side);
   }
   /** Cables whose place is known but which have not been drawn yet: first they make room for each other. */
@@ -4197,6 +4201,9 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const best = free.reduce((m, o, i) => (m < 0 || off(o) < off(free[m]!) ? i : m), -1);
       return best < 0 ? y : bottom + free.splice(best, 1)[0]!.y;
     };
+    /** Cords of one side keep the order of their supplies, so none has to cross another. */
+    const plugged = { A: [] as [number, number][], B: [] as [number, number][] };
+    const crossed = (side: 'A' | 'B', from: number, to: number) => plugged[side].some(([y, oy]) => (from - y) * (to - oy) < 0) ? 0.2 : 0;
     /** World position of the next free outlet drawn on a rack-mounted UPS/ATS (its model's own `outlet_NN` sockets, rear only). */
     const taken = new Set<string>();
     const takeRackOutlet = (devId: string, c19: boolean): THREE.Vector3 | undefined => {
@@ -4730,7 +4737,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
           } else if (spec.exit === 'side') {
             const exit = cordExit(standard, side === 'A' ? 1 : -1), schuko = standard === 'cee7';
             // above the inlet: the cord leaves this plug downwards, so from an outlet lower down it would have to come round from below. Right beside it there is no room to turn
-            const beside = Math.abs(laneX - start.x) < 0.17, oy = takeOutlet(side, 'c13', start.y + (beside ? 0.16 : 0.06), 0, (to) => past(to) + (beside && Math.abs(to - start.y) < 0.11 ? 0.3 : 0) + Math.max(0, start.y - to) * 0.4);
+            const beside = Math.abs(laneX - start.x) < 0.17 && start.z - faceZ < 0.2, oy = takeOutlet(side, 'c13', start.y + (beside ? 0.16 : 0.06), 0, (to) => past(to) + (beside && Math.abs(to - start.y) < 0.11 ? 0.3 : 0) + Math.max(0, start.y - to) * 0.4 + crossed(side, start.y, to));
+            plugged[side].push([start.y, oy]);
             sourcePlug = `plug-${standard}` as MainsFamily;
             mainsInstances.push({ cord: `${def.id}/${inlet.slotId}`, fam: sourcePlug, pos: new THREE.Vector3(laneX, oy, faceZ), quat: mainsQuat(new THREE.Vector3(0, 0, 1), exit) });
             const tail = new THREE.Vector3(laneX, oy, faceZ - (schuko ? 0.0064 : 0.0085)).addScaledVector(exit, schuko ? 0.0305 : 0.0285);
