@@ -4394,25 +4394,32 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     // Leads of a rack without a plant of its own: up the inside of the power strips, then across below the distribution unit to a
     // breaker each. The lowest device takes the outermost lane and the breaker nearest to it, so no lead crosses another.
     const rearLoads: { def: DeviceDef; inlet: PowerInletDef; start: THREE.Vector3 }[] = [];
+    const laneUse = { 1: [] as number[], [-1]: [] as number[] };
     const dressRearLoads = (loads: typeof rearLoads) => {
       const units = rearDcUnits(b, { d: rack.d, h: rack.h, u: b.ruHeight ?? 42 }), t = DC_TERMINALS[REAR_DC]!, spots = t.loads.map(([x, y]) => [-x / 1000, y / 1000] as const), fed = new Map<string, string>();
       if (!units.length) return;
       const unitBoxes = units.map((u): Obstacle => ({ lo: [rack.x - 0.241, u.y - U / 2, u.z], hi: [rack.x + 0.241, u.y + U / 2, u.z + DCDU_DEPTH] }));
       const radius = MEDIA.pwrDC!.r, bend = MEDIA.pwrDC!.minBendM!, zc = -rack.d / 2 + DC_LANE.z;
-      for (const [side, home] of [['A', 1], ['B', -1]] as const) {
-        const list = loads.filter((l) => (l.inlet.side ?? 'A') === side).sort((p, q) => p.start.y - q.start.y);
+      // Each lead climbs on the side its supply is on. Two supplies next to each other part, so that one accident does not cut both feeds.
+      const across = (l: (typeof loads)[number]) => { const xs = loads.filter((o) => o.def === l.def).map((o) => o.start.x - rack.x); return Math.min(...xs) < -0.03 && Math.max(...xs) > 0.03; };
+      const climbs = (l: (typeof loads)[number]): 1 | -1 => (l.inlet.front || across(l) ? (l.start.x < rack.x ? -1 : 1) : (l.inlet.side ?? 'A') === 'A' ? 1 : -1);
+      const climbing = [...loads].sort((p, q) => p.start.y - q.start.y), used = new Map<string, number>();
+      for (const l of loads) laneUse[climbs(l)].push(l.start.y);
+      for (const side of ['A', 'B'] as const) {
+        const list = climbing.filter((l) => (l.inlet.side ?? 'A') === side);
         const half = (to: number) => spots.filter(([x]) => x * to > 0).sort((p, q) => to * (q[0] - p[0])).slice(-DC_PER_SIDE);
-        const feeder = feeders.find((f) => f.to === b.key && f.side === side), outer = DC_LANE.x - (feeder ? 2 * feeder.cable.odM + 0.003 : 0);
-        list.forEach(({ def, inlet, start }, i) => {
-          // a connector on the front: round the end of the unit it is nearest to, and from its back on like the others
-          const sx = inlet.front ? (start.x < rack.x ? -1 : 1) : home, own = units.filter((q) => q.side === side), unit = own[Math.min(own.length - 1, Math.floor(i / DC_PER_SIDE))] ?? units[0]!, n = i % DC_PER_SIDE, [bx, by] = half(sx)[n]!;
+        list.forEach((load, i) => {
+          const { def, inlet, start } = load, sx = climbs(load), feeder = feeders.find((f) => f.to === b.key && f.side === (sx > 0 ? 'A' : 'B')), outer = DC_LANE.x - (feeder ? 2 * feeder.cable.odM + 0.003 : 0);
+          const own = units.filter((q) => q.side === side), unit = own[Math.min(own.length - 1, Math.floor(i / DC_PER_SIDE))] ?? units[0]!, place = `${units.indexOf(unit)}:${sx}`, n = used.get(place) ?? 0, [bx, by] = half(sx)[n]!;
+          used.set(place, n + 1);
+          const rank = climbing.filter((o) => climbs(o) === sx).indexOf(load);
           const name = `power-${def.id}-${inlet.slotId}`, supply = atSupply(inlet, start, false, sx, name, `${def.id}/${inlet.slotId}`);
           fed.set(`${units.indexOf(unit)}:${spots.findIndex((q) => q[0] === bx)}`, `load:${def.id}:${inlet.slotId}`);
           const plug = terminal('plug-epc', new THREE.Vector3(rack.x + bx, unit.y + by, unit.z), OUT, UP, name);
           const phase = nextPhase();
           for (const k of [0, 1]) {
             // up the sheltered lane between the rear rail and the power strip, which no mains cord ever crosses; -48 V and return one behind the other
-            const media = k ? 'pwrDCrtn' : 'pwrDC', z = zc + (k ? 1 : -1) * (radius + 0.0004), lane = rack.x + sx * (outer - radius - (i + (sx === home ? 0 : loads.length - list.length)) * (2 * radius + 0.0012));
+            const media = k ? 'pwrDCrtn' : 'pwrDC', z = zc + (k ? 1 : -1) * (radius + 0.0004), lane = rack.x + sx * (outer - radius - rank * (2 * radius + 0.0012));
             const from = supply.from(k), end = plug(k), top = unit.y - 0.2 - n * 0.012, lead = from.clone().addScaledVector(supply.dir, 0.04), front = registry.devices[def.id]!.faceZ;
             const corner = new THREE.Vector3(rack.x + sx * 0.262, from.y + 0.065, front - 0.03), out = inlet.front ? corner.clone().setZ(front - (def.bodyDepthM ?? 0.4) - 0.03) : lead, dir = inlet.front ? IN : supply.dir;
             const tie = Math.min(top - 0.1, out.y + (inlet.front ? 0.12 : 0.09) + Math.hypot(lane - out.x, Math.max(0, out.z - z)) * 0.3), door = new THREE.Vector3(rack.x + sx * Math.min(inlet.front ? 0.2 : 0.186, Math.abs(lane - rack.x)), tie - 0.07, z); // cut to length: right to the first tie, past the rail on its inner side
@@ -4422,6 +4429,25 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             const base = new THREE.Vector3(lane, tie, z), crest = new THREE.Vector3(lane, top, z), over = new THREE.Vector3(rack.x + sx * Math.min(0.176, Math.abs(lane - rack.x)), top + 0.085, z), flat = !inlet.front && door.y < out.y + 0.04, slant = new THREE.Vector3(sx * (flat ? 0.045 : 0.02), flat ? 0.02 : 0.05, dir.z && !inlet.front ? -0.12 * Math.max(0, out.z - z) : 0), lean = new THREE.Vector3(-sx * 0.028, 0.042, 0);
             const sweep = (a: THREE.Vector3, u: THREE.Vector3, c: THREE.Vector3, v: THREE.Vector3, n: number) => new THREE.CubicBezierCurve3(a, a.clone().add(u), c.clone().sub(v), c).getSpacedPoints(n);
             const round = inlet.front ? [from, ...sweep(lead, new THREE.Vector3(0, 0.008, 0.074), corner, new THREE.Vector3(0, 0, -0.095), 16), ...[1, 2, 3, 4, 5].map((q) => corner.clone().lerp(out, q / 6).setY(corner.y - 0.016 * Math.sin((q * Math.PI) / 6)))] : [from];
+            // Square, the way a fitter lays it: level to the side, up the lane, level again below the distribution unit
+            // and up into its breaker. The lowest device climbs outermost and turns in highest, so no lead crosses another.
+            const turn = unit.y - (feeder ? 0.112 : 0.075) - n * 0.0085, V = (x: number, y: number, at: number) => new THREE.Vector3(x, y, at), edge = rack.x + sx * (Math.min(0.2, Math.abs(lane - rack.x)) - k * (2 * radius + 0.0008)), zq = end.z - 0.045, aft = from.z - 0.075 + (k ? 1 : -1) * (radius + 0.0004);
+            const passes = loads.some((o) => o.def === def && o.inlet !== inlet && (o.start.x - start.x) * sx > 0.02 && Math.abs(o.start.y - start.y) < 0.03), level = from.y - (passes ? 0.06 : 0), shallow = from.z - z > 0.3;
+            const last = [...(Math.abs(bx) < 0.15 && Math.abs(lane - rack.x) > 0.225 ? [V(rack.x + sx * 0.185, turn, z)] : []), V(end.x, turn, zq), V(end.x, end.y, zq), end], beside = from.y > turn - 0.1;
+            const flush = Math.min(z, from.z - 0.058 + (k ? 1 : -1) * (radius + 0.0004)); // a unit as deep as the lane: the lead goes level behind it
+            const square = beside ? [from, V(from.x, from.y, zq), V(end.x, from.y, zq), ...last.slice(-2)]
+              : inlet.front ? [from, V(from.x, from.y, from.z + 0.085), V(corner.x, corner.y + 0.012, from.z + 0.085), V(corner.x, corner.y + 0.012, out.z), V(edge, out.y + 0.015, -rack.d / 2 + 0.24), V(edge, out.y + 0.03, z), V(lane, out.y + 0.1, z), V(lane, turn, z), ...last]
+              : shallow ? [from, V(from.x, from.y, aft), ...(passes ? [V(from.x, level, aft)] : []), ...(Math.abs(edge - from.x) > 0.06 ? [V(edge, level, aft)] : []), V(edge, level, z), V(lane, level + 0.07, z), V(lane, turn, z), ...last]
+              : [from, V(from.x, from.y, flush), ...(Math.abs(lane - from.x) < 0.08 ? [V(lane, from.y + 0.14, z)] : [...(passes ? [V(from.x, level, flush)] : []), V(lane, level, flush), ...(flush < z ? [V(lane, level + 0.1, z)] : [])]), V(lane, turn, z), ...last];
+            const tidy = square.filter((p, j) => j < 1 || j === square.length - 1 || p.distanceTo(square[j - 1]!) > 0.035); // no jog shorter than a bend
+            const bent = [1.6, 1.3, 1.1].map((f) => filletPolyline(tidy, bend * f)).find((q) => q);
+            if (bent) {
+              // tied wherever it runs straight level or in the lane
+              const runs = tidy.slice(1, -2).map((p, j) => new THREE.Line3(p, tidy[j + 2]!)).filter((l) => l.distance() > 0.1), near = new THREE.Vector3();
+              const laced = (p: THREE.Vector3) => runs.some((l) => l.closestPointToPoint(p, true, near).distanceTo(p) < 0.0025 && near.distanceTo(l.start) > 0.045 && near.distanceTo(l.end) > 0.045);
+              lay(media, dressed(bent, bend, CABLE_BODIES.pwrDC!, laced, [...behind(def.id), ...unitBoxes, ...besideLane], 0.006, 0.02, phase), `${name}-${k ? 'rtn' : 'neg'}`, [def.id], k ? '+RTN' : '-48V', undefined, inlet, [undefined, undefined], laced);
+              continue;
+            }
             const back = Math.min(0.1, end.z + rack.d / 2 - 0.03), curve = start.y > unit.y - 0.33 - Math.min(0.12, Math.max(0, out.z - z - 0.3)) // level with the unit: one open loop from back to back; from a shallow device a little further down too
               ? dressed([...round, ...sweep(out, dir.clone().multiplyScalar(0.08), new THREE.Vector3(end.x, end.y, end.z - 0.018), new THREE.Vector3(0, 0.02, back), 24), end], bend, CABLE_BODIES.pwrDC!, () => false, [...behind(def.id), ...unitBoxes, ...besideLane], (inlet.front ? 0.05 : 0.012) + Math.max(0, out.distanceTo(end) - 0.3) * 0.08, 0.02, phase)
               : dressed([...round, ...sweep(out, dir.clone().multiplyScalar(0.07).add(new THREE.Vector3(0, 0, Math.min(0, z - out.z) * (inlet.front ? 0.18 : dir.z ? 0.1 : 0.3))), door, slant.clone().multiplyScalar(Math.max(1, (door.y - out.y) / 0.12)), 16), ...sweep(door, inlet.front ? slant : slant.clone().setLength(0.054), base, new THREE.Vector3(0, 0.03, 0), 6).slice(1),
@@ -4603,8 +4629,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const faceZ = -rack.d / 2 + 0.075, endZ = faceZ + 0.008; // PDU / distribution face
       const rackDomain = b.powerDomain ?? 'ac';
       const add = (inlet: PowerInletDef, media: string, connector: string, curve: THREE.Curve<THREE.Vector3>,
-                   r: number, minBend: number, sourceConnector: string, polarity?: '-48V' | '+RTN', plugFree = 0.009, pduX?: number) => {
-        cords.push({ media, curve, spare: pduX === undefined ? undefined : spareCord(curve, sourceConnector, r, minBend, pduX), radiusM: r, minBendM: minBend, holdM: 0.085, draw: (curve, spare) => {
+                   r: number, minBend: number, sourceConnector: string, polarity?: '-48V' | '+RTN', plugFree = 0.009, pduX?: number, tied?: (p: THREE.Vector3) => boolean) => {
+        cords.push({ media, tied, curve, spare: pduX === undefined ? undefined : spareCord(curve, sourceConnector, r, minBend, pduX), radiusM: r, minBendM: minBend, holdM: 0.085, draw: (curve, spare) => {
         const guard = { length: 0.026, r0: r * 1.5, r1: r * 1.12, ribbed: true };
         const spot = MEDIA[media]!, band = { length: 0.016, tint: tintOver(spot.boot, spot.jacket) };
         const len = curve.getLength();
@@ -4623,7 +4649,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         const suffix = polarity ? `-${polarity === '-48V' ? 'neg' : 'rtn'}` : '';
         g.cords.push({
           parts: [], serviceLoops: [], curve, mediaKey: media, length: len, profileKey: media, radiusM: r,
-          minBendM: minBend, serviceLoopAllowed: false, stockLengthM: stock, excessLengthM: stock - len,
+          minBendM: minBend, tied, serviceLoopAllowed: false, stockLengthM: stock, excessLengthM: stock - len,
           meta: {
             name: `power-${def.id}-${inlet.slotId}${suffix}`, devs: [def.id], live: false, media, stockLengthM: stock,
             power: {
@@ -4714,15 +4740,41 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             }
             curve = powerCordCurve(start, laneX, sweep, straight ? faceZ - straight + 0.004 : endZ, straight ? 0.024 : minBend, drop, oy, y + h / 2 - drop - 0.006);
           }
+          let lacedTo: ((p: THREE.Vector3) => boolean) | undefined;
           // hung by its own weight and set between its two plugs, off the units and the strip; in a hall nobody sees one cord
           if (!registry.instancer.large) {
           const things: Obstacle[] = [...behind(def.id), ...(upstream ? [] : [{ lo: [laneX - 0.03, -1, faceZ], hi: [laneX + 0.03, 9, faceZ + 0.055] } as Obstacle])], phase = nextPhase(), body = c19 ? CABLE_BODIES.pwrC19! : CABLE_BODIES[feed]!;
           const hang = (c: THREE.Curve<THREE.Vector3>) => dressed(c.getSpacedPoints(Math.ceil(c.getLength() / 0.004)), minBend, body, () => false, things, 0.03, 0.03, phase, 0.08);
-          const rate = (c: THREE.Curve<THREE.Vector3>) => badness({ curve: c, mediaKey: feed, minBendM: minBend }) + 1000 * c.getSpacedPoints(120).slice(6, -9).reduce((m, p) => Math.max(m, depthIn(things, p, body.radiusM) - 0.0012), 0);
-          const usual = hang(curve), wrong = rate(usual), wide = wrong > 0.97 ? wideCord(curve, minBend, rate) : undefined, other = wide && hang(wide);
+          const rate = (c: THREE.Curve<THREE.Vector3>, tied?: (p: THREE.Vector3) => boolean) => badness({ curve: c, mediaKey: feed, minBendM: minBend, tied }) + 1000 * c.getSpacedPoints(120).slice(6, -9).reduce((m, p) => Math.max(m, depthIn(things, p, body.radiusM) - 0.0012), 0);
+          // a cord that has to cross the rack goes level behind its unit and turns at the strip; hung from corner to corner it lies over everything
+          const s = curve.getPointAt(0), e = curve.getPointAt(1), into = curve.getTangentAt(1).normalize(), way = Math.sign(e.x - s.x);
+          const level = (): THREE.CatmullRomCurve3 | undefined => {
+            if (upstream || Math.abs(e.x - s.x) < 0.26) return undefined;
+            const passes = slots.some((o) => o.inlet !== inlet && (rack.x + o.x - s.x) * way > 0.02 && Math.abs(o.y - y) < 0.03), door = -rack.d / 2 + 0.024, V = (a: number, b: number, c: number) => new THREE.Vector3(a, b, c);
+            const across = V(way, 0, 0), rearward = V(0, 0, -1);
+            const heights = [s.y, e.y - into.y * 0.09, s.y - 0.06, e.y - into.y * 0.13, s.y - 0.09, s.y - 0.12].filter((ly) => ly < s.y + 0.02 && (!passes || ly < s.y - 0.045));
+            for (const ly of heights) for (const c of [0.13, 0.11, 0.09]) for (const off of [0.95, 0.75, 0.5, 0.3]) {
+              // every corner is a bend that begins and ends gradually; between two corners it is tied and runs straight
+              const back = Math.max(door, s.z - c * 0.95), strip = Math.max(door, Math.min(back, e.z - c * off)), pts: THREE.Vector3[] = [], runs: THREE.Line3[] = [];
+              const corner = (a: THREE.Vector3, u: THREE.Vector3, b: THREE.Vector3, v: THREE.Vector3) => { const d = a.distanceTo(b) * 0.5; pts.push(...new THREE.CubicBezierCurve3(a, a.clone().addScaledVector(u, d), b.clone().addScaledVector(v, -d), b).getSpacedPoints(24).slice(pts.length ? 1 : 0)); };
+              const run = (b: THREE.Vector3) => { const a = pts.at(-1)!, n = Math.ceil(a.distanceTo(b) / 0.01); if (n > 1) { runs.push(new THREE.Line3(a, b)); for (let k = 1; k <= n; k++) pts.push(a.clone().lerp(b, k / n)); } };
+              corner(s, rearward, V(s.x + way * c, ly, back), across);
+              if (back - strip > 2 * c) { // a shallow unit: over to the side behind it, then back along the side
+                const side = rack.x + way * 0.19;
+                run(V(side - way * c, ly, back)); corner(pts.at(-1)!, across, V(side, ly, back - c), rearward);
+                run(V(side, ly, strip + c * 0.4)); corner(pts.at(-1)!, rearward, e, into);
+              } else { run(V(e.x - way * c, ly, strip)); corner(pts.at(-1)!, across, e, into); }
+              const near = new THREE.Vector3(), laced = (p: THREE.Vector3) => runs.some((l) => l.distance() > 0.06 && l.closestPointToPoint(p, true, near).distanceTo(p) < 0.003 && near.distanceTo(l.start) > 0.02 && near.distanceTo(l.end) > 0.02);
+              if (rate(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), laced) > 0.93) continue;
+              const laid = dressed(pts, minBend, body, laced, things, 0.004, 0.03, phase, 0.03);
+              if (rate(laid, laced) <= 0.93) { lacedTo = laced; return laid; }
+            }
+            return undefined;
+          };
+          const square = level(), usual = square ?? hang(curve), wrong = square ? 0 : rate(usual), wide = wrong > 0.97 ? wideCord(curve, minBend, rate) : undefined, other = wide && hang(wide);
           curve = (other && rate(other) < wrong ? other : usual) as THREE.CatmullRomCurve3;
           }
-          add(inlet, feed, connector, curve, r, minBend, sourcePlug ? standard : sourceConnector, undefined, sourcePlug ? 0 : 0.009, upstream ? undefined : laneX);
+          add(inlet, feed, connector, curve, r, minBend, sourcePlug ? standard : sourceConnector, undefined, sourcePlug ? 0 : 0.009, upstream ? undefined : laneX, lacedTo);
           const color = new THREE.Color(MEDIA[feed]!.jacket);
           const startDir = curve.getTangentAt(0).normalize();
           const endDir = curve.getTangentAt(1).normalize().negate();
@@ -4746,7 +4798,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     for (const u of plant) if (u.t.lever) levers(u.t, u.def.id, u.def.id, (s) => [onPanel(u, s, 0, u.t.lever!.out / 1000), IN], (s) => wired.get(s));
     const rearDc = rearDcUnits(b, { d: rack.d, h: rack.h, u: b.ruHeight ?? 42 });
     if (rearDc.length) for (const s of [1, -1]) { // the DC leads on either side are tied to the rear rail
-      const side = s === 1 ? 'A' : 'B', own = rearLoads.filter((l) => (l.inlet.side ?? 'A') === side).map((l) => l.start.y), fed = feeders.some((f) => f.to === b.key && f.side === side);
+      const side = s === 1 ? 'A' : 'B', own = laneUse[s as 1 | -1], fed = feeders.some((f) => f.to === b.key && f.side === side);
       if (own.length || fed) tied.push({ media: 'dc', in: (q) => Math.abs(q.x - (rack.x + s * 0.205)) < 0.046 && Math.abs(q.z + rack.d / 2 - DC_LANE.z) < 0.014, from: fed ? 0.14 : Math.min(...own) + 0.2, to: Math.min(...rearDc.map((u) => u.y)) - 0.26, post: rack.x + s * 0.2, rear: true });
     }
     const around = [...behind(''), ...besideLane, ...cage];
