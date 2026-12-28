@@ -22,6 +22,7 @@ the list may only shrink, an entry that passes fails the test.
    together stand side by side.
 8. **Envelope.** Within 3 mm of every dimension the pack states; rack ears make 482.6 mm.
 9. **Weight.** At most 1.5 MB a model and 35 MB in all, textures as lossless WebP.
+10. **Inlets.** A supply that is built in shows as many power inlets as the pack counts, of the kind its `inlet_type` names; each has an `inlet_N` hook, where the app plugs in cord N. A supply in a bay brings its own.
 
 How the builder does it: every connector primitive records what it cut (`Model.sockets`). `Model.wire_ports` gives each pack interface the
 next connector of its kind in drawing order (management ports take what the data ports leave) and prints `NOPORT` when none is left. A SKU

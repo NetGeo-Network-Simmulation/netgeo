@@ -247,6 +247,7 @@ def _extras(front, items):
             # Small keyed telecom DC feed used by fixed -48 V equipment.
             # It is deliberately not an IEC/round barrel connector.
             fx.socket(front, x, z, 10, 9, ring='rubber', depth=5)
+            front.m.inlets.append((front, 'dc-plug', x, z, {}))
         elif kind == 'reset':
             fx.reset_pinhole(front, x, z)
         elif kind == 'dc':
@@ -396,6 +397,10 @@ def _rear_parts(m, rear, sku):
             fx.iec_c20_inlet(rear, x, z)
         elif kind == 'term':  # wired DC feed: (screws,)
             fx.terminal_block(rear, x, z, 11.0 * dims[0] + 6, 15.0, dims[0], depth=10)
+        elif kind == 'studs':
+            fx.stud_pairs(rear, x, z)
+        elif kind == 'dcplug':
+            fx.dc_plug_inlet(rear, x, z)
         elif kind == 'ground':
             fx.ground_stud(rear, x, z)
         elif kind == 'blank':
@@ -727,7 +732,10 @@ def build_asr9006(out):
     for i, x in enumerate((-119.0, 6.0), 1):
         fx.fan_tray(front, x, 161, 130, 82, 34.0, blades=7)
     for i, x in enumerate((-165.0, -55.0, 55.0, 165.0), 1):
-        fx.psu_module(front, x, -198, 100, 30, 2.5)
+        fx.socket(front, x, -198, 100.6, 30.6, depth=60, kind='bay')
+        # the cables end on the tray, not on the supplies: two-hole lugs on M6 studs (Cisco ASR 9000 hardware installation guide); one pair
+        # of the two per supply is drawn, place on the rear UNVERIFIED
+        fx.stud_pairs(rear, x, -198)
     envelopes = {
         **{f'slot_lc{i}': (380.0, 34.0, 90.0) for i in range(4)},
         **{f'slot_rsp{i}': (380.0, 34.0, 90.0) for i in range(2)},
@@ -750,6 +758,8 @@ def build_asr9006(out):
         anchor = bpy.data.objects.new(name, None)
         anchor.empty_display_type = 'PLAIN_AXES'
         anchor.location = Vector(location) * .001
+        if name.startswith('psu_bay_'):  # supplies are modelled looking to the rear, this tray opens to the front
+            anchor.rotation_euler = (0, 0, math.pi)
         if metadata and not isinstance(metadata[0], dict):
             anchor.scale = Vector(metadata.pop(0))
         if metadata:

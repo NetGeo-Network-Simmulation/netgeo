@@ -1106,7 +1106,7 @@ def nokia_lightspan_fx16():
         'nokia-lightspan-fx16', 'nokia', 497.4, 622.5, 280, 'Lightspan FX-16',
         tuple(f'lt{i}' for i in range(1, 17)) + ('nta', 'ntb'), 23,
         rear_frus={'fan': [0]},
-    ) | {'ears': False, 'rear_parts': [('term', x, -285, 2) for x in (-60, 60)],  # -48/-60 V branches A and B (V); places UNVERIFIED
+    ) | {'ears': False, 'rear_parts': [('studs', x, -285) for x in (-60, 60)],  # -48/-60 V branches A and B (V), two-hole lugs (7360 ISAM FX manual); places UNVERIFIED
          'rear_vents': [(-230, -265, 230, 280, 7, 3.2, 'slot')]}
 
 
@@ -2214,7 +2214,7 @@ def padtec_combiner():
     sku = _r5_rack('padtec-combiner', 'padtec', 440, 44.45, 242.4, 'Combiner 10G ODU-XC',
                     [('sfp', client, 1), ('sfp', [(35, 0), (55, 0)], 1),
                      ('rj45', [(95, 0), (115, 0)], 1)],
-                    [('led-green', -202, 8.2, 'POWER', 15)], rear_parts=[('term', 185, 0, 2)])  # DC terminal at the rear (V); its place UNVERIFIED
+                    [('led-green', -202, 8.2, 'POWER', 15)], rear_parts=[('term', 150, 0, 2)])  # DC terminal at the rear (V); its place UNVERIFIED
     sku['factory_card_regions'] = [(-60.5, 0, 146, 31, 'ODU LC'), (45, 0, 48, 31, 'LINE LC')]
     sku['front'] += [('text', x, z - h / 2 - 2.6, label, 1.4, 'c', 'ink_dim') for x, z, _w, h, label in sku['factory_card_regions']]
     return sku
@@ -2278,7 +2278,7 @@ def ceragon_ip50gp():
                      ('sfp', _grid(6, -82, rows=1, pitch=17), 1),
                      ('sfp', _grid(4, 45, rows=1, pitch=18), 1)],
                     [('rj45', 146, 0, 'MGMT', 9), ('led-green', -196, 7, 'PWR', 13), ('led-green', -186, 7, 'SYS', 13),
-                     ('led-off', -176, 7, 'ALM', 13)], rear_parts=[('term', 145, 0, 2), ('term', 190, 0, 2)]) | {  # dual DC feed (V); places UNVERIFIED
+                     ('led-off', -176, 7, 'ALM', 13)], rear_parts=[('dcplug', -120, 0), ('dcplug', 120, 0)]) | {  # dual DC feed (V), pluggable as on the other IP-50 units; places UNVERIFIED
         'vent_geo': [('slot', -186, -9, 30, 10, 3)]}  # RC4 round 3: LED / intake cues (positions authored)
 
 

@@ -84,6 +84,7 @@ class Model:
     def __init__(self, prefix, sku):
         self.prefix, self.sku, self.meshes, self.part = prefix, sku, {}, None
         self.controls = []  # every button, pinhole and display drawn: `finish` makes the ones without a hook of their own work
+        self.inlets = []  # every fixed power inlet drawn, for its `inlet_N` hook
         self.sockets, self.rear_parts = [], {}  # every connector drawn and every kind of part on the rear: `finish` hooks and records them
         self.empties, self.leds = [], []  # interaction hooks: named empties + LED quads (see FIDELITY.md)
         self.vertex_groups = []  # drawn geometry groups, tagged as `_CAGEIDX` for visual regression
@@ -238,6 +239,19 @@ class Model:
             used.add(name)
             self.empty(name, c[2], c[1].y, c[3], action=action, w_mm=max(6.0, c[4]), h_mm=max(6.0, c[5]), plane='front' if c[1].side < 0 else 'rear')
 
+    def wire_inlets(self):
+        """`inlet_N` for the supplies that are built in: the app plugs cord N there. The first is the one furthest to +x, the side of feed A.
+        A supply in a bay brings its own inlet unless the tray holds the studs, an external adapter ends in the barrel jack."""
+        if self.sku.get('prefix') != self.prefix or not PACK or any(n.startswith('inlet_') for n, _, _ in self.empties):
+            return
+        supply = PACK.get('power_supply') or {}
+        bays = any(s['slot_type'] == 'psu' for s in PACK.get('slots') or [])
+        if supply.get('kind') == 'external-adapter' or bays and not any(i[1] == 'dc-studs' for i in self.inlets):
+            return
+        family = 'dc-' if bays or supply.get('input') == 'dc' else 'iec-'
+        for n, (p, kind, x, z, facts) in enumerate(sorted((i for i in self.inlets if i[1].startswith(family)), key=lambda i: (-i[0].side, -i[2], -i[3])), 1):
+            self.empty(f'inlet_{n}', x, p.y, z, type=kind, ordinal=n, plane=p.name, **facts)
+
     def wire_ports(self):
         """`port_NNN` hooks for a chassis whose spec lists none: each pack interface, in pack order, takes the next connector of its
         kind in drawing order (management ports take what the data ports leave). Every port hook learns how deep its connector is."""
@@ -283,6 +297,7 @@ class Model:
         """Create one scene object per (material, part), scaled to metres. Returns the objects."""
         self.wire_controls()
         self.wire_ports()
+        self.wire_inlets()
         objs = []
         led_bm_key = None
         if self.leds:
@@ -574,6 +589,7 @@ def dc_jack(p, x, z):
 
 def iec_inlet(p, x, z, w=24.0, h=13.0):
     """Fixed-supply IEC C14 inlet: keyed (two lower corners cut, IEC 60320; cut size derived, UNVERIFIED) opening with three pins."""
+    p.m.inlets.append((p, 'iec-c14', x, z, {}))
     _opening(p, _key_poly(x, z, w - 1.2, h - 1.2, 2.0), x, z, w, h, 'nickel-dark', .5, 9.0, kind='inlet')
     for dx, dz in ((-6, 2), (6, 2), (0, -2.4)):
         p.m.box('pin', (x + dx, p.inn(6), z + dz), (1.8, 3.5, 1.0), skip=p.back)
@@ -665,6 +681,7 @@ def psu_module(p, x, z, w, h, proud, inlet=True):
     p.m.box('psu-body', (x, (top + inner) / 2, z), (w, proud, h), skip=p.ends)
     holes = []
     if inlet:
+        p.m.inlets.append((p, 'iec-c14', x + w * .14, z, {}))
         c14 = ccw([(x + w * .14 + a, z + b) for a, b in ((-12, 7.5), (-12, -2.5), (-8.5, -7.5), (8.5, -7.5), (12, -2.5), (12, 7.5))])
         holes.append(c14)
     for i in range(5):
@@ -780,6 +797,7 @@ def nema_outlet(p, x, z, kind='5-20'):
 
 def iec_c20_inlet(p, x, z, w=33.0, h=18.0):
     """Fixed C20 appliance inlet: shielded opening, two vertical blades and the wide earth blade."""
+    p.m.inlets.append((p, 'iec-c20', x, z, {}))
     socket(p, x, z, w, h, depth=10.0, kind='inlet')
     for dx in (-9.0, 9.0):
         _blade(p, x + dx, z + 2.4, 2.4, 6.6, 10.0)
@@ -811,10 +829,32 @@ def terminal_block(p, x, z, w, h, n, depth=12.0):
     pit(p, rect_poly(x, z, w, h, chamfer=.8), depth)
     p.m.box('nickel-dark', (x, p.inn(depth - 2.0), z), (w - 3.0, 4.0, h * .42), skip=p.back)
     pitch = (w - 9.0) / max(1, n - 1) if n > 1 else 0
+    p.m.inlets.append((p, 'dc-terminal', x, z, {'screws': n, 'pitch_mm': round(pitch, 1), 'recess_mm': round(depth - 5.8, 1)}))
     for i in range(n):
         cx = x + (i - (n - 1) / 2) * pitch
         p.m.frustum('screw', 'screw', cx, p.inn(depth - 4.0), z, min(3.4, h * .20), min(3.0, h * .18), 1.8, p.side, n=10)
         p.m.box('screw-slot', (cx, p.inn(depth - 5.9), z), (min(4.6, h * .26), .1, .5), skip=p.back)
+
+
+def stud_pairs(p, x, z):
+    """Shelf feed for two-hole lugs: a compartment with two M6 studs, 15.875 mm apart, for each of the two poles."""
+    p.mark('terminal')
+    pit(p, rect_poly(x, z, 50.0, 34.0, chamfer=1.2), 14.0)
+    p.m.inlets.append((p, 'dc-studs', x, z, {'pitch_mm': 24.0, 'recess_mm': 12.0}))
+    for cx in (x - 12.0, x + 12.0):
+        p.m.box('nickel-dark', (cx, p.inn(13.0), z), (16.0, 2.0, 27.0), skip=p.back)
+        for cz in (z - 7.94, z + 7.94):
+            p.m.frustum('nickel', 'nickel', cx, p.inn(12.0), cz, 2.9, 2.8, 9.0, p.side, n=12)
+    p.m.box('jack-plastic', (x, p.inn(8.0), z), (1.6, 12.0, 32.0), skip=p.back)
+
+
+def dc_plug_inlet(p, x, z):
+    """Two-pole socket of a pluggable -48 V feed, as wide as the cable plug that goes into it (plug-dc-inline)."""
+    p.m.inlets.append((p, 'dc-plug', x, z, {}))
+    p.mark('terminal')
+    socket(p, x, z, 25.0, 13.4, ring='jack-plastic', depth=8.0)
+    for dx in (-6.5, 6.5):
+        p.m.box('pin', (x + dx, p.inn(5.5), z), (2.2, 4.0, 5.0), skip=p.back)
 
 
 def cord_boot(p, x, z, r=9.0, depth=20.0):

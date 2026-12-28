@@ -966,6 +966,23 @@ def build_plug_dc_inline():
     _two_pole('plug-dc-inline', 0.0260, 0.0140, 0.0300, 0.0070, (0.050, 0.050, 0.054), (0.075, 0.075, 0.080))
 
 
+def build_plug_dc_dsub():
+    """Cable hood of a D-sub power connector with two high-current contacts (3V3): Lenovo and NetApp -48 V supplies. Origin on the socket's
+    face, shell towards +Z, leads leaving along -Z at x = +-7 mm. Shell after MIL-DTL-24308 size 1 (DE); hood outline UNVERIFIED."""
+    clear_scene()
+    parts = [bevelled('shell', (0.0165, 0.0080, 0.0060), (0, 0, 0.0030), TINNED, 0.0010, 2),
+             bevelled('flange', (0.0308, 0.0125, 0.0024), (0, 0, -0.0012), TINNED, 0.0006, 1),
+             bevelled('hood', (0.0300, 0.0150, 0.0280), (0, 0, -0.0164), (0.30, 0.31, 0.33), 0.0018, 3)]
+    for side in (-1, 1):
+        parts.append(lathe(f'thumb{side}', [(-0.0010, 0.0024), (-0.0300, 0.0024), (-0.0302, 0.0034), (-0.0370, 0.0034), (-0.0372, 0.0012)], TINNED, sides=14))
+        parts[-1].location = (side * 0.0125, 0, 0)
+        parts.append(lathe(f'gland{side}', [(-0.0300, 0.0042), (-0.0385, 0.0040), (-0.0400, 0.0034)], PLUG_BLACK, sides=16))
+        parts[-1].location = (side * 0.0062, 0, 0)
+    obj = join(parts, 'plug-dc-dsub')
+    add_material(obj, 'plug-dc-dsub', WHITE)
+    export_glb(obj, 'plug-dc-dsub.glb')
+
+
 def build_plug_dc_barrel():
     """5.5 mm DC barrel plug: origin on the jack's face, sleeve towards +Z, cord leaving along -Z."""
     clear_scene()
@@ -1911,7 +1928,7 @@ if __name__ == '__main__':
                      'connector-sfp-dac': build_sfp_dac, 'connector-qsfp-dac': build_qsfp_dac, 'connector-sfp-rj45': build_sfp_rj45,
                      'connector-qsfp-lc': lambda: build_qsfp_optical('lc'), 'connector-qsfp-mpo': lambda: build_qsfp_optical('mpo'),
                      'connector-iec-c13': lambda: build_iec_plug('c13'), 'connector-iec-c19': lambda: build_iec_plug('c19'),
-                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug, 'adapter-wall': build_adapter_wall, 'plug-dc-barrel': build_plug_dc_barrel, 'ferrule': build_ferrule, 'mcb-bridge': build_mcb_bridge, 'mcb-lever': build_mcb_lever, 'lug-ring': build_lug_ring, 'lug-ring-small': build_lug_ring_small, 'lug-fork': build_lug_fork, 'lug-ring-90': build_lug_ring_90, 'lug-two-hole-90': build_lug_two_hole_90, 'plug-epc': build_plug_epc, 'plug-dc-inline': build_plug_dc_inline,
+                     'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug, 'adapter-wall': build_adapter_wall, 'plug-dc-barrel': build_plug_dc_barrel, 'ferrule': build_ferrule, 'mcb-bridge': build_mcb_bridge, 'mcb-lever': build_mcb_lever, 'lug-ring': build_lug_ring, 'lug-ring-small': build_lug_ring_small, 'lug-fork': build_lug_fork, 'lug-ring-90': build_lug_ring_90, 'lug-two-hole-90': build_lug_two_hole_90, 'plug-epc': build_plug_epc, 'plug-dc-inline': build_plug_dc_inline, 'plug-dc-dsub': build_plug_dc_dsub,
                      'outlet-iec-c13': lambda: build_outlet_iec('c13'), 'outlet-iec-c19': lambda: build_outlet_iec('c19'),
                      **{f'{part}-{std}': globals()[f'build_{part}_{std}'] for part in ('outlet', 'plug') for std in ('cee7', 'bs1363', 'nema5', 'as3112')}})
         fast.update({'corning-cch-01u': build_corning_cch_01u, 'hubersuhner-lisa-1u-right': build_hubersuhner_lisa_1u,

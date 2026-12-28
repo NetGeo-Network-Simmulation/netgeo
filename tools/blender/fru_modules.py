@@ -95,11 +95,12 @@ def _inlet(p, m, kind, x, z):
 def psu(out, label, w, h, d, inlet='c14', tab=BLUE, skin='steel', watts=None):
     m, face = _start(label, w, h, d, skin)
     half = w / 2
-    big = inlet in ('c20', 'dc', 'dc3')
+    big = inlet in ('c20', 'dc', 'dc3')                        # None: its cable goes to the tray the supply slides into
     ix = half - (24.0 if big else 21.5)                       # inlet towards +x, latch outside it
-    gx0, gx1 = -half + 3.0, ix - (17.5 if big else 15.5)      # the rest is air
+    gx0, gx1 = -half + 3.0, ix - (17.5 if big else 15.5) if inlet else half - 9.0  # the rest is air
     gw, gh = gx1 - gx0, h - 9.0
-    _inlet(face, m, inlet, ix, -1.0 if h < 45 else -h * .12)
+    if inlet:
+        _inlet(face, m, inlet, ix, -1.0 if h < 45 else -h * .12)
     r = 1.75 if gw < 45 else 2.2
     fx.vent_hex(face, (gx0 + gx1) / 2, 0, gw, gh, r=r, depth=6.0)
     if gw > 22:
@@ -107,7 +108,7 @@ def psu(out, label, w, h, d, inlet='c14', tab=BLUE, skin='steel', watts=None):
     else:
         _handle(m, gx0 + 3.0, 0, (-h / 2 + 4, h / 2 - 4), reach=14.0, upright=True)
     _latch(m, half - 3.2, -1.0, min(16.0, h * .42), tab)
-    for k, sw in enumerate(('led-green', 'led-off' if inlet.startswith('dc') else 'led-green')):
+    for k, sw in enumerate(('led-green', 'led-off' if (inlet or 'dc').startswith('dc') else 'led-green')):
         fx.led(face, ix - 5.0 + k * 10.0, h / 2 - 3.6, sw, r=1.0, proud=.35)
     for x in (-22.0, -7.0, 8.0, 23.0):                        # blind-mate contacts at the far end
         if abs(x) < half - 8:
@@ -225,8 +226,8 @@ FRUS = {
     'jpsu-650w-dc-afi': (psu, dict(label='JPSU-650W-DC-AFI', w=68.0, h=34.0, d=230, inlet='dc', tab=BLUE, watts=650)),
     'qfx5110-fanafo': (fan, dict(label='QFX5110-FANAFO', w=40.0, h=34.0, d=110, tab=ORANGE)),
     'qfx5110-fanafi': (fan, dict(label='QFX5110-FANAFI', w=40.0, h=34.0, d=110, tab=BLUE)),
-    'pwr-3kw-ac-v2': (psu, dict(label='PWR-3KW-AC-V2', w=100.0, h=30.0, d=380, inlet='c20', watts=3000)),
-    'pwr-2kw-dc-v2': (psu, dict(label='PWR-2KW-DC-V2', w=100.0, h=30.0, d=380, inlet='dc3', watts=2100)),
+    'pwr-3kw-ac-v2': (psu, dict(label='PWR-3KW-AC-V2', w=100.0, h=30.0, d=380, inlet=None, watts=3000)),
+    'pwr-2kw-dc-v2': (psu, dict(label='PWR-2KW-DC-V2', w=100.0, h=30.0, d=380, inlet=None, watts=2100)),
     'asr-9006-fan': (fan, dict(label='ASR-9006-FAN', w=130.0, h=82.0, d=300, n=2, skin='black')),
     'asr-9006-fan-v2': (fan, dict(label='ASR-9006-FAN-V2', w=130.0, h=82.0, d=300, n=2, skin='black')),
     'pwr-c1-1900whv-t': (psu, dict(label='PWR-C1-1900WHV-T', w=82.5, h=40.1, d=348, inlet='safd', skin='black', watts=1900)),
