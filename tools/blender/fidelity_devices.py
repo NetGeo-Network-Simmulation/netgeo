@@ -225,7 +225,8 @@ def _extras(front, items):
             poles = int(kind[4:] or 2)
             fx.terminal_block(front, x, z, max(22, 4 * poles), 11, poles, depth=8)
         elif kind == 'sma':
-            _rf_connector(front.m, front, x, z, 0.0)
+            fx.pit(front, fx.circle_poly(x, z, 5.0, 16), 5.0)
+            front.m.frustum('contact-gold', 'bore', x, front.inn(5.0), z, 3.2, 3.0, 4.9, front.side, n=14)
         elif kind == 'rj45':
             fx.rj45(front, x, z, leds=('led-off', 'led-off'))
         elif kind == 'rj45n':
@@ -581,7 +582,7 @@ def _build_rollout(key, out):
     bay_faces = {index: ports for index, _label, ports in sku.get('bay_faces', [])}
     for bay_index, (kind, *bay) in enumerate(sku.get('bays', [])):
         if kind == 'card' or bay_index in bay_faces:
-            cards.append(_card(m, front, *bay, bay_faces.get(bay_index, ()))[0])
+            cards.append(_card(m, front, *bay, bay_faces.get(bay_index, ()), sku.get('bay_swatch', 'blank-plate'))[0])
     if sku.get('light_bar'):  # front status light bar in a dark bezel (stays within 0.3 mm of the front plane)
         lx, lz, lw, lh = sku['light_bar']
         m.box('jack-plastic', (lx, f0 - .1, lz), (lw + 4, .2, lh + 3), skip='+y')

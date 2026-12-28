@@ -176,7 +176,7 @@ def face_atlas(sku):
             plate.bake_ao([(x, z) for v in sku.get('ports', {}).values() for x, z in v] + list(sku.get('eth', [])) + list(sku.get('sfp', []))
                           + [(b[1], b[2]) for b in sku.get('bays', ())] + [(e[1], e[2]) for e in sku.get('extras', ()) if e[0] in ('rj45', 'rj45n', 'console', 'usb', 'sfp')])
         plate.paste(img)
-    img.save(os.path.join(OUT, f"{sku['prefix']}-face.png"), optimize=True)
+    img.save(os.path.join(OUT, f"{sku['prefix']}-face.png"), compress_level=1)  # a build embeds it and glb_webp.py packs it for good
     print('wrote', sku['prefix'], img.size)
 
 

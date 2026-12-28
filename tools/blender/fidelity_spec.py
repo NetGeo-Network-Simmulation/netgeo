@@ -983,7 +983,7 @@ def huawei_bbu5900():
     half = [('card', x, z, 152, 18.6, '') for z in row for x in (-92, 64)]
     bays = [*half[:2], *half[6:], *half[2:6], ('card', -190, 0, 40, 78, ''), ('card', 177, 20, 64, 38, ''), ('card', 177, -20, 64, 38, '')]
     sku = _rack('huawei-bbu5900', 'huawei-dark', 442, H, 310, 'BBU5900', [], bays=bays,
-                brand={'logo': (-218, 0, 3.0), 'title': (0, H / 2 - 1.8, 1.5, 'c'), 'line': None})
+                brand={'logo': (-30, H / 2 - 1.8, 1.8), 'title': (10, H / 2 - 1.8, 1.5, 'l'), 'line': None})
     port = [('sfp', 6)]
     main = [('sfp', 2), ('rj45', 2), ('usb', 1)]
     sku['bay_faces'] = [(0, 'UBBP', port), (1, 'UBBP', port), (2, 'UMPT', main), (3, 'UMPT', main), (8, 'FANf', [('fan', 1)]),
@@ -1060,7 +1060,7 @@ def huawei_ne40e():
     sku = _modular_shelf('huawei-ne40e-m2k', 'huawei', 442, 88.1, 220, 'NE40E-M2K', 2,
                          rear_frus={'psu': [-80, 80]})
     sku['rear_vents'] = [(-205, -34, 205, 34, 7, 3.2, 'slot')]
-    sku['ports'] = {'qsfp': _grid(4, -170, pitch=20, rows=2), 'sfp': _grid(12, -88, pitch=13.2) + _grid(12, 24, pitch=13.2)}  # six columns on either side of the divider
+    sku['ports'] = {'qsfp': _grid(4, -170, pitch=20, rows=2), 'sfp': _grid(12, -92, pitch=14.0) + _grid(12, 24, pitch=14.0)}  # six columns on either side of the divider
     return sku
 
 
@@ -1372,7 +1372,7 @@ def zte_f6600p():
 
 def arista_7050sx3():
     return _rack('arista-7050sx3', 'arista', 440, 44, 468, '7050SX3-48YC8C', [
-        ('sfp28', _grid(48, -185, 100), 1), ('qsfp', _grid(8, 128, 192), 49)], 0,
+        ('sfp28', _grid(48, -206, pitch=13.9), 1), ('qsfp', _grid(8, 128, 192), 49)], 0,
         strip=True) | {'rear_frus': {'psu': [-174, -98], 'fan': [12, 62]}, 'fan_width': 40}
 
 
@@ -1462,8 +1462,9 @@ def paloalto_pa5550():
     for _, x, z, label, label_z in extras:
         if label:
             front.append(('text', x, label_z, label, 1.2, 'c', 'ink_dim'))
-    psu = [(-192, -42.2), (-96, -42.2), (83, -42.2), (177, -42.2)]
-    fan = [(-192, 31.7), (-96, 31.7), (0, 31.7), (96, 31.7), (191, 31.7)]
+    # rear centres off the 482.6 mm wide figure, brought to the 439.4 mm body: at the figure's scale the outer bays left the plate
+    psu = [(-175, -42.2), (-87.5, -42.2), (75.5, -42.2), (163, -42.2)]
+    fan = [(-175, 31.7), (-87.5, 31.7), (0, 31.7), (87.5, 31.7), (175, 31.7)]
     rear = [('text', x, -59.0, f'PSU {i + 1}', 1.5, 'c', 'ink') for i, (x, _) in enumerate(psu)]
     sku = {'prefix': 'paloalto-pa5550', 'skin': 'paloalto', 'W': 439.4, 'H': 132.1, 'L': 756.9,
             'ports': {'sfp28': sfp28, 'qsfp': qsfp, 'qsfpdd': qdd}, 'front': front, 'rear': rear,
@@ -1820,7 +1821,7 @@ def netgear_m4300():
               ('led-off', -198, 7.0, 'FAN', 1.5), ('led-off', -189, 7.0, 'TEMP', 1.5)]
     notes = [_divider(-102), _divider(-13), _divider(76), ('text', 166.4, 15.4, '10G', 1.4, 'c', 'ink_dim'),
              ('text', 184.3, 15.4, 'SFP+', 1.4, 'c', 'ink_dim')]
-    brand = {'logo': (211, 8.6, 4.8), 'title': (211, 1.8, 2.0, 'l'), 'line': None}
+    brand = {'logo': (201, 9.2, 4.2), 'title': (218, 15.2, 1.8, 'r'), 'line': None}
     sku = _rack('netgear-m4300', 'netgear', 440, 44, 388, 'M4300-52G-PoE+', [
         ('rj45', groups[0], 1), ('rj45', groups[1], 13), ('rj45', groups[2], 25),
         ('rj45', groups[3], 37), ('rj45', ten_g, 49), ('sfp', sfp, 51)],
@@ -1835,9 +1836,9 @@ def netgear_m4300():
     return _hooked(sku | {
         'screws': False, 'anchors': _anchors(('rj45', sku['ports']['rj45']), ('sfp', sfp), ('rj45', [oob])),
         'rear': [('text', 77, 10.0, 'PSU 1', 1.5, 'c', 'ink'), ('text', 167, 10.0, 'PSU 2', 1.5, 'c', 'ink'),
-                 ('text', 20, 15.2, 'CONSOLE', 1.3, 'c', 'ink'), ('text', 80, 15.2, 'RPS', 1.3, 'c', 'ink'),
-                 ('vents', -125, -16, -5, 16, 6, 3.0, 'slot')],
-        'rear_parts': [('console', 20, 0), ('rps', 80, 0)],
+                 ('text', 4, 15.2, 'CONSOLE', 1.3, 'c', 'ink'), ('text', 28, 15.2, 'RPS', 1.3, 'c', 'ink'),
+                 ('vents', -125, -16, -8, 16, 6, 3.0, 'slot')],
+        'rear_parts': [('console', 4, 0), ('rps', 28, 0)],
         'rear_frus': {'psu': [77, 167]}, 'psu_wh': (68, 34)}, h)
 
 
@@ -2052,12 +2053,12 @@ def sonicwall_nsa2800():
 
 def _watchguard(prefix, model, sfp_count, extra_rj45=0):
     rj = _grid(12 + extra_rj45, -120, pitch=14.0)
-    sfp = _grid(sfp_count, 44, rows=1, pitch=16.0)
+    sfp = _grid(sfp_count, -16, pitch=16.0)
     extras = [('console', -145, -8.2, 'SERIAL', -15), ('usb', 118, 8.2, 'USB', 15.6),
               ('usb', 136, 8.2, 'USB', 15.6)] + _led_row(-145, 8.2, ('PWR', 'ARM', 'SSD'), 15.6, pitch=10, lit=2)
     sku = _firewall(prefix, 'watchguard', 310, 44, 440, model,
                      [('rj45', rj, 1), ('sfp', sfp, 1)], extras,
-                     [('text', 68, 13.8, 'SFP / SFP+', 1.3, 'c', 'ink_dim')], 1)
+                     [('text', -8 + 4 * sfp_count - 8, 15.6, 'SFP / SFP+', 1.3, 'c', 'ink_dim')], 1)
     # rear: power switch, C14 inlet, bay of the optional 73.5 x 40 mm redundant supply WG9037 and fans (V, hardware guide; places UNVERIFIED)
     return sku | {'rear_parts': [('iec', 125, 0), ('switch', 98, 0), ('bay', -110, 0, 73.5, 40)],
                   'rear': [('vents', -66, -17, 84, 17, 6, 3.0, 'hex'), ('text', 125, 17, 'AC', 1.3, 'c', 'ink')]}
@@ -2068,7 +2069,7 @@ def watchguard_m695(): return _watchguard('watchguard-m695', 'Firebox M695', 8, 
 
 
 def barracuda_f400c():
-    rj, sfp, sfpp = _grid(8, -105, rows=1, pitch=14.5), _grid(4, 30, rows=1, pitch=16), _grid(2, 85, rows=1, pitch=18)
+    rj, sfp, sfpp = _grid(8, -105, rows=1, pitch=14.5), _grid(4, 30, rows=1, pitch=16), _grid(2, 98, rows=1, pitch=18)
     extras = [('console', -202, 8.2, 'CON', 15.6), ('usb', -184, 8.2, 'USB', 15.6),
               ('usb', -167, 8.2, 'USB', 15.6)] + _led_row(-202, -8.2, ('PWR', 'STAT'), -15, pitch=10, lit=2)
     return _firewall('barracuda-f400c', 'barracuda', 440, 44, 440, 'CloudGen F400C',
@@ -2139,7 +2140,7 @@ def edgecore_as7726():
 
 
 def netberg_aurora615():
-    sfp, qsfp = _grid(48, -188, pitch=13.2), _grid(8, 147, pitch=18.4)
+    sfp, qsfp = _grid(48, -206, pitch=13.9), _grid(8, 137, pitch=18.4)
     extras = [('rj45', 207, 8.2, 'MGMT', 15.5), ('console', 207, -8.2, 'CON', -15)]
     return _r5_rack('netberg-aurora615', 'netberg', 440, 44, 470, 'Aurora 615',
                     [('sfp28', sfp, 1), ('qsfp', qsfp, 49)], extras, 2, 4)
@@ -2205,7 +2206,7 @@ def ciena_6500():
 
 
 def smartoptics_dcpm():
-    client = _grid(8, -120, rows=1, pitch=17)
+    client = _grid(8, -120, rows=1, pitch=17, z=0)
     sku = _r5_rack('smartoptics-dcpm', 'smartoptics', 440, 44.45, 510, 'DCP-M8',
                     [('sfp', client, 1), ('sfp', [(35, 0)], 9)],
                     [('led-green', -202, 8.2, 'PWR', 15), ('led-off', -202, -8.2, 'ALM', -15)], 2, 1,
@@ -2216,7 +2217,7 @@ def smartoptics_dcpm():
 
 
 def padtec_combiner():
-    client = _grid(8, -120, rows=1, pitch=17)
+    client = _grid(8, -120, rows=1, pitch=17, z=0)
     sku = _r5_rack('padtec-combiner', 'padtec', 440, 44.45, 242.4, 'Combiner 10G ODU-XC',
                     [('sfp', client, 1), ('sfp', [(35, 0), (55, 0)], 1),
                      ('rj45', [(95, 0), (115, 0)], 1)],
@@ -2235,6 +2236,7 @@ def ekinops_c200hc():
     sku = _r5_rack('ekinops-c200hc', 'ekinops', 442, 87, 269, 'EKINOPS360 C200HC', [], bays=bays)
     sku['bay_faces'] = [(0, 'PM_MNGT4', [('rj45', 3), ('usb', 1)]), (1, 'PM', [('lc', 3)]), (7, 'PWR A / B', [('dc', 2)]), (8, 'FAN', [('fan', 1)])]
     sku['front'] = [i for i in sku['front'] if i[0] == 'logo'] + [('text', 204, 0, 'C200HC', 1.2, 'c', 'ink')]
+    sku['bay_swatch'] = 'ear-white'
     sku['front_access'] = 'fan unit, feeds and cards are on the front (data sheet photograph)'
     return sku
 
@@ -2251,10 +2253,14 @@ def fujitsu_t310():
 
 def adtran_fsp3000():
     sku = _r5_rack('adtran-fsp3000', 'adtran', 430, 44.45, 540, 'FSP 3000 CloudConnect SH1R',
-                    [('qsfp', _grid(6, -45, rows=1, pitch=20), 1),
+                    [('qsfp', _grid(6, -45, rows=1, pitch=20, z=0), 1),
                      ('rj45', [(86, 8.2), (86, -8.2)], 1)], psus=2, fans=1)
     sku['factory_card_regions'] = [(5, 0, 132, 31, 'OTN MPO')]
     return sku
+
+
+SKINS['adtran-sdx'] = SKINS['adtran'] | {'shell': (66, 64, 55), 'face': (76, 74, 64), 'rear': (72, 70, 61), 'top': (76, 74, 64),  # olive grey, from the data sheet's cover
+                                         'ink': (240, 242, 240), 'ink_dim': (186, 188, 180), 'ear': 'ear-black'}
 
 
 def adtran_sdx6320():
@@ -2265,7 +2271,7 @@ def adtran_sdx6320():
     extras = [('term12', -160, 16, 'ALARM', 26), ('rj45', -120, 16, 'CRAFT', 24), ('rj45', -106, 16, '', 0), ('sma', -86, 16, 'GPS', 28),
               ('term4', -160, -14, '-48V A B', -23), ('rj45', -120, -14, 'MGMT', -22), ('rj45', -106, -14, '', 0), ('usb', -88, -14, 'USB', -20),
               ('led-green', -176, 27, 'PWR', 29.5), ('led-off', -168, 27, 'ALM', 29.5)]
-    sku = _r5_rack('adtran-sdx6320', 'adtran', 387, 66, 225, 'SDX 6320',
+    sku = _r5_rack('adtran-sdx6320', 'adtran-sdx', 387, 66, 225, 'SDX 6320',
                    [('sfp', pon, 1), ('qsfp', [(30, -17), (52, -17), (76, -17), (98, -17)], 1), ('sfp', [(-62, -17), (-45, -17), (-18, -17), (-1, -17)], 1)],
                    extras)
     sku['front'] = [i for i in sku['front'] if i[0] != 'logo' and (i[0] != 'text' or i[1] < 120)] + [('logo', 'adtran', 125, 10, 7.0), ('text', 125, -4, 'SDX 6320', 3.0, 'l', 'ink')]
@@ -2397,8 +2403,8 @@ def comtrend_grg4361():
 
 
 def hitron_nova2208():
-    eth = _grid(9, -76, pitch=18, rows=2, z=3)
-    voice = _grid(8, 20, pitch=17, rows=2, z=3)
+    eth = _grid(9, -76, pitch=18, rows=2, z=6.6)
+    voice = _grid(8, 20, pitch=17, rows=2, z=6.6)
     sku = _r5b_desktop('hitron-nova2208', 'hitron', 250, 44.5, 300, 'NOVA2208', [], chamfer=3)
     return sku | {
         'rear_ports': {'sfp': [(-108, 3)], 'rj45': eth, 'voice': voice},
@@ -2898,7 +2904,7 @@ def fortinet_fg900g():
     notes = [_divider(-130), _divider(-58), _divider(26), _divider(88),
              ('text', -93, 19.6, 'GE', 1.4, 'c', 'ink_dim'), ('text', 16, 19.6, 'SFP', 1.4, 'c', 'ink_dim'),
              ('text', 81, 19.6, 'SFP+', 1.4, 'c', 'ink_dim'), ('text', 138, 19.6, 'SFP28', 1.4, 'c', 'ink_dim')]
-    brand = {'logo': (176, 9.5, 5.6), 'title': (176, -3.5, 3.4, 'l'), 'line': (176, -8.5, 208)}
+    brand = {'logo': (176, 9.5, 5.6), 'title': (176, -3.5, 2.6, 'l'), 'line': (176, -8.5, 208)}
     fans, psus = [-190 + 46 * i for i in range(5)], [176, 111]
     sku = _rack('fortinet-fg900g', 'fortinet', 432, 44.45, 380, 'FortiGate 900G', [
         ('rj45', rj1, 1), ('rj45', rj2, 9), ('sfp', sfp, 'S'),
