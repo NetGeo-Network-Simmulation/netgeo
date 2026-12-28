@@ -25,9 +25,9 @@ def test_preview_device_is_excluded_with_reason():
 
 
 def test_verified_device_with_unverified_power_is_excluded():
-    # CCR2004: MikroTik documents disagree on max power (60 W page vs 49 W brochure/quick guide), so power stays UNVERIFIED
+    # CCR2004: MikroTik publishes a maximum (60 W) but no typical draw
     why = " ".join(qc.check_device("routers:mikrotik-ccr2004-1g-12s-2xs", _bundle("mikrotik")))
-    assert "power_max_w" in why
+    assert "power_typical_w" in why
 
 
 def test_gate_is_deterministic():

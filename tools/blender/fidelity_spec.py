@@ -1370,7 +1370,7 @@ def arista_7050sx3():
 
 
 def arista_7050cx3():
-    return _rack('arista-7050cx3', 'arista', 440, 44, 406.4, '7050CX3-32C', [
+    return _rack('arista-7050cx3', 'arista', 440, 44, 468, '7050CX3-32C', [
         ('qsfp', _grid(32, -175, 112), 1), ('sfp', _grid(2, 152, 170), 33)], 0,
         strip=True) | {'rear_frus': {'psu': [-174, -98], 'fan': [10, 56, 102, 148]}, 'fan_width': 40}
 
@@ -1736,7 +1736,7 @@ def ibm_fs5600():
 def pure_x70_r5():
     # 3U, two controllers one above the other, one C20 inlet each side (V: 2 x IEC 60320-C20; 2 management + 4 data RJ45 in the pack).
     # Drive carriers fill the front in two rows of ten; which row holds which port is UNVERIFIED.
-    sku = _server('pure-x70-r5', 'pure', 482.6, 130.5, 762, 'FlashArray //X70 R5', 20, 10, 'nvme', psus=0, bay_wh=(39.0, 56.0))
+    sku = _server('pure-x70-r5', 'pure', 482.6, 130.5, 755, 'FlashArray //X70 R5', 20, 10, 'nvme', psus=0, bay_wh=(39.0, 56.0))
     zs = (31.0, -31.0)
     return sku | {'rear_parts': [('c20', x, z) for x, z in zip((-205, 205), (0, 0))] + [('rj45', x, z) for z in zs for x in (20, 40)] + [('rj45', 80, z) for z in zs],
                   'rear': [('text', -205, 14, 'AC 1', 1.6, 'c', 'ink'), ('text', 205, 14, 'AC 2', 1.6, 'c', 'ink'), ('line', -180, 0, 180, 0, .8, 'ink_dim')]

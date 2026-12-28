@@ -466,6 +466,7 @@ def validate_device_documents(pack_id: str, documents: dict[str, bytes], declare
 
 
 _MESHOPT = ("EXT_meshopt_compression", "KHR_meshopt_compression")
+_WEBP = "EXT_texture_webp"
 
 
 def validate_glb(raw: bytes, name: str) -> None:
@@ -518,9 +519,9 @@ def validate_glb(raw: bytes, name: str) -> None:
             pending.extend(value.values())
         elif isinstance(value, list):
             pending.extend(value)
-    # meshopt is the only required extension; the frontend loader always sets MeshoptDecoder.
+    # The frontend loader always sets MeshoptDecoder, and every browser engine we run in decodes WebP.
     required = metadata.get("extensionsRequired") or []
-    if (not isinstance(required, list) or any(item not in _MESHOPT for item in required)
+    if (not isinstance(required, list) or any(item not in (*_MESHOPT, _WEBP) for item in required)
             or any(metadata.get(key) for key in ("animations", "skins", "cameras"))):
         invalid("unsupported chassis feature")
 
@@ -580,14 +581,15 @@ def validate_glb(raw: bytes, name: str) -> None:
         if not isinstance(image, dict) or "bufferView" not in image:
             invalid("embedded image")
         index(image["bufferView"], views, "image buffer view")
-        if image.get("mimeType") not in ("image/png", "image/jpeg"):
+        if image.get("mimeType") not in ("image/png", "image/jpeg", "image/webp"):
             invalid("image mime type")
     samplers = array(metadata, "samplers")
     textures = array(metadata, "textures")
     for texture in textures:
         if not isinstance(texture, dict):
             invalid("texture")
-        index(texture.get("source"), images, "texture source")
+        webp = (texture.get("extensions") or {}).get(_WEBP)
+        index(webp.get("source") if isinstance(webp, dict) else texture.get("source"), images, "texture source")
         if "sampler" in texture:
             index(texture["sampler"], samplers, "texture sampler")
     for material in array(metadata, "materials"):

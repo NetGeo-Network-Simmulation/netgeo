@@ -1,6 +1,6 @@
 {
   "backend_tests": {
-    "functions": 2551
+    "functions": 2556
   },
   "categories": {
     "cell-site": {
@@ -123,48 +123,48 @@
   },
   "provenance": {
     "cell-site": {
-      "UNVERIFIED": 30,
-      "V": 63
+      "UNVERIFIED": 31,
+      "V": 73
     },
     "firewalls": {
       "UNVERIFIED": 47,
-      "V": 122
+      "V": 140
     },
     "olt": {
       "UNVERIFIED": 57,
-      "V": 80
+      "V": 89
     },
     "onu": {
-      "UNVERIFIED": 24,
-      "V": 38
+      "UNVERIFIED": 33,
+      "V": 44
     },
     "optical-transport": {
-      "UNVERIFIED": 23,
-      "V": 22
+      "UNVERIFIED": 22,
+      "V": 28
     },
     "passive": {
       "UNVERIFIED": 6,
       "V": 26
     },
     "power": {
-      "UNVERIFIED": 20,
-      "V": 72
+      "UNVERIFIED": 23,
+      "V": 109
     },
     "routers": {
-      "UNVERIFIED": 53,
-      "V": 147
+      "UNVERIFIED": 54,
+      "V": 160
     },
     "servers": {
       "UNVERIFIED": 45,
-      "V": 68
+      "V": 78
     },
     "switches": {
       "UNVERIFIED": 122,
-      "V": 279
+      "V": 302
     },
     "wireless-ap": {
-      "UNVERIFIED": 15,
-      "V": 61
+      "UNVERIFIED": 20,
+      "V": 72
     }
   },
   "three_d": {

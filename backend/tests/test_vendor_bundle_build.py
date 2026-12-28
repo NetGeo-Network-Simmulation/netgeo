@@ -360,7 +360,7 @@ def _scan_glb(raw: bytes) -> None:
     doc, blob = prune.parse(raw)
     assert prune.logo_names(doc) == []
     used_textures = {r["index"] for m in doc.get("materials", []) for r in prune._tex_refs(m)}
-    assert {t["source"] for i, t in enumerate(doc.get("textures", [])) if i in used_textures} == set(range(len(doc.get("images", []))))
+    assert {t.get("source", t.get("extensions", {}).get("EXT_texture_webp", {}).get("source")) for i, t in enumerate(doc.get("textures", [])) if i in used_textures} == set(range(len(doc.get("images", []))))
     assert len(used_textures) == len(doc.get("textures", []))
     views = {a["bufferView"] for a in doc["accessors"]} | {i["bufferView"] for i in doc.get("images", [])}
     assert views == set(range(len(doc["bufferViews"]))), "orphan bufferView"
@@ -419,7 +419,9 @@ def test_g_pruned_glb_keeps_every_other_stream_byte_for_byte():
     assert all(b in before for b in after)
     assert prune.prune(out) == (out, [])  # idempotent
     assert prune.prune(src)[0] == out  # deterministic
-    assert (ROOT / "frontend/public/3d/brands/mikrotik/rb5009ug-s-in.glb").read_bytes() == out  # tracked file is the pruned one
+    tracked = (ROOT / "frontend/public/3d/brands/mikrotik/rb5009ug-s-in.glb").read_bytes()  # the pruned one, its textures as WebP
+    assert prune.prune(tracked) == (tracked, [])
+    validate_glb(tracked, "rb5009")
 
 
 def test_g_logo_mesh_on_a_non_logo_node_is_reported_not_shipped():
