@@ -25,8 +25,6 @@ import BAYS from './bays.json';
 import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type MainsFamily, type RoomFamily, type StructureFamily, type TerminalFamily } from './bootAssets';
 import { emptyModuleFor, getModuleAsset, moduleAnchor, moduleSocket } from './moduleAssets';
 import { getRackAsset } from './rackAssets';
-import { R1_PORT_ANCHORS } from './r1Anchors';
-import { AUTO_PORT_ANCHORS } from './autoAnchors';
 import { DeviceInstancer, LARGE_SCENE, type LodView } from './deviceInstancing';
 import {
   EIA_HOLE_OFFSETS_M, EIA_HOLE_SQUARE_M, RAIL_BASE_M, U_M, fingerComb, managerGeometry, mountHardware, pduOutlets, pickManagerSlots, OUTLET_STANDARDS, type OutletStandard,
@@ -642,7 +640,7 @@ const GLB_PORT_HOLE: Record<string, [number, number]> = {
   'lc-sfp': [0.0134, 0.0085], qsfp: [0.0184, 0.0086], qsfp28: [0.0184, 0.0086], osfp: [0.0229, 0.0095], 'sc-apc': [0.0098, 0.0098],
 };
 /** Model sockets that are never catalog network ports (USB, display, empty OCP bay, radio). */
-const NON_NETWORK_SOCKET = new Set(['usb-a', 'usb-c', 'mini-dp', 'ocp3-slot', 'radio']);
+export const NON_NETWORK_SOCKET = new Set(['usb-a', 'usb-c', 'mini-dp', 'ocp3-slot', 'radio']);
 
 /** A rack server (or storage head) keeps its NICs on the rear I/O panel and drive bays on the front. */
 const hasRearIo = (def: DeviceDef) => def.kind === 'server' && def.rackMounted !== false && def.ports > 0; // a UPS is a portless 'server'
@@ -2297,8 +2295,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         };
         visualChassis.traverse((o) => drawn(o));
         if (def.ports > 0 && found.length >= def.ports) found.sort((a, b) => a.o - b.o).forEach(({ a }) => anchors.push(a));
-        else if (found.length && def.portNames) {
-          // the rest sit in the modules it carries (an uplink module): every port by its own name, theirs in their order
+        else if (def.portNames && (found.length || instModules.length)) {
+          // the rest, or all of them, sit in the modules it carries (an uplink module, line cards): every port by its own name, theirs in their order
           const byName = new Map(found.splice(0).map((f) => [f.name, f.a]));
           for (const m of instModules) {
             const seat = visualChassis.getObjectByName(m.anchorName);
@@ -2307,84 +2305,9 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             if (seat) m.asset.traverse((o) => drawn(o, seat));
             found.push(...found.splice(from).sort((a, b) => a.o - b.o));
           }
-          const layout = portLayout(def, panelW); // for a port neither the chassis nor a module draws
-          def.portNames.slice(0, def.ports).forEach((n, i) => anchors.push(byName.get(n) ?? found.shift()?.a ?? { x: layout[i]!.x, y: layout[i]!.y, w: layout[i]!.w, h: h * 0.3 }));
+          const layout = byName.size || found.length ? portLayout(def, panelW) : []; // for a port neither the chassis nor a module draws
+          if (layout.length) def.portNames.slice(0, def.ports).forEach((n, i) => anchors.push(byName.get(n) ?? found.shift()?.a ?? { x: layout[i]!.x, y: layout[i]!.y, w: layout[i]!.w, h: h * 0.3 }));
         }
-      }
-      // No hooks: the sockets as the model's builder draws them (tools/blender/port_anchors.py), before any table written by hand.
-      if (anchors.length === 0 && def.chassisAsset) {
-        const sockets = AUTO_PORT_ANCHORS[def.chassisAsset];
-        if (sockets && sockets.length >= def.ports) for (const [x, y, w, h, z] of sockets) anchors.push({ x: x!, y: y!, w: w!, h: h!, ...(z !== undefined ? { z: z + body.position.z, rear: true } : {}) });
-      }
-      if (anchors.length) { /* taken from the model */ } else if (def.chassisAsset && R1_PORT_ANCHORS[def.chassisAsset]) {
-        for (const [x, y, w, h] of R1_PORT_ANCHORS[def.chassisAsset]!) anchors.push({ x, y, w, h });
-      } else if (def.chassisAsset === 'chassis-mikrotik-rb5009-k79') {
-        for (const x of [-0.083, -0.039, -0.0197, -0.0004, 0.0189,
-          0.0382, 0.0575, 0.0768, 0.0961]) anchors.push({ x, y: 0, w: 0.016, h: 0.014 });
-      } else if (def.chassisAsset === 'chassis-mikrotik-ccr2116-12g-4splus') {
-        // Logical order follows the routers pack: ether1..12, ether13/MGMT,
-        // SFP+1..4, then console. Positions mirror the Blender visual.
-        for (let col = 0; col < 6; col++) for (const y of [0.0082, -0.0082]) anchors.push({
-          x: -0.111 + col * 0.015, y, w: 0.0119, h: 0.0091,
-        });
-        anchors.push({ x: -0.006, y: 0.0082, w: 0.0119, h: 0.0091 });
-        for (const x of [-0.190, -0.1745, -0.159, -0.1435]) anchors.push({
-          x, y: 0, w: 0.0134, h: 0.0085,
-        });
-        anchors.push({ x: 0.013, y: 0.0082, w: 0.0119, h: 0.0091 });
-      } else if (def.chassisAsset === 'chassis-mikrotik-hex-rb750gr3') {
-        // Logical order follows the routers pack: ether1..5. Positions mirror
-        // the Blender visual; USB and DC remain non-cableable visual sockets.
-        for (const x of [-0.027, -0.0135, 0, 0.0135, 0.027]) anchors.push({
-          x, y: -0.001, w: 0.012, h: 0.0085,
-        });
-      } else if (def.chassisAsset === 'chassis-forcepoint-n60l') {
-        // Logical pack order is Ethernet 0..3 then console. The connectors
-        // are rear-facing in the authored GLB; these transparent anchors use
-        // the matching X/Y layout while preserving catalog ordinals.
-        for (const x of [-0.047, -0.031]) for (const y of [0.007, -0.007]) anchors.push({
-          x, y, w: 0.012, h: 0.009,
-        });
-        anchors.push({ x: 0.006, y: 0.007, w: 0.012, h: 0.009 });
-      } else if (def.chassisAsset === 'chassis-supermicro-sys-112c-tn') {
-        // Only the dedicated BMC LAN is a fixed network interface; AIOM data
-        // ports depend on optional modules and are intentionally not invented.
-        anchors.push({ x: 0.060, y: 0, w: 0.012, h: 0.009 });
-      } else if (def.chassisAsset === 'chassis-gigabyte-r264-s30-aav1') {
-        // Pack order is fixed LAN then management LAN; the manual's rear strip
-        // places MLAN left of LAN, so ordinal zero deliberately starts right.
-        anchors.push({ x: 0.068, y: -0.025, w: 0.012, h: 0.009 });
-        anchors.push({ x: 0.050, y: -0.025, w: 0.012, h: 0.009 });
-      } else if (def.chassisAsset === 'chassis-netapp-aff-a90') {
-        for (const y of [0.047, -0.047]) anchors.push({ x: 0.025, y, w: 0.012, h: 0.009 });
-        for (const y of [0.047, -0.047]) for (const x of [-0.030, -0.010]) anchors.push({
-          x, y, w: 0.0162, h: 0.009,
-        });
-      } else if (def.chassisAsset === 'chassis-ibm-flashsystem-5600') {
-        for (const x of [-0.102, -0.078, 0.078, 0.102]) anchors.push({
-          x, y: 0, w: 0.013, h: 0.0085,
-        });
-      } else if (def.chassisAsset === 'chassis-ruijie-rg-nbr6215-e') {
-        // The exact copper name-to-socket mapping is UNVERIFIED; keep the
-        // logical WAN/LAN/switchable sequence in a stable left-to-right walk.
-        for (let index = 0; index < 8; index++) anchors.push({
-          x: -0.115 + index * 0.029, y: -0.003, w: 0.012, h: 0.009,
-        });
-        // Pack order is 1G SFP then 10G SFP+, opposite the physical left-right order.
-        anchors.push({ x: 0.149, y: -0.003, w: 0.014, h: 0.0085 });
-        anchors.push({ x: 0.130, y: -0.003, w: 0.014, h: 0.0085 });
-      } else if (def.chassisAsset === 'chassis-baicells-neutrino430') {
-        anchors.push({ x: 0.018, y: 0, w: 0.012, h: 0.009 });
-        anchors.push({ x: 0.050, y: 0, w: 0.014, h: 0.0085 });
-      } else if (def.chassisAsset === 'chassis-huawei-s5735-l48t4s-a-v2') {
-        // Huawei numbers top to bottom, then left to right, from 1/0/1; the
-        // 4 SFP (2x2 block) continue that walk. Mirrors the Blender builder.
-        for (let col = 0; col < 24; col++) for (const y of [0.0082, -0.0082]) anchors.push({
-          x: -0.2075 + col * 0.013 + Math.floor(col / 6) * 0.006, y, w: 0.0119, h: 0.0091,
-        });
-        for (let col = 0; col < 2; col++) for (const y of [0.0082, -0.0082]) anchors.push({
-          x: 0.1335 + col * 0.015, y, w: 0.0134, h: 0.0085,
-        });
       }
       // Pack-provided visual chassis without a hand-authored anchor table
       // still use the same catalog-driven layout as the procedural faceplate.

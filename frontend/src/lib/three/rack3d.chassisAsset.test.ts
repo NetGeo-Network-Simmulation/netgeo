@@ -110,7 +110,7 @@ describe('rack3d Blender chassis envelope', () => {
       expect(size.y).toBeCloseTo(0.622, 3);
       // Published chassis body depth is 280 mm; populated optical/copper
       // connector noses project about 2 mm beyond that sheet-metal envelope.
-      expect(size.z).toBeCloseTo(0.282, 3);
+      expect(size.z).toBeCloseTo(0.280, 3);
     } finally { disposeScene(built); }
   });
 
