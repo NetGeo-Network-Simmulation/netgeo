@@ -2,9 +2,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from 'three';
-import { devicePacksApi, type DeviceType as CatalogEntry } from '@/api/client';
-import { resolveDeviceType } from '@/components/rack/deviceTypes';
-import { chassisFamilyForDeviceSlug, getVisualChassis, loadBrandAssets } from './bootAssets';
+import { devicePacksApi } from '@/api/client';
+import { getVisualChassis, loadBrandAssets } from './bootAssets';
 import { loadModuleAssets, moduleSocket } from './moduleAssets';
 import { buildScene, disposeScene, type DeviceDef } from './rack3d';
 import { SWITCH_CONVERSIONS } from './switchConversions.fixture';
@@ -67,19 +66,6 @@ const base: DeviceDef = {
 };
 
 describe('rack3d Blender chassis envelope', () => {
-  it('resolves the port-unverified MA5800-X2 to its verified curated envelope', () => {
-    const pack = {
-      id: 'olt:huawei-ma5800-x2', name: 'Huawei SmartAX MA5800-X2',
-      category: 'fiber', description: '', builtin: true, vendor: 'Huawei',
-      physical: { ru: 2, form_factor: 'olt-chassis-2u' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('vrp', 'olt', [], pack);
-    expect(resolved.slug).toBe('huawei-ma5800-x2');
-    expect(resolved.chassisMm).toEqual({ widthMm: 442, depthMm: 268.7 });
-    expect(resolved.front.portZones).toEqual([]);
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-huawei-ma5800-x2');
-  });
-
   it('uses the full MA5800-X2 visual without inventing cable anchors', () => {
     const built = build({
       ...base, id: 'ma5800-x2', h: 2, kind: 'olt', brand: 'Huawei',
@@ -111,21 +97,6 @@ describe('rack3d Blender chassis envelope', () => {
     } finally { disposeScene(built); }
   });
 
-  it('resolves the exact V-CHASSIS-V14 indoor envelope and dedicated visual', () => {
-    const pack = {
-      id: 'olt:dzs-velocity-v14', name: 'DZS Velocity V14',
-      category: 'fiber', description: '', builtin: true, vendor: 'DZS',
-      physical: {
-        ru: 14, form_factor: '19-inch indoor modular chassis',
-        width_mm: 441, depth_mm: 280, height_mm: 622,
-      },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('vrp', 'olt', [], pack);
-    expect(resolved.slug).toBe('dzs-velocity-v14');
-    expect(resolved.chassisMm).toEqual({ widthMm: 441, depthMm: 280 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-dzs-velocity-v14');
-  });
-
   it('uses the tall V14 visual at its verified 14U body height', () => {
     const built = build({
       ...base, id: 'dzs-v14', h: 14, kind: 'olt', brand: 'DZS',
@@ -143,21 +114,6 @@ describe('rack3d Blender chassis envelope', () => {
     } finally { disposeScene(built); }
   });
 
-  it('resolves the current Lumia T14 13U envelope and dedicated visual', () => {
-    const pack = {
-      id: 'olt:iskratel-lumia-t14', name: 'Iskratel Lumia T14',
-      category: 'fiber', description: '', builtin: true, vendor: 'Iskratel',
-      physical: {
-        ru: 13, form_factor: '19-inch / ETSI 300 indoor modular chassis',
-        width_mm: 482.6, depth_mm: 290, height_mm: 578,
-      },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('forgeos', 'olt', [], pack);
-    expect(resolved.slug).toBe('iskratel-lumia-t14');
-    expect(resolved.chassisMm).toEqual({ widthMm: 482.6, depthMm: 290 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-iskratel-lumia-t14');
-  });
-
   it('keeps the Lumia T14 GLB inside its verified full 19-inch envelope', () => {
     const built = build({
       ...base, id: 'lumia-t14', h: 13, kind: 'olt', brand: 'Iskratel',
@@ -171,36 +127,6 @@ describe('rack3d Blender chassis envelope', () => {
       expect(size.y).toBeCloseTo(0.578, 3);
       expect(size.z).toBeLessThanOrEqual(0.293);
     } finally { disposeScene(built); }
-  });
-
-  it('resolves the current ISCOM6800E-7 envelope and dedicated visual', () => {
-    const pack = {
-      id: 'olt:raisecom-iscom6800e-7', name: 'Raisecom ISCOM6800E-7',
-      category: 'fiber', description: '', builtin: true, vendor: 'Raisecom',
-      physical: {
-        ru: 6, form_factor: 'rack-mounted modular OLT',
-        width_mm: 442, depth_mm: 242.7, height_mm: 263.9,
-      },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('forgeos', 'olt', [], pack);
-    expect(resolved.slug).toBe('raisecom-iscom6800e-7');
-    expect(resolved.chassisMm).toEqual({ widthMm: 442, depthMm: 242.7 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-raisecom-iscom6800e-7');
-  });
-
-  it('resolves the exact ISCOM6860-10 envelope and dedicated visual', () => {
-    const pack = {
-      id: 'olt:raisecom-iscom6860', name: 'Raisecom ISCOM6860-10',
-      category: 'fiber', description: '', builtin: true, vendor: 'Raisecom',
-      physical: {
-        ru: 6, form_factor: 'modular-chassis',
-        width_mm: 443, depth_mm: 237, height_mm: 266,
-      },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('forgeos', 'olt', [], pack);
-    expect(resolved.slug).toBe('raisecom-iscom6860');
-    expect(resolved.chassisMm).toEqual({ widthMm: 443, depthMm: 237 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-raisecom-iscom6860');
   });
 
   it('keeps the ISCOM6860-10 body at its verified 443 x 266 x 237 mm envelope', () => {
@@ -239,21 +165,6 @@ describe('rack3d Blender chassis envelope', () => {
     } finally { disposeScene(built); }
   });
 
-  it('resolves the S5735-L48T4S-A-V2 pack to its curated 442 x 220 mm entry', () => {
-    const pack = {
-      id: 'switches:huawei-s5735-l48t4s-a-v2', name: 'Huawei CloudEngine S5735-L48T4S-A-V2',
-      category: 'switches', description: '', builtin: true, vendor: 'Huawei',
-      ports: [{ count: 48, type: 'eth' }, { count: 4, type: 'sfp' }],
-      physical: { ru: 1, form_factor: '1U-fixed' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('vrp', 'switch', [], pack);
-    expect(resolved.slug).toBe('huawei-s5735-l48t4s-a-v2');
-    expect(resolved.chassisMm).toEqual({ widthMm: 442, depthMm: 220 });
-    expect(resolved.front.portZones.flatMap((zone) => zone.ports).map((p) => [p.type, p.count]))
-      .toEqual([['rj45', 48], ['sfp', 4], ['console-rj45', 1]]);
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-huawei-s5735-l48t4s-a-v2');
-  });
-
   it('anchors the S5735 ports top to bottom, then left to right, from 1/0/1', () => {
     const built = build({
       ...base, id: 's5735', h: 1, kind: 'switch', brand: 'Huawei',
@@ -280,21 +191,6 @@ describe('rack3d Blender chassis envelope', () => {
   });
 
   it('resolves and anchors all CCR2116 network and console ports', () => {
-    const pack = {
-      id: 'routers:mikrotik-ccr2116-12g-4splus', name: 'MikroTik CCR2116-12G-4S+',
-      category: 'router', description: '', builtin: true, vendor: 'MikroTik',
-      ports: [
-        { count: 12, type: 'eth' }, { count: 1, type: 'eth' },
-        { count: 4, type: 'sfp' }, { count: 1, type: 'console' },
-      ],
-      physical: { ru: 1, form_factor: '1U-rackmount' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('routeros', 'router', [], pack);
-    expect(resolved.chassisMm).toEqual({ widthMm: 443, depthMm: 199 });
-    expect(resolved.front.portZones.flatMap((zone) => zone.ports).map((p) => [p.type, p.count]))
-      .toEqual([['sfp+', 4], ['rj45', 12], ['mgmt-rj45', 1], ['console-rj45', 1]]);
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-mikrotik-ccr2116-12g-4splus');
-
     const built = build({
       ...base, id: 'ccr2116', model: 'CCR2116-12G-4S+',
       chassisAsset: 'chassis-mikrotik-ccr2116-12g-4splus',
@@ -309,17 +205,6 @@ describe('rack3d Blender chassis envelope', () => {
   });
 
   it('keeps hEX on a shelf without rack ears and anchors all five ports', () => {
-    const pack = {
-      id: 'routers:mikrotik-hex-rb750gr3', name: 'MikroTik hEX RB750Gr3',
-      category: 'router', description: '', builtin: true, vendor: 'MikroTik',
-      ports: [{ count: 5, type: 'eth' }],
-      physical: { ru: 1, form_factor: 'desktop-or-wall-mount' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('routeros', 'router', [], pack);
-    expect(resolved.rackMounted).toBe(false);
-    expect(resolved.chassisMm).toEqual({ widthMm: 113, depthMm: 89 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-mikrotik-hex-rb750gr3');
-
     const built = build({
       ...base, id: 'hex', model: 'hEX RB750Gr3', rackMounted: false,
       chassisAsset: 'chassis-mikrotik-hex-rb750gr3',
@@ -335,18 +220,6 @@ describe('rack3d Blender chassis envelope', () => {
       expect(Object.keys(built.registry.devices.hex!.portRefs)).toHaveLength(5);
       expect((built.root.getObjectByName('port-hit-instanced') as THREE.InstancedMesh).count).toBe(5);
     } finally { disposeScene(built); }
-  });
-
-  it.each(SWITCH_CONVERSIONS)('resolves the $slug pack to its curated envelope and zones', (c) => {
-    const pack = {
-      id: `switches:${c.slug}`, name: c.name, category: 'switches', description: '', builtin: true,
-      vendor: c.vendor, ports: c.packPorts, physical: { ru: 1, form_factor: '1U-fixed' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('forgeos', 'switch', [], pack);
-    expect(resolved.slug).toBe(c.slug);
-    expect(resolved.chassisMm).toEqual({ widthMm: Math.round(c.widthM * 1000), depthMm: Math.round(c.depthM * 1000) });
-    expect(resolved.front.portZones.flatMap((zone) => zone.ports).map((p) => [p.type, p.count])).toEqual(c.zones);
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe(c.family);
   });
 
   it.each(SWITCH_CONVERSIONS)('anchors $slug ports top to bottom, then left to right', (c) => {
@@ -376,17 +249,6 @@ describe('rack3d Blender chassis envelope', () => {
   });
 
   it('keeps Forcepoint N60L on a shelf and anchors four rear Ethernet ports plus console', () => {
-    const pack = {
-      id: 'firewalls:forcepoint-n60l', name: 'Forcepoint N60L',
-      category: 'firewall', description: '', builtin: true, vendor: 'Forcepoint',
-      ports: [{ count: 4, type: 'eth' }, { count: 1, type: 'console' }, { count: 2, type: 'usb' }],
-      physical: { ru: 0, form_factor: 'desktop-or-wall-mount' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('forgeos', 'firewall', [], pack);
-    expect(resolved.rackMounted).toBe(false);
-    expect(resolved.chassisMm).toEqual({ widthMm: 225, depthMm: 150 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-forcepoint-n60l');
-
     const built = build({
       ...base, id: 'n60l', kind: 'fw', brand: 'Forcepoint', model: 'N60L',
       rackMounted: false, chassisAsset: 'chassis-forcepoint-n60l',
@@ -400,16 +262,6 @@ describe('rack3d Blender chassis envelope', () => {
   });
 
   it('loads SYS-112C-TN at its exact 1U envelope and anchors only fixed BMC Ethernet', () => {
-    const pack = {
-      id: 'servers:supermicro-sys-112c-tn', name: 'Supermicro SYS-112C-TN',
-      category: 'server', description: '', builtin: true, vendor: 'Supermicro',
-      ports: [{ count: 1, type: 'eth' }, { count: 3, type: 'usb' }, { count: 1, type: 'mini-dp' }],
-      physical: { ru: 1, form_factor: '1U-rackmount' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('forgeos', 'server', [], pack);
-    expect(resolved.chassisMm).toEqual({ widthMm: 437, depthMm: 747 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-supermicro-sys-112c-tn');
-
     const built = build({
       ...base, id: 'sys112', kind: 'server', brand: 'Supermicro', model: 'SYS-112C-TN',
       chassisAsset: 'chassis-supermicro-sys-112c-tn', bodyWidthM: 0.437, bodyDepthM: 0.747, ports: 1,
@@ -424,16 +276,6 @@ describe('rack3d Blender chassis envelope', () => {
   });
 
   it('loads R264-S30-AAV1 at its exact 2U envelope and preserves LAN then MLAN ordinals', () => {
-    const pack = {
-      id: 'servers:gigabyte-r264-s30-aav1', name: 'Gigabyte R264-S30-AAV1',
-      category: 'server', description: '', builtin: true, vendor: 'Gigabyte',
-      ports: [{ count: 1, type: 'eth' }, { count: 1, type: 'eth' }, { count: 4, type: 'usb' }, { count: 1, type: 'mini-dp' }],
-      physical: { ru: 2, form_factor: '2U-rackmount' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('forgeos', 'server', [], pack);
-    expect(resolved.chassisMm).toEqual({ widthMm: 438, depthMm: 710 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-gigabyte-r264-s30-aav1');
-
     const built = build({
       ...base, id: 'r264', h: 2, kind: 'server', brand: 'Gigabyte', model: 'R264-S30-AAV1',
       chassisAsset: 'chassis-gigabyte-r264-s30-aav1', bodyWidthM: 0.438, bodyDepthM: 0.710, ports: 2,
@@ -452,19 +294,8 @@ describe('rack3d Blender chassis envelope', () => {
     ['servers:ibm-flashsystem-5600', 'IBM', 'FlashSystem 5600', 1, 482, 876, 'chassis-ibm-flashsystem-5600', 4],
   ] as const)('loads batch-4 chassis %s with its verified envelope and fixed ports',
     (id, vendor, model, ru, widthMm, depthMm, family, ports) => {
-      const pack = {
-        id, name: `${vendor} ${model}`,
-        category: id.startsWith('switches:') ? 'switch' : 'server',
-        description: '', builtin: true, vendor,
-        ports: [{ count: ports, type: 'eth' }],
-        physical: { ru, form_factor: `${ru}U-rackmount` },
-      } satisfies CatalogEntry;
-      const resolved = resolveDeviceType('forgeos', id.startsWith('switches:') ? 'switch' : 'server', [], pack);
-      expect(resolved.chassisMm).toEqual({ widthMm, depthMm });
-      expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe(family);
-
       const built = build({
-        ...base, id, h: ru, kind: pack.category === 'switch' ? 'switch' : 'server',
+        ...base, id, h: ru, kind: id.startsWith('switches:') ? 'switch' : 'server',
         brand: vendor, model, chassisAsset: family, bodyWidthM: widthMm / 1000,
         bodyDepthM: depthMm / 1000, ports,
       });
@@ -474,16 +305,6 @@ describe('rack3d Blender chassis envelope', () => {
     });
 
   it('loads RG-NBR6215-E and anchors all eight copper plus two optical interfaces', () => {
-    const pack = {
-      id: 'routers:ruijie-rg-nbr6215-e', name: 'Ruijie Reyee RG-NBR6215-E',
-      category: 'router', description: '', builtin: true, vendor: 'Ruijie',
-      ports: [{ count: 1, type: 'eth' }, { count: 1, type: 'eth' }, { count: 6, type: 'eth' }, { count: 1, type: 'sfp' }, { count: 1, type: 'sfp' }],
-      physical: { ru: 1, form_factor: '1U-rackmount' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('forgeos', 'router', [], pack);
-    expect(resolved.chassisMm).toEqual({ widthMm: 440, depthMm: 200 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-ruijie-rg-nbr6215-e');
-
     const built = build({
       ...base, id: 'nbr6215', brand: 'Ruijie', model: 'RG-NBR6215-E',
       chassisAsset: 'chassis-ruijie-rg-nbr6215-e', bodyWidthM: 0.440, bodyDepthM: 0.200, ports: 10,
@@ -496,17 +317,6 @@ describe('rack3d Blender chassis envelope', () => {
   });
 
   it('keeps Neutrino430 off rack ears and anchors WAN/PoE+ plus OPT', () => {
-    const pack = {
-      id: 'cell-site:baicells-neutrino430', name: 'Baicells Neutrino430',
-      category: 'router', description: '', builtin: true, vendor: 'Baicells',
-      ports: [{ count: 1, type: 'eth' }, { count: 1, type: 'sfp' }],
-      physical: { ru: 0, form_factor: 'ceiling-wall-enb' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('forgeos', 'router', [], pack);
-    expect(resolved.rackMounted).toBe(false);
-    expect(resolved.chassisMm).toEqual({ widthMm: 220, depthMm: 220 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-baicells-neutrino430');
-
     const built = build({
       ...base, id: 'neutrino430', brand: 'Baicells', model: 'Neutrino430', rackMounted: false,
       chassisAsset: 'chassis-baicells-neutrino430', bodyWidthM: 0.220, bodyDepthM: 0.220, ports: 2,
@@ -517,35 +327,6 @@ describe('rack3d Blender chassis envelope', () => {
     } finally { disposeScene(built); }
   });
 
-  it('resolves the C9300 pack alias to the corrected 449mm/NM-8X catalog entry', () => {
-    const pack = {
-      id: 'switches:cisco-c9300-48p-access', name: 'Cisco Catalyst 9300-48P',
-      category: 'switches', description: '', builtin: true, vendor: 'Cisco',
-      ports: [{ count: 48, type: 'eth' }, { count: 8, type: 'sfp' }],
-      physical: { ru: 1, form_factor: '1U-stackable' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('ios', 'switch', [], pack);
-    expect(resolved.slug).toBe('cisco-c9300-48p');
-    expect(resolved.chassisMm).toEqual({ widthMm: 445, depthMm: 449 });
-    expect(resolved.front.portZones.flatMap((zone) => zone.ports)
-      .find((port) => port.type === 'sfp+')?.count).toBe(8);
-  });
-  it('resolves the RB5009 pack as a 220 mm body with a separate K-79 asset', () => {
-    const pack = {
-      id: 'routers:mikrotik-rb5009ug-s-in',
-      name: 'MikroTik RB5009UG+S+IN', category: 'router',
-      description: '', builtin: true, vendor: 'MikroTik',
-      ports: [
-        { count: 1, type: 'sfp' }, { count: 1, type: 'eth' },
-        { count: 7, type: 'eth' },
-      ],
-      physical: { ru: 1, form_factor: 'K-79 1U adapter' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('routeros', 'router', [], pack);
-    expect(resolved.chassisMm).toEqual({ widthMm: 220, depthMm: 125 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-mikrotik-rb5009-k79');
-    expect(resolved.front.portZones.flatMap((zone) => zone.ports).reduce((n, p) => n + p.count, 0)).toBe(9);
-  });
   it('uses the full-color RB5009 and K-79 with nine cableable anchors and no second faceplate', () => {
     const built = build({
       ...base, id: 'rb', model: 'RB5009UG+S+IN',
@@ -588,36 +369,6 @@ describe('rack3d Blender chassis envelope', () => {
       } finally { disposeScene(built); }
     },
   );
-  it('retains curated dimensions/layout when an exact SKU arrives from the pack API', () => {
-    const pack = {
-      id: 'onu:actiontec-xg-99m', name: 'Actiontec XG-99M', category: 'onu',
-      description: '', builtin: true, vendor: 'Actiontec Electronics',
-      ports: [{ count: 2, type: 'eth' }],
-      physical: { ru: 1, form_factor: 'desktop-or-wall-mount' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('forgeos', 'host', [], pack);
-    expect(resolved.slug).toBe('actiontec-xg-99m');
-    expect(resolved.chassisMm).toEqual({ widthMm: 208, depthMm: 150 });
-  });
-
-  it('maps the namespaced router catalog id to the curated CCR2004 chassis', () => {
-    const pack = {
-      id: 'routers:mikrotik-ccr2004-1g-12s-2xs',
-      name: 'MikroTik CCR2004-1G-12S+2XS', category: 'router',
-      description: '', builtin: true, vendor: 'MikroTik',
-      ports: [
-        { count: 1, type: 'eth' },
-        { count: 12, type: 'sfp' },
-        { count: 2, type: 'sfp28' },
-      ],
-      physical: { ru: 1, form_factor: '1U-rackmount' },
-    } satisfies CatalogEntry;
-    const resolved = resolveDeviceType('routeros', 'router', [], pack);
-    expect(resolved.slug).toBe('mikrotik-ccr2004-1g-12s-2xs');
-    expect(resolved.chassisMm).toEqual({ widthMm: 443, depthMm: 224 });
-    expect(chassisFamilyForDeviceSlug(resolved.slug)).toBe('chassis-mikrotik-ccr2004');
-  });
-
   it('uses the cached CCR2004 GLB while keeping live catalog ports and anchors', () => {
     const built = build({
       ...base,

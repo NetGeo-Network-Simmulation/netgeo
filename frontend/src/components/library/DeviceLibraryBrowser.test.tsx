@@ -76,6 +76,15 @@ describe('DeviceLibraryBrowser', () => {
     expect(container.querySelectorAll('[title="Geometry not yet verified against official drawings"]').length).toBeGreaterThan(0);
   });
 
+  it('shows a figure as fact only when its maker publishes it', async () => {
+    vi.spyOn(devicePacksApi, 'list').mockResolvedValue([]);
+    await mount([{ ...indoor, power_watts_idle: 350, power_watts_max: null, size_estimated: true, physical: { width_mm: 442, depth_mm: 65, weight_max_kg: 9.4 } }]);
+    const row = (term: string) => Array.from(container.querySelectorAll('dt')).find((dt) => dt.textContent === term)?.nextElementSibling?.textContent;
+    expect([row('Typical power'), row('Maximum power')]).toEqual(['Not published', 'Not published']); // the first is UNVERIFIED in the pack
+    expect(row('Size')).toBe('442 W x 65 D mm, estimated');
+    expect(row('Weight')).toBe('9.4 kg at most');
+  });
+
   it('labels each row with the typed placement', async () => {
     vi.spyOn(devicePacksApi, 'list').mockResolvedValue([]);
     await mount([indoor, outdoor]);

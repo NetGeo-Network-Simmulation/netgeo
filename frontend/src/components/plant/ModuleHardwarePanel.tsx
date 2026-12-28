@@ -393,8 +393,8 @@ function PowerCard({ rack, query }: { rack: Rack; query: { data?: RackPowerRepor
         </div>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2 font-mono tabular-nums">
-        <div className="rounded-md bg-recess/35 p-2"><p className="text-[10px] text-fg/40">Typical</p><p className="mt-0.5 text-sm text-fg/85">{report.totals.typical_w} W</p><p className="text-[10px] text-fg/45">{report.totals.typical_btu_h} BTU/h</p></div>
-        <div className="rounded-md bg-recess/35 p-2"><p className="text-[10px] text-fg/40">Maximum</p><p className="mt-0.5 text-sm text-fg/85">{report.totals.max_w} W</p><p className="text-[10px] text-fg/45">{report.totals.max_btu_h} BTU/h</p></div>
+        <div className="rounded-md bg-recess/35 p-2"><p className="text-[10px] text-fg/40">Typical</p><p className="mt-0.5 text-sm text-fg/85">{report.lower_bound?.typical_w && 'at least '}{report.totals.typical_w} W</p><p className="text-[10px] text-fg/45">{report.totals.typical_btu_h} BTU/h</p></div>
+        <div className="rounded-md bg-recess/35 p-2"><p className="text-[10px] text-fg/40">Maximum</p><p className="mt-0.5 text-sm text-fg/85">{report.lower_bound?.max_w && 'at least '}{report.totals.max_w} W</p><p className="text-[10px] text-fg/45">{report.totals.max_btu_h} BTU/h</p></div>
       </div>
       {(report.dc_supply?.length ?? 0) > 0 && (
         <div className="mt-2 rounded-md bg-recess/35 p-2 text-[10px] text-fg/60">
@@ -411,6 +411,7 @@ function PowerCard({ rack, query }: { rack: Rack; query: { data?: RackPowerRepor
           </p>
         </div>
       )}
+      {!!report.mass_unpublished && <p className="mt-2 text-[10px] text-fg/55">Weight not published for {report.mass_unpublished} of {report.node_count} devices: the rack weighs more than the sum.</p>}
       {report.unknown_count > 0 && (
         <details className="mt-2 text-[10px] text-warning">
           <summary className="cursor-pointer">{report.unknown_count} wattage figures unknown (not zero)</summary>

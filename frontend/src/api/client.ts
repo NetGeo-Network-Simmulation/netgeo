@@ -1253,13 +1253,21 @@ export interface DeviceType {
     | { pattern?: string; count: number; type: string; speed_mbps?: number; role?: string; poe?: boolean }[]
     | null;
   physical?: {
-    weight_kg?: number;
+    /** null or absent: the maker publishes none. */
+    weight_kg?: number | null;
+    /** Heaviest build, where only that is published. */
+    weight_max_kg?: number | null;
+    screen?: boolean;
     ru?: number;
     form_factor?: string;
-    width_mm?: number;
-    height_mm?: number;
-    depth_mm?: number;
+    width_mm?: number | null;
+    height_mm?: number | null;
+    depth_mm?: number | null;
   } | null;
+  /** The size is not from the maker, kept only to draw the model. */
+  size_estimated?: boolean;
+  /** Vendor-neutral stand-in, not a product. */
+  generic?: boolean;
   device_class?: 'patch-panel-copper' | 'patch-panel-fiber' | 'pdu' | 'cable-manager' | string | null;
   chassis_asset?: string | null;
   /** Physical expansion bays. null means the device is fixed-configuration. */
@@ -1378,6 +1386,10 @@ export interface SiteCooling {
   units_without_capacity: number;
   status: 'none' | 'off' | 'unknown' | 'insufficient' | 'N' | 'N+1';
   hold_min: [number, number] | null;
+  /** Racked devices whose maker publishes no weight: their steel is not in `hold_min`. */
+  mass_unpublished?: number;
+  /** Some draw is not published: the heat is the least it can be. */
+  lower_bound?: boolean;
   assumptions: { supply_c: number; limit_c: number };
   it_load_w: number;
   ups_loss_w: number;
@@ -1408,6 +1420,10 @@ export interface RackPowerReport {
   nodes: { node_id: string; name: string; typical_w: number; max_w: number; psu: { status: string; capacity_w: number | null; load_w: number | null; n_plus_1: boolean | null; two_n: boolean | null } }[];
   unknown: { node_id?: string; node?: string; item?: string; field: string; reason: string; claimed_w?: number }[];
   unknown_count: number;
+  /** A published figure is missing for some device: the total is the least it can be. */
+  lower_bound?: { typical_w: boolean; max_w: boolean };
+  /** Devices whose maker publishes no weight; they are not in the mass the cooling figures use. */
+  mass_unpublished?: number;
   /** Where the rack's -48 V comes from, per side; either side carries the whole load when the other is lost (ETSI EN 300 132-2). */
   dc_supply?: { side: 'A' | 'B'; source_id: string | null; source: string; rack_id: string | null; rack: string | null; load_w: number; load_a: number; worst_a: number; protection_min_a: number; lower_bound: boolean }[];
   power_domain?: 'ac' | 'dc' | 'mixed';

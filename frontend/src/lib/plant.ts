@@ -3,46 +3,11 @@
  * (`Rack3DElevationPanel`) physical-plant views (NG-PH3D P3).
  *
  * Both panels read the same `Topology`/`PlantReport` data; this file is the
- * single place that turns it into "watts for this node", "which cables are
+ * single place that turns it into "which cables are
  * over length", and "which nodes have nowhere to render" — so the two views
  * can never silently disagree on a number that means the same thing in both.
  */
-import type { DeviceType } from '@/api/client';
-import type { Cable, NodeKind, NodeModel, PlantLink } from '@/api/types';
-
-/** Estimated steady-state draw per node kind, in watts — fallback only for
- *  kinds with no catalog match (e.g. `host`) or before the catalog loads. */
-export const KIND_WATTS: Record<string, number> = {
-  router: 250,
-  switch: 150,
-  firewall: 200,
-  olt: 300,
-  server: 400,
-  host: 100,
-  ap: 20,
-  cloud: 0,
-};
-
-/** Builtin device-type `icon` values don't always match `NodeKind` 1:1. */
-const KIND_TO_ICON: Partial<Record<NodeKind, string>> = { firewall: 'fw' };
-
-/** Index device types by their builtin `icon` for O(1) watt lookups. */
-export function wattsByIconMap(deviceTypes: DeviceType[] | undefined): Map<string, DeviceType> {
-  const map = new Map<string, DeviceType>();
-  for (const dt of deviceTypes ?? []) {
-    if (dt.icon) map.set(dt.icon, dt);
-  }
-  return map;
-}
-
-/** Per-device wattage: prefers the /device-types datasheet, falls back to
- *  `KIND_WATTS` for kinds with no catalog match. */
-export function nodeWatts(n: NodeModel, byIcon?: Map<string, DeviceType>): number {
-  if (n.power_state === 'off') return 0; // a dead chassis draws nothing
-  const dt = byIcon?.get(KIND_TO_ICON[n.kind] ?? n.kind);
-  const watts = dt?.power_watts_max ?? dt?.power_watts_idle;
-  return watts ?? KIND_WATTS[n.kind] ?? 150;
-}
+import type { Cable, NodeModel, PlantLink } from '@/api/types';
 
 /** watts → heat load in BTU/hr (1 W ≈ 3.412 BTU/hr). */
 export function wattsToBtu(w: number): number {

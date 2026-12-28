@@ -237,7 +237,7 @@ export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, pr
               <div role="status" className="rounded-lg border border-fg/10 bg-surface/70 p-2.5 text-xs">
                 <div className={cn('font-medium', STATUS[cooling.status].tone)}>{STATUS[cooling.status].text}</div>
                 <div className="mt-0.5 text-fg-muted" title={`Racks ${kw(cooling.it_load_w)}, UPS loss ${kw(cooling.ups_loss_w)}, lights ${kw(cooling.lights_w)}. Not included: ${cooling.not_included.join(', ')}`}>
-                  Heat {kw(cooling.load_w)}, cooling {kw(cooling.capacity_w)}{cooling.room_c != null && `, held at ${cooling.room_c} °C`}
+                  Heat {cooling.lower_bound && 'at least '}{kw(cooling.load_w)}, cooling {kw(cooling.capacity_w)}{cooling.room_c != null && `, held at ${cooling.room_c} °C`}
                 </div>
                 <div className={cn('mt-1.5 font-medium', POWER[cooling.power.status].tone)}>{POWER[cooling.power.status].text}</div>
                 <div className="mt-0.5 text-fg-muted">
@@ -246,7 +246,7 @@ export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, pr
                   {cooling.power.left_min != null && cooling.power.left_min > 0 && `, about ${minutes(cooling.power.left_min)} on battery`}{cooling.down > 0 && `: ${cooling.down} devices are down`}
                   {cooling.power.source === 'none' && cooling.backed_up > 0 && `. ${cooling.backed_up} rack${cooling.backed_up === 1 ? ' runs' : 's run'} on backup of ${cooling.backed_up === 1 ? 'its' : 'their'} own`}
                 </div>
-                {cooling.hold_min && <div className="mt-0.5 text-fg-muted">{cooling.status === 'off' ? 'The' : 'Without cooling the'} air reaches {cooling.assumptions.limit_c} °C in about {[...new Set(cooling.hold_min)].join(' to ')} min</div>}
+                {cooling.hold_min && <div className="mt-0.5 text-fg-muted">{cooling.status === 'off' ? 'The' : 'Without cooling the'} air reaches {cooling.assumptions.limit_c} °C in about {[...new Set(cooling.hold_min)].join(' to ')} min{!!cooling.mass_unpublished && `, without the steel of ${cooling.mass_unpublished} devices of unpublished weight`}</div>}
                 {cooling.air && <div className="mt-0.5 text-fg-muted" title={`${cooling.air.underfloor_pa} Pa under the floor, air leaves the racks ${cooling.air.rise_k} K warmer`}>Racks need {n(cooling.air.need_m3h)} m³/h of cold air, each tile passes {n(cooling.air.tile_m3h)}</div>}
                 {cooling.warnings.map((w) => <div key={w} className="mt-0.5 text-[var(--ng-warning)]">{w[0]!.toUpperCase() + w.slice(1)}</div>)}
               </div>
