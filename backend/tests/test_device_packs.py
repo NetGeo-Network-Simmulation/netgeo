@@ -77,8 +77,8 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
     assert huawei.category == "fiber"
     assert huawei.icon == "olt"
     assert huawei.builtin is True
-    assert huawei.power_watts_idle == 1200
-    assert huawei.power_watts_max == 3000
+    assert huawei.power_watts_idle is None  # Huawei publishes no chassis draw
+    assert huawei.power_watts_max is None
     assert huawei.snmp_oids == dt._IF_MIB_OIDS
 
     x2 = next(d for d in olt_devices if d.id == "olt:huawei-ma5800-x2")
@@ -94,7 +94,7 @@ def test_real_olt_pack_is_enabled_by_default_and_merges_into_device_types():
         "height_mm": 88.1,
         "width_with_iec_ears_mm": 482.6,
         "width_with_etsi_ears_mm": 535,
-        "weight_g_max": 9400,
+        "weight_max_kg": 9.4,
         "rack_ears": "IEC 482.6mm / ETSI 535mm optional",
     }
 
@@ -365,7 +365,7 @@ def test_ericsson_baseband_6648_is_the_exact_indoor_sku_not_a_fake_radio_sector(
         "height_mm": 44,
         "depth_mm": 352,
         "depth_with_protrusions_mm": 383,
-        "weight_g_max": 8500,
+        "weight_max_kg": None,
         "fan_trays": 1,
     }
     assert [(p["pattern"], p["count"], p["type"], p["speed_mbps"]) for p in bb.ports] == [
@@ -404,13 +404,13 @@ def test_batch3_successor_values_match_their_provenance():
         return devices[device_id]["field_provenance"][field]["status"]
 
     expected = {  # id: (ru, typical_w, max_w, ports)
-        "cisco-c8235-e-g2-access": (1, 34.2, 140, [
+        "cisco-c8235-e-g2-access": (1, 34.2, None, [
             ("TwoPointFiveGigE0/0/{n}", 2, "eth", 2500), ("GigabitEthernet0/0/{n}-sfp", 2, "sfp", 10000)]),
         "arista-7050sx3-48yc8c-leaf": (1, 119, 290, [
             ("Ethernet{n}", 48, "sfp28", 25000), ("Ethernet{n}/uplink", 8, "qsfp", 100000)]),
         "arista-7050cx3-32c-spine": (1, 165, 334, [
             ("Ethernet{n}", 32, "qsfp", 100000), ("Ethernet{n}/sfpplus", 2, "sfp", 10000)]),
-        "watchguard-firebox-m395": (1, None, 135, [
+        "watchguard-firebox-m395": (1, None, None, [
             ("eth{n}", 12, "eth", 2500), ("sfp-{n}", 2, "sfp", 1000), ("sfpplus-{n}", 2, "sfp", 10000)]),
         "sonicwall-nsa-2800": (1, None, 52.8, [
             ("x{n}", 16, "eth", 1000), ("x{n}-sfpplus", 3, "sfp28", 10000)]),
@@ -419,7 +419,7 @@ def test_batch3_successor_values_match_their_provenance():
             ("sfp28-{n}", 48, "sfp28", 25000), ("qsfp28-{n}", 8, "qsfp", 100000), ("mgmt-eth0", 1, "eth", 1000)]),
         "ruckus-icx8200-48p": (1, 49, 451, [
             ("eth{n}", 48, "eth", 1000), ("sfp28-{n}", 4, "sfp28", 25000), ("mgmt-eth0", 1, "eth", 1000)]),
-        "mikrotik-ltap-lte7-fwa": (0, 8, 24, [
+        "mikrotik-ltap-lte7-fwa": (0, None, 24, [
             ("lte1", 1, "wifi", 300), ("wlan{n}", 1, "wifi", 300), ("ether{n}", 1, "eth", 1000)]),
     }
     for device_id, (ru, typical, max_w, port_list) in expected.items():
@@ -469,8 +469,8 @@ def test_batch4_successor_and_new_skus_match_their_provenance():
                               ("M-GigabitEthernet0/0/0", 1, "eth", 1000)], []),
         "netapp-aff-a90": (4, 2434, 3209, None,
                            [("mgmt-a", 1, "eth", 1000), ("mgmt-b", 1, "eth", 1000),
-                            ("cluster-ha-{n}", 4, "eth", 100000)], []),
-        "ibm-flashsystem-5600": (1, 661, None, "2x1500W redundant", [("iscsi{n}", 4, "eth", 25000)], []),
+                            ("cluster-ha-{n}", 4, "qsfp", 100000)], []),
+        "ibm-flashsystem-5600": (1, None, None, "2x1500W redundant", [("iscsi{n}", 4, "sfp28", 25000)], []),
     }
     for device_id, (ru, typical, max_w, psu, port_list, aux_list) in expected.items():
         device = devices[device_id]
@@ -502,7 +502,7 @@ def test_batch4_successor_and_new_skus_match_their_provenance():
     assert status("gigabyte-r264-s30-aav1", "leds") == "V"
     for device_id in ("moxa-mds-g4028-l3-4xgs", "h3c-s6530x-48y8c", "netapp-aff-a90", "ibm-flashsystem-5600"):
         assert status(device_id, "panel_offsets") == "UNVERIFIED", device_id
-    # a null watt figure is marked UNVERIFIED per field; IBM's 661 W is a measured example, not typical
+    # a null watt figure is marked UNVERIFIED per field; IBM's None W is a measured example, not typical
     for device_id, (_ru, typical, max_w, *_rest) in expected.items():
         for field, value in (("power_typical_w", typical), ("power_max_w", max_w)):
             if value is None or device_id == "ibm-flashsystem-5600" and field == "power_typical_w":
@@ -565,7 +565,7 @@ def test_batch6_successor_and_renamed_skus_match_their_provenance():
         ("uplink-ctl1/{n}", 4, "sfp", 10000), ("uplink-ctl2/{n}", 4, "sfp", 10000)]
     assert c620["physical"] == {
         "ru": 2, "form_factor": "olt-chassis-2u", "width_mm": 482.6, "depth_mm": 283.5,
-        "height_mm": 88.1, "weight_g_empty": 3930, "weight_g_max": 13000, "service_slots": 2}
+        "height_mm": 88.1, "weight_empty_kg": 3.93, "weight_max_kg": 13, "service_slots": 2}
     assert (c620["power"]["typical_w"], c620["power"]["max_w"]) == (None, None)
     assert c620["power"]["max_current_a"] == {"dc": 15, "ac": 8}
     assert c620["ftth"]["max_pon_ports"] == 32 and c620["ftth"]["max_subscribers_estimate"] == 2048
@@ -672,8 +672,8 @@ def test_pack_values_corrected_to_primary_sources_2026_10_10():
     huawei_ont = devices["huawei-eg8145x6-ont"]
     assert huawei_ont["display_name"] == "Huawei OptiXstar EG8145X6-10 (ONT GPON, Wi-Fi 6)"
     assert (huawei_ont["power"]["typical_w"], huawei_ont["power"]["max_w"]) == (6, 18)
-    assert tuple(huawei_ont["physical"][key] for key in ("ru", "width_mm", "depth_mm", "height_mm", "weight_g")) == (
-        0, 195, 125, 35, 372,
+    assert tuple(huawei_ont["physical"][key] for key in ("ru", "width_mm", "depth_mm", "height_mm", "weight_kg")) == (
+        0, 195, 125, 35, 0.372,
     )
     assert [(p["pattern"], p["count"], p["type"], p.get("speed_mbps")) for p in huawei_ont["ports"]] == [
         ("pon0", 1, "gpon", 2488),
@@ -706,7 +706,7 @@ def test_pack_values_corrected_to_primary_sources_2026_10_10():
     assert tuple(raisecom["physical"][key] for key in ("ru", "width_mm", "height_mm", "depth_mm")) == (
         6, 443, 266, 237,
     )
-    assert (raisecom["power"]["max_w"], raisecom["physical"]["fully_loaded_weight_kg"]) == (900, 22.2)
+    assert (raisecom["power"]["max_w"], raisecom["physical"]["weight_max_kg"]) == (900, 22.2)
     assert raisecom["field_provenance"]["chassis_dimensions"]["status"] == "V"
 
 
@@ -768,6 +768,7 @@ async def test_pack_device_type_carries_vendor_ports_physical(client):
     assert sw["physical"] == {
         "ru": 1, "form_factor": "1U-stackable-19in-rackmount",
         "width_mm": 445, "depth_mm": 449,
+        "weight_kg": 7.59,
         "depth_basis": "installed rack depth with the default 715W power supply",
         "height_mm": 44,
     }

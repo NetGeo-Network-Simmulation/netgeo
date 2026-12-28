@@ -27,7 +27,7 @@
         "ifOperStatus": "1.3.6.1.2.1.2.2.1.8",
         "ifHCInOctets": "1.3.6.1.2.1.31.1.1.1.6"
       },
-      "power": { "typical_w": 1200, "max_w": 3000, "psu": "redundant-dc", "feed": "DC-48V" },
+      "power": { "typical_w": null, "max_w": null, "psu": "redundant-dc", "feed": "DC-48V" },
       "physical": {
         "ru": 6,
         "form_factor": "modular-chassis",
@@ -37,7 +37,7 @@
         "height_mm": 263.9,
         "width_with_iec_ears_mm": 482.6,
         "width_with_etsi_ears_mm": 535,
-        "weight_g_max": 26000,
+        "weight_max_kg": 26,
         "rack_ears": "IEC 482.6mm / ETSI 535mm optional"
       },
       "ftth": {
@@ -87,12 +87,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
-          "note": "pack value 1200 W is not confirmed: power consumption is not published by vendor."
+          "note": "value removed 2026-12-28 (was 1200 W). pack value 1200 W is not confirmed: power consumption is not published by vendor."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
-          "note": "pack value 3000 W is not confirmed: power consumption is not published by vendor; the 40 A maximum input current at -48 V (about 1.9 kW) is a current limit, not a consumption figure."
+          "note": "value removed 2026-12-28 (was 3000 W). pack value 3000 W is not confirmed: power consumption is not published by vendor; the 40 A maximum input current at -48 V (about 1.9 kW) is a current limit, not a consumption figure."
         },
         "psu": {
           "status": "V",
@@ -128,6 +128,11 @@
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
           "note": "No standard X7 configuration is published. The default is a representative one: 2 x H901MPLB (a reseller bundle ships the X7 with 2 MPLB control cards, 2 PILA power boards and a fan), H901GPHF in service slot 1, H901TWED in service slot 2. All four codes are V in the Huawei product description."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "26 kg, on the page read for the size."
         }
       },
       "datasheet_note": "MA5800-X7: chassis OLT carrier; combo GPON+XGS-PON; DC -48 V. Slots follow the Huawei slot map (universal interface 0, service 1-7, control 8-9, power 10-11); ports mirror the default assembly of 2 x H901MPLB control boards (4 x GE/10GE each), H901GPHF (16 GPON) and H901TWED (8 XGS-PON) service boards, 2 x H901PILA power boards and the H901FMMA fan board. Huawei publishes no standard configuration, so the default is a representative one (UNVERIFIED)."
@@ -179,7 +184,7 @@
         "height_mm": 88.1,
         "width_with_iec_ears_mm": 482.6,
         "width_with_etsi_ears_mm": 535,
-        "weight_g_max": 9400,
+        "weight_max_kg": 9.4,
         "rack_ears": "IEC 482.6mm / ETSI 535mm optional"
       },
       "field_provenance": {
@@ -225,6 +230,11 @@
           "status": "UNVERIFIED",
           "source": "https://e.huawei.com/en/products/optical-access/ma5800",
           "note": "No standard X2 configuration is published. The default is a representative one: 2 x H901MPSC (the only X2 control board, V), H901GPHF and H901TWED service boards, H901FMSA."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://e.huawei.com/en/products/optical-access/ma5800",
+          "note": "88.1 mm high, so it takes 2 rack unit(s) of 44.45 mm (EIA-310); derived."
         }
       },
       "datasheet_note": "MA5800-X2: 2 service/uplink slots (1-2), 2 control slots (3-4) and 1 power slot (0); up to 32 PON ports. Ports mirror a representative default assembly (2 x H901MPSC, H901GPHF in slot 1, H901TWED in slot 2, H901FMSA fan); the power board is a SKU choice (H901PISA DC or H901PISB AC) so the bay ships empty. Card layout, LEDs and wattage are UNVERIFIED (e.huawei.com MA5800 series page, V for stated fields)."
@@ -295,8 +305,8 @@
         "width_mm": 482.6,
         "depth_mm": 283.5,
         "height_mm": 88.1,
-        "weight_g_empty": 3930,
-        "weight_g_max": 13000,
+        "weight_empty_kg": 3.93,
+        "weight_max_kg": 13,
         "service_slots": 2
       },
       "ftth": {
@@ -449,7 +459,7 @@
         "ifOperStatus": "1.3.6.1.2.1.2.2.1.8",
         "ifHCInOctets": "1.3.6.1.2.1.31.1.1.1.6"
       },
-      "power": { "typical_w": 1500, "max_w": 3500, "psu": "redundant-dc", "feed": "DC-48V" },
+      "power": { "typical_w": null, "max_w": null, "psu": "redundant-dc", "feed": "DC-48V" },
       "power_supply": {
         "kind": "shelf-feed",
         "count": 2,
@@ -457,7 +467,7 @@
         "redundant": true,
         "note": "-48/-60 V DC, fully redundant dual feed (branch A and B) into the shelf; not a PSU module."
       },
-      "physical": { "ru": 14, "form_factor": "modular-chassis", "service_slots": 16 },
+      "physical": { "ru": 14, "form_factor": "modular-chassis", "service_slots": 16, "depth_mm": 280, "height_mm": 622.5 },
       "ftth": {
         "pon_ports_per_board": 16,
         "max_pon_boards": 16,
@@ -485,12 +495,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://onestore.nokia.com/asset/f/194448/",
-          "note": "pack value 1500 W is not confirmed: power consumption is not published by vendor."
+          "note": "value removed 2026-12-28 (was 1500 W). pack value 1500 W is not confirmed: power consumption is not published by vendor."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://onestore.nokia.com/asset/f/194448/",
-          "note": "pack value 3500 W is not confirmed: power consumption is not published by vendor."
+          "note": "value removed 2026-12-28 (was 3500 W). pack value 3500 W is not confirmed: power consumption is not published by vendor."
         },
         "psu": {
           "status": "V",
@@ -516,6 +526,11 @@
           "status": "UNVERIFIED",
           "source": "https://onestore.nokia.com/asset/f/194448/",
           "note": "Nokia publishes no standard population. The default is a representative one: FWLT-C (V) in lt1 and lt2, FANT-H (V) in both NT slots (active-active)."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/f/194448/",
+          "note": "FX-16: 622.5 mm high, 280 mm deep. The 497.4 mm width is with the ETSI flanges; the body width is not printed."
         }
       },
       "datasheet_note": "Nokia Lightspan FX-16 tier-1 carrier OLT (current name of the 7360 ISAM FX series; the platform runs an ISAM release (SNMP/MIB) and a Lightspan release (NETCONF/YANG)); 16 line termination slots + 2 redundant network termination slots. Ports mirror the default assembly: 2 x FWLT-C 16-port Multi-PON cards in LT slots 1-2 and 2 x FANT-H network cards (2 x 100GE each); the other 14 LT slots start empty. XGS-PON ready."
@@ -552,7 +567,7 @@
         {"id": "fan1", "slot_type": "fan", "group": "cooling", "accepts": ["fan"], "name_prefix": "12", "default_module": "FX701"}
       ],
       "power": { "typical_w": null, "max_w": null, "psu": "DC only (-48V, no AC option per ordering info)", "feed": "DC" },
-      "physical": { "ru": 6, "form_factor": "modular-chassis", "service_slots": 7 },
+      "physical": { "ru": 6, "form_factor": "modular-chassis", "service_slots": 7, "width_mm": 442, "depth_mm": 299, "height_mm": 266.7 },
       "field_provenance": {
           "ru": {
             "status": "V",
@@ -603,6 +618,11 @@
             "status": "UNVERIFIED",
             "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
             "note": "The datasheet gives no standard population; the default is the representative one the pack already used (1 x CBG1601) plus one CSMUX701 (CSMU 1+1 redundancy is optional, so slot 6 starts empty)."
+          },
+          "dimensions": {
+            "status": "V",
+            "source": "https://vsolcn.com/wp-content/uploads/2025/05/V5600X-Series-Chassis-OLT-Datasheet-V1.0-EN.pdf",
+            "note": "442 x 299 x 266.7 mm without mounting ears."
           }
         },
       "datasheet_note": "V5600X7: backplane 3.920 Gbps; slots 1-4 and 7-9 service, 5-6 CSMU (1+1), 10 expansion, 11 power, 12 fan. Representative configuration = 1 x CBG1601 16-port GPON card in slot 1 of 7, 1 x CSMUX701 in slot 5, PDX701 power card and FX701 fan tray (not the 112-port maximum). CBXG08C01 combo cards are catalogued: slots 1-4 only (vsolcn.com V5600X-Series-Datasheet-V1.0-EN, V)."
@@ -624,7 +644,7 @@
         { "pattern": "uplink-sfp{n}", "count": 4, "type": "sfp", "speed_mbps": 10000 }
       ],
       "power": { "typical_w": null, "max_w": null, "psu": "dual redundant (AC or DC)", "feed": "AC/DC (dual-option)" },
-      "physical": { "ru": 1, "form_factor": "1U-modular-2slot", "service_slots": 2 },
+      "physical": { "ru": 1, "form_factor": "1U-modular-2slot", "service_slots": 2, "width_mm": 440, "depth_mm": 375, "height_mm": 44 },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
         {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]}
@@ -664,6 +684,11 @@
           "status": "UNVERIFIED",
           "source": "https://cdatatec.com/products/expandable-olt-fd1700s/",
           "note": "No power module part number or wattage is published, so no module is catalogued and no default is set."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://cdatatec.com/products/expandable-olt-fd1700s/",
+          "note": "440 x 375 x 44 mm."
         }
       },
       "datasheet_note": "FD1700S: backplane 400 Gbps, split ratio GPON 1:128 hingga 4.096 ONU total pada konfigurasi maksimum 32xGPON. Konfigurasi representatif di sini pakai 1 kartu 16-port, bukan maksimum 32-port (cdatatec.com, V)."
@@ -692,7 +717,7 @@
         "input": "ac",
         "note": "AC 100-240 V or DC 36-72 V with two power slots per the vendor PDF; hot-swap and the part number are not confirmed."
       },
-      "physical": { "ru": 1, "form_factor": "1U-fixed", "service_slots": 0 },
+      "physical": { "ru": 1, "form_factor": "1U-fixed", "service_slots": 0, "width_mm": 440, "depth_mm": 270, "height_mm": 44 },
         "field_provenance": {
           "ru": {
             "status": "V",
@@ -723,6 +748,11 @@
             "status": "UNVERIFIED",
             "source": "https://bdcom.cn/index.php?a=file_down&c=index&f=%2Fuploadfile%2F2023%2F0824%2F20230824031333858.pdf&m=content&t=GP3600-8CGP",
             "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+          },
+          "dimensions": {
+            "status": "V",
+            "source": "https://bdcom.cn/index.php?a=file_down&c=index&f=%2Fuploadfile%2F2023%2F0824%2F20230824031333858.pdf&m=content&t=GP3600-8CGP",
+            "note": "440 x 270 x 44 mm; axes read from the 19 in, 1U form."
           }
         },
       "datasheet_note": "GP3600-8CGP: backplane 800 Gbps, split ratio combo hingga 1:256, standar ITU-T G.984/G.987/G.988 (bdcom.cn PDF resmi, V)."
@@ -853,7 +883,7 @@
         "redundant": true,
         "note": "-48 VDC redundant; the datasheet does not describe removable supplies."
       },
-      "physical": { "ru": 2, "form_factor": "disaggregated-fixed", "service_slots": 0 },
+      "physical": { "ru": 2, "form_factor": "disaggregated-fixed", "service_slots": 0, "width_mm": 387, "depth_mm": 225, "height_mm": 66 },
       "field_provenance": {
         "port_inventory": {
           "status": "V",
@@ -879,6 +909,16 @@
           "status": "V",
           "source": "https://adtran.com/-/media/adtran/resources/data-sheets/pdfs/sdx-6000-series.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://adtran.com/-/media/adtran/resources/data-sheets/pdfs/sdx-6000-series.pdf",
+          "note": "225 x 387 x 66 mm D x W x H (1.5RU)."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://adtran.com/-/media/adtran/resources/data-sheets/pdfs/sdx-6000-series.pdf",
+          "note": "66 mm high, so it takes 2 rack unit(s) of 44.45 mm (EIA-310); derived."
         }
       },
       "datasheet_note": "SDX 6320: vendor menyatakan ~1.5RU (225x387x66mm); ru dibulatkan ke 2 di sini karena physical.ru feeds directly into DeviceType.uHeight (frontend/src/components/rack/deviceTypes.ts buildFromPack()), yang dipakai sebagai span slot RU bilangan bulat. typical_w 186W berlabel 'without optics @25C', bukan max. Subscriber count klaim marketing 'over 2.000' (adtran.com PDF resmi, V)."
@@ -1014,7 +1054,7 @@
         "width_mm": 443,
         "height_mm": 266,
         "depth_mm": 237,
-        "fully_loaded_weight_kg": 22.2,
+        "weight_max_kg": 22.2,
         "total_slots": 13,
         "service_slots": 7,
         "control_slots": 2,
@@ -1097,6 +1137,11 @@
           "status": "V",
           "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
           "note": "Figures 1-1 through 1-3 establish the left fan frame, top power/uplink row, seven horizontal service rows and two bottom control rows. Small connector offsets remain authored because the figures are not dimensioned CAD."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://conectar.oiw.com.br/Produtos/Downloads/ISCOM6860%20(A)%20Hardware%20Description%20(Rel_03)_1554915783.pdf",
+          "note": "22.2 kg, on the page read for the size."
         }
       },
       "datasheet_note": "Exact base chassis SKU ISCOM6860-10 is 6U without its separately identified FANS381 array. Raisecom-authored Rel_03 verifies the 443 x 237 x 266 mm body, 13-position layout, 900 W overall maximum and 22.2 kg fully loaded maximum. Default assembly follows Raisecom's published basic kit; second control/power bays remain unpopulated because no second-card or blank default is published."
@@ -1280,7 +1325,7 @@
         }
       ],
       "power": {
-        "typical_w": 1755,
+        "typical_w": null,
         "max_w": null,
         "psu": "dual-rail DC redundant",
         "feed": "DC (-42 to -60VDC) and/or AC (100 to 240VAC)"
@@ -1346,7 +1391,7 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf",
-          "note": "pack value 1755 W is not confirmed: it appears only in the T14 datasheet (behind a lead-capture form); the leaflet publishes no watt figure: https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf."
+          "note": "value removed 2026-12-28 (was 1755 W). pack value 1755 W is not confirmed: it appears only in the T14 datasheet (behind a lead-capture form); the leaflet publishes no watt figure: https://kontron-slovenia.com/wp-content/uploads/broadband-solutions/assets/Iskratel-Lumia-EN.pdf."
         },
         "power_max_w": {
           "status": "UNVERIFIED",

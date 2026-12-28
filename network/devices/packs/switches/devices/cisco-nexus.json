@@ -76,7 +76,7 @@
         "width_mm": 439,
         "depth_mm": 496,
         "height_mm": 44,
-        "weight_g": 9520,
+        "weight_kg": 9.52,
         "psu_slots": 2,
         "fan_tray_slots": 4
       },
@@ -218,6 +218,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
           "note": "The back view lists PSUs, fans, management, console, USB and ToD ports but no dimensioned drawing; the left-to-right PSU/fan order in the GLB is an authored cue."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/93180yc-fx3/cisco-nexus-93180yc-fx3-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "9.52 kg, on the page read for the size."
         }
       },
       "datasheet_note": "Cisco Nexus 9300-FX3 ToR leaf: 48x25G SFP28 + 6x100G QSFP28, 3.6 Tbps, NX-OS 9.3.7+. Successor of the end-of-sale N9K-C93180YC-FX."

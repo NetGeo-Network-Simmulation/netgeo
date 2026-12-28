@@ -420,7 +420,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 430,
+        "depth_mm": 300,
+        "height_mm": 44.2
       },
       "field_provenance": {
         "ru": {
@@ -452,6 +455,11 @@
           "status": "V",
           "source": "https://www.checkpoint.com/resources/datasheet-4532/datasheet-quantum-spark-16001800",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.checkpoint.com/resources/datasheet-4532/datasheet-quantum-spark-16001800",
+          "note": "430 x 300 x 44.2 mm."
         }
       },
       "datasheet_note": "Quantum Spark 1800: FW 7.5Gbps, Threat Prevention 2Gbps, IPS 5.5Gbps (checkpoint.com datasheet-4532, V)."
@@ -521,7 +529,10 @@
       "physical": {
         "screen": true,
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 438,
+        "depth_mm": 405,
+        "height_mm": 44
       },
       "field_provenance": {
         "ru": {
@@ -553,6 +564,11 @@
           "status": "V",
           "source": "https://www.sophos.com/en-us/products/next-gen-firewall/xgs-1u-distributed-edge-firewalls",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.sophos.com/en-us/products/next-gen-firewall/xgs-1u-distributed-edge-firewalls",
+          "note": "Operating Instructions (docs.sophos.com PDF): 438 x 405 x 44 mm W x D x H."
         }
       },
       "datasheet_note": "XGS 3300: FW 58Gbps, IPS 14Gbps, NGFW/threat 12.5Gbps (sophos.com, V)."
@@ -615,7 +631,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 430,
+        "depth_mm": 325,
+        "height_mm": 45
       },
       "field_provenance": {
         "ru": {
@@ -647,6 +666,11 @@
           "status": "V",
           "source": "https://assets.contentstack.io/v3/assets/blt281ecbfc2563bf9b/bltad109943c00ece45/689f9574de3cf478102b4750/FY26_Q3_Gen_8_NSa_Datasheet_Update_0729_-1_-_0815.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://assets.contentstack.io/v3/assets/blt281ecbfc2563bf9b/bltad109943c00ece45/689f9574de3cf478102b4750/FY26_Q3_Gen_8_NSa_Datasheet_Update_0729_-1_-_0815.pdf",
+          "note": "430 x 325 x 45 mm W x D x H."
         }
       },
       "datasheet_note": "NSa 2800 Gen 8: 8 Gbps firewall inspection and 6 Gbps threat prevention, from SonicWall's current primary datasheet."
@@ -702,7 +726,7 @@
       ],
       "power": {
         "typical_w": null,
-        "max_w": 135,
+        "max_w": null,
         "psu": "internal with optional redundant 250W CRPS",
         "feed": "AC"
       },
@@ -716,7 +740,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 310,
+        "depth_mm": 440,
+        "height_mm": 44
       },
       "field_provenance": {
         "ru": {
@@ -737,7 +764,7 @@
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
-          "note": "135 W (12 V at 11.25 A) is the internal power supply output rating, not the maximum device draw; the hardware guide publishes no maximum power consumption. Value kept as the PSU ceiling only."
+          "note": "value removed 2026-12-28 (was 135 W). 135 W (12 V at 11.25 A) is the internal power supply output rating, not the maximum device draw; the hardware guide publishes no maximum power consumption. Value kept as the PSU ceiling only."
         },
         "psu": {
           "status": "V",
@@ -748,6 +775,11 @@
           "status": "V",
           "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
+          "note": "310 x 440 x 44 mm W x D x H."
         }
       },
       "datasheet_note": "Firebox M395 current platform; all stored physical, port and power-supply fields come from WatchGuard's current hardware guide."
@@ -840,7 +872,7 @@
         "width_mm": 440,
         "depth_mm": 440,
         "height_mm": 44,
-        "weight_g": 8400
+        "weight_kg": 8.4
       },
       "field_provenance": {
         "model_name": {
@@ -882,6 +914,11 @@
           "status": "V",
           "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://assets.barracuda.com/assets/docs/dms/OV_CloudGen-Firewall_US.pdf",
+          "note": "8.4 kg, on the page read for the size."
         }
       },
       "datasheet_note": "F400C standard model (firmware 10.5.x): firewall 17.1 Gbps, SD-WAN AES-128 4.7 Gbps, IPS 5.5 Gbps, NGFW 4.8 Gbps, threat protection 4.2 Gbps, 600,000 concurrent sessions (Product Overview v6.3 hardware facts, V)."
@@ -938,7 +975,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 436,
+        "depth_mm": 320,
+        "height_mm": 44
       },
       "field_provenance": {
         "ru": {
@@ -970,6 +1010,11 @@
           "status": "V",
           "source": "https://www.hillstonenet.com/wp-content/uploads/Hillstone_A-Series_V5.5R10_EN.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.hillstonenet.com/wp-content/uploads/Hillstone_A-Series_V5.5R10_EN.pdf",
+          "note": "436 x 320 x 44 mm."
         }
       },
       "datasheet_note": "SG-6000-A2600-IN: FW 5Gbps, NGFW 2.5Gbps, IPsec VPN 3Gbps (hillstonenet.com V5.5R10 datasheet, V)."
@@ -1026,7 +1071,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed-modular"
+        "form_factor": "1U-fixed-modular",
+        "width_mm": 443,
+        "depth_mm": 610,
+        "height_mm": 44.45
       },
       "field_provenance": {
         "ru": {
@@ -1058,6 +1106,11 @@
           "status": "V",
           "source": "https://www.stormshield.com/products/sn-l-series-2200/",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.stormshield.com/products/sn-l-series-2200/",
+          "note": "44.45 x 443 x 610 mm H x W x D."
         }
       },
       "datasheet_note": "SN2200: 115 Gbps firewall, 53.1 Gbps IPS and 23.7 Gbps IPsec. Mapping from SN2100 is inferred and recorded as such."
@@ -1128,7 +1181,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 482.6,
+        "depth_mm": 254,
+        "height_mm": 44.45
       },
       "field_provenance": {
         "ru": {
@@ -1160,6 +1216,11 @@
           "status": "V",
           "source": "https://shop.netgate.com/products/8200-max-pfsense",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://shop.netgate.com/products/8200-max-pfsense",
+          "note": "19 x 10 x 1.75 in (482.6 x 254 x 44.45 mm), the width with rack ears; the body width is not printed."
         }
       },
       "datasheet_note": "8200 MAX: CPU Intel Atom C3758R 8-core + QAT/AES-NI, RAM 16GB, storage NVMe SSD (shop.netgate.com + docs.netgate.com, V)."
@@ -1292,7 +1353,7 @@
         "redundant": true,
         "note": "Dual AC supplies per the brochure; hot-swap, part numbers and wattage are not published."
       },
-      "physical": {"ru": 2, "form_factor": "2U rackmount, 440 x 600 x 89 mm", "width_mm": 440, "depth_mm": 600},
+      "physical": {"ru": 2, "form_factor": "2U rackmount, 440 x 600 x 89 mm", "width_mm": 440, "depth_mm": 600, "height_mm": 89, "weight_kg": 24},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "2U, 600 x 440 x 89 mm (D x W x H), 24 kg."},
         "port_inventory": {"status": "V", "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf", "note": "8 x GbE copper, 8 x 1G SFP, 8 x 10G SFP+, four populated of six expansion slots, one management interface and one RJ45 serial console."},
@@ -1303,6 +1364,16 @@
           "status": "V",
           "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf",
+          "note": "2U, printed with the size."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.sangfor.com/sites/default/files/2025-07/sangfor-athena-ngfw_product-brochure.pdf",
+          "note": "24 kg, on the page read for the size."
         }
       },
       "datasheet_note": "Current Athena NGFW flagship in the published hardware table: 150 Gbps firewall and 50 Gbps NGFW throughput."
@@ -1334,7 +1405,7 @@
         "redundant": false,
         "note": "Internal 135 W supply (12 V 11.25 A). The optional WG9037 redundant supply (250 W, 12 V DC output, 73.5x185x40 mm, 90-264 VAC) installs in a bay and is NOT hot-swappable."
       },
-      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 310, "depth_mm": 440, "height_mm": 44, "weight_g": 4900, "console_ports": 1, "usb_ports": 2},
+      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 310, "depth_mm": 440, "height_mm": 44, "weight_kg": 4.9, "console_ports": 1, "usb_ports": 2},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "310 x 440 x 44 mm (W x D x H), 4.9 kg, rackmount 1U."},
         "port_inventory": {"status": "V", "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html", "note": "12 x 2.5GbE RJ45, 2 x 10GbE RJ45, 4 x 1G SFP, 4 x 10G SFP+, serial and two USB ports."},
@@ -1347,6 +1418,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
           "note": "No dedicated vendor statement on the supply was found; the pack's power.psu text is the only record (source is the device's vendor page)."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
+          "note": "4.9 kg, on the page read for the size."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.watchguard.com/help/docs/help-center/en-us/Content/en-US/Hardware-Guides/firebox-m295-395-495-595-695-hardware-guide.html",
+          "note": "1U, printed with the size."
         }
       },
       "datasheet_note": "Firebox M695 current platform; the denser M695 port inventory is kept distinct from the M395 layout."
@@ -1374,7 +1455,7 @@
         "input": "dc",
         "note": "12/24/48 VDC terminal-block input; no mains supply in the unit."
       },
-      "physical": {"ru": 0, "form_factor": "DIN-rail with optional wall kit", "width_mm": 58, "depth_mm": 105, "height_mm": 135, "weight_g": 1030},
+      "physical": {"ru": 0, "form_factor": "DIN-rail with optional wall kit", "width_mm": 58, "depth_mm": 105, "height_mm": 135, "weight_kg": 1.03},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "58 x 105 x 135 mm remapped to W x D x H for upright DIN orientation; 1.03 kg."},
         "mounting": {"status": "V", "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp", "note": "DIN-rail with optional wall-mount kit; non-rack device uses ru 0."},
@@ -1388,6 +1469,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp",
           "note": "No dedicated vendor statement on the supply was found; the pack's power.psu text is the only record (source is the device's vendor page)."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.moxa.com/en/products/industrial-network-infrastructure/network-security-appliance/edr-g9010-series/edr-g9010-vpn-2mgsfp",
+          "note": "1.03 kg, on the page read for the size."
         }
       },
       "datasheet_note": "Current compact industrial secure router/firewall; maximum wattage is explicitly recorded as a derivation from vendor input-current figures."
@@ -1498,7 +1584,7 @@
         "width_mm": 432,
         "depth_mm": 342,
         "height_mm": 44.45,
-        "weight_g": 3500,
+        "weight_kg": 3.5,
         "fans": 5,
         "airflow": "side and front to back",
         "console_ports": 1,
@@ -1564,6 +1650,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-700g-series.pdf",
           "note": "Datasheet revision FG-700G-DAT-R15-20260929 is current; no end-of-sale notice was found, but a formal lifecycle statement was not read."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/pdf/fortigate-700g-series.pdf",
+          "note": "3.5 kg, on the page read for the size."
         }
       },
       "datasheet_note": "FortiGate 700G current 1RU NGFW (FG-701G adds 2 x 480 GB SSD). Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
@@ -1665,7 +1756,7 @@
         "width_mm": 432,
         "depth_mm": 380,
         "height_mm": 44.45,
-        "weight_g": 6400,
+        "weight_kg": 6.4,
         "airflow": "side and front to back",
         "console_ports": 1,
         "usb_ports": 1
@@ -1730,6 +1821,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-200g-series.pdf",
           "note": "Datasheet revision FG-200G-DAT-R12-20260929 is current; no end-of-sale notice was found, but a formal lifecycle statement was not read."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-200g-series.pdf",
+          "note": "6.4 kg, on the page read for the size."
         }
       },
       "datasheet_note": "FortiGate 200G current 1RU NGFW (FG-201G is the SSD variant). Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
@@ -1827,7 +1923,7 @@
         "width_mm": 438,
         "depth_mm": 686,
         "height_mm": 88,
-        "weight_g": 26000,
+        "weight_kg": 26,
         "fans": 10,
         "console_ports": 1,
         "usb_ports": 1
@@ -1897,6 +1993,11 @@
           "status": "UNVERIFIED",
           "source": "https://assets-cms.sonicwall.com/technical-documentation/pdf/nssp15700-quick-start-guide/nssp15700-quick-start-guide.pdf",
           "note": "Quick start guide dated Feb 2023 and the datasheet are current; no end-of-sale notice was found, but a formal lifecycle statement was not read."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://assets-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/bltbbac451c0e2b0cdc/6945c90fcedfd5056741ede1/Gen_7_NSsp_Datasheet_SonicWall_11529_-_LT-2.pdf",
+          "note": "26 kg, on the page read for the size."
         }
       },
       "datasheet_note": "SonicWall NSsp 15700 Gen 7 carrier-class 2U NGFW. Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
@@ -1976,7 +2077,7 @@
         "width_mm": 330.2,
         "depth_mm": 307.3,
         "height_mm": 44.2,
-        "weight_g": 5100,
+        "weight_kg": 5.1,
         "fans": 2,
         "console_ports": 2,
         "usb_ports": 1
@@ -2036,6 +2137,11 @@
           "status": "UNVERIFIED",
           "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-physical-specifications",
           "note": "R-IND4 selects the PA-560 as a current-generation target from the Palo Alto hardware reference; a formal lifecycle statement was not read."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://docs.paloaltonetworks.com/hardware/pa-500-hardware-reference/pa-500-series-firewall-specifications/pa-500-series-firewall-physical-specifications",
+          "note": "5.1 kg, on the page read for the size."
         }
       },
       "datasheet_note": "PA-560 compact 1RU branch NGFW (rack tray PAN-1RU-4POST-RACK-11). Converted from R-IND4 2026-10-17; chassis GLB added (GLB-IND2)."
@@ -2132,7 +2238,7 @@
         "width_mm": 432,
         "depth_mm": 380,
         "height_mm": 44.45,
-        "weight_g": 7250,
+        "weight_kg": 7.25,
         "fans": 5,
         "console_ports": 1,
         "usb_ports": 2,
@@ -2225,6 +2331,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
           "note": "Datasheet revision FG-900G-DAT-R23-20260929 is current; a formal lifecycle statement was not read."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.fortinet.com/content/dam/fortinet/assets/data-sheets/fortigate-900g-series.pdf",
+          "note": "7.25 kg, on the page read for the size."
         }
       },
       "datasheet_note": "FortiGate 900G current 1RU NGFW (FG-901G adds 2 x 480 GB SSD). Converted from R-IND4 2026-10-17; chassis GLB added (GLB-IND2)."

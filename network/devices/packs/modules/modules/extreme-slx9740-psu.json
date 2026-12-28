@@ -50,6 +50,11 @@
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-D6320612-F53F-43FA-88BE-D23BD19E39AB.shtml",
           "note": "Extreme explicitly permits internal power-supply replacement while the switch is operating."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-79BC5709-0542-4BB6-935B-EAC4F2D26D92.shtml",
+          "note": "1.15 kg, from the document read for dimensions."
         }
       }
     },
@@ -102,6 +107,11 @@
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-D6320612-F53F-43FA-88BE-D23BD19E39AB.shtml",
           "note": "Extreme explicitly permits internal power-supply replacement while the switch is operating."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-79BC5709-0542-4BB6-935B-EAC4F2D26D92.shtml",
+          "note": "1.15 kg, from the document read for dimensions."
         }
       }
     },
@@ -154,6 +164,11 @@
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-D6320612-F53F-43FA-88BE-D23BD19E39AB.shtml",
           "note": "Extreme explicitly permits internal power-supply replacement while the switch is operating."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-79BC5709-0542-4BB6-935B-EAC4F2D26D92.shtml",
+          "note": "1.15 kg, from the document read for dimensions."
         }
       }
     },
@@ -193,6 +208,11 @@
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-0265A783-570C-4C9A-9365-B681089D9931.shtml",
           "note": "Extreme explicitly permits fan-module replacement while the switch is operating."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-354A085C-6084-4278-893A-3CDC88D1EAEC.shtml",
+          "note": "0.12 kg, from the document read for dimensions."
         }
       }
     },
@@ -232,6 +252,11 @@
           "status": "V",
           "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-0265A783-570C-4C9A-9365-B681089D9931.shtml",
           "note": "Extreme explicitly permits fan-module replacement while the switch is operating."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/GUID-354A085C-6084-4278-893A-3CDC88D1EAEC.shtml",
+          "note": "0.12 kg, from the document read for dimensions."
         }
       }
     }

@@ -59,7 +59,7 @@
         }
       ],
       "power": {
-        "typical_w": 9,
+        "typical_w": null,
         "max_w": 13,
         "psu": "poe",
         "feed": "PoE"
@@ -77,7 +77,7 @@
         "width_mm": 197,
         "depth_mm": 197,
         "height_mm": 35,
-        "weight_g": 580
+        "weight_kg": 0.58
       },
       "field_provenance": {
         "dimensions": {
@@ -98,7 +98,7 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
-          "note": "pack value 9 W is not confirmed: typical power is not published by vendor."
+          "note": "value removed 2026-12-28 (was 9 W). pack value 9 W is not confirmed: typical power is not published by vendor."
         },
         "power_max_w": {
           "status": "V",
@@ -114,6 +114,11 @@
           "status": "V",
           "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u6-pro",
+          "note": "0.58 kg, on the page read for the size."
         }
       },
       "datasheet_note": "U6 Pro: 2x2 2.4G + 4x4 5G Wi-Fi 6; uplink GbE PoE."
@@ -183,8 +188,8 @@
         }
       ],
       "power": {
-        "typical_w": 20,
-        "max_w": 30,
+        "typical_w": null,
+        "max_w": 30.5,
         "psu": "poe",
         "feed": "PoE+/PoE++"
       },
@@ -227,12 +232,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
-          "note": "pack value 20 W is not confirmed: typical power is not published by vendor."
+          "note": "value removed 2026-12-28 (was 20 W). pack value 20 W is not confirmed: typical power is not published by vendor."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
+          "status": "V",
           "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
-          "note": "pack value 30 W differs from source 30.5 W with 802.3bt/UPOE (V): https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html; 25.5 W with 802.3at; reviewed 2026-10-10: left unchanged (pack 30 W vs source 30.5 W with UPOE is a rounding difference, not a contradiction)."
+          "note": "30.5 W with 802.3bt/UPOE (V) on the data sheet."
         },
         "psu": {
           "status": "V",
@@ -311,7 +316,7 @@
         }
       ],
       "power": {
-        "typical_w": 16,
+        "typical_w": null,
         "max_w": 21,
         "psu": "poe",
         "feed": "PoE+"
@@ -329,7 +334,7 @@
         "width_mm": 206,
         "depth_mm": 206,
         "height_mm": 46,
-        "weight_g": 680
+        "weight_kg": 0.68
       },
       "field_provenance": {
         "dimensions": {
@@ -350,7 +355,7 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
-          "note": "pack value 16 W is not confirmed: typical power is not published by vendor."
+          "note": "value removed 2026-12-28 (was 16 W). pack value 16 W is not confirmed: typical power is not published by vendor."
         },
         "power_max_w": {
           "status": "V",
@@ -366,6 +371,11 @@
           "status": "V",
           "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/wifi/u7-pro",
+          "note": "0.68 kg, on the page read for the size."
         }
       },
       "datasheet_note": "U7 Pro: tri-band Wi-Fi 7, 6GHz 320MHz + MLO; uplink 2.5GbE PoE+."
@@ -438,7 +448,7 @@
         }
       ],
       "power": {
-        "typical_w": 7,
+        "typical_w": null,
         "max_w": 36,
         "psu": "poe",
         "feed": "PoE"
@@ -484,7 +494,7 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/cAPax_240151.pdf",
-          "note": "pack value 7 W is not confirmed: typical power is not published by vendor."
+          "note": "value removed 2026-12-28 (was 7 W). pack value 7 W is not confirmed: typical power is not published by vendor."
         },
         "power_max_w": {
           "status": "V",
@@ -582,7 +592,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "ceiling-mount"
+        "form_factor": "ceiling-mount",
+        "width_mm": 180.4,
+        "depth_mm": 180.4,
+        "height_mm": 40.8
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "2x2:2 dual-band (2.4GHz + 5GHz), MU-MIMO DL/UL OFDMA",
@@ -611,6 +624,16 @@
           "status": "V",
           "source": "https://grandstream.com/hubfs/Product_Documentation/GWN7660/Datasheet_GWN7660_English.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://grandstream.com/hubfs/Product_Documentation/GWN7660/Datasheet_GWN7660_English.pdf",
+          "note": "180.4 x 180.4 x 40.8 mm."
+        },
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://grandstream.com/hubfs/Product_Documentation/gwn76xx_usermanual.pdf",
+          "note": "Not rack equipment: 1 is the shelf space it takes in a rack here, not a figure of the maker."
         }
       },
       "datasheet_note": "GWN7660: 1.77Gbps PHY agregat, 500+ klien konkuren, controller-less embedded web UI ATAU GWN.Cloud (gratis, unlimited AP) ATAU GWN Manager on-prem (hingga 3.000 AP) — 3 mode manajemen (grandstream.com datasheet+manual resmi, V)."
@@ -671,7 +694,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "ceiling-mount"
+        "form_factor": "ceiling-mount",
+        "width_mm": 205,
+        "depth_mm": 205,
+        "height_mm": 33.2
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "4x4:4 dual-band (2.4GHz + 5GHz), PHY hingga 4.8Gbps agregat (angka agregat marketing — bukan throughput riil)",
@@ -700,6 +726,16 @@
           "status": "V",
           "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
+          "note": "205 x 205 x 33.2 mm (data sheet v1.1; the shop page prints 210 x 210 mm)."
+        },
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://engeniustech.com/wp-content/uploads/2024/01/ECW230-Datasheet.pdf",
+          "note": "Not rack equipment: 1 is the shelf space it takes in a rack here, not a figure of the maker."
         }
       },
       "datasheet_note": "ECW230: EnGenius Cloud management, tier Basic gratis tanpa lisensi per-AP, tier Pro US$50/tahun/perangkat; antena internal omni-directional 4x 2.4GHz + 4x 5GHz 6dBi (engeniustech.com PDF resmi, V)."
@@ -767,7 +803,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "ceiling-mount"
+        "form_factor": "ceiling-mount",
+        "width_mm": 186.1,
+        "depth_mm": 186.1,
+        "height_mm": 39.5
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "2x2 SU/MU-MIMO dual-band; measured throughput 2.4GHz 425Mbps / 5GHz 1700Mbps (angka 'measured' bukan PHY teoretis)",
@@ -796,6 +835,16 @@
           "status": "V",
           "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
+          "note": "18.61 x 18.61 x 3.95 cm."
+        },
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://snapav.com/wcsstore/ExtendedSitesCatalogAssetStore/attachments/documents/Networking/Cutsheets/AN-520-AP-I_Datasheet_Final.pdf",
+          "note": "Not rack equipment: 1 is the shelf space it takes in a rack here, not a figure of the maker."
         }
       },
       "datasheet_note": "AN-520-AP-I: hingga 254 klien/AP, 8 SSID/AP, dikelola via OvrC. Power consumption breakdown per-mode (802.3at full=15.28W, 802.3af dgn radio 2.4GHz 1x1+port kedua mati=12.26W) (snapav.com PDF resmi, V)."
@@ -864,7 +913,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "ceiling-mount"
+        "form_factor": "ceiling-mount",
+        "width_mm": 235,
+        "depth_mm": 235,
+        "height_mm": 42
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "5GHz 8x8 SDR (atau dual 4x4) + 2.4GHz 4x4 + radio scan dedicated 1x1 (tri-radio) + BLE 4.1; PHY 5GHz 4.804Gbps / 2.4GHz 1.147Gbps",
@@ -893,6 +945,16 @@
           "status": "V",
           "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
+          "note": "235 x 235 x 42 mm."
+        },
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://brandcentral.cambiumnetworks.com/m/71fbeee37504d804/original/XV3-8-Wi-Fi-6-Access-Point-Data-Sheet.pdf",
+          "note": "Not rack equipment: 1 is the shelf space it takes in a rack here, not a figure of the maker."
         }
       },
       "datasheet_note": "XV3-8: dikelola cnMaestro (cloud/on-prem/standalone AP, gratis termasuk harga unit) atau XMS-Cloud. Mount options: wall, ceiling T-bar dengan locking bracket, ceiling tile plate (brandcentral.cambiumnetworks.com PDF resmi, V)."
@@ -953,7 +1015,10 @@
       },
       "physical": {
         "ru": 0,
-        "form_factor": "ceiling-mount"
+        "form_factor": "ceiling-mount",
+        "width_mm": 220,
+        "depth_mm": 220,
+        "height_mm": 39
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "2x2 MU-MIMO dual-band (mengoreksi klaim marketing 'four-flow'/4x4 di halaman produk)",
@@ -987,6 +1052,11 @@
           "status": "V",
           "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.hikvision.com/en/products/transmission/wireless-access-point/celling-ap/ds-3wap622e-si/",
+          "note": "220 x 220 x 39 mm."
         }
       },
       "datasheet_note": "DS-3WAP622E-SI: 'centralized AC management' — wajib access controller (AC) terpusat untuk upgrade firmware, bukan cloud/app consumer-style; tidak ada mode standalone murni yang disebutkan (assets.hikvision.com PDF resmi via arsip Wayback, V)."
@@ -1046,7 +1116,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "ceiling-mount"
+        "form_factor": "ceiling-mount",
+        "width_mm": 205,
+        "depth_mm": 205,
+        "height_mm": 32
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "4x4 MU-MIMO dual-band; PHY 2.4GHz 1.148Gbps / 5GHz 2.4Gbps, channel width hingga 80MHz",
@@ -1075,6 +1148,16 @@
           "status": "V",
           "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
+          "note": "205 x 205 x 32 mm."
+        },
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://download.peplink.com/resources/pepwave_ap_one_ax_datasheet.pdf",
+          "note": "Not rack equipment: 1 is the shelf space it takes in a rack here, not a figure of the maker."
         }
       },
       "datasheet_note": "AP One AX: dikelola InControl2 (cloud, disertakan gratis dengan pembelian unit) ATAU Peplink AP Controller (opsi terpisah, bentuk fisik/rackmount TIDAK diverifikasi). 256 klien rekomendasi/radio, 16 SSID/radio (download.peplink.com PDF+manual resmi, V)."
@@ -1135,7 +1218,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "ceiling-mount"
+        "form_factor": "ceiling-mount",
+        "width_mm": 176,
+        "depth_mm": 176,
+        "height_mm": 43.5
       },
       "wifi_standard": "Wi-Fi 6 (802.11ax)",
       "radios": "dual-band 2.4GHz/5GHz, 2x antena 4dBi, hingga 256 klien maks/60 direkomendasikan",
@@ -1164,6 +1250,16 @@
           "status": "V",
           "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
+          "note": "Diameter 176 mm, 43.5 mm high."
+        },
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://static.tenda.com.cn/tdeweb/downloads/eg/i27V1.0_Datasheet.pdf",
+          "note": "Not rack equipment: 1 is the shelf space it takes in a rack here, not a figure of the maker."
         }
       },
       "datasheet_note": "i27: dikelola Tenda CloudFi (cloud, gratis) atau AC controller hardware terpisah (static.tenda.com.cn PDF resmi, V)."
@@ -1192,7 +1288,7 @@
         "redundant": false,
         "note": "802.3bt/PoH/uPoE (32 W average, 40 W peak) or an optional 48 V 0.75 A adapter."
       },
-      "physical": {"ru": 0, "form_factor": "ceiling-or-wall-mount", "width_mm": 233, "depth_mm": 233, "height_mm": 59, "weight_g": 1360},
+      "physical": {"ru": 0, "form_factor": "ceiling-or-wall-mount", "width_mm": 233, "depth_mm": 233, "height_mm": 59, "weight_kg": 1.36},
       "wifi_standard": "Wi-Fi 7 (802.11be)",
       "radios": "tri-band enterprise AP; internal antenna system",
       "field_provenance": {
@@ -1206,6 +1302,11 @@
           "status": "V",
           "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf",
           "note": "Status and source reused from this device's `power` provenance entry; the note above restates it."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://es.ruckusnetworks.com/globalassets/digizuite/986963-ds-ruckus-r770-pa-118269-en.pdf",
+          "note": "1.36 kg, on the page read for the size."
         }
       },
       "datasheet_note": "R770 current Wi-Fi 7 enterprise AP; the two Ethernet ports remain on the underside/service side rather than a fictitious rack front."

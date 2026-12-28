@@ -43,7 +43,7 @@ jobs:
               files=backend/  # new branch or unknown base: check everything
             fi
           fi
-          if echo "$files" | grep -qE '^(backend/|infra/db/|packaging/|\.github/workflows/backend\.yml)'; then
+          if echo "$files" | grep -qE '^(backend/|infra/db/|packaging/|network/devices/|scripts/validate_packs\.py|\.github/workflows/backend\.yml)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -72,6 +72,10 @@ jobs:
       - name: Lint packaging (ruff)
         if: steps.changed.outputs.run == 'true'
         run: ruff check packaging
+
+      - name: Every device number has a source
+        if: steps.changed.outputs.run == 'true'
+        run: python scripts/validate_packs.py
 
       - name: Test (pytest)
         if: steps.changed.outputs.run == 'true'

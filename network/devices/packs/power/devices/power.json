@@ -289,6 +289,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.vertiv.com/49e967/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va-to-3kva-brochure.pdf",
           "note": "IntelliSlot is named (RDU120, RDU101) but the slot count is not stated; one slot is modelled."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49e967/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va-to-3kva-brochure.pdf",
+          "note": "2U rack/tower, 430 x 540 x 85 mm; 28.5 kg (brochure) versus 28.2 kg (guide), 0.3 kg apart."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49e967/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va-to-3kva-brochure.pdf",
+          "note": "28.5 kg, on the page read for the size."
         }
       },
       "datasheet_note": "GXT5-3000IRT2UXL(E), 2U 3 kVA online UPS with extended-runtime EBC support."
@@ -372,6 +382,16 @@
           "status": "V",
           "source": "https://www.se.com/us/en/product/SRTL3KRM1UIC/",
           "note": "se.com product page for SRTL3KRM1UIC: \"Add up to 5 external battery packs (SRTL50RMBP1U-Li) for extended runtime.\" No EBM module is modelled. Promoted 2026-10-25."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/SRTL3KRM1UIC?filename=APC_SRTL3KRM1UIC.pdf",
+          "note": "1U, 432 x 560 x 43 mm, 15.9 kg."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/SRTL3KRM1UIC?filename=APC_SRTL3KRM1UIC.pdf",
+          "note": "15.9 kg, on the page read for the size."
         }
       },
       "datasheet_note": "SRTL3KRM1UIC: 1U 3 kVA Li-ion online UPS, 5-year UPS and battery warranty."
@@ -558,6 +578,16 @@
           "status": "V",
           "source": "https://www.se.com/uk/en/product/download-pdf/SRT5KRMXLI?filename=APC_SRT5KRMXLI.pdf",
           "note": "NMC3 installed plus one free SmartSlot: modelled as card1 (default AP9641) and card2 (empty)."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/download-pdf/SRT5KRMXLI?filename=APC_SRT5KRMXLI.pdf",
+          "note": "3U, 432 x 719.4 x 130 mm, 54.43 kg."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/download-pdf/SRT5KRMXLI?filename=APC_SRT5KRMXLI.pdf",
+          "note": "54.43 kg, on the page read for the size."
         }
       },
       "datasheet_note": "SRT5KRMXLI: 5 kVA online UPS, NMC3 fitted."
@@ -641,6 +671,16 @@
           "status": "V",
           "source": "https://www.se.com/us/en/product/download-pdf/SMT3000RMI2UC?filename=APC_SMT3000RMI2UC.pdf",
           "note": "1 SmartSlot (plus SmartConnect cloud port, not a slot)."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/SMT3000RMI2UC?filename=APC_SMT3000RMI2UC.pdf",
+          "note": "2U, 432 x 683 x 86 mm, 44.28 kg."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/SMT3000RMI2UC?filename=APC_SMT3000RMI2UC.pdf",
+          "note": "44.28 kg, on the page read for the size."
         }
       },
       "datasheet_note": "SMT3000RMI2UC: 2U 3 kVA line-interactive Smart-UPS."
@@ -835,6 +875,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
           "note": "SNMP via the optional RMCARD205; the slot count is not stated, one slot is modelled."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "2U, 433 x 600 x 88 mm, 32 kg."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
+          "note": "32 kg, on the page read for the size."
         }
       },
       "datasheet_note": "CYBERPOWER-OL3000ERTXL2U 2U 3 kVA online UPS."
@@ -1029,6 +1079,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.cyberpower.com/tw/en/product/sku/ol3000rtxl2u",
           "note": "SNMP via the optional RMCARD205; the slot count is not stated, one slot is modelled."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/ol3000rtxl2u",
+          "note": "2U, 433 x 600 x 88 mm, 31 kg."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/ol3000rtxl2u",
+          "note": "31 kg, on the page read for the size."
         }
       },
       "datasheet_note": "CYBERPOWER-OL3000RTXL2U 2U 3 kVA online UPS."
@@ -1100,6 +1160,16 @@
           "status": "V",
           "source": "https://cdn.raritan.com/product-selector/pdus/PX4-5161-E7M27/PX4-5161-E7M27-spec.pdf",
           "note": "230 V 1-phase 32 A, 7.4 kVA (6.4 kVA at 200 V, 7.7 kVA at 240 V); metering per input, breaker and outlet, class 0.5; per-outlet switching; Redfish, Modbus-TCP, SNMP v2/v3. Which outlets sit behind which of the two 16 A breakers is not stated, so outlets carry no bank."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://cdn.raritan.com/product-selector/pdus/PX4-5161-E7M27/PX4-5161-E7M27-spec.pdf",
+          "note": "0U vertical, 56 x 65 x 1539 mm, 5.25 kg."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://cdn.raritan.com/product-selector/pdus/PX4-5161-E7M27/PX4-5161-E7M27-spec.pdf",
+          "note": "5.25 kg, on the page read for the size."
         }
       },
       "datasheet_note": "PX4-5161-E7M27: 7.4 kVA 0U PDU, 12 C13 + 12 Cx locking outlets. Rack heat counts a PDU as lossless (loss not published)."
@@ -1157,6 +1227,16 @@
           "status": "V",
           "source": "https://www.se.com/us/en/product/download-pdf/APDU9941?filename=APC_APDU9941.pdf",
           "note": "Switched, 208/200 V 30 A (24 A rated), 4992 VA, input NEMA L6-30P 3 m cable, breaker(s) (count and outlet grouping not stated), SNMP + Redfish."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/APDU9941?filename=APC_APDU9941.pdf",
+          "note": "0U vertical, 55 x 46 x 1829 mm, 8.5 kg, operating -5 to 60 C."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.se.com/us/en/product/download-pdf/APDU9941?filename=APC_APDU9941.pdf",
+          "note": "8.5 kg, on the page read for the size."
         }
       },
       "datasheet_note": "APDU9941: 4992 VA switched 0U PDU (replaces discontinued AP8941)."
@@ -1215,6 +1295,16 @@
           "status": "V",
           "source": "https://www.cyberpower.com/global/en/product/sku/pdu44005",
           "note": "ATS PDU: 2 x C20 inlets (200-240 V 16 A), one output bank of 8 x C13 + 2 x C19 at the rear, per-outlet control, preferred source selectable from the LCD, metering +-1 %. Transfer time and breaker data are not published."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/pdu44005",
+          "note": "1U horizontal, 433 x 215 x 44 mm, 3.4 kg, operating 0-45 C."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/global/en/product/sku/pdu44005",
+          "note": "3.4 kg, on the page read for the size."
         }
       },
       "datasheet_note": "PDU44005: dual-inlet 16 A ATS PDU. Rack heat counts an ATS as lossless (loss not published)."
@@ -1306,6 +1396,11 @@
           "status": "V",
           "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
           "note": "5 module positions; compatible rectifiers R48-3500e3, R48-3500E4, R48-3000E3B as listed."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
+          "note": "5U subrack, 221.5 x 482.7 x 442 mm, under 21 kg without modules."
         }
       },
       "datasheet_note": "NetSure 7100 Standard 17.5 kW subrack; install rectifier modules to get heat."
@@ -1477,6 +1572,16 @@
           "status": "V",
           "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
           "note": "3 module positions; part numbers 02405677 / 024000A1 (with / without mini NCU)."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
+          "note": "1U, 482.5 x 367 x 44.1 mm, 4 kg without modules."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
+          "note": "4 kg, on the page read for the size."
         }
       },
       "datasheet_note": "NetSure Inverter Cassette 19-inch 1U; install I230-1200 modules."
@@ -1570,6 +1675,16 @@
           "status": "V",
           "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
           "note": "Battery is external (VRLA or Li-ion, +-180 to +-276 Vdc, 30-46 blocs); not modelled as a battery block."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
+          "note": "Floor cabinet 600 x 850 x 1445 mm, 150 kg system (80K); not a rack unit device."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.deltapowersolutions.com/media/download/Leaflet_UPS_DPH-20-120-kVA_en-gb_EKACCK-01-ZL.pdf",
+          "note": "150 kg, on the page read for the size."
         }
       },
       "datasheet_note": "DPH-80K, hot-swap 20 kW 2U power modules."
@@ -1657,6 +1772,16 @@
           "status": "V",
           "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
           "note": "Battery is external (VRLA 360-528 Vdc or Li-ion 512 Vdc); not modelled as a battery block."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
+          "note": "Cabinet 600 x 850 x 2000 mm (W x D x H), 250 / 270 / 290 / 310 kg for 1-4 modules."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://digitalpower.huawei.com/admin/asset/v1/pro/view/9adf7e7ca6c24bf1a0e530514448a97c.pdf",
+          "note": "310 kg, on the page read for the size."
         }
       },
       "datasheet_note": "UPS5000-E-120k-FM: 4 x 30 kVA hot-swap 2U modules."
@@ -1739,6 +1864,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.eaton.com/us/en-us/skuPage.5PX1500RTNG2.html",
           "note": "A live vendor page lists the product and no discontinuation notice was read; that is not a formal lifecycle statement, so lifecycle_status is not set."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.5PX1500RTNG2.html",
+          "note": "Exact US SKU page: 17.2 x 17.6 x 3.4 in W x D x H (436.9 x 447.0 x 86.4 mm after conversion), 2U, 50.7 lb (23.0 kg after conversion). The ANZ datasheet figure for a sibling listing was not used."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.5PX1500RTNG2.html",
+          "note": "23 kg, on the page read for the size."
         }
       },
       "datasheet_note": "5PX1500RTNG2: 1.44 kVA line-interactive UPS, NETWORK-M3 slot. Indoor use per exact-SKU user guide."
@@ -1878,6 +2013,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000RT.specifications.html",
           "note": "A live vendor page lists the product and no discontinuation notice was read; that is not a formal lifecycle statement, so lifecycle_status is not set."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000RT.specifications.html",
+          "note": "17.3 x 23.8 x 3.4 in W x D x H (439.4 x 604.5 x 86.4 mm after conversion), 2U, 63.1 lb (28.6 kg after conversion); 4-post rail kit included."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000RT.specifications.html",
+          "note": "28.6 kg, on the page read for the size."
         }
       },
       "datasheet_note": "9PX3000RT: 3 kVA / 2.7 kW online UPS, 120 V, hot-swap battery and up to four 9PXEBM72RT."
@@ -2031,6 +2176,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html",
           "note": "Eaton MiniSlot network-card bay modelled as card1 (empty by default) to match the GLB rear bay anchor slot_card1. The bay is drawn from the official rear gallery image; the exact-SKU page text read for this record does not state it and NETWORK-M3 lists compatible_hosts only for 9PX3000RT, so no default module is set."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html",
+          "note": "440 x 605 x 86.5 mm W x D x H, 2U, 28 kg; rack kit included."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PX3000IRT2U.html",
+          "note": "28 kg, on the page read for the size."
         }
       },
       "datasheet_note": "9PX3000IRT2U: 3 kVA / 3 kW online UPS, 230 V, six internal hot-swap batteries and up to four 9PXEBM72RT2U."
@@ -2172,6 +2327,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.vertiv.com/globalassets/products/critical-power/power-distribution/datasheet---vp8886.pdf",
           "note": "The datasheet is revision 11/2018 and no current orderable-state statement was read; treat lifecycle as unknown."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.vertiv.com/globalassets/products/critical-power/power-distribution/datasheet---vp8886.pdf",
+          "note": "Chassis 1829 x 51 x 58 mm H x W x D, 0U vertical, black powder-coated steel; weight is not printed."
         }
       },
       "datasheet_note": "VP8886: 22 kW 3-phase monitored 0U PDU, 30 x C13 + 12 x C19; datasheet dated 2018, lifecycle unverified."
@@ -2242,7 +2402,7 @@
           "note": "200-240 V single phase, 24 A rated input (UL), 1 x NEMA L6-30P on a 3.05 m cord, two banks with 20 A breakers, 24 front outlets = 21 x C13 + 3 x C19, switched metered-by-outlet with +-1 % accuracy. The page leaves the outlet-metering capability field blank; metered is taken from the product type. Which outlets sit on which bank is not stated, so no bank is assigned."
         },
         "environment": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://dl4jz3rbrsfum.cloudfront.net/documents/CyberPower_UM_PDU41007.pdf",
           "note": "The CyberPower PDU user manual model list includes PDU81105 and its safety section requires a temperature- and humidity-controlled indoor area."
         },
@@ -2250,6 +2410,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.cyberpower.com/tw/EN/product/sku/pdu81105",
           "note": "A live vendor page lists the product and no discontinuation notice was read; that is not a formal lifecycle statement, so lifecycle_status is not set."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/EN/product/sku/pdu81105",
+          "note": "0U vertical, 56 x 1665 x 48 mm W x H x D (axes labelled on the page), 8.0 kg, operating 0-60 C."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/EN/product/sku/pdu81105",
+          "note": "8 kg, on the page read for the size."
         }
       },
       "datasheet_note": "PDU81105: 24 A NEMA L6-30P switched metered-by-outlet 0U PDU, 21 x C13 + 3 x C19."
@@ -2323,6 +2493,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.deltaww.com/en-GB/products/48-60-vdc",
           "note": "The live Delta 48-60 VDC catalogue lists the product; no discontinuation notice was read, so lifecycle_status is not set."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://filecenter.deltaww.com/Products/download/09/0911/Products-202503041734079560.pdf",
+          "note": "19-inch 2U shelf, 444 x 323 x 86.8 mm W x D x H, 7.0 kg as printed on the current official sheet."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://filecenter.deltaww.com/Products/download/09/0911/Products-202503041734079560.pdf",
+          "note": "7 kg, on the page read for the size."
         }
       },
       "datasheet_note": "DPS 2900B-48-3: CellD 100 shelf for up to three DPR 2900B-48, 8.7 kW."
@@ -2379,6 +2559,21 @@
           "status": "UNVERIFIED",
           "source": "https://www.kvelektro.cz/api/products/1856180/images/O/us2000c-pylontech-manual-en.pdf",
           "note": "Front panel order from the front-interface figure (US2000 version B manual); positions in millimetres are read off the figure, not dimensioned."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://solarproof.com.au/datasheets/battery_datasheet_US2000C-Pylontech-datasheet-EN.pdf",
+          "note": "442 x 410 x 89 mm (2U), 22.5 kg, read from a distributor copy of the vendor data sheet."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://solarproof.com.au/datasheets/battery_datasheet_US2000C-Pylontech-datasheet-EN.pdf",
+          "note": "22.5 kg, on the page read for the size."
+        },
+        "lifecycle": {
+          "status": "UNVERIFIED",
+          "source": "https://en.pylontech.com.cn/products/module",
+          "note": "searched 2026-12-28: the maker's site lists no US2000C page or data sheet, so every figure here is from distributor copies of its data sheet."
         }
       },
       "datasheet_note": "US2000C: 48 V 2.4 kWh LFP module, paralleled by daisy-chained front power cables."
@@ -2432,6 +2627,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.thunder-link.com/dcdu-12b_p2238.html",
           "note": "Order of input studs and outputs is read off product photographs."
+        },
+        "dimensions": {
+          "status": "UNVERIFIED",
+          "source": "https://www.thunder-link.com/dcdu-12b_p2238.html",
+          "note": "Reseller page, not a Huawei document. Kept only to draw the model."
         }
       },
       "datasheet_note": "DCDU-12B: ten 30 A -48 V outputs for base-station and transport equipment."
