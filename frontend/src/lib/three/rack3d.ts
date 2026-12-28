@@ -3794,7 +3794,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   };
   const coilsAt: { x: number; y: number; z?: number; r: number; half?: number }[] = [];
   /** Hook-and-loop round a coil and its own cable, where the coil hangs from it. */
-  const coilsBehind: { x: number; y: number; z: number; r: number; half: number }[] = [];
+  const coilsBehind: { x: number; y: number; z: number; r: number; half: number; /** Flat against a power strip. */ side?: number }[] = [];
   const coilTies: { at: THREE.Vector3; size: THREE.Vector3; power: boolean; post: number; axis: 'x' }[] = [];
   const tieCoil = (top: THREE.Vector3, thick: number, r: number, power: boolean, post = top.x) =>
     coilTies.push({ at: top.clone(), size: new THREE.Vector3(0, 2 * thick + 2 * r, 2 * thick + 2 * r), power, post, axis: 'x' });
@@ -4615,10 +4615,20 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         const len = curve.getLength(), wound = registry.instancer.large ? null : coilSpec(stockOf(source, len) - len - 0.02, minBend, r);
         if (!wound) return undefined;
         const thick = coilThickness(wound, r), R = wound.radiusM, inboard = Math.sign(rack.x - pduX) || 1;
+        // flat against the inner side of the power strip, as a fitter ties it, wherever no unit reaches that far back
+        const plug = curve.getPointAt(1), cx = pduX + inboard * (0.031 + thick), cz = -rack.d / 2 + 0.082 + R + r, units = behind('').slice(1);
+        for (const dy of [0, -0.04, 0.04, -0.08, 0.08, -0.12, 0.12, -0.17, 0.17, -0.23, 0.23, -0.3, 0.3, -0.38, 0.38]) {
+          const cy = plug.y - R - 0.02 + dy;
+          if (cy - R < rack.h * 0.1 || cy + R > rack.h * 0.9) continue;
+          if (units.some((o) => cx + thick > o.lo[0] && cx - thick < o.hi[0] && cy + R > o.lo[1] && cy - R < o.hi[1] && cz + R > o.lo[2])) continue;
+          if (coilsBehind.some((c) => c.side && Math.abs(c.x - cx) < c.half + thick && Math.hypot(c.z - cz, c.y - cy) < c.r + R + 0.006)) continue;
+          coilsBehind.push({ x: cx, y: cy, z: cz, r: R, half: thick, side: inboard });
+          return { spec: wound, hangs: true, curve: coilCurve(new THREE.Vector3(cx, cy, cz), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), wound, r) };
+        }
         for (const q of curve.getSpacedPoints(Math.ceil(len / 0.015)).reverse()) {
           if ((q.x - pduX) * inboard < R + thick + 0.034 || q.y - R < 0.12) continue; // clear of the outlets, off the floor
           const z = Math.max(-rack.d / 2 + 0.012 + thick, q.z - thick - r);
-          if (coilsBehind.some((c) => Math.abs(c.z - z) < c.half + thick + 0.002 && Math.hypot(c.x - q.x, c.y - (q.y - R)) < c.r + R + 0.012)) continue;
+          if (coilsBehind.some((c) => !c.side && Math.abs(c.z - z) < c.half + thick + 0.002 && Math.hypot(c.x - q.x, c.y - (q.y - R)) < c.r + R + 0.012)) continue;
           coilsBehind.push({ x: q.x, y: q.y - R, z, r: R, half: thick });
           return { spec: wound, hangs: true, curve: coilCurve(new THREE.Vector3(q.x, q.y - R, z), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0), wound, r) };
         }
