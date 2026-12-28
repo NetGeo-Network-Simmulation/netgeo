@@ -3881,7 +3881,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     if (!own || runs.length > BUNDLE_MAX) for (const [id, side] of splitSides(runs, BUNDLE_MAX, own ? 1 : 0.2)) sideOf.set(`${rack.x}:${id}`, side);
   }
   /** Cables whose place is known but which have not been drawn yet: first they make room for each other. */
-  interface Laid { media: string; tied?: (p: THREE.Vector3) => boolean; curve: THREE.Curve<THREE.Vector3>; spare?: { curve: THREE.Curve<THREE.Vector3>; spec: CoilSpec; /** Hangs from its own cable, tied there. */ hangs?: boolean }; radiusM: number; minBendM?: number; holdM?: number; draw: (curve: THREE.Curve<THREE.Vector3>, spare: Laid['spare']) => void }
+  interface Laid { media: string; /** Tied along a clear way: the others go round it. */ firm?: boolean; tied?: (p: THREE.Vector3) => boolean; curve: THREE.Curve<THREE.Vector3>; spare?: { curve: THREE.Curve<THREE.Vector3>; spec: CoilSpec; /** Hangs from its own cable, tied there. */ hangs?: boolean }; radiusM: number; minBendM?: number; holdM?: number; draw: (curve: THREE.Curve<THREE.Vector3>, spare: Laid['spare']) => void }
   /** Where a cable may be moved to when it makes way for another: never into a rail, a post, a finger or a unit. */
   const roomFor: Limit = (p, r) => {
     if (Math.abs(p.z) < 0.12 && Math.abs(p.y - trayY) < 0.05) return [-99, Math.min(p.y, trayY - 0.03 + ON_RUNGS), -99, 99, 99, 99]; // on the rungs of the tray
@@ -3915,7 +3915,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   };
   const solid: SolidCable[] = []; // everything already in its final place
   const makeRoom = (laid: readonly Laid[], depth?: (p: THREE.Vector3, r: number) => number) => {
-    const bodies: SolidCable[] = laid.flatMap((c) => [{ curve: registry.instancer.large ? c.curve : lieRight({ curve: c.curve, mediaKey: c.media, minBendM: c.minBendM, tied: c.tied }, depth && ((p) => depth(p, c.radiusM))), radiusM: c.radiusM, minBendM: c.minBendM, holdM: c.holdM }, ...(c.spare ? [{ curve: c.spare.curve, radiusM: c.radiusM, coil: true }] : [])]);
+    const bodies: SolidCable[] = laid.flatMap((c) => [{ curve: registry.instancer.large ? c.curve : lieRight({ curve: c.curve, mediaKey: c.media, minBendM: c.minBendM, tied: c.tied }, depth && ((p) => depth(p, c.radiusM))), radiusM: c.radiusM, minBendM: c.minBendM, holdM: c.holdM, fixed: c.firm }, ...(c.spare ? [{ curve: c.spare.curve, radiusM: c.radiusM, coil: true }] : [])]);
     const placed: THREE.Curve<THREE.Vector3>[] = registry.instancer.large ? bodies.map((c) => c.curve) : solidCables([...solid, ...bodies], undefined, roomFor).slice(solid.length);
     // making way may have bent one too tight: it is drawn out again as far as the others leave it room
     let first = 0;
@@ -4630,7 +4630,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const rackDomain = b.powerDomain ?? 'ac';
       const add = (inlet: PowerInletDef, media: string, connector: string, curve: THREE.Curve<THREE.Vector3>,
                    r: number, minBend: number, sourceConnector: string, polarity?: '-48V' | '+RTN', plugFree = 0.009, pduX?: number, tied?: (p: THREE.Vector3) => boolean) => {
-        cords.push({ media, tied, curve, spare: pduX === undefined ? undefined : spareCord(curve, sourceConnector, r, minBend, pduX), radiusM: r, minBendM: minBend, holdM: 0.085, draw: (curve, spare) => {
+        cords.push({ media, tied, firm: !!tied && !polarity, curve, spare: pduX === undefined ? undefined : spareCord(curve, sourceConnector, r, minBend, pduX), radiusM: r, minBendM: minBend, holdM: 0.085, draw: (curve, spare) => {
         const guard = { length: 0.026, r0: r * 1.5, r1: r * 1.12, ribbed: true };
         const spot = MEDIA[media]!, band = { length: 0.016, tint: tintOver(spot.boot, spot.jacket) };
         const len = curve.getLength();
@@ -4751,23 +4751,26 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
           const level = (): THREE.CatmullRomCurve3 | undefined => {
             if (upstream || Math.abs(e.x - s.x) < 0.26) return undefined;
             const passes = slots.some((o) => o.inlet !== inlet && (rack.x + o.x - s.x) * way > 0.02 && Math.abs(o.y - y) < 0.03), door = -rack.d / 2 + 0.024, V = (a: number, b: number, c: number) => new THREE.Vector3(a, b, c);
+            // where a cord laid before it runs there is no room: pushed aside, a tied cord would kink
+            const laidPts = [...solid, ...cords].flatMap((o) => o.curve.getSpacedPoints(Math.ceil(o.curve.getLength() / 0.006)).filter((p) => Math.abs(p.x - rack.x) < 0.35 && Math.abs(p.y - s.y) < 0.3).map((p) => ({ p, gap: o.radiusM + r + 0.0015 })));
+            const clear = (c: THREE.Curve<THREE.Vector3>) => c.getSpacedPoints(Math.ceil(c.getLength() / 0.006)).every((q) => laidPts.every((o) => Math.abs(o.p.y - q.y) > o.gap || o.p.distanceTo(q) > o.gap));
             const across = V(way, 0, 0), rearward = V(0, 0, -1);
-            const heights = [s.y, e.y - into.y * 0.09, s.y - 0.06, e.y - into.y * 0.13, s.y - 0.09, s.y - 0.12].filter((ly) => ly < s.y + 0.02 && (!passes || ly < s.y - 0.045));
-            for (const ly of heights) for (const c of [0.13, 0.11, 0.09]) for (const off of [0.95, 0.75, 0.5, 0.3]) {
+            const heights = [s.y, e.y - into.y * 0.09, e.y - into.y * 0.17, s.y - 0.06, e.y - into.y * 0.13, s.y - 0.09, s.y - 0.12].map((ly) => ly - (side === 'B' ? 0.024 : 0)).filter((ly) => ly < s.y + 0.02); // two feeds that cross pass one above the other
+            for (const extra of passes ? [0.055, 0] : [0]) for (const ly of heights.filter((h) => !passes || extra || h < s.y - 0.045)) for (const c of [0.13, 0.11, 0.09, 0.15]) for (const off of [0.95, 0.75, 0.5, 0.3]) {
               // every corner is a bend that begins and ends gradually; between two corners it is tied and runs straight
-              const back = Math.max(door, s.z - c * 0.95), strip = Math.max(door, Math.min(back, e.z - c * off)), pts: THREE.Vector3[] = [], runs: THREE.Line3[] = [];
-              const corner = (a: THREE.Vector3, u: THREE.Vector3, b: THREE.Vector3, v: THREE.Vector3) => { const d = a.distanceTo(b) * 0.5; pts.push(...new THREE.CubicBezierCurve3(a, a.clone().addScaledVector(u, d), b.clone().addScaledVector(v, -d), b).getSpacedPoints(24).slice(pts.length ? 1 : 0)); };
+              const back = Math.max(door, s.z - c * 0.95 - extra), strip = Math.max(door, Math.min(back, e.z - c * off)), pts: THREE.Vector3[] = [], runs: THREE.Line3[] = [];
+              const corner = (a: THREE.Vector3, u: THREE.Vector3, b: THREE.Vector3, v: THREE.Vector3) => { const d = a.distanceTo(b) * (u.dot(v) < -0.5 ? 0.68 : u.dot(v) > 0.5 ? 0.36 : 0.5); pts.push(...new THREE.CubicBezierCurve3(a, a.clone().addScaledVector(u, d), b.clone().addScaledVector(v, -d), b).getSpacedPoints(24).slice(pts.length ? 1 : 0)); };
               const run = (b: THREE.Vector3) => { const a = pts.at(-1)!, n = Math.ceil(a.distanceTo(b) / 0.01); if (n > 1) { runs.push(new THREE.Line3(a, b)); for (let k = 1; k <= n; k++) pts.push(a.clone().lerp(b, k / n)); } };
               corner(s, rearward, V(s.x + way * c, ly, back), across);
               if (back - strip > 2 * c) { // a shallow unit: over to the side behind it, then back along the side
-                const side = rack.x + way * 0.19;
-                run(V(side - way * c, ly, back)); corner(pts.at(-1)!, across, V(side, ly, back - c), rearward);
-                run(V(side, ly, strip + c * 0.4)); corner(pts.at(-1)!, rearward, e, into);
-              } else { run(V(e.x - way * c, ly, strip)); corner(pts.at(-1)!, across, e, into); }
+                const flank = e.x - way * c * (into.z > 0.5 ? 0.85 : 0.95);
+                run(V(flank - way * c, ly, back)); corner(pts.at(-1)!, across, V(flank, ly, back - c), rearward);
+                run(V(flank, ly, into.z > 0.5 ? e.z + 0.01 : e.z + c * off)); corner(pts.at(-1)!, rearward, e, into);
+              } else { run(V(e.x - way * c * (into.z > 0.5 ? 1 : 2), ly, strip)); corner(pts.at(-1)!, across, e, into); }
               const near = new THREE.Vector3(), laced = (p: THREE.Vector3) => runs.some((l) => l.distance() > 0.06 && l.closestPointToPoint(p, true, near).distanceTo(p) < 0.003 && near.distanceTo(l.start) > 0.02 && near.distanceTo(l.end) > 0.02);
               if (rate(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), laced) > 0.93) continue;
               const laid = dressed(pts, minBend, body, laced, things, 0.004, 0.03, phase, 0.03);
-              if (rate(laid, laced) <= 0.93) { lacedTo = laced; return laid; }
+              if (rate(laid, laced) <= 0.88 && clear(laid)) { lacedTo = laced; return laid; }
             }
             return undefined;
           };
