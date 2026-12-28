@@ -346,7 +346,8 @@ def _ap_underside(m, sku, outline):
     Where the pocket lies is authored (UNVERIFIED) unless the spec gives `port_panel_y`. Returns the wall and the height of the ports."""
     hz, r = sku['H'] / 2, min(sku['W'], sku['L']) / 2
     points = [x for x, _ in sku.get('ports', {}).get('rj45', ())]
-    row = [('rj45', x) for x in points] + [(kind, points[-1] + 15.5 * (i + 1)) for i, kind in enumerate(sku.get('underside', ()))]
+    more = sku.get('underside', ())  # a name, or (name, x) where it was measured
+    row = sorted([('rj45', x) for x in points] + [(k, points[-1] + 15.5 * (i + 1)) if isinstance(k, str) else k for i, k in enumerate(more)], key=lambda r: r[1])
     if not sku.get('port_panel_y'):  # a measured row stays where it is
         mid = (row[0][1] + row[-1][1]) / 2
         row = [(kind, x - mid) for kind, x in row]
@@ -373,6 +374,8 @@ def _ap_underside(m, sku, outline):
             fx.rj45(wall, x, port_z)
         elif kind == 'dc':
             fx.dc_jack(wall, x, port_z)
+        elif kind == 'console':
+            fx.rj45_console(wall, x, port_z)
         elif kind == 'usb':
             fx.usb_a(wall, x, port_z)
         else:
@@ -476,11 +479,6 @@ def _build_rollout(key, out):
             lx, ly = sku['top_led']
             m.box('jack-plastic', (lx, ly, hz + .1), (7, 7, .2), skip='-z')   # stays inside the 0.5 mm height tolerance
             _top_lamp(m, 'status', lx, ly, hz + .3, 'led-green')
-        for item in sku.get('hooks', ()):  # side port plate sits on the front (-y) wall
-            if item['plane'] == 'top':
-                m.empty(item['name'], item['x'], item['z'], hz, **item['extras'], plane='top')
-            elif item['t'] != 'led':  # LED quads wait for the plate they lie on
-                m.empty(item['name'], item['x'], -ry, item['z'], **item['extras'], plane='front')
         m.part = 'logo'
         m.face('logo', [(logo_x - logo_w / 2, logo_y - logo_h / 2, hz),
                         (logo_x + logo_w / 2, logo_y - logo_h / 2, hz),
@@ -489,17 +487,7 @@ def _build_rollout(key, out):
                lambda x, y, z: (((x - logo_x) / logo_w) + .5, (y - logo_y) / logo_h + .5),
                Vector((0, 0, 1)))
         m.part = None
-        if not sku.get('jacks'):
-            _ap_underside(m, sku, outline)
-        else:
-            m.fill('shell', [outline], -hz, -1, spec.swatch_uv('ear-white'), plane='z')
-            side = fx.Panel(m, -ry + .5, -1, spec.swatch_uv('ear-white'), 2 * max(abs(x) for x, _ in sku['jacks']) + 34, max(18, sku['H'] - 10), chamfer=3)
-            for x, z in sku['jacks']:
-                fx.rj45(side, x, z)
-            side.build()
-            for item in sku.get('hooks', ()):
-                if item['t'] == 'led':
-                    m.led_quad(item['name'], side, item['x'], item['z'], item['w'], item['h'], item['sw'], plane='front', **item['extras'])
+        _ap_underside(m, sku, outline)
         objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
         fx.export(objs, out)
         return objs

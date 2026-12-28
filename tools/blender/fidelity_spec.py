@@ -898,18 +898,11 @@ def _ap(prefix, skin, W, H, L, model, ports, brand, extras=(), notes=(), chamfer
 def c9166():
     # Official underside image 357831.jpg (857 x 600): the 241.3 mm body
     # spans 822 px => scale_factor 0.2936 mm/px. The 5GbE RJ45 is 9.4 mm
-    # left of the body centre; the console/DC cluster is right of it.
-    brand = {'logo': (-100, 12.0, 6.5), 'title': (-100, 1.0, 3.6, 'l'), 'line': (-100, -4.0, 20)}
-    extras = [('console', 13.0, -7.0, 'CON', 2.0), ('led-green', 94, 11, 'STATUS', 5.0), ('reset', -32.0, -7.0, 'RST', -17.0)]
-    sku = _ap('c9166', 'cisco-ap', 241.3, 56.9, 241.3, 'Catalyst 9166', [(-9.4, -7.0)], brand, extras,
-              notes=[('text', -9.4, 2.0, 'MGIG/PoE', 1.4, 'c', 'ink_dim')],
-              chamfer=26.0) | {'top_radome': True, 'top_led': (0, -88), 'top': [], 'jacks': [(-9.4, -7.0)]}  # smooth white housing, one status LED on the face (V, hardware features)
-    h = Hooks()
-    for ordinal, name in enumerate(('radio-2g4', 'radio-5g', 'radio-6g'), 1):
-        h.port('top', 'radio', 'wifi', ordinal, 0, 0, name, virtual=True)
-    h.port('front', 'rj45', 'eth', 4, -9.4, -7.0, 'eth0', 'rj45', poe='poe-in')
-    sku['atlas_w'] = 4096
-    return _hooked(sku, h)
+    # left of the body centre and 7 mm below it, the console right of it, the reset pinhole left.
+    brand = {'logo': (-100, 12.0, 6.5), 'title': (-100, 1.0, 3.6, 'l'), 'line': None}
+    return _ap('c9166', 'cisco-ap', 241.3, 56.9, 241.3, 'Catalyst 9166', [(-9.4, -7.0)], brand, chamfer=26.0) | {
+        'top_radome': True, 'top_led': (0, -88), 'top': [],  # smooth white housing, one status LED on the face (V, hardware features)
+        'port_panel_y': -7.0, 'underside': (('reset', -32.0), ('console', 13.0), ('dc', 28.5))}  # where the DC jack lies in the row is UNVERIFIED
 
 
 def cap_ax():

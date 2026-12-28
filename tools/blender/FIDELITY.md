@@ -4,6 +4,33 @@
 vendor skins and physical faceplate coordinates, and `fidelity_textures.py`
 draws the texture atlases (generated locally, not committed) without copying vendor photos or artwork.
 
+## The standard every device meets
+
+Enforced for every packed device by `backend/tests/test_3d_standard.py`. What still fails is listed there with its reason (`ALLOW`);
+the list may only shrink, an entry that passes fails the test.
+
+1. **Ports.** One `port_NNN` hook per pack interface, in pack order. A shelf whose boards the app seats has none; the boards bring them.
+2. **Facts on every hook.** `type`, `pack_type`, `plane`, `ordinal`, `ifname`.
+3. **Real connectors.** The hook sits on an opening at least 3 mm deep (`recess_mm`, written by the builder; 0 when a larger opening
+   swallowed the connector).
+4. **Lights.** Two LED quads per RJ45, one per cage, and the system lights the maker's documents name.
+5. **The rear.** A rack unit shows at least four parts there, counted in `rear_parts`: inlets or terminals, bays, fans, ports, ground, one
+   per perforated field, one for the cover screws. Perforation is cut (`fx.vent_field`), never painted. Only what the pack or a cited
+   document states is drawn. A device that has everything at the front says so in `front_access`, with the source.
+6. **Modules.** One anchor per pack slot, with the slot's own id.
+7. **Legible faces.** Front and rear at 4 px/mm or more (`atlas_px_mm`); a flat rack face takes 2048 px. Two faces taller than 8192 px
+   together stand side by side.
+8. **Envelope.** Within 3 mm of every dimension the pack states; rack ears make 482.6 mm.
+9. **Weight.** At most 1.5 MB a model and 35 MB in all, textures as lossless WebP.
+
+How the builder does it: every connector primitive records what it cut (`Model.sockets`). `Model.wire_ports` gives each pack interface the
+next connector of its kind in drawing order (management ports take what the data ports leave) and prints `NOPORT` when none is left. A SKU
+whose hooks were measured one by one (`spec.Hooks`) keeps its own list. Boards in a shelf are `fx.Card` plates 3 mm inside it
+(`bay_faces`, `card_faces`), and a port that lies on a board is cut into that board. Ceiling access points share `_ap_underside`:
+mounting plate, pocket, and the sockets the data sheet lists (`underside`).
+
+A cage must have room for its module: an SFP body is 13.55 mm wide (SFF-8432), so a pitch under 13.8 mm is wrong.
+
 ## Primitive API
 
 - `rj45`: shielded 8P8C opening with latch notch, contacts, and optional LED windows.
@@ -24,8 +51,8 @@ only generated labels and vent patterns. Each logo is a generated transparent
 PNG on a separate object and material named `logo`, so the runtime can hide it.
 Any manifest entry using one must set `trademark_pending: true`; its pack rights
 notice must say permission is pending and that the logo is outside Apache-2.0.
-Vendor atlases default to 1024 px wide; dense 1U faces with small silkscreen may
-opt into 4096 px, and panel regions carry a 24 px gutter so mip levels do not
+The atlas is 1024 px wide, 2048 px for a flat rack unit, and never under 4 px/mm; dense 1U faces with small
+silkscreen may opt into 4096 px. A SKU whose skin has `logo: None` carries no mark. The panel regions carry a 24 px gutter so mip levels do not
 blend rear/top art into the front. Repeated primitive faces are merged by
 material, so each chassis exports as one primitive per skin layer.
 
@@ -59,7 +86,8 @@ python tools/blender/run_blender.py build            # every fidelity GLB, or: b
 
 Rebuilt GLBs carry named nodes so a later instancing / LED-shader slice can drive them without re-exporting. All are
 empties (glTF nodes, units m, Blender -Y front) with `extras`; positions are the real connector / LED / button centres
-on the front or rear plane. Source of truth: `fidelity_spec.Hooks` (data in the SKU) -> `fidelity_devices._emit_hooks`.
+on the front or rear plane. Source of truth: `fidelity_spec.Hooks` (data in the SKU) -> `fidelity_devices._emit_hooks`, or the pack itself
+through `fidelity.Model.wire_ports` for a SKU without such a list.
 
 | Node | extras | Meaning |
 |---|---|---|
@@ -72,9 +100,7 @@ on the front or rear plane. Source of truth: `fidelity_spec.Hooks` (data in the 
 
 LED geometry is one merged mesh named `leds` (material `detail`, swatch `led-off`): 4 vertices per LED, vertex attribute
 `_LEDIDX` (float, = the node's `led_index`, exported with `export_attributes`), so a shader can address LED *i* from a data
-texture. The LED quad stands 0.12 mm proud of its plane (this adds <= 0.2 mm to the depth bbox). A SKU opts in with
-`hook_leds: True` (set by `fidelity_spec._hooked`): RJ45 jacks are then drawn without baked LED boxes and sys LEDs become
-quads. `export_extras` is on for every build; GLBs without hooks are byte-identical to before.
+texture. The LED quad stands 0.12 mm proud of its plane (this adds <= 0.2 mm to the depth bbox).
 
 Inventory (count/type/slot) of a hooked port comes from the pack's V fields; its millimetre offset is authored unless the
 pack says otherwise (vendor rear-view figures are images and cannot be measured from text).
@@ -147,12 +173,16 @@ sha256 of the 4 GLBs is identical between the two modes and equal to the earlier
 2. Add physical coordinates and labels to `fidelity_spec.py`; mark inferred offsets in the device provenance.
 3. Build with shared primitives; preserve existing anchor/node names and the exact physical envelope.
 4. Add a skin and a separate generated logo only when `trademark_pending` metadata and rights wording are present.
-5. Rebuild only the intended GLB, keep it at or below 1.5 MB, and inspect front plus three-quarter renders.
+5. Rebuild only the intended GLB, look at it, and run `test_3d_standard.py`; `py -3.12 -m tests.test_3d_standard` in `backend` prints every rule that fails.
 6. Run focused ruff, frontend typecheck, asset/anchor tests, manifest rights tests, and `git diff --check`.
 
-## Known GLB != pack port mismatches (8 Nov 2026, all `fidelity: preview`, shown with the "Preview model" label)
-Resolved: dlink-dgs-3630-52pc, huawei-eg8145x6-ont, zte-f6600p-ont (hooks now follow the pack), raisecom-iscom6800e-7 (GLB = pack default 16 PON combo + 2 QSFP + 4 SFP28), fiberhome-sfu-onu (PON is an SC/APC port, not an SFP cage; GLB rebuilt).
-Open (not verifiable, stay preview): zte-zxr10-5960-56qu-hc (pack 48 SFP28 + 2 SFP+ + mgmt SFP vs GLB 48 SFP28 + 8 QSFP, no spec note says which is right); sonicwall-nssp-15700 (pack mgmt + 2 aux RJ45 not in GLB); smartoptics-dcp-m-mux (pack entry describes the wrong product, DCP-M8/40 vs DCP-1610; ch/line SFP match, 4 mgmt RJ45 not modelled).
+## Where pack and maker disagree (28 Dec 2026)
+
+- iskratel-lumia-t14: the pack lists two SFP uplinks that the leaflet does not; not drawn.
+- juniper-qfx5120-48y: the pack numbers its first 48 ports 1..48 and the next eight 48..55; Juniper counts 0..55, so does the model.
+- adtran-sdx-6320: 1.5RU, 225 x 387 x 66 mm in Adtran's table (the model); the pack says 2U.
+- barracuda-cloudgen-f400c: the four SFP belong to the sub-model F20 (Barracuda Campus, F400 Revision C); the pack lists them for the standard one.
+- smartoptics-dcp-m-mux: the pack entry describes DCP-M8/40, its picture source DCP-1610; zte-zxr10-5960-56qu-hc: which uplinks are right is not known.
 
 ## Front covers
 
