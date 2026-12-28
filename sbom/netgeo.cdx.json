@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:08d1b03a-06c6-5510-8fb5-577c25b32bd3",
+  "serialNumber": "urn:uuid:cf2f9bcf-4830-554c-b9f5-00eebefb1a06",
   "version": 1,
   "metadata": {
     "tools": {
@@ -6996,27 +6996,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:pypi/networkx@3.6.1",
-      "name": "networkx",
-      "version": "3.6.1",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "BSD-3-Clause"
-          }
-        }
-      ],
-      "purl": "pkg:pypi/networkx@3.6.1",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://networkx.org/"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:pypi/numpy@2.5.1",
       "name": "numpy",
       "version": "2.5.1",
@@ -7634,27 +7613,6 @@
         {
           "type": "website",
           "url": "https://github.com/spyder-ide/qtpy"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:pypi/redis@5.0.8",
-      "name": "redis",
-      "version": "5.0.8",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "purl": "pkg:pypi/redis@5.0.8",
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://github.com/redis/redis-py"
         }
       ]
     },

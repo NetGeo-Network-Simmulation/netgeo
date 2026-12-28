@@ -40,7 +40,6 @@ from __future__ import annotations
 from ipaddress import IPv4Address
 from typing import TYPE_CHECKING
 
-from engine.events import EventType, SimEvent
 from engine.netstack.frames import (
     PROTO_TCP,
     PROTO_UDP,
@@ -54,6 +53,7 @@ from engine.netstack.frames import (
     VxlanPacket,
 )
 from engine.netstack.iface import Interface
+from engine.netstack.protocols.mpls import _schedule
 
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.network import Network
@@ -71,13 +71,6 @@ def normalize_esi(value: str) -> str:
     if len(parts) != 10 or not all(len(p) == 2 and set(p) <= hexdigits for p in parts):
         raise ValueError(f"invalid ESI, want 10 hex octets (e.g. a MAC twice): {value!r}")
     return v
-
-
-def _schedule(net: Network, after: float, node_id: str, fn) -> None:
-    net.scheduler.schedule_after(
-        after,
-        SimEvent(time=0.0, type=EventType.TIMER, handler=lambda _c, _e: fn(), node_id=node_id),
-    )
 
 
 class VxlanProcess:

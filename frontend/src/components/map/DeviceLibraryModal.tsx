@@ -10,7 +10,7 @@
  * Built-in types are read-only; custom types can be deleted. All network calls
  * surface first-class loading / error / empty states.
  */
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Boxes, Container, UploadCloud, Plus, X, Loader2,
@@ -22,9 +22,10 @@ import {
 } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { Select } from '@/components/ui/Select';
-import { DeviceLibraryBrowser } from '@/components/library/DeviceLibraryBrowser';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
+
+const DeviceLibraryBrowser = lazy(() => import('@/components/library/DeviceLibraryBrowser').then((m) => ({ default: m.DeviceLibraryBrowser }))); // its preview brings three.js along
 
 type Tab = 'library' | 'upload' | 'docker' | 'manual';
 
@@ -108,13 +109,15 @@ export function DeviceLibraryModal() {
         {/* Body */}
         <div className={cn('ng-scroll min-h-[280px] flex-1', tab === 'library' ? 'overflow-hidden p-4' : 'overflow-auto p-6')}>
           {tab === 'library' && (
-            <DeviceLibraryBrowser
-              types={types}
-              isLoading={isLoading}
-              isError={isError}
-              error={error as ApiError | null}
-              onChanged={invalidate}
-            />
+            <Suspense>
+              <DeviceLibraryBrowser
+                types={types}
+                isLoading={isLoading}
+                isError={isError}
+                error={error as ApiError | null}
+                onChanged={invalidate}
+              />
+            </Suspense>
           )}
           {tab === 'upload' && <UploadIsoForm onDone={invalidate} />}
           {tab === 'docker' && <DockerForm onDone={invalidate} />}

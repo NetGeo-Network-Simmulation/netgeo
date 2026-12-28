@@ -16,6 +16,7 @@ import { zc } from '@/theme/z';
 import { physicalApi } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
 import { useMapStore } from '@/store/mapStore';
+import { useDismiss } from '@/hooks/useDismiss';
 
 interface Props {
   px: { x: number; y: number };
@@ -39,23 +40,7 @@ export function SiteCreateMenu({ px, lat, lon, defaultName, onClose }: Props) {
     inputRef.current?.select();
   }, []);
 
-  // Close on outside click (no site created — the user backed out of the pin).
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [onClose]);
-
-  // Close on Escape.
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [onClose]);
+  useDismiss(ref, onClose);
 
   const create = async () => {
     const trimmed = name.trim();

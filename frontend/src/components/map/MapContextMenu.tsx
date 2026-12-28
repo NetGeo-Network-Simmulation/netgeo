@@ -30,7 +30,7 @@
  * back-arrow still works, so this doubles as the site's general "add any
  * device" entry point (all 4 categories reachable, not just the prefilled one).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Radio, Cable, Network, Server, ChevronLeft, Search, X, Loader, MapPin } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -40,6 +40,7 @@ import type { NodeKind, Topology } from '@/api/types';
 import { deployAt } from '@/lib/mapDeploy';
 import { useUiStore } from '@/store/uiStore';
 import { useMapStore } from '@/store/mapStore';
+import { useDismiss } from '@/hooks/useDismiss';
 
 interface Props {
   px: { x: number; y: number };
@@ -96,23 +97,7 @@ export function MapContextMenu({ px, lat, lon, onClose, siteId, initialCategoryK
     return q ? all.filter((dt) => dt.name.toLowerCase().includes(q)) : all;
   }, [typesQ.data, category, search]);
 
-  // Close on outside click (mirrors MapDeployMenu/SiteCreateMenu exactly).
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [onClose]);
-
-  // Close on Escape.
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [onClose]);
+  useDismiss(ref, onClose);
 
   const place = async (dt: DeviceType) => {
     if (!projectId || busy || !dt.icon) return;

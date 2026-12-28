@@ -27,7 +27,6 @@ import { CommandPalette } from '@/components/CommandPalette';
 import { SimulationDock } from '@/components/SimulationDock';
 import { TwinWorkspace } from '@/components/twin/TwinWorkspace';
 import { FiberWorkspace } from '@/components/fiber/FiberWorkspace';
-import { PlantWorkspace } from '@/components/plant/PlantWorkspace';
 import { ByoiActionNotice } from '@/components/byoi/ByoiActionNotice';
 import { SaveErrorBanner } from './SaveErrorBanner';
 
@@ -47,6 +46,11 @@ const MapView = lazy(() =>
 );
 const RfWorkspace = lazy(() =>
   import('@/components/rf/RfWorkspace').then((m) => ({ default: m.RfWorkspace })),
+);
+
+// Physical Plant brings three.js along; nothing else on the first screen needs it.
+const PlantWorkspace = lazy(() =>
+  import('@/components/plant/PlantWorkspace').then((m) => ({ default: m.PlantWorkspace })),
 );
 
 // Projects Portal — card grid of every project. Lazy: it's an entry surface,
@@ -194,7 +198,15 @@ export function AppShell({ projectName, conn }: { projectName: string; conn: Con
           ) : viewMode === 'fiber' ? (
             <FiberWorkspace />
           ) : viewMode === 'plant' ? (
-            <PlantWorkspace />
+            <Suspense
+              fallback={
+                <div className="grid h-full w-full place-items-center bg-surface text-fg/50">
+                  <Loader2 className="h-6 w-6 animate-spin text-fg" />
+                </div>
+              }
+            >
+              <PlantWorkspace />
+            </Suspense>
           ) : viewMode === 'config' ? (
             <Suspense
               fallback={

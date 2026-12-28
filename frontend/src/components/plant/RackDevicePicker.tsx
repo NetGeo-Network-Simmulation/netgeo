@@ -15,12 +15,13 @@
  * — this component only searches and lists, no catalog fetch of its own
  * (the panel already holds one `/device-types` query, reused as-is).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Search, X, Loader, Server } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
 import type { DeviceType } from '@/api/client';
 import { FidelityLabel } from '@/components/ui/FidelityLabel';
+import { useDismiss } from '@/hooks/useDismiss';
 
 interface Props {
   px: { x: number; y: number };
@@ -36,19 +37,7 @@ export function RackDevicePicker({ px, rackLabel, ruStart, types, busy, onPick, 
   const [search, setSearch] = useState('');
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [onClose]);
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [onClose]);
+  useDismiss(ref, onClose);
 
   const results = useMemo(() => {
     const q = search.trim().toLowerCase();

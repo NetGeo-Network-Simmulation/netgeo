@@ -56,20 +56,13 @@ import logging
 from ipaddress import IPv4Address, IPv4Network
 from typing import TYPE_CHECKING
 
-from engine.events import EventType, SimEvent
 from engine.netstack.frames import MplsPacket
+from engine.netstack.protocols.mpls import _schedule
 from engine.netstack.protocols.ospf import OpaqueLsa, OspfProcess
 from engine.netstack.routing import AdjSidEntry, LfibEntry, Router
 
 if TYPE_CHECKING:  # pragma: no cover
     from engine.netstack.network import Network
-
-
-def _schedule(net: Network, after: float, node_id: str, fn) -> None:
-    net.scheduler.schedule_after(
-        after,
-        SimEvent(time=0.0, type=EventType.TIMER, handler=lambda _c, _e: fn(), node_id=node_id),
-    )
 
 
 logger = logging.getLogger(__name__)

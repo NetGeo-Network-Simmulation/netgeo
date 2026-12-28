@@ -7,7 +7,7 @@
  * SitePopup.tsx (with `siteId` set) so "Add Device" from a site popup goes
  * through the exact same deploy flow as an empty-map click.
  */
-import { useRef, useEffect } from 'react';
+import { useRef } from 'react';
 import { Radio, Cable, WifiOff, Server, Network, FlameKindling, X, Loader } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/cn';
@@ -16,6 +16,7 @@ import type { NodeKind } from '@/api/types';
 import { deployAt } from '@/lib/mapDeploy';
 import { useUiStore } from '@/store/uiStore';
 import { useMapStore } from '@/store/mapStore';
+import { useDismiss } from '@/hooks/useDismiss';
 
 interface Props {
   /** Pixel position (MapLibre `e.point` from the map click event). */
@@ -51,21 +52,7 @@ export function MapDeployMenu({ px, lat, lon, onClose, siteId }: Props) {
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  // Close on outside click
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [onClose]);
-
-  // Close on Escape
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [onClose]);
+  useDismiss(ref, onClose);
 
   const deploy = async (kind: NodeKind) => {
     if (!projectId || busy) return;

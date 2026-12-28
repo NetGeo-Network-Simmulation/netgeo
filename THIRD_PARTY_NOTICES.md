@@ -4,7 +4,7 @@
 
 NetGeo 1.3.0 is licensed under Apache-2.0 (see [LICENSE](LICENSE), [NOTICE](NOTICE)). It depends on the third-party packages below; each stays under its own licence and copyright. The machine-readable list is [sbom/netgeo.cdx.json](sbom/netgeo.cdx.json) (CycloneDX 1.5).
 
-- Distributed (runtime) components: **145** (58 Python, 87 npm)
+- Distributed (runtime) components: **143** (56 Python, 87 npm)
 - Development/build/test only (not distributed): **237**
 
 Licence strings are read from each package's own metadata and are not independently verified. Python entries not pinned in a requirements file are transitive dependencies resolved from an installed environment at generation time.
@@ -29,7 +29,7 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 
 ## Distributed (runtime) components
 
-### Python (58)
+### Python (56)
 
 | Name | Version | Licence | URL |
 |---|---|---|---|
@@ -56,7 +56,6 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | jsonschema | 4.26.0 | MIT | https://github.com/python-jsonschema/jsonschema |
 | jsonschema-specifications | 2025.9.1 | MIT | https://github.com/python-jsonschema/jsonschema-specifications |
 | MarkupSafe | 3.0.3 | BSD-3-Clause | https://github.com/pallets/markupsafe/ |
-| networkx | 3.6.1 | BSD-3-Clause | https://networkx.org/ |
 | packaging | 26.2 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
 | pluggy | 1.6.0 | MIT | https://pypi.org/project/pluggy/ |
 | podman | 5.8.0 | Apache-2.0 | https://github.com/containers/podman-py |
@@ -77,7 +76,6 @@ Allowed by [scripts/license_allowlist.json](scripts/license_allowlist.json) (cop
 | pywebview | 6.2.1 | BSD License | https://pywebview.flowrl.com/ |
 | PyYAML | 6.0.2 | MIT | https://github.com/yaml/pyyaml |
 | QtPy | 2.4.3 | MIT | https://github.com/spyder-ide/qtpy |
-| redis | 5.0.8 | MIT | https://github.com/redis/redis-py |
 | referencing | 0.37.0 | MIT | https://github.com/python-jsonschema/referencing |
 | requests | 2.33.0 | Apache-2.0 | https://github.com/psf/requests |
 | rpds-py | 2026.9.1 | MIT | https://github.com/crate-py/rpds |

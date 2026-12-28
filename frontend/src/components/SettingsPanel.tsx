@@ -27,7 +27,6 @@ import { useAuthStore } from '@/store/authStore';
 import { useNosStore, type CustomNosEntry } from '@/store/nosStore';
 import { devicePacksApi, healthApi, mapsApi, updateApi, type ApiError, type DevicePack } from '@/api/client';
 import { UPDATE_PREFS_KEY } from '@/components/shell/UpdatesButton';
-import { invalidatePackAssetRegistry } from '@/lib/three/bootAssets';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/components/ui/Toast';
 import { Select } from '@/components/ui/Select';
@@ -45,6 +44,8 @@ import {
   remoteTransport,
   remoteTransportError,
 } from '@/config/runtimeProfile';
+
+const invalidatePackAssetRegistry = () => void import('@/lib/three/bootAssets').then((m) => m.invalidatePackAssetRegistry()); // brings three.js along
 
 const SPEED_OPTIONS = [0.5, 1, 2, 4, 8].map((s) => ({ value: String(s), label: `${s}×` }));
 

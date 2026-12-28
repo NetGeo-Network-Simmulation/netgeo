@@ -11,7 +11,7 @@
 > together — read that first if you're new here.
 
 Kernel **discrete-event simulation (DES)** used by the `/simulate` flow
-engine: a `networkx`-backed topology graph with shortest-path forwarding,
+engine: a topology graph with shortest-path forwarding,
 loss/MTU/TTL modeling, no protocol state machines. `emulation/` defines an
 `EmulationAdaptor` ABC for a future NOS-emulation backend
 (containerlab/Docker) — it exists in the type system (`NodeMode.emul`) but
@@ -27,7 +27,7 @@ sim↔emul switching as the target shape, not current behavior.
 ## 1. Model saat ini: sim only (emul belum berkabel)
 
 ```
-                       NetworkModel (graph topologi, networkx)
+                       NetworkModel (graph topologi)
                                      │
                               node mode="sim"
                                      │
@@ -55,7 +55,7 @@ something call it is unbuilt work, not a bug.
 |---|---|
 | `events.py` | `SimEvent`, `EventType` (prioritas), `EventQueue` (min-heap) — shared kernel, also used by `netstack/` |
 | `scheduler.py` | `Scheduler` — drain queue, majukan jam, dispatch handler — shared kernel |
-| `model.py` | `NetworkModel` (networkx) + `Node/Link/InterfaceModel` |
+| `model.py` | `NetworkModel` + `Node/Link/InterfaceModel` |
 | `packet.py` | `Packet` — unit data-plane (TTL, ukuran, jalur) |
 | `runtime.py` | `NodeRuntime` — forwarding default (shortest-path, drop-aware) |
 | `emulation/` | `EmulationAdaptor` (ABC) + `NullEmulationAdaptor` — no live caller yet |
@@ -90,7 +90,7 @@ Default packet-level untuk akurasi. Untuk topologi sangat besar, beralih ke
 Mengubah O(paket) → O(flow), kunci untuk skala backbone/ISP.
 
 ### b. Sharding topologi (horizontal)
-Partisi graph (mis. `networkx`/METIS atau per-area OSPF) ke beberapa **worker
+Partisi graph (mis. METIS atau per-area OSPF) ke beberapa **worker
 DES**. Event lintas-shard dilewatkan sebagai pesan ber-timestamp; sinkronisasi
 jam memakai *conservative* (lookahead = delay link min antar-shard) atau
 *optimistic* (Time Warp) untuk paralelisme lebih tinggi. Pemetaan
@@ -103,7 +103,7 @@ belum diimplementasikan — `Simulation` tidak menyerialkan antrean/RNG saat ini
 
 ### d. Hemat alokasi pada hot-path
 `SimEvent`/`Packet`/model memakai `dataclass(slots=True)`; lookup id via dict
-flat; adjacency via `networkx` O(1). Mengurangi overhead GC per-event.
+flat; adjacency O(1). Mengurangi overhead GC per-event.
 
 ---
 

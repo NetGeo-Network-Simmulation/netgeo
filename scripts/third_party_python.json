@@ -210,13 +210,6 @@
     "license": "BSD-3-Clause",
     "url": "https://github.com/pallets/markupsafe/"
   },
-  "networkx": {
-    "name": "networkx",
-    "version": "3.6.1",
-    "scope": "runtime",
-    "license": "BSD-3-Clause",
-    "url": "https://networkx.org/"
-  },
   "numpy": {
     "name": "numpy",
     "version": "2.5.1",
@@ -426,13 +419,6 @@
     "scope": "runtime",
     "license": "MIT",
     "url": "https://github.com/spyder-ide/qtpy"
-  },
-  "redis": {
-    "name": "redis",
-    "version": "5.0.8",
-    "scope": "runtime",
-    "license": "MIT",
-    "url": "https://github.com/redis/redis-py"
   },
   "referencing": {
     "name": "referencing",

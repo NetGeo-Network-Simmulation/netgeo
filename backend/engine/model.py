@@ -4,13 +4,15 @@ This is the engine's *own* representation, deliberately decoupled from the
 persistence/ORM layer (``app.models``). The web layer builds a ``NetworkModel``
 from a stored project and hands it to the engine. Keeping these separate means
 the engine can be unit-tested and embedded without a database, and lets us pick
-the most compute-friendly shape (a ``networkx`` graph + flat dicts) regardless
+the most compute-friendly shape (flat dicts) regardless
 of how data is stored on disk.
 
 Maps 1:1 onto MASTER_SPEC §4 (Node / Interface / Link).
 """
 from __future__ import annotations
 
+import heapq
+import itertools
 from dataclasses import dataclass, field
 
 
@@ -78,22 +80,11 @@ class LinkModel:
 class NetworkModel:
     """The full topology the engine runs against.
 
-    Backed by a ``networkx.Graph`` for O(1) adjacency and reuse of graph
-    algorithms (shortest path, connected components) by sim-mode protocol
-    behaviours. Nodes/links/interfaces are also kept in flat dicts for fast id
-    lookup on the hot path.
+    Adjacency, nodes, links and interfaces are flat dicts for fast lookup on the hot path.
     """
 
     def __init__(self) -> None:
-        # ponytail: networkx costs ~80ms to import (measured via `python -X
-        # importtime`) and was previously a top-level import, paid on every
-        # backend process start even for requests that never touch a
-        # NetworkModel. Deferred to first construction instead — see
-        # docs/qa/native-lag-2026-09-18.md for the startup-time budget this
-        # is trimming.
-        import networkx as nx
-
-        self.graph = nx.Graph()
+        self._adj: dict[str, dict[str, list[LinkModel]]] = {}  # node -> neighbour -> the links between them
         self.nodes: dict[str, NodeModel] = {}
         self.links: dict[str, LinkModel] = {}
         self._iface_index: dict[str, InterfaceModel] = {}
@@ -103,7 +94,7 @@ class NetworkModel:
     # ----- construction -------------------------------------------------
     def add_node(self, node: NodeModel) -> None:
         self.nodes[node.id] = node
-        self.graph.add_node(node.id)
+        self._adj.setdefault(node.id, {})
         for iface in node.interfaces:
             self._iface_index[iface.id] = iface
 
@@ -118,7 +109,8 @@ class NetworkModel:
         self.links[link.id] = link
         self._iface_link[link.a_iface] = link.id
         self._iface_link[link.b_iface] = link.id
-        self.graph.add_edge(a.node_id, b.node_id, link_id=link.id, weight=link.delay)
+        for u, v in {(a.node_id, b.node_id), (b.node_id, a.node_id)}:
+            self._adj.setdefault(u, {}).setdefault(v, []).append(link)
 
     # ----- queries ------------------------------------------------------
     def interface(self, iface_id: str) -> InterfaceModel | None:
@@ -137,7 +129,7 @@ class NetworkModel:
         return self._iface_index.get(other)
 
     def neighbors(self, node_id: str) -> list[str]:
-        return list(self.graph.neighbors(node_id))
+        return list(self._adj[node_id])
 
     def shortest_path(self, src: str, dst: str) -> list[str] | None:
         """Delay-weighted shortest path over *operational* links; None if
@@ -148,17 +140,26 @@ class NetworkModel:
         failures (and is dropped only when no healthy path remains) — otherwise
         downing a link had no routing effect.
         """
-        import networkx as nx
-
-        def _edge_up(u: str, v: str) -> bool:
-            link = self.links.get(self.graph[u][v].get("link_id"))
-            return link is None or link.up
-
-        graph = nx.subgraph_view(self.graph, filter_edge=_edge_up)
-        try:
-            return nx.shortest_path(graph, src, dst, weight="weight")
-        except (nx.NetworkXNoPath, nx.NodeNotFound):
+        if src not in self._adj or dst not in self._adj:
             return None
+        order = itertools.count()  # equal costs: the one found first
+        queue, came, done = [(0.0, next(order), src, None)], {}, set()
+        while queue:
+            cost, _, node, before = heapq.heappop(queue)
+            if node in done:
+                continue
+            done.add(node)
+            came[node] = before
+            if node == dst:
+                path = [dst]
+                while (before := came[path[-1]]) is not None:
+                    path.append(before)
+                return path[::-1]
+            for peer, links in self._adj[node].items():
+                delays = [link.delay for link in links if link.up]
+                if delays and peer not in done:
+                    heapq.heappush(queue, (cost + min(delays), next(order), peer, node))
+        return None
 
     @property
     def stats(self) -> dict[str, int]:

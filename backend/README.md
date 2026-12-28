@@ -77,7 +77,7 @@ envelope respons `{success,data,message}` / `{success,error}`, settings via
 │  engine/  (kernel simulasi — TANPA dependensi web/DB)                  │
 │                                                                        │
 │  simulation.py  Simulation ── Scheduler ── EventQueue (heap, deterministik) │
-│  model.py       NetworkModel (networkx) ── NodeModel/LinkModel/InterfaceModel│
+│  model.py       NetworkModel ──────────── NodeModel/LinkModel/InterfaceModel│
 │  runtime.py     NodeRuntime (forwarding shortest-path, loss, MTU, TTL) │
 │  packet.py      Packet                                                 │
 │  netstack/            packet-realistic engine, live via app/services/  │
@@ -98,7 +98,6 @@ FastAPI/Postgres. Detail desain engine: [`engine/README.md`](engine/README.md).
 ## 2. Tech stack
 
 - **Python 3.12** + **FastAPI** (async), **Pydantic v2**, **Uvicorn**
-- **networkx** — representasi graph topologi di engine
 - **Jinja2** (SandboxedEnvironment) — template config per-vendor (`config-gen/`)
 - **PostgreSQL** (`asyncpg` + SQLAlchemy 2.0 async) — target produksi
 - **Redis** — state realtime / pub-sub fan-out WS / job queue (roadmap)
