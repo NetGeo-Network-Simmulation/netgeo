@@ -37,6 +37,16 @@
           "status": "V",
           "source": "https://www.vertiv.com/49836b/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va---20kva/liebert--gxt5-um-en-ap-13-5-2020.pdf",
           "note": "Listed for the GXT5-3000 family, maximum 10."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49836b/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va---20kva/liebert--gxt5-um-en-ap-13-5-2020.pdf",
+          "note": "39 kg, from the document read for dimensions."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49836b/globalassets/products/critical-power/uninterruptible-power-supplies-ups/liebert-gxt5-750va---20kva/liebert--gxt5-um-en-ap-13-5-2020.pdf",
+          "note": "2U: 85 mm high, rack units of 44.45 mm (EIA-310); derived."
         }
       }
     },
@@ -79,6 +89,11 @@
           "status": "V",
           "source": "https://www.vertiv.com/4913e1/globalassets/products/monitoring-control-and-management/monitoring/vertiv-liebert-intellislot-rdu120-card/vertiv-liebert-intellislot-rdu120-communications-card-data-sheet-av-49574.pdf",
           "note": "DC input 7-12 VDC; 3.6 W maximum power consumption."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.vertiv.com/4913e1/globalassets/products/monitoring-control-and-management/monitoring/vertiv-liebert-intellislot-rdu120-card/vertiv-liebert-intellislot-rdu120-communications-card-data-sheet-av-49574.pdf",
+          "note": "0.2 kg, from the document read for dimensions."
         }
       }
     },
@@ -117,6 +132,16 @@
           "status": "V",
           "source": "https://www.se.com/uk/en/product/download-pdf/SRT192RMBP?filename=APC_SRT192RMBP.pdf",
           "note": "Listed for SRT5K; SRT192RMBP2 is the variant for 8-10 kVA units and is NOT compatible with SRT5K."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/download-pdf/SRT192RMBP?filename=APC_SRT192RMBP.pdf",
+          "note": "91 kg, from the document read for dimensions."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.se.com/uk/en/product/download-pdf/SRT192RMBP?filename=APC_SRT192RMBP.pdf",
+          "note": "3U: 130 mm high, rack units of 44.45 mm (EIA-310); derived."
         }
       }
     },
@@ -170,6 +195,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.se.com/us/en/product/download-pdf/AP9641?filename=APC_AP9641.pdf",
           "note": "Power draw not published."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://eshop.se.com/sa/ap9641-apc-ups-network-management-card-3-with-environmental-monitoring.html",
+          "note": "0.09 kg, from the document read for dimensions."
         }
       }
     },
@@ -210,6 +240,16 @@
           "status": "V",
           "source": "https://www.cyberpower.com/tw/en/product/sku/ol3000rtxl2u",
           "note": "The OL3000RTXL2U (120 V) page lists this pack, up to 10."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/bp72v60art2u",
+          "note": "44 kg, from the document read for dimensions."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/tw/en/product/sku/bp72v60art2u",
+          "note": "2U, printed there."
         }
       }
     },
@@ -250,6 +290,16 @@
           "status": "V",
           "source": "https://web2.cyberpower.com/global/en/product/sku/ol3000ertxl2u",
           "note": "Named on the exact OL3000ERTXL2U page as BPE72V60ART2U (Built-in Charger), up to 10; the EBM page also names OL2200ERTXL2U."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/de/en/product/sku/bpe72v60art2u",
+          "note": "44 kg, from the document read for dimensions."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.cyberpower.com/de/en/product/sku/bpe72v60art2u",
+          "note": "2U, printed there."
         }
       }
     },
@@ -361,6 +411,11 @@
           "status": "V",
           "source": "https://www.vertiv.com/globalassets/products/critical-power/dc-power-systems/pd588705000.pdf",
           "note": "Listed module of the PSS4850-23GV shelf."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.vertiv.com/49f52d/globalassets/products/critical-power/dc-power-systems/netsure-retrofit-series/um1r483500e-rectifier-user-manual.pdf",
+          "note": "3.5 kg, from the document read for dimensions."
         }
       }
     },
@@ -414,6 +469,11 @@
           "status": "V",
           "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
           "note": "Listed rectifier of the NetSure 7100 Standard."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.vertiv.com/499358/globalassets/products/critical-power/dc-power-systems/r48-3500e3-rectifier-ds-en-gl-dc_1_135806_0.pdf",
+          "note": "1.7 kg, from the document read for dimensions."
         }
       }
     },
@@ -461,6 +521,11 @@
           "status": "V",
           "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
           "note": "Listed rectifier of the NetSure 7100 Standard."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48ec95/globalassets/products/critical-power/dc-power-systems/r48-3500e4-rectifier-ds-en-gl-dc.pdf",
+          "note": "1.9 kg, from the document read for dimensions."
         }
       }
     },
@@ -513,6 +578,11 @@
           "status": "V",
           "source": "https://www.vertiv.com/48ee55/globalassets/products/critical-power/dc-power-systems/netsure-7100-standard-series-data-sheet.pdf",
           "note": "Listed rectifier of the NetSure 7100 Standard."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.vertiv.com/48e9f2/globalassets/products/critical-power/dc-power-systems/esure-rectifier-1r483000e3b-data-sheet.pdf",
+          "note": "2 kg, from the document read for dimensions."
         }
       }
     },
@@ -560,6 +630,11 @@
           "status": "V",
           "source": "https://www.vertiv.com/48eb13/globalassets/products/critical-power/dc-power-systems/vertiv-netsure-inverter-series/vertiv-netsure-inverter-series-data-sheet-dc-00652.pdf",
           "note": "Listed for the NetSure Inverter Cassette."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.vertiv.com/4afbe3/globalassets/products/critical-power/dc-power-systems/Vertiv-eSure-Inverter-I230-1200-DS-ES-LA-DC.pdf",
+          "note": "1.3 kg, from the document read for dimensions."
         }
       }
     },
@@ -596,7 +671,7 @@
           "note": "Delta specifies 20 kW per 2U module and 18 kg module weight for the DPH 20-120 kVA family."
         },
         "dimensions": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.ute.de/produkte/usv/delta-3915102002-s.html",
           "note": "Exact-SKU physical listing: 445 x 88 x 576 mm W x H x D and 18 kg. Delta's public family page independently confirms the 2U height class and 18 kg, but does not print module width or depth; the three-axis envelope therefore remains reseller-sourced."
         },
@@ -609,6 +684,16 @@
           "status": "V",
           "source": "https://www.delta-americas.com/en-US/products/Modulon/dph-series-20kva-120kva-three-phase-modular-ups",
           "note": "Delta specifies up to four 20 kW modules in DPH-80K and up to six in DPH-120K."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.delta-americas.com/en-US/products/Modulon/dph-series-20kva-120kva-three-phase-modular-ups",
+          "note": "18 kg, from the document read for power_source."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.delta-americas.com/en-US/products/Modulon/dph-series-20kva-120kva-three-phase-modular-ups",
+          "note": "2U, printed there."
         }
       }
     },
@@ -635,7 +720,7 @@
       },
       "field_provenance": {
         "part_number": {
-          "status": "V",
+          "status": "UNVERIFIED",
           "source": "https://www.mtcdubai.com/en/product/huawei-ups5000e-30kva-power-module-electronic-module-without-battery",
           "note": "Orderable Huawei BOM 02312TMX family (regional listing 02312TMX-004); Huawei model PM30K-V4S is a 30 kVA, 2U UPS5000-E function module."
         },
@@ -658,6 +743,16 @@
           "status": "V",
           "source": "https://info.support.huawei.com/Energy/info/en_US/all/docView/EDOC1100136776?lang=2",
           "note": "UPS5000-E-120K-FM accepts one to four 30 kVA power modules for 30/60/90/120 kVA capacity."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://info.support.huawei.com/Energy/info/en_US/all/docView/EDOC1100136776?lang=2",
+          "note": "21 kg, from the document read for dimensions."
+        },
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://www.mtcdubai.com/en/product/huawei-ups5000e-30kva-power-module-electronic-module-without-battery",
+          "note": "2U, printed there."
         }
       }
     },
@@ -695,6 +790,16 @@
           "status": "V",
           "source": "https://www.eaton.com/in/en-us/skuPage.9PXEBM72RT.html",
           "note": "Exact 9PXEBM72RT page; paired with 9PX3000RT (the RT2U regional form-factor record stays separate)."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.9PXEBM72RT.html",
+          "note": "39.19 kg, from the document read for dimensions."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://tripplite.eaton.com/eaton-9px-external-battery-for-9px3000rt-9px3000grt-9px3000glrt-9px2000rt-9px2200grt-2u~9PXEBM72RT",
+          "note": "2U, printed there."
         }
       }
     },
@@ -734,6 +839,16 @@
           "status": "V",
           "source": "https://www.eaton.com/nz/en-gb/skuPage.9PXEBM72RT2U.html",
           "note": "Paired with the 9PX 2-3 kVA IRT2U family; modelled only on 9PX3000IRT2U."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.eaton.com/nz/en-gb/skuPage.9PXEBM72RT2U.html",
+          "note": "39.2 kg, from the document read for dimensions."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.eaton.com/nz/en-gb/skuPage.9PXEBM72RT2U.html",
+          "note": "2U, printed there."
         }
       }
     },
@@ -780,6 +895,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.eaton.com/us/en-us/skuPage.NETWORK-M3.html",
           "note": "Power draw is not published."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.eaton.com/us/en-us/skuPage.NETWORK-M3.html",
+          "note": "0.062 kg, from the document read for dimensions."
         }
       }
     },
@@ -823,6 +943,11 @@
           "status": "V",
           "source": "https://filecenter.deltaww.com/products/download/09/0909/catalogue/Fact_sheet_CellD_100_en.pdf",
           "note": "The official CellD 100 fact sheet names DPR 2900B-48 as the rectifier for DPS 2900B-48-3; current product page: https://www.deltaww.com/en-US/products/Rectifiers/DPR-2900B-EnergE."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://filecenter.deltaww.com/Products/download/09/0911/Products-202503062127288068.pdf",
+          "note": "2.0 kg in the newer document; revision 08 prints 1.8 kg."
         }
       }
     }

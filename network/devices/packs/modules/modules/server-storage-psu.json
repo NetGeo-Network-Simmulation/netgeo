@@ -829,7 +829,7 @@
       "category": "psu",
       "input": "ac",
       "power": {
-        "rated_w": 1600
+        "rated_w": null
       },
       "efficiency_rating": "80 PLUS Titanium",
       "compatible_hosts": [

@@ -53,7 +53,8 @@
         "width_mm": 445,
         "depth_mm": 449,
         "depth_basis": "installed rack depth with the default 715W power supply",
-        "height_mm": 44
+        "height_mm": 44,
+        "weight_kg": 7.59
       },
       "default_assembly": {
         "power_supply_bays": [
@@ -208,6 +209,11 @@
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Product-overview.html",
           "note": "Three internal hot-swappable 12 V fan modules (FAN-T2=); the switch can run on two fans for a short time. Airflow is front-to-rear and side-to-rear for the whole switch; the module itself carries no separate direction."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/technical-specs.html",
+          "note": "16.73 lb (7.59 kg) with fans and the default supply."
         }
       },
       "datasheet_note": "Catalyst 9300 stackable access; default C9300-48P assembly has one 715W PWR-C1-715WAC-P in bay 1, bay 2 blank, 437W available PoE, and modular 8x10G uplinks. Accessory entries are metadata-only; dimensional accessory meshes and StackPower behavior are deferred pending primary-source verification."
@@ -258,7 +264,7 @@
         }
       ],
       "power": {
-        "typical_w": 150,
+        "typical_w": null,
         "max_w": 459,
         "psu": "single",
         "feed": "AC",
@@ -277,7 +283,7 @@
         "width_mm": 442.5,
         "depth_mm": 304.2,
         "height_mm": 43.9,
-        "weight_g": 4460
+        "weight_kg": null
       },
       "field_provenance": {
         "dimensions": {
@@ -303,7 +309,7 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://www.hpe.com/psnow/generateDDS/HPE%20Aruba%20Networking%202930F%20Switch%20Series%20data%20sheet-PSN1008995294UAEN.pdf",
-          "note": "pack value 150 W is not confirmed: the HPE datasheet publishes no typical power (a third-party copy gives 48.6 W idle, secondary only)."
+          "note": "value removed 2026-12-28 (was 150 W). pack value 150 W is not confirmed: the HPE datasheet publishes no typical power (a third-party copy gives 48.6 W idle, secondary only)."
         },
         "power_max_w": {
           "status": "V",
@@ -375,8 +381,8 @@
         }
       ],
       "power": {
-        "typical_w": 350,
-        "max_w": 950,
+        "typical_w": null,
+        "max_w": null,
         "psu": "redundant",
         "feed": "AC/DC"
       },
@@ -388,7 +394,8 @@
         "height_mm": 43.9,
         "fans": 5,
         "fan_trays": 1,
-        "airflow": "front-to-back"
+        "airflow": "front-to-back",
+        "weight_kg": 11.63
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "position": "rear", "group": "power", "hot_swappable": true, "default_module": "C9K-PWR-1600WAC-R", "accepts": ["psu"]},
@@ -419,12 +426,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
-          "note": "pack value 350 W is not confirmed: Cisco publishes PSU ratings and BTU figures, not a typical system wattage for the 9500-32C; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: typical power is not published by vendor)."
+          "note": "value removed 2026-12-28 (was 350 W). pack value 350 W is not confirmed: Cisco publishes PSU ratings and BTU figures, not a typical system wattage for the 9500-32C; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed: typical power is not published by vendor)."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
-          "note": "pack value 950 W conflicts with the supported PSU rating of 1600 W (V; no system maximum is published): https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/hardware/install/b_catalyst_9500_hig/9500_technical-specifications.html; reviewed 2026-10-10: left unchanged (the only source figure is the supported PSU rating of 1600 W, which is capacity and not a system maximum; no system maximum is published)."
+          "note": "value removed 2026-12-28 (was 950 W). pack value 950 W conflicts with the supported PSU rating of 1600 W (V; no system maximum is published): https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/hardware/install/b_catalyst_9500_hig/9500_technical-specifications.html; reviewed 2026-10-10: left unchanged (the only source figure is the supported PSU rating of 1600 W, which is capacity and not a system maximum; no system maximum is published)."
         },
         "psu": {
           "status": "V",
@@ -450,6 +457,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
           "note": "The switch ships with one PSU in bay 1 (data sheet). Bay 2 must hold a blank cover (the HIG lists PWR-C4-BLANK, C9K-PWR-C4-BLANK, C9K-PWR-C5-BLANK, PWR-C6-BLANK) but none is tied to the 1600 W family on the pages read, so no blank_part is set."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+          "note": "C9500-32C: 25.64 lb (11.63 kg) with two supplies and the fan (Table 24)."
         }
       },
       "datasheet_note": "32x100G distribution/aggregation L3; EVPN-VXLAN capable."
@@ -510,7 +522,7 @@
         "width_mm": 440,
         "depth_mm": 468,
         "height_mm": 44,
-        "weight_g": 9300,
+        "weight_kg": 9.3,
         "psu_slots": 2,
         "fan_tray_slots": 2
       },
@@ -563,6 +575,11 @@
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
           "note": "7050SX3-48YC8C: two hot-swappable fans, 1+1 redundant (FAN-7011M-F/R). The datasheet's generic 'four N+1 fans' bullet applies to the 2RU/CX3 columns."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "9.3 kg, on the page read for the size."
         }
       },
       "datasheet_note": "48x25G server-facing + 8x100G uplink; ToR DC spine-leaf, cEOS emulasi."
@@ -619,7 +636,11 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-fixed"
+        "form_factor": "1U-fixed",
+        "width_mm": 440,
+        "depth_mm": 468,
+        "height_mm": 44,
+        "weight_kg": 9.45
       },
       "slots": [
         {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "PWR-500AC-F", "accepts": ["psu"]},
@@ -670,6 +691,16 @@
           "status": "V",
           "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
           "note": "7050CX3-32S/32C: four hot-swappable fans, N+1 (FAN-7000H-F/R)."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "17.3 x 1.75 x 18.4 in (44 x 4.4 x 46.8 cm), one cell shared by the 7050CX3-32C and the 48-port models."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.arista.com/assets/data/pdf/Datasheets/7050X3-Datasheet.pdf",
+          "note": "21 lbs (9.45 kg), column 7050CX3-32C."
         }
       },
       "datasheet_note": "32x100G non-blocking spine; 6.4Tbps fabric; cocok 3-stage Clos."
@@ -723,13 +754,17 @@
       ],
       "power": {
         "typical_w": 940,
-        "max_w": 1800,
+        "max_w": null,
         "psu": "single or dual",
         "feed": "AC"
       },
       "physical": {
         "ru": 2,
-        "form_factor": "2U-fixed"
+        "form_factor": "2U-fixed",
+        "width_mm": 438,
+        "depth_mm": 720,
+        "height_mm": 88,
+        "weight_kg": 23.5
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "930-9SPSU-00RA-00B", "accepts": ["psu"]},
@@ -758,7 +793,7 @@
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
-          "note": "pack value 1800 W is not confirmed: maximum power is not published by vendor."
+          "note": "value removed 2026-12-28 (was 1800 W). pack value 1800 W is not confirmed: maximum power is not published by vendor."
         },
         "psu": {
           "status": "V",
@@ -784,6 +819,16 @@
           "status": "V",
           "source": "https://networking-docs.nvidia.com/sn5000hw/ordering-information",
           "note": "EoS/EoL: NVIDIA ordering information marks the exact Cumulus SKU 920-9N42F-00RI-7C0 as EoL (R-IND4, leader spot-check 2026-10-17). SN5610 is a current product but NVIDIA does not map it as the replacement, so no successor record is substituted; only the Cumulus SKU was confirmed, other SN5600 SKUs were not audited."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+          "note": "88 (H) x 438 (W) x 720 mm (D); 745 mm with the fan levers."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://networking-docs.nvidia.com/sn5000hw/specifications",
+          "note": "23.5 kg."
         }
       },
       "datasheet_note": "64 x OSFP 800G + 1 x SFP28 (51.2Tbps) spine kelas AI/HPC; SONiC/Cumulus. EoS/EoL: the Cumulus SKU 920-9N42F-00RI-7C0 is marked EoL by NVIDIA; no vendor-mapped successor (SN5610 is not named as one). See lifecycle provenance."
@@ -948,7 +993,7 @@
         "width_mm": 440.9,
         "depth_mm": 520.2,
         "height_mm": 43.7,
-        "weight_g": 10750,
+        "weight_kg": 10.75,
         "psu_slots": 2,
         "fan_tray_slots": 5
       },
@@ -975,9 +1020,9 @@
           "note": "48 x SFP28 (1/10/25GbE) and 8 x QSFP28 (40/100GbE) uplinks, plus management and console."
         },
         "power_typical_w": {
-          "status": "UNVERIFIED",
-          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
-          "note": "pack value 185 W matches the HCT average (V: https://apps.juniper.net/hct/product/QFX5120-48Y/hwspecs) but conflicts with the hardware guide typical 155 W (V: https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf); reviewed 2026-10-10: left unchanged (two primary Juniper sources disagree: the pack value 185 W matches the HCT average while the hardware guide gives typical 155 W)."
+          "status": "V",
+          "source": "https://apps.juniper.net/hct/product/QFX5120-48Y/hwspecs",
+          "note": "185 W average on the Hardware Compatibility Tool; the hardware guide prints other conditions."
         },
         "power_max_w": {
           "status": "V",
@@ -1003,6 +1048,11 @@
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/qfx5120.pdf",
           "note": "Five hot-swappable fan modules numbered 0-4 in the rear panel (QFX5110-FANAFO / -FANAFI)."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/qfx5120/topics/topic-map/qfx5120-chassis.html",
+          "note": "10.75 kg, on the page read for the size."
         }
       },
       "datasheet_note": "48x SFP28 (1/10/25GbE) downlink + 8x QSFP28 (40/100GbE) uplink; dual redundant 1+1 hot-swap 650W PSU; 4+1 fan. Power dari datasheet resmi Juniper (typical 185W/max 283W, AC, 25C/40C ambient)."
@@ -1073,7 +1123,7 @@
         "width_mm": 442,
         "depth_mm": 285,
         "height_mm": 44,
-        "weight_g": 4000
+        "weight_kg": 4
       },
       "field_provenance": {
         "dimensions": {
@@ -1105,6 +1155,11 @@
           "status": "V",
           "source": "https://dl.ui.com/ds/usw-pro-ds.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://techspecs.ui.com/unifi/switching/usw-pro-48",
+          "note": "4 kg, on the page read for the size."
         }
       },
       "datasheet_note": "48x RJ45 GbE + 4x SFP+ 10G; PSU internal 60W tetap (non-PoE, non-modular), switching capacity 176Gbps/88Gbps non-blocking. Vendor (techspecs.ui.com) hanya mempublikasikan 'Max. Power Consumption 60W' — tidak ada angka typical terpisah, jadi typical_w sengaja tidak diisi (bukan ditebak)."
@@ -1804,7 +1859,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-rackmount"
+        "form_factor": "1U-rackmount",
+        "width_mm": 440,
+        "depth_mm": 470,
+        "height_mm": 44
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "NETBERG-A615-PSU-AC-600W", "accepts": ["psu"]},
@@ -1854,6 +1912,11 @@
           "status": "V",
           "source": "https://netbergtw.com/products/aurora-615/",
           "note": "'4 N+1 redundant fans' with a fan status LED."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-615/",
+          "note": "470 x 440 x 44 mm D x W x H."
         }
       },
       "datasheet_note": "Aurora 615 uses Marvell Teralynx 5 (2.4 Tbps), 16 GB DDR4 and 128 GB M.2 SSD; SONiC-ready with ONIE. Mapping from Aurora 610 is inferred from equal 48x25G + 8x100G port class, not vendor-stated."
@@ -1921,7 +1984,11 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-rackmount"
+        "form_factor": "1U-rackmount",
+        "width_mm": 438.4,
+        "depth_mm": 515,
+        "height_mm": 43.5,
+        "weight_kg": 10.87
       },
       "slots": [
         {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "YM-2651Y-B01R", "accepts": ["psu"]},
@@ -1974,6 +2041,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.edge-core.com/wp-content/uploads/2023/08/DCS204-AS7726-32X-DS-R07.pdf",
           "note": "'5+1 redundant' hot-swappable fans is read as six modules; the datasheet does not state the module count."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.edge-core.com/_upload/images/DCS204_AS7726-32X_DS_R07_20230717.pdf",
+          "note": "43.84 x 51.5 x 4.35 cm W x D x H."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.edge-core.com/wp-content/uploads/2026/07/2026-040-DCS204_AS7726-32X-DS-R09-20260707.pdf",
+          "note": "10.87 kg (23.96 lb) with two supplies."
         }
       },
       "datasheet_note": "Broadcom BCM56870 Trident 3, 3.2Tbps full duplex, forwarding 1.52Bpps, CPU Intel Xeon D-1518, 16GB DDR4, 64GB SSD, ONIE preloaded, kompatibel SONiC/NOS open source & komersial (edge-core.com PDF resmi, V). Sebelumnya sempat dipilih untuk pack routers, DIKELUARKAN dari sana atas koreksi leader (ini switch DC ToR 32x100G, bukan router) — tidak duplikat lintas-kategori. 'mgmt-sfp+{n}' adalah 2x port SFP+ 10G KHUSUS manajemen (bukan uplink data), fisik SFP+ tapi fungsi mgmt per datasheet resmi."
@@ -2053,7 +2130,7 @@
         "width_mm": 442,
         "depth_mm": 220,
         "height_mm": 43.6,
-        "weight_g": 2710,
+        "weight_kg": 2.71,
         "fans": 1,
         "airflow": "left-to-right",
         "console_ports": 1,
@@ -2407,7 +2484,7 @@
         "width_mm": 440,
         "depth_mm": 290,
         "height_mm": 44,
-        "weight_g": 4700,
+        "weight_kg": 4.7,
         "fans_present": true,
         "console_ports": 1,
         "sd_slot": true,
@@ -2710,7 +2787,7 @@
         {"pattern": "xge{n}", "count": 4, "type": "sfp+", "speed_mbps": 10000, "role": "uplink"}
       ],
       "power": {"typical_w": null, "max_w": 57.5, "psu": "two hot-swappable LV/HV module slots; dual modules supported", "feed": "24/48VDC or 110/220VAC/VDC, module-dependent"},
-      "physical": {"ru": 3, "form_factor": "compact modular chassis with optional 19-inch rack kit", "width_mm": 296, "depth_mm": 163.25, "height_mm": 115, "weight_g": 3790, "interface_module_slots": 6, "power_module_slots": 2},
+      "physical": {"ru": 3, "form_factor": "compact modular chassis with optional 19-inch rack kit", "width_mm": 296, "depth_mm": 163.25, "height_mm": 115, "weight_kg": null, "interface_module_slots": 6, "power_module_slots": 2},
       "slots": [
         {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power", "accepts": ["psu"]},
         {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power", "accepts": ["psu"]}
@@ -2733,6 +2810,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.moxa.com/getmedia/edd5e856-a17f-4a66-bcf7-a49223bc54a9/moxa-mds-g4028-l3-4xgs-series-datasheet.pdf",
           "note": "'This product requires additional modules (sold separately) to function': the chassis ships without power modules, so no default is set."
+        },
+        "weight": {
+          "status": "UNVERIFIED",
+          "source": "https://www.moxa.com/getmedia/04b090ac-8112-46be-a6df-4757e654e9ea/moxa-mds-g4028-4xgs-series-datasheet-v1.5.pdf",
+          "note": "value removed 2026-12-28 (was 3.79 kg): that is the Layer 2 MDS-G4028-4XGS; the weight of this model was not read."
         }
       },
       "datasheet_note": "MDS-G4028-L3-4XGS-T: current modular industrial Layer 3 platform with four 10GbE uplinks and up to 24 Gigabit ports (Moxa primary sources)."
@@ -2755,7 +2837,7 @@
         {"pattern": "M-GigabitEthernet0/0/0", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"}
       ],
       "power": {"typical_w": null, "max_w": 227, "psu": "two hot-swappable slots; power modules ordered separately", "feed": "AC/HVDC or -48VDC, module-dependent"},
-      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 400, "height_mm": 44, "weight_g": 7600, "psu_slots": 2, "fan_tray_slots": 5},
+      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 400, "height_mm": 44, "weight_kg": 7.6, "psu_slots": 2, "fan_tray_slots": 5},
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
         {"id": "psu2", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
@@ -2787,6 +2869,16 @@
           "status": "V",
           "source": "https://www.h3c.com/en/d_202305/1850038_294551_0.htm",
           "note": "Five fan tray slots, shipped empty; all five must hold the same model. No default is set because the airflow SKU is an order choice."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm",
+          "note": "7.6 kg, on the page read for the size."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.h3c.com/en/Support/Resource_Center/EN/Switches/Catalog/S6530/S6530X/Technical_Documents/Product_Literature/Hardware_Information___Specifications/H3C-31117/202601/2740948_294551_0.htm",
+          "note": "44 mm high, so it takes 1 rack unit(s) of 44.45 mm (EIA-310); derived."
         }
       },
       "datasheet_note": "S6530X-48Y8C: current 1U campus aggregation switch with 48x25GbE and 8x100GbE under Comware (H3C primary hardware guide)."
@@ -2810,7 +2902,7 @@
         {"pattern": "mgmt-eth{n}", "count": 2, "type": "eth", "speed_mbps": 1000, "role": "mgmt", "note": "RJ45 management pair; speed and CLI naming are UNVERIFIED."}
       ],
       "power": {"typical_w": 310, "max_w": null, "psu": "1+1 redundant 1300 W hot-swap modules", "feed": "AC/HVDC or -36 to -72 VDC, SKU-dependent"},
-      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 650, "height_mm": 44, "weight_g": 11800, "psu_slots": 2, "fan_tray_slots": 6},
+      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 650, "height_mm": 44, "weight_kg": 11.8, "psu_slots": 2, "fan_tray_slots": 6},
       "slots": [
         {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power", "default_module": "PSU-NBA830-ACF", "accepts": ["psu"]},
         {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power", "default_module": "PSU-NBA830-ACF", "accepts": ["psu"]},
@@ -2845,6 +2937,11 @@
           "status": "UNVERIFIED",
           "source": "https://netbergtw.com/products/aurora-830/",
           "note": "Product page: '6 N+1 redundant fans'; datasheet: 'redundant hot-swappable 1+1 cooling'. Six modules is the product-page reading; hot-swap per fan is only stated for the cooling as a whole."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://netbergtw.com/products/aurora-830/",
+          "note": "1U, printed with the size."
         }
       },
       "datasheet_note": "Aurora 830 is a current 1U open-networking 25.6 Tbps spine switch; all stored physical and inventory facts use Netberg primary sources."
@@ -2865,7 +2962,7 @@
         {"pattern": "ethernet 1/1/{n}", "count": 32, "type": "qsfp", "speed_mbps": 100000, "role": "fabric", "note": "40/100GbE QSFP28; CLI pattern is UNVERIFIED."}
       ],
       "power": {"typical_w": 336.5, "max_w": 479.6, "psu": "two 650 W modules", "feed": "AC, airflow option dependent"},
-      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 444.5, "height_mm": 43.7, "weight_g": 9100, "psu_slots": 2, "fan_tray_slots": 6},
+      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 444.5, "height_mm": 43.7, "weight_kg": 9.1, "psu_slots": 2, "fan_tray_slots": 6},
       "slots": [
         {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "RPS19-E", "accepts": ["psu"]},
         {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "RPS19-E", "accepts": ["psu"]},
@@ -2899,6 +2996,11 @@
           "status": "V",
           "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf",
           "note": "Six hot-swappable fan assemblies on the 32Q; PSU and fan airflow must be the same."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.ruckusnetworks.com/globalassets/digizuite/61734-ds-icx-7850.pdf",
+          "note": "1U, printed with the size."
         }
       },
       "datasheet_note": "ICX 7850-32Q current campus core platform with 32 QSFP28 ports, primary-source physical envelope and power figures."
@@ -2927,7 +3029,7 @@
         "redundant": false,
         "note": "Single internal AC supply, 100-240 VAC 0.9 A; no backup input."
       },
-      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 205, "height_mm": 44, "weight_g": 2800, "console_ports": 1},
+      "physical": {"ru": 1, "form_factor": "1U-rackmount", "width_mm": 440, "depth_mm": 205, "height_mm": 44, "weight_kg": 2.8, "console_ports": 1},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.draytek.com/products/vigorswitch-q2200x/", "note": "440 x 205 x 44 mm, 2.8 kg, 1U rackmount."},
         "port_inventory": {"status": "V", "source": "https://www.draytek.com/assets/online_manuals/pdf/DrayTek_QS_VigorSwitch%20Q2200x_V1.2.pdf", "note": "Ports 1-16 are 2.5GbE RJ45; ports 17-20 are 10GbE SFP+; console and reset are separate controls."},
@@ -2940,6 +3042,16 @@
           "status": "V",
           "source": "https://www.draytek.com/products/vigorswitch-q2200x/",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.draytek.com/products/vigorswitch-q2200x/",
+          "note": "2.8 kg, on the page read for the size."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.draytek.com/products/vigorswitch-q2200x/",
+          "note": "1U, printed with the size."
         }
       },
       "datasheet_note": "Q2200x is the non-PoE model; no PQ2200xb PoE budget or badge is carried into this entry."
@@ -3072,7 +3184,7 @@
         "width_mm": 438.5,
         "depth_mm": 750,
         "height_mm": 87,
-        "weight_g": 30000,
+        "weight_kg": 30,
         "redundant_fans": true,
         "airflow": "front-to-back",
         "console_ports": 1,
@@ -3147,6 +3259,11 @@
           "status": "UNVERIFIED",
           "source": "https://cls.celestica.com/hardware-platforms/ds5000/",
           "note": "Datasheet dated Oct 2025 and the product page are live; no end-of-sale notice was found, but a formal lifecycle statement was not read."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.celestica.com/uploadedFiles/Site/our-expertise/hardware-platform-solutions/networking/networking-list/cls_datasheet_DS5000.pdf",
+          "note": "30 kg, on the page read for the size."
         }
       },
       "datasheet_note": "Celestica DS5000 2U 64 x 800GbE AI-fabric switch, order code R4028-F9002-A1. Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
@@ -3368,7 +3485,7 @@
         "width_mm": 445,
         "depth_mm": 819,
         "height_mm": 930.6,
-        "weight_g_max": 290000,
+        "weight_max_kg": 290,
         "line_card_slots": 8,
         "psu_slots": 8,
         "fan_tray_slots": 20
@@ -3805,7 +3922,7 @@
         "weight": {
           "status": "V",
           "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
-          "note": "Stated as under 290 kg (an upper bound, stored as weight_g_max); empty weight is not published."
+          "note": "Stated as under 290 kg (an upper bound, stored as weight_max_kg); empty weight is not published."
         },
         "power": {
           "status": "V",
@@ -3921,7 +4038,7 @@
         "width_mm": 445,
         "depth_mm": 681,
         "height_mm": 352.8,
-        "weight_g_max": 103000,
+        "weight_max_kg": 103,
         "line_card_slots": 4,
         "psu_slots": 4,
         "fan_tray_slots": 3
@@ -4087,7 +4204,7 @@
         "weight": {
           "status": "V",
           "source": "https://sdnfv.zte.com.cn/upload_files/574bd90c-3e53-11e9-8b86-744aa4020e29.pdf",
-          "note": "Stated as under 103 kg (upper bound, stored as weight_g_max)."
+          "note": "Stated as under 103 kg (upper bound, stored as weight_max_kg)."
         },
         "power": {
           "status": "V",
@@ -4230,7 +4347,7 @@
         "width_mm": 442,
         "depth_mm": 440,
         "height_mm": 43.6,
-        "weight_g_max": 9000,
+        "weight_max_kg": 9,
         "psu_slots": 2,
         "fan_tray_slots": 2
       },
@@ -4282,7 +4399,7 @@
         "weight": {
           "status": "V",
           "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
-          "note": "Stated as up to 9 kg (upper bound, stored as weight_g_max)."
+          "note": "Stated as up to 9 kg (upper bound, stored as weight_max_kg)."
         },
         "power": {
           "status": "V",
@@ -4391,7 +4508,7 @@
         "width_mm": 444,
         "depth_mm": 600,
         "height_mm": 88.1,
-        "weight_g_max": 21000,
+        "weight_max_kg": 21,
         "line_card_slots": 4,
         "psu_slots": 2,
         "fan_tray_slots": 3
@@ -4484,7 +4601,7 @@
         "weight": {
           "status": "V",
           "source": "https://sdnfv.zte.com.cn/upload_files/440ed336-3d3f-11e9-abd7-744aa4020e29.pdf",
-          "note": "Stated as under 21 kg (upper bound, stored as weight_g_max)."
+          "note": "Stated as under 21 kg (upper bound, stored as weight_max_kg)."
         },
         "power": {
           "status": "V",
@@ -4625,7 +4742,7 @@
         "width_mm": 441.7,
         "depth_mm": 399,
         "height_mm": 43.7,
-        "weight_g": 7220,
+        "weight_kg": 7.22,
         "psu_slots": 2,
         "fan_tray_slots": 2
       },
@@ -4758,6 +4875,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/topics/topic-map/ex4400-system-overview.html",
           "note": "The hardware guide is current for the line but no vendor lifecycle statement for the exact SKU EX4400-48P was read; not asserted."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/ex4400/ex4400.pdf",
+          "note": "7.22 kg, on the page read for the size."
         }
       },
       "datasheet_note": "EX4400-48P: 1U access switch with 48 x 1GbE PoE-bt (90 W per port), 2 x rear 100GbE QSFP28 and one hot-service extension-module slot under Junos (Juniper EX4400 Switch Hardware Guide, V). Typical/max system power UNVERIFIED. Dedicated chassis and exact-SKU module GLBs are registered; panel offsets and extension-module standalone envelopes remain authored/UNVERIFIED."

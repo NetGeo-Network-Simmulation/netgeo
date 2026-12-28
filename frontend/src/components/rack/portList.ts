@@ -1,17 +1,9 @@
 import type { Interface, NodeModel } from '@/api/types';
 import type { DeviceType as CatalogEntry } from '@/api/client';
-import { resolveDeviceType } from './deviceTypes';
-import type { PortType } from './deviceTypes';
+import { resolveDeviceType, type PortType } from './deviceTypes';
 
-/** `node.device_type_id` resolved against the caller's already-fetched
- *  /api/device-types list, if both are present — the real port/physical data
- *  that lets resolveDeviceType() skip its nos/kind heuristic (N4). */
-function packFor(
-  node: NodeModel,
-  deviceTypesById?: Map<string, CatalogEntry>,
-): CatalogEntry | undefined {
-  return node.device_type_id ? deviceTypesById?.get(node.device_type_id) : undefined;
-}
+/** The socket an interface sits in, for a node whose own interfaces are all that is known of its panel. */
+export const IFACE_PORT: Partial<Record<Interface['type'], PortType>> = { eth: 'rj45', sfp: 'sfp', sfp28: 'sfp28', qsfp: 'qsfp28', gpon: 'pon' };
 
 /** One physical port slot in on-screen ordinal order, for the device console's
  *  compact port strip. `iface` is the node's own interface at that ordinal, or null for an
@@ -24,29 +16,26 @@ export interface ConsolePort {
   iface: Interface | null;
 }
 
-/** The ports of a device in the order its 3D panel numbers them: zones at the left first, those at the right last. */
+/** The ports of a device in pack order, the order of the node's interfaces and of the 3D model's sockets. A generic node shows
+ *  the interfaces it has. */
 export function frontPortList(
   node: NodeModel,
   deviceTypesById?: Map<string, CatalogEntry>,
 ): ConsolePort[] {
-  const dt = resolveDeviceType(node.nos, node.kind, node.interfaces, packFor(node, deviceTypesById));
-  if (dt.front.isServerBezel) return [];
-
-  const at = { left: 0, fill: 1, right: 2 };
+  const pack = deviceTypesById?.get(node.device_type_id ?? '');
   const out: ConsolePort[] = [];
-  let ordinal = 0;
-  for (const zone of [...dt.front.portZones].sort((a, b) => at[a.align] - at[b.align])) {
-    for (const spec of zone.ports) {
-      for (let n = 0; n < spec.count; n++) {
-        out.push({
-          ordinal,
-          type: spec.type,
-          poeCapable: Boolean(spec.poe),
-          label: spec.label,
-          iface: node.interfaces[ordinal] ?? null,
-        });
-        ordinal++;
-      }
+  if (!pack) {
+    for (const iface of node.interfaces) {
+      const type = IFACE_PORT[iface.type];
+      if (type) out.push({ ordinal: out.length, type, poeCapable: false, iface });
+    }
+    return out;
+  }
+  let next = 0;
+  for (const spec of resolveDeviceType(node.kind, pack).ports) {
+    for (let n = 0; n < spec.count; n++) {
+      const iface = spec.service ? null : node.interfaces[next++] ?? null;
+      if (spec.type) out.push({ ordinal: out.length, type: spec.type, poeCapable: Boolean(spec.poe), label: spec.label, iface });
     }
   }
   return out;

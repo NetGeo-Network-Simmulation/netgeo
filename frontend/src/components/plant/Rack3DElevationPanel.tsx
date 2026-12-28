@@ -43,7 +43,7 @@ import { StillRefiner } from '@/lib/three/stillRefine';
 import { studioEnvironment } from '@/lib/three/surfaceDetail';
 import { cn } from '@/lib/cn';
 import { autoName } from '@/lib/mapDeploy';
-import { nodeWatts, overLengthCables, unplacedNodes, wattsByIconMap, wattsToBtu } from '@/lib/plant';
+import { overLengthCables, unplacedNodes, wattsToBtu } from '@/lib/plant';
 import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
 import { portCompatibility } from '@/lib/cablePorts';
 import { layoutRackInstalledNode } from '@/lib/rackTopologySync';
@@ -281,7 +281,6 @@ export function Rack3DElevationPanel() {
     queryFn: () => deviceTypesApi.list(),
     staleTime: Infinity,
   });
-  const wattsByIcon = useMemo(() => wattsByIconMap(deviceTypesQ.data), [deviceTypesQ.data]);
   // N4: id -> catalog entry, for resolving each node's device_type_id to real
   // pack port data (rack faceplate rendering, not a second /device-types fetch).
   const deviceTypesById = useMemo(
@@ -435,20 +434,16 @@ export function Rack3DElevationPanel() {
   // Power/heat for exactly the devices in the bays actually on screen — the
   // 2D panel rolls this up per site; comparing the same racks' watts in both
   // views is the apples-to-apples check (see QA doc).
-  // Same figure as the hardware panel's "Maximum" (backend rack power), so a pulled PSU shows here too; the
-  // datasheet estimate only stands in until the backend answers.
+  // Same figure as the hardware panel's "Maximum" (backend rack power), so a pulled PSU shows here too.
   const rackPowerQs = useQueries({
     queries: viewRackIds.map((id) => ({ queryKey: ['rack-power', id], queryFn: () => modulesApi.rackPower(id) })),
   });
   const sharedPower = rackPowerQs.flatMap((q, i) => (q.data?.warnings ?? []).filter((w) => w.code === 'power_shares_rack').map((w) => ({ rackId: viewRackIds[i]!, message: w.message ?? '' })));
-  const shownWatts = useMemo(() => {
-    const shown = new Set(viewRackIds);
-    if (rackPowerQs.length > 0 && rackPowerQs.every((q) => q.data)) {
-      return Math.round(rackPowerQs.reduce((sum, q) => sum + (q.data?.totals.max_w ?? 0), 0));
-    }
-    const nodes = (topoQ.data?.nodes ?? []).filter((n) => n.rack_id != null && shown.has(n.rack_id));
-    return nodes.reduce((sum, n) => sum + nodeWatts(n, wattsByIcon), 0);
-  }, [topoQ.data, viewRackIds, wattsByIcon, rackPowerQs]);
+  /** null until the backend has answered for every rack on screen. */
+  const shownWatts = rackPowerQs.length > 0 && rackPowerQs.every((q) => q.data)
+    ? Math.round(rackPowerQs.reduce((sum, q) => sum + (q.data?.totals.max_w ?? 0), 0)) : null;
+  const atLeast = rackPowerQs.some((q) => q.data?.lower_bound?.max_w);
+  const unweighed = rackPowerQs.reduce((sum, q) => sum + (q.data?.mass_unpublished ?? 0), 0);
   const cooling = useMemo(() => {
     const need = rackPowerQs.flatMap((q) => q.data?.cooling?.max ?? []), hold = need.flatMap((n) => (n.hold_min ? [n.hold_min] : []));
     if (!hold.length) return null;
@@ -456,7 +451,7 @@ export function Rack3DElevationPanel() {
     const worst = hold.reduce((m, h) => (h[1] < m[1] ? h : m));
     return {
       text: `${Math.round(need.reduce((s, n) => s + n.airflow_m3h, 0))} m³/h air, ${need.reduce((s, n) => s + n.tiles, 0)} perforated tiles`,
-      hint: `At full load. Without cooling the busiest rack's air reaches ${a.limit_c} °C in about ${[...new Set(worst)].join(' to ')} min. Assumes ${a.supply_c} °C supply, ${a.delta_t_k} K rise, ${a.underfloor_pa} Pa under the floor, tiles ${Math.round((a.tile_open_ratio ?? 0) * 100)} % open, ${a.room_m3_per_rack} m³ of room per rack.`,
+      hint: `At full load. Without cooling the busiest rack's air reaches ${a.limit_c} °C in about ${[...new Set(worst)].join(' to ')} min. Assumes ${a.supply_c} °C supply, ${a.delta_t_k} K rise, ${a.underfloor_pa} Pa under the floor, tiles ${Math.round((a.tile_open_ratio ?? 0) * 100)} % open, ${a.room_m3_per_rack} m³ of room per rack.${unweighed ? ` The steel of ${unweighed} devices is left out: their weight is not published.` : ''}`,
     };
   }, [rackPowerQs]);
 
@@ -3118,11 +3113,9 @@ export function Rack3DElevationPanel() {
           </span>
         )}
         <span className="text-fg" role="status" aria-live="polite">{status}</span>
-        {/* NG-PH3D P3: watts/BTU for exactly the two racks shown — same
-            nodeWatts()/wattsToBtu() the 2D panel's per-site rollup uses. */}
         <span className="flex items-center gap-1 text-[var(--ng-warning)]">
-          <Zap size={12} /> {shownWatts > 0
-            ? `${shownWatts} W, ${wattsToBtu(shownWatts)} BTU/hr`
+          <Zap size={12} /> {shownWatts === null ? '-- W' : shownWatts > 0
+            ? `${atLeast ? 'At least ' : ''}${shownWatts} W, ${wattsToBtu(shownWatts)} BTU/hr`
             : 'Power not published; unknown load excluded'}
         </span>
         {cooling && <span title={cooling.hint}>{cooling.text}</span>}

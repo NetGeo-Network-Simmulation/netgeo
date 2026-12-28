@@ -257,6 +257,11 @@
           "status": "V",
           "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/Installing-a-power-supply.html",
           "note": "Autoranging 100-240 VAC (350 W and 715 W modules)."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/hardware/install/b_c9300_hig/technical-specs.html",
+          "note": "1.2 kg, from the document read for dimensions."
         }
       }
     },

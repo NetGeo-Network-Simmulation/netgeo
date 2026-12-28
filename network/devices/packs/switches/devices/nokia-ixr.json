@@ -74,7 +74,7 @@
         "width_mm": 438.4,
         "depth_mm": 515,
         "height_mm": 43.2,
-        "weight_g": 6650,
+        "weight_kg": 6.65,
         "psu_slots": 2,
         "fan_tray_slots": 6
       },
@@ -225,6 +225,11 @@
           "status": "UNVERIFIED",
           "source": "https://onestore.nokia.com/asset/207599/",
           "note": "No drawing is read; connector and PSU/fan positions in the GLB are authored cues."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://onestore.nokia.com/asset/207599/",
+          "note": "6.65 kg, on the page read for the size."
         }
       },
       "datasheet_note": "Nokia 7220 IXR-D3L: 3.2 Tb/s FD, 32x100G QSFP28 + 2x10G SFP+, SR Linux; the SR Linux emulation default type ixr-d3l matches this platform."

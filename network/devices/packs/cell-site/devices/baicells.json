@@ -26,7 +26,7 @@
         "redundant": false,
         "note": "12 V DC 2 A adapter or PoE+ 802.3at; 20 W maximum system draw."
       },
-      "physical": {"ru": 0, "form_factor": "ceiling-wall-enb", "width_mm": 220, "depth_mm": 220, "height_mm": 48, "weight_g": 1500, "mount": "ceiling T-bar 9/16 or 15/16 inch, or wall"},
+      "physical": {"ru": 0, "form_factor": "ceiling-wall-enb", "width_mm": 220, "depth_mm": 220, "height_mm": 48, "weight_kg": 1.5, "mount": "ceiling T-bar 9/16 or 15/16 inch, or wall"},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf", "note": "Labelled H x W x D dimensions are 220 x 220 x 48 mm; weight is 1.5 kg."},
         "form_factor": {"status": "V", "source": "https://www.baicells.com/hubfs/Baicells%20Neutrino430%20Indoor%20eNB%20Installation%20Guide-BaiBLQ_5.0.x-01-1.pdf", "note": "Indoor ceiling T-bar or wall installation with a two-part mounting plate."},
@@ -42,6 +42,11 @@
           "status": "V",
           "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf",
           "note": "Status and source reused from this device's `power` provenance entry; the note above restates it."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.baicells.com/hubfs/Neutrino430%20eNB%20Data%20Sheet-BaiBLQ_5.0.x-01-1.pdf",
+          "note": "1.5 kg, on the page read for the size."
         }
       },
       "datasheet_note": "Neutrino430: two carriers, 4x250 mW, 2CC carrier aggregation or dual-cell 128+128 users, Band 48 3550-3700 MHz (Baicells primary sources, V for stated fields)."

@@ -1,10 +1,4 @@
-/**
- * NG-PH3D 3b-2: proves the §8.1-sourced per-SKU chassis override actually
- * reaches DeviceDef, and that a curated model whose dimensions are
- * UNVERIFIED (arista-7050cx3-32s) falls back to the generic default instead
- * — carrying the same "approximate shape" marker `def.generic` drives
- * elsewhere (faceTexture()'s dashed hachure border).
- */
+/** The size of a drawn device is the one in its pack; without one it is drawn at the default and marked approximate. */
 import { describe, expect, it } from 'vitest';
 import type { NodeModel, Rack, Topology } from '@/api/types';
 import type { DeviceType as CatalogEntry } from '@/api/client';
@@ -72,39 +66,30 @@ describe('plantAdapter — per-SKU chassis dimensions (§8.1)', () => {
     const adapted = adaptTopology(topology, ['r1'], new Map([[catalog.id, catalog]]))!;
     expect(adapted.racks[0]!.devices[0]!.h).toBe(6);
   });
-  it('a model with verified chassisMm (MikroTik CRS317) gets real body dims and no approximate marker', () => {
-    const topology: Topology = { nodes: [node('n1', 'routeros', 1)], links: [], racks: [rack] };
-    const adapted = adaptTopology(topology, ['r1'])!;
-    const dev = adapted.racks[0]!.devices.find((d) => d.id === 'n1')!;
-    expect(dev.bodyWidthM).toBeCloseTo(0.443, 5);
-    expect(dev.bodyDepthM).toBeCloseTo(0.224, 5);
-    expect(dev.chassisAsset).toBe('chassis-mikrotik-crs317');
-    expect(dev.generic).toBe(false);
+  const drawn = (physical: CatalogEntry['physical'], extra: Partial<CatalogEntry> = {}) => {
+    const catalog: CatalogEntry = { id: 'x:box', name: 'Box', category: 'wired', description: '', builtin: true, vendor: 'Cisco', physical, ...extra };
+    const topology: Topology = { nodes: [{ ...node('n1', 'ios', 1), device_type_id: 'x:box' }], links: [], racks: [rack] };
+    return adaptTopology(topology, ['r1'], new Map([[catalog.id, catalog]]))!.racks[0]!.devices[0]!;
+  };
+  it('draws the size the pack states', () => {
+    expect(drawn({ width_mm: 443, depth_mm: 224 })).toMatchObject({ bodyWidthM: 0.443, bodyDepthM: 0.224, generic: false });
+  });
+  it('marks a size nobody publishes, or one that is only estimated, as approximate', () => {
+    expect(drawn({ ru: 1 })).toMatchObject({ bodyWidthM: undefined, bodyDepthM: undefined, generic: true });
+    expect(drawn({ width_mm: 442, depth_mm: 65 }, { size_estimated: true }).generic).toBe(true);
+  });
+  it('cables the ports of a module after those of the chassis, and never a virtual interface', () => {
+    const catalog: CatalogEntry = { id: 'x:box', name: 'Box', category: 'wired', description: '', builtin: true, vendor: 'Cisco',
+      ports: [{ type: 'console', count: 1 }, { type: 'eth', count: 2 }, { type: 'wifi', count: 1 }] };
+    const iface = (name: string, type: string) => ({ id: name, node_id: 'n1', name, type }) as NodeModel['interfaces'][number];
+    const n = { ...node('n1', 'ios', 1), device_type_id: 'x:box',
+      interfaces: [iface('Gi1', 'eth'), iface('Gi2', 'eth'), iface('radio0', 'wifi'), iface('Te1', 'sfp'), iface('Loopback0', 'eth')] };
+    const dev = adaptTopology({ nodes: [n], links: [], racks: [rack] }, ['r1'], new Map([[catalog.id, catalog]]))!.racks[0]!.devices[0]!;
+    expect(dev.portNames).toEqual(['Gi1', 'Gi2', 'Te1']);
+    expect(dev.portGroups).toEqual([{ type: 'rj45', count: 2 }, { type: 'sfp28', count: 1 }]);
   });
 
-  it('a curated model with UNVERIFIED dims (Arista 7050CX3-32S) falls back to the generic default and is marked approximate', () => {
-    const topology: Topology = { nodes: [node('n2', 'eos', 1)], links: [], racks: [rack] };
-    const adapted = adaptTopology(topology, ['r1'])!;
-    const dev = adapted.racks[0]!.devices.find((d) => d.id === 'n2')!;
-    expect(dev.bodyWidthM).toBeUndefined();
-    expect(dev.bodyDepthM).toBeUndefined();
-    expect(dev.generic).toBe(true);
-  });
-
-  it('two verified models with different §8.1 numbers produce different body dims (CRS317 vs QFX5120)', () => {
-    const topology: Topology = {
-      nodes: [node('n1', 'routeros', 1), node('n4', 'junos', 2)],
-      links: [],
-      racks: [rack],
-    };
-    const adapted = adaptTopology(topology, ['r1'])!;
-    const crs317 = adapted.racks[0]!.devices.find((d) => d.id === 'n1')!;
-    const qfx = adapted.racks[0]!.devices.find((d) => d.id === 'n4')!;
-    expect(crs317.bodyWidthM).not.toBeCloseTo(qfx.bodyWidthM!, 3);
-    expect(crs317.bodyDepthM).not.toBeCloseTo(qfx.bodyDepthM!, 2);
-  });
-
-  it.each(['firewall', 'router', 'server'] as const)('a generic %s with no pack never borrows a NOS-matched switch SKU (RC4 F14)', (kind) => {
+  it.each(['switch', 'firewall', 'router', 'server', 'olt'] as const)('a %s with no catalog device is never drawn as a named product (RC4 F14)', (kind) => {
     const topology: Topology = { nodes: [{ ...node('fw', 'junos', 1), kind }], links: [], racks: [rack] };
     const dev = adaptTopology(topology, ['r1'])!.racks[0]!.devices[0]!;
     expect(dev.chassisAsset).toBeUndefined();

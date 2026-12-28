@@ -8,7 +8,8 @@ and a pack without `modules/` stay valid and behave exactly as before.
 
 Validator: `backend/app/services/device_pack_archive.py` (`check_device`,
 `check_module`, `validate_module_documents`), also run by
-`scripts/validate_packs.py` and the removable-pack installer.
+`scripts/validate_packs.py` and the removable-pack installer. The first also checks that every shipped size, weight and
+wattage names its maker's page (rules R1-R5 in its docstring, hosts in `network/devices/source_hosts.json`).
 Runtime rules: `backend/app/services/modules.py`. Rack budget:
 `backend/app/services/rack_power.py`.
 

@@ -96,7 +96,8 @@ def _power_first(node: Node, device: DeviceType | None) -> bool:
 
 
 def _weight_kg(device: DeviceType | None) -> float:
-    return float(((device.physical or {}) if device else {}).get("weight_kg") or 0)
+    physical = (device.physical or {}) if device else {}
+    return float(physical.get("weight_kg") or physical.get("weight_max_kg") or 0)
 
 
 def _fits(rack: Rack, node: Node) -> bool:

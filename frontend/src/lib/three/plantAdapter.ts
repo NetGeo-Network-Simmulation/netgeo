@@ -3,7 +3,7 @@
  * the `BuildOptions` the 2.5D scene builder (rack3d.ts) consumes. Replaces
  * the handoff prototype's hard-coded `FITOUT`/`LINKS` (NG-PH3D P1).
  *
- * Port ordinals are derived from `frontPortList()` (DeviceFaceplate.tsx)
+ * Port ordinals are derived from `frontPortList()` (rack/portList.ts)
  * — the same walk the 2D rack elevation already uses to place cable ends on
  * real ports — rather than a second port-layout implementation. rack3d's own
  * `portLayout()` only understands one port *type* per device and assigns
@@ -12,10 +12,10 @@
  * order in which a device type's real front-panel slots line up with
  * `node.interfaces`. That order is exactly what rack3d expects.
  */
-import type { Cable, CableMedia, Interface, LinkModel, NodeKind, NodeModel, PowerFeed, Rack, Topology } from '@/api/types';
+import type { Cable, CableMedia, LinkModel, NodeKind, NodeModel, PowerFeed, Rack, Topology } from '@/api/types';
 import type { DeviceType as CatalogEntry, ModuleType } from '@/api/client';
-import { frontPortList } from '@/components/rack/portList';
-import { DEVICE_TYPES, resolveDeviceType, type PortType as CatalogPortType } from '@/components/rack/deviceTypes';
+import { frontPortList, IFACE_PORT } from '@/components/rack/portList';
+import { resolveDeviceType, type PortType as CatalogPortType } from '@/components/rack/deviceTypes';
 import { chassisFamilyForDeviceSlug } from './bootAssets';
 import { emptyModuleFor, moduleAnchor } from './moduleAssets';
 import { DEFAULT_OUTLET_STANDARD } from './rackHardware';
@@ -62,16 +62,11 @@ const PASSIVE_KIND_BY_CLASS: Record<string, DeviceKind> = {
 export const PTYPE_MAP: Record<CatalogPortType, PortType> = {
   rj45: 'rj45',
   'console-rj45': 'rj45',
-  'mgmt-rj45': 'rj45',
   sfp: 'sfp28',
-  'sfp+': 'sfp28',
   sfp28: 'sfp28',
   qsfp28: 'qsfp28',
   pon: 'pon',
-  'console-usb': 'rj45',
   usb: 'rj45',
-  'drive-sff': 'bay',
-  'drive-lff': 'bay',
   lc: 'lc',
   c13: 'bay',
   c20: 'bay',
@@ -119,19 +114,17 @@ function hexNum(hex: string, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-const IFACE_PTYPE: Partial<Record<Interface['type'], PortType>> = { eth: 'rj45', sfp: 'sfp28', sfp28: 'sfp28', qsfp: 'qsfp28', gpon: 'pon' };
+const VIRTUAL_IFACE = /^(lo|vlan|br|bond|docker|tun|port-channel|irb)/i;
 
-/** A device's cableable ports in rack3d ordinal order. A drive-bay bezel has no front ports, so such a server's NICs (on its
- *  rear I/O panel) come straight from the node's interfaces; without this it could never be cabled in the plant. */
+/** A device's cableable ports in rack3d ordinal order: those of its panel, then those its modules and NICs add. */
 function cablePorts(node: NodeModel, deviceTypesById?: Map<string, CatalogEntry>): { ifaceId: string; name: string; type: PortType }[] {
-  const front = frontPortList(node, deviceTypesById);
-  if (front.length || node.kind !== 'server') {
-    return front.flatMap((port) => port.iface ? [{ ifaceId: port.iface.id, name: port.iface.name, type: PTYPE_MAP[port.type] ?? 'rj45' }] : []);
-  }
-  return (node.interfaces ?? []).flatMap((iface) => {
-    const type = IFACE_PTYPE[iface.type];
-    return type && !/^(lo|vlan|br|bond|docker|tun)/i.test(iface.name) ? [{ ifaceId: iface.id, name: iface.name, type }] : [];
+  const front = frontPortList(node, deviceTypesById).flatMap((port) => port.iface ? [{ iface: port.iface, type: PTYPE_MAP[port.type] }] : []);
+  const placed = new Set(front.map((port) => port.iface.id));
+  const added = (node.interfaces ?? []).flatMap((iface) => {
+    const type = placed.has(iface.id) ? undefined : IFACE_PORT[iface.type];
+    return type ? [{ iface, type: PTYPE_MAP[type] }] : [];
   });
+  return [...front, ...added].filter(({ iface }) => !VIRTUAL_IFACE.test(iface.name)).map(({ iface, type }) => ({ ifaceId: iface.id, name: iface.name, type }));
 }
 
 /** Real front-panel port families in left-to-right order — e.g. a switch's
@@ -251,7 +244,7 @@ function adaptRackDevices(
     if (cells.some((c) => occupied.has(c))) continue; // colliding placement — skip, don't crash
     for (const c of cells) occupied.add(c);
 
-    const dt = resolveDeviceType(node.nos, node.kind, node.interfaces, pack);
+    const dt = resolveDeviceType(node.kind, pack);
     const powerInlets = powerInletsForNode(node, pack, modulesById, powerFeeds);
     const chassisAsset = pack?.chassis_asset?.includes(':')
       ? pack.chassis_asset as `${string}:${string}`
@@ -278,15 +271,6 @@ function adaptRackDevices(
         : slot.accepts.includes('psu') && psuCount < 2 && psuSlots.length >= 2 ? 'amber' as const : 'green' as const;
       return [{ slotId: slot.id, state }];
     });
-    // True when `dt` is one of deviceTypes.ts's curated 9 real-model seeds
-    // (not a generic-* fallback, not a pack-sourced buildFromPack() entry)
-    // but its dimensions are UNVERIFIED (no `chassisMm`) — e.g.
-    // arista-7050cx3-32s. Scoped to seed membership so real device-pack
-    // nodes (which never carry chassisMm either) keep their existing
-    // "not generic" treatment; only the curated-but-unverified case here
-    // is new.
-    const isUnverifiedCuratedSeed = !dt.chassisMm
-      && DEVICE_TYPES.some((seed) => seed.slug === dt.slug && !seed.slug.startsWith('generic-'));
     const devicePorts = cablePorts(node, deviceTypesById);
     const orderedIfaceIds = devicePorts.map((port) => port.ifaceId);
     orderedIfaceIds.forEach((ifaceId, ordinal) => {
@@ -308,22 +292,14 @@ function adaptRackDevices(
       ports: orderedIfaceIds.length,
       portNames: devicePorts.map((port) => port.name),
       portGroups: orderedIfaceIds.length ? devicePortGroups(devicePorts) : undefined,
-      // dt.slug is 'generic-*' when resolveDeviceType() couldn't match a
-      // real curated model (see genericFor() there); isUnverifiedCuratedSeed
-      // covers the curated-but-dimensionally-unverified case (§8.1) — both
-      // get the same "approximate shape" marker (faceTexture()'s dashed
-      // hachure border).
-      generic: dt.slug.startsWith('generic-') || isUnverifiedCuratedSeed,
-      bodyWidthM: pack?.physical?.width_mm != null
-        ? pack.physical.width_mm / 1000
-        : dt.chassisMm ? dt.chassisMm.widthMm / 1000 : undefined,
-      weightKg: pack?.physical?.weight_kg ?? undefined,
-      bodyDepthM: pack?.physical?.depth_mm != null
-        ? pack.physical.depth_mm / 1000
-        : dt.chassisMm ? dt.chassisMm.depthMm / 1000 : undefined,
+      // drawn with the "approximate shape" border: no product, or one whose maker does not publish the size
+      generic: !pack || pack.generic || pack.size_estimated || pack.physical?.width_mm == null || pack.physical.depth_mm == null,
+      bodyWidthM: pack?.physical?.width_mm != null ? pack.physical.width_mm / 1000 : undefined,
+      weightKg: pack?.physical?.weight_kg ?? pack?.physical?.weight_max_kg ?? undefined,
+      bodyDepthM: pack?.physical?.depth_mm != null ? pack.physical.depth_mm / 1000 : undefined,
       rackMounted: dt.rackMounted,
       chassisAsset,
-      hasLcd: dt.front.hasLcd,
+      hasLcd: dt.hasLcd,
       moduleMounts,
       powerInlets,
       bayLeds,

@@ -61,8 +61,8 @@
         }
       ],
       "power": {
-        "typical_w": 400,
-        "max_w": 1100,
+        "typical_w": null,
+        "max_w": null,
         "psu": "redundant",
         "feed": "AC"
       },
@@ -91,12 +91,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
-          "note": "pack value 400 W is not confirmed: Dell publishes no single system wattage (depends on CPU/GPU/drive configuration); awaiting data decision."
+          "note": "value removed 2026-12-28 (was 400 W). pack value 400 W is not confirmed: Dell publishes no single system wattage (depends on CPU/GPU/drive configuration); awaiting data decision."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://www.dell.com/support/manuals/en-us/oth-r760/per760_ism_pub/psu-specifications?guid=guid-2903fb7d-7d40-42ec-b044-fa724d2ea2e1&lang=en-us",
-          "note": "pack value 1100 W is not confirmed: 1100 W is one PSU rating, not a system maximum; awaiting data decision."
+          "note": "value removed 2026-12-28 (was 1100 W). pack value 1100 W is not confirmed: 1100 W is one PSU rating, not a system maximum; awaiting data decision."
         },
         "psu": {
           "status": "V",
@@ -110,6 +110,7 @@
       "id": "generic-linux-host",
       "display_name": "Generic Linux Host (Endpoint)",
       "vendor": "Generic",
+      "generic": true,
       "vendor_options": [
         "Generic"
       ],
@@ -146,8 +147,8 @@
         }
       ],
       "power": {
-        "typical_w": 65,
-        "max_w": 150,
+        "typical_w": null,
+        "max_w": null,
         "psu": "single",
         "feed": "AC"
       },
@@ -161,6 +162,7 @@
       "id": "vm-host-hypervisor",
       "display_name": "VM Host / Hypervisor (Compute Node)",
       "vendor": "Generic",
+      "generic": true,
       "vendor_options": [
         "VMware",
         "Proxmox",
@@ -207,8 +209,8 @@
         }
       ],
       "power": {
-        "typical_w": 500,
-        "max_w": 1400,
+        "typical_w": null,
+        "max_w": null,
         "psu": "redundant",
         "feed": "AC"
       },
@@ -360,7 +362,7 @@
         {
           "pattern": "ocp-nic{n}",
           "count": 2,
-          "type": "eth",
+          "type": "qsfp",
           "speed_mbps": 100000,
           "role": "data-nic"
         }
@@ -373,7 +375,10 @@
       },
       "physical": {
         "ru": 2,
-        "form_factor": "2U-rackmount"
+        "form_factor": "2U-rackmount",
+        "width_mm": 435,
+        "depth_mm": 800,
+        "height_mm": 87
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "INSPUR-NF5280G7-CRPS-800W", "accepts": ["psu"], "hot_swappable": true},
@@ -412,6 +417,11 @@
           "status": "V",
           "source": "https://en.ieisystem.com/global/file/2025-01-23/1737615292677ff808181916b6855912019491f139055e38.pdf",
           "note": "NF5280G7 white paper (SHA-256 1aa3986e6093615441124c9ac4adc5092f3fe44d03d8cf09484d61a21b904d3d), Table 2-2 Availability and Serviceability, verbatim: 'Features 2 hot-swap PSUs with 1+1 redundancy.' Applies to psu1 and psu2; fan hot-swap is stated separately on the product page and stays unmarked."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://en.ieisystem.com/product/server/11232.html",
+          "note": "435 x 87 x 800 mm W x H x D without mounting ears."
         }
       },
       "datasheet_note": "NF5280G7: dual 4th/5th Gen Intel Xeon Scalable, 32 DDR5 DIMM, hingga 45 drive 2,5 inci atau 20 drive 3,5 inci, dan hingga 20 slot PCIe (IEIT SYSTEMS, V). Konsumsi daya sistem UNVERIFIED; angka vendor adalah rating PSU."
@@ -457,7 +467,7 @@
         {
           "pattern": "ocp-nic{n}",
           "count": 2,
-          "type": "eth",
+          "type": "qsfp",
           "speed_mbps": 100000,
           "role": "data-nic"
         }
@@ -470,7 +480,10 @@
       },
       "physical": {
         "ru": 2,
-        "form_factor": "2U-rackmount"
+        "form_factor": "2U-rackmount",
+        "width_mm": 447,
+        "depth_mm": 780,
+        "height_mm": 87.5
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "QCT-D55Q-2U-CRPS-800W", "accepts": ["psu"]},
@@ -504,6 +517,11 @@
           "status": "V",
           "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
           "note": "1+1 redundant hot-plug 80 Plus Titanium. The spec table lists 1600/2000/2700/3200 W while the overview lists 800/1600/2000/2700 W, so the individual rating is UNVERIFIED."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.qct.io/product/index/Server/rackmount-server/2U-Rackmount-Server/QuantaGridD55Q-2U",
+          "note": "447 x 87.5 x 780 mm W x H x D."
         }
       },
       "datasheet_note": "D55Q-2U: general-purpose 2U dengan dua Intel Xeon 6 hingga 350W, 32 DDR5 RDIMM atau 16 MRDIMM, empat pilihan storage depan, dedicated 1GbE management dan dua slot OCP 3.0 (qct.io product page 447 x 87,5 x 780 mm + QCT portfolio v16, V). Rating PSU individual dan kecepatan kartu OCP UNVERIFIED."
@@ -550,7 +568,7 @@
         {
           "pattern": "ocp-nic0",
           "count": 1,
-          "type": "eth",
+          "type": "qsfp",
           "speed_mbps": 200000,
           "role": "data-nic"
         }
@@ -563,7 +581,10 @@
       },
       "physical": {
         "ru": 2,
-        "form_factor": "2U-rackmount"
+        "form_factor": "2U-rackmount",
+        "width_mm": 438,
+        "depth_mm": 770.2,
+        "height_mm": 87
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "WIWYNN-SV328R-CRPS", "accepts": ["psu"]},
@@ -596,6 +617,11 @@
           "status": "V",
           "source": "https://www.wiwynn.com/products/19-inch/sv328r",
           "note": "Vendor specifies two redundant CRPS units; their rating is not published."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.wiwynn.com/products/19-inch/sv328r",
+          "note": "87 x 438 x 770.2 mm H x W x D."
         }
       },
       "datasheet_note": "SV328R: dual Ampere Altra 80-core, 32 DDR4 DIMM, 24 U.2 hot-plug NVMe/SATA bays, delapan slot PCIe 4.0 dan satu OCP NIC 3.0 (Wiwynn, V). Hubungan penerus langsung dari SV300G3 dan rating daya tetap UNVERIFIED."
@@ -656,7 +682,10 @@
       },
       "physical": {
         "ru": 3,
-        "form_factor": "3U-rackmount (scale-out hingga 9U dengan DirectFlash Shelf eksternal)"
+        "form_factor": "3U-rackmount (scale-out hingga 9U dengan DirectFlash Shelf eksternal)",
+        "width_mm": 481,
+        "depth_mm": 755,
+        "height_mm": 130
       },
       "power_supply": {"kind": "internal-unspecified", "count": 2, "input": "ac", "redundant": true, "note": "Two IEC 60320-C20 inlets, redundant; the Everpure datasheet prints no PSU wattage, part number or hot-swap statement, so no bays are modelled."},
       "field_provenance": {
@@ -685,6 +714,11 @@
           "status": "UNVERIFIED",
           "source": "https://netboxlabs.com/ndx/purestorage/purestorage-flasharray-x70-r5/",
           "note": "secondary only, checked 2026-10-25: 2 x IEC 60320-C20 inlets, redundant, from the NetBox community database (netboxlabs.com). purestorage.com (Everpure) FlashArray//X datasheet gives only whole-system typical/peak power (1,370-1,616 W for //X70 R5) and states no inlet type, PSU redundancy or management-port set."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://everpuredata.com/content/dam/pdf/en/datasheets/ds-flasharray-x.pdf",
+          "note": "5.12 x 18.94 x 29.72 in chassis, H x W x D."
         }
       },
       "datasheet_note": "FlashArray//X70 R5: hingga 2,5PB/2,2PiB effective capacity, hingga 658TB raw, NVMe-oF (FC/RoCE/TCP), 99,9999% availability (everpuredata.com PDF resmi + netboxlabs.com CC0, V + secondary only terkorroborasi). Host port FC/Ethernet 10-100G data path utama bersifat modular (kartu HBA), tidak dienumerasi. Rebrand Pure Storage->Everpure efektif 23 Feb 2026."
@@ -786,7 +820,7 @@
         "width_mm": 437,
         "depth_mm": 747,
         "height_mm": 43,
-        "weight_g": 14100,
+        "weight_kg": 14.1,
         "drive_bays_2_5in": 12,
         "fans": 8,
         "psu_slots": 2,
@@ -812,7 +846,12 @@
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "pack leaves typical_w null: Supermicro publishes only the 1000 W PSU rating; system draw depends on the CPU/DIMM/drive configuration."},
         "power_max_w": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "pack leaves max_w null: the 2x1000 W Titanium figure is a PSU rating, not maximum device draw; no whole-system maximum is published."},
         "exact_offsets": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/support/manuals/product/system/sys-112c-tn/Content/introduction/chassis-features/rear-view-sys-112c-tn.htm", "note": "Connector pitch and small service-I/O offsets are proportional visual cues."},
-        "brand_art": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Neutral authored materials; the vendor logo is a separate hideable mesh (trademark_pending), with no copied artwork, photo, texture or CAD."}
+        "brand_art": {"status": "UNVERIFIED", "source": "https://www.supermicro.com/en/products/system/clouddc/1u/sys-112c-tn", "note": "Neutral authored materials; the vendor logo is a separate hideable mesh (trademark_pending), with no copied artwork, photo, texture or CAD."},
+        "weight": {
+          "status": "V",
+          "source": "https://www.supermicro.com/support/manuals/product/system/sys-112c-tn/Content/appendix/system-specifications-sys-112c-tn.htm",
+          "note": "14.1 kg, on the page read for the size."
+        }
       },
       "datasheet_note": "SYS-112C-TN: current X14 CloudDC 1U successor, with Intel Xeon 6700/6500, twelve front bays and one AIOM slot (Supermicro primary sources)."
     },
@@ -841,7 +880,7 @@
         "width_mm": 438,
         "depth_mm": 710,
         "height_mm": 87.5,
-        "weight_g": 18400,
+        "weight_kg": 18.4,
         "drive_bays_3_5_or_2_5in": 12,
         "fans": 4,
         "psu_slots": 2,
@@ -872,7 +911,12 @@
         "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "pack leaves typical_w null: Gigabyte publishes only the 1600 W PSU rating; system draw depends on the configuration."},
         "power_max_w": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "pack leaves max_w null: the 2x1600 W Titanium figure is a PSU rating, not maximum device draw; no whole-system maximum is published."},
         "exact_offsets": {"status": "UNVERIFIED", "source": "https://download.gigabyte.com/FileList/Manual/server_manual_e_R264-S30-AAV1_v1.0.pdf.pdf", "note": "Connector pitch and small service-I/O offsets are proportional visual cues."},
-        "brand_art": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Neutral authored materials; the vendor logo is a separate hideable mesh (trademark_pending), with no copied artwork, photo, texture or CAD."}
+        "brand_art": {"status": "UNVERIFIED", "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1", "note": "Neutral authored materials; the vendor logo is a separate hideable mesh (trademark_pending), with no copied artwork, photo, texture or CAD."},
+        "weight": {
+          "status": "V",
+          "source": "https://www.gigabyte.com/ae/Enterprise/Rack-Server/R264-S30-AAV1",
+          "note": "18.4 kg, on the page read for the size."
+        }
       },
       "datasheet_note": "R264-S30-AAV1: current Xeon 6 2U single-socket equivalent to the removed R263-S30-AAH2 (Gigabyte primary sources)."
     },
@@ -891,10 +935,10 @@
       "ports": [
         {"pattern": "mgmt-a", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"},
         {"pattern": "mgmt-b", "count": 1, "type": "eth", "speed_mbps": 1000, "role": "mgmt"},
-        {"pattern": "cluster-ha-{n}", "count": 4, "type": "eth", "speed_mbps": 100000, "role": "cluster-ha"}
+        {"pattern": "cluster-ha-{n}", "count": 4, "type": "qsfp", "speed_mbps": 100000, "role": "cluster-ha"}
       ],
       "power": {"typical_w": 2434, "max_w": 3209, "psu": "redundant hot-swappable", "feed": "AC or DC; do not mix input types"},
-      "physical": {"ru": 4, "form_factor": "4U-rackmount HA pair", "width_mm": 447, "depth_mm": 876.3, "height_mm": 177.8, "weight_g": 53500, "drive_slots": 48, "controllers": 2},
+      "physical": {"ru": 4, "form_factor": "4U-rackmount HA pair", "width_mm": 447, "depth_mm": 876.3, "height_mm": 177.8, "weight_kg": 53.5, "drive_slots": 48, "controllers": 2},
       "slots": [
         {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl1", "default_module": "NETAPP-AFF-A90-PSU-AC", "accepts": ["psu"]},
         {"id": "psu2", "hot_swappable": true, "slot_type": "psu", "group": "power-ctrl1", "default_module": "NETAPP-AFF-A90-PSU-AC", "accepts": ["psu"]},
@@ -909,7 +953,17 @@
         "drive_slots": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html", "note": "Single chassis HA pair with 48 drive slots and two hot-swappable controllers."},
         "port_inventory": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/install-cable.html", "note": "Two controller management ports and four fixed 100GbE cluster/HA ports. Host adapter population is configurable and omitted."},
         "power": {"status": "V", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html", "note": "Vendor lists 8304 BTU/h typical and 10948 BTU/h worst case; converted at 3.412 BTU/h per watt and rounded to 2434/3209 W."},
-        "panel_offsets": {"status": "UNVERIFIED", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/install-hardware.html", "note": "Drive pitch, rear card population and neutral authored colours are proportional visual cues; no vendor artwork is copied."}
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/install-hardware.html", "note": "Drive pitch, rear card population and neutral authored colours are proportional visual cues; no vendor artwork is copied."},
+        "weight": {
+          "status": "V",
+          "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html",
+          "note": "53.5 kg, on the page read for the size."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://docs.netapp.com/us-en/ontap-systems/a70-90/a90-key-specifications.html",
+          "note": "4U, printed with the size."
+        }
       },
       "datasheet_note": "AFF A90 flagship A-series controller shelf: 4U HA pair, 48 drive slots and ONTAP (NetApp primary documentation)."
     },
@@ -926,10 +980,10 @@
       "default_mode": "sim",
       "emulation": {"available": false, "image": null, "ram_mb": null},
       "ports": [
-        {"pattern": "iscsi{n}", "count": 4, "type": "eth", "speed_mbps": 25000, "role": "storage", "note": "Representative standard 25GbE configuration; adapter count is configurable and UNVERIFIED."}
+        {"pattern": "iscsi{n}", "count": 4, "type": "sfp28", "speed_mbps": 25000, "role": "storage", "note": "Representative standard 25GbE configuration; adapter count is configurable and UNVERIFIED."}
       ],
-      "power": {"typical_w": 661, "max_w": null, "psu": "2x1500W redundant", "feed": "AC 100-127V or 200-240V"},
-      "physical": {"ru": 1, "form_factor": "1U-rackmount control enclosure", "width_mm": 482, "depth_mm": 876, "height_mm": 42.7, "weight_g": 18600, "nvme_edsff_slots": 12, "node_canisters": 2, "psu_slots": 2},
+      "power": {"typical_w": null, "max_w": null, "psu": "2x1500W redundant", "feed": "AC 100-127V or 200-240V"},
+      "physical": {"ru": 1, "form_factor": "1U-rackmount control enclosure", "width_mm": 482, "depth_mm": 876, "height_mm": 42.7, "weight_kg": 18.6, "nvme_edsff_slots": 12, "node_canisters": 2, "psu_slots": 2},
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "03GH925", "accepts": ["psu"]},
         {"id": "psu2", "slot_type": "psu", "group": "power", "default_module": "03GH925", "accepts": ["psu"]}
@@ -941,9 +995,19 @@
         "drive_slots": {"status": "V", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.2?topic=5600-system-overview", "note": "Twelve front NVMe EDSFF slots, two node canisters and two supplies."},
         "port_inventory": {"status": "UNVERIFIED", "source": "https://www.ibm.com/products/flashsystem-5600", "note": "10/25GbE is standard and the enclosure supports up to 16 I/O ports; the four-port 25GbE pack configuration is representative, not a fixed base population."},
         "power": {"status": "V", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "661 W measured example for 12 FCMs and four 32G FC adapters; each redundant PSU is rated 1500 W. No maximum system draw is published."},
-        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "pack value 661 W is not a typical rating: IBM lists it as a measured example for 12 FCMs and four 32G FC adapters; no typical figure is published."},
+        "power_typical_w": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "value removed 2026-12-28 (was 661 W). pack value 661 W is not a typical rating: IBM lists it as a measured example for 12 FCMs and four 32G FC adapters; no typical figure is published."},
         "power_max_w": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements", "note": "pack leaves max_w null: IBM publishes no maximum system draw; each redundant PSU is rated 1500 W."},
-        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.2?topic=5600-system-overview", "note": "Front/rear grouping is vendor-illustrated; exact pitch and neutral authored colours are visual cues."}
+        "panel_offsets": {"status": "UNVERIFIED", "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.2?topic=5600-system-overview", "note": "Front/rear grouping is vendor-illustrated; exact pitch and neutral authored colours are visual cues."},
+        "weight": {
+          "status": "V",
+          "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements",
+          "note": "18.6 kg, on the page read for the size."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.ibm.com/docs/en/flashsystem-5x00/9.1.3?topic=hardware-control-enclosure-environmental-requirements",
+          "note": "42.7 mm high, so it takes 1 rack unit(s) of 44.45 mm (EIA-310); derived."
+        }
       },
       "datasheet_note": "FlashSystem 5600 current 1U entry NVMe array with 12 FCM/SSD slots and active-active node canisters (IBM primary documentation)."
     },

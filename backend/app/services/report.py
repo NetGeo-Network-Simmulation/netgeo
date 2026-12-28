@@ -14,16 +14,19 @@ from string import Template
 from app.models import BomItem, FiberPath, LossBudget, Topology
 from app.services.fiber import loss_budget
 
-# ponytail: per-kind wattage estimate (mirrors the rack view's KIND_WATTS) —
-# swap for real chassis watts when the device library (NG-DL-01) exposes them.
-_KIND_WATTS = {
-    "router": 250, "switch": 150, "firewall": 200, "olt": 300,
-    "server": 400, "host": 100, "ap": 20, "cloud": 0,
-}
+
+def _watts(node, devices: dict | None) -> float | None:
+    """The draw its data sheet publishes (maximum first); None when it publishes none."""
+    dev = (devices or {}).get(node.device_type_id or "")
+    return (dev.power_watts_max or dev.power_watts_idle) if dev else None
 
 
-def _watts(kind: str) -> int:
-    return _KIND_WATTS.get(kind, 150)
+def _rack_draw(watts: list[float | None]) -> str:
+    known, missing = [w for w in watts if w is not None], watts.count(None)
+    if not known:
+        return "power not published" if missing else "0 W"
+    return f"{'at least ' if missing else ''}{sum(known):g} W · {round(sum(known) * 3.412)} BTU/hr" + (
+        f", {missing} without a published draw" if missing else "")
 
 
 def build_bom(topo: Topology, fiber_paths: list[FiberPath], devices: dict | None = None) -> list[BomItem]:
@@ -112,7 +115,8 @@ $sections
 
 
 def render_report_html(
-    project, topo: Topology, budgets: list[tuple[FiberPath, LossBudget]], bom: list[BomItem]
+    project, topo: Topology, budgets: list[tuple[FiberPath, LossBudget]], bom: list[BomItem],
+    devices: dict | None = None,
 ) -> str:
     """Assemble the print-ready project report (NG-CFG-02)."""
     secs: list[str] = []
@@ -125,7 +129,7 @@ def render_report_html(
     ]) + "</table>"))
 
     # device inventory
-    inv = _rows([[n.name, n.kind, n.nos, f"{_watts(n.kind)} W"] for n in topo.nodes]) if topo.nodes else ""
+    inv = _rows([[n.name, n.kind, n.nos, "not published" if (w := _watts(n, devices)) is None else f"{w:g} W"] for n in topo.nodes]) if topo.nodes else ""
     secs.append(_section("Device inventory",
         f"<table><tr><th>Name</th><th>Kind</th><th>NOS</th><th>Power</th></tr>{inv}</table>" if inv else _none()))
 
@@ -135,11 +139,10 @@ def render_report_html(
         for rack in topo.racks:
             placed = sorted((n for n in topo.nodes if n.rack_id == rack.id),
                             key=lambda n: n.ru_start or 0)
-            watts = sum(_watts(n.kind) for n in placed)
             rows = _rows([[f"U{n.ru_start}-U{(n.ru_start or 0) + (n.ru_span or 1) - 1}", n.name, n.kind] for n in placed])
             body = (f"<table><tr><th>RU</th><th>Device</th><th>Kind</th></tr>{rows}</table>"
                     if placed else _none("empty rack"))
-            blocks.append(f"<h3>{escape(rack.name)} ({rack.ru_height}U) — {watts} W · {round(watts * 3.412)} BTU/hr</h3>{body}")
+            blocks.append(f"<h3>{escape(rack.name)} ({rack.ru_height}U) — {_rack_draw([_watts(n, devices) for n in placed])}</h3>{body}")
         secs.append(_section("Rack sheets", "".join(blocks)))
     else:
         secs.append(_section("Rack sheets", _none()))
@@ -175,7 +178,7 @@ def project_report(project, topo: Topology, fiber_paths: list[FiberPath], device
     """BOM + rendered HTML for a project (reuses fiber loss_budget)."""
     bom = build_bom(topo, fiber_paths, devices)
     budgets = [(p, loss_budget(p)) for p in fiber_paths]
-    return bom, render_report_html(project, topo, budgets, bom)
+    return bom, render_report_html(project, topo, budgets, bom, devices)
 
 
 __all__ = ["build_bom", "project_report", "render_report_html"]

@@ -62,8 +62,8 @@
         }
       ],
       "power": {
-        "typical_w": 800,
-        "max_w": 2500,
+        "typical_w": null,
+        "max_w": null,
         "psu": "redundant-dc",
         "feed": "DC-48V"
       },
@@ -105,12 +105,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://media.ciena.com/documents/6500-D14_S14_DS.pdf",
-          "note": "pack value 800 W is not confirmed: system consumption is not published by vendor; reviewed 2026-10-10: left unchanged (not contradicted)."
+          "note": "value removed 2026-12-28 (was 800 W). pack value 800 W is not confirmed: system consumption is not published by vendor; reviewed 2026-10-10: left unchanged (not contradicted)."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://media.ciena.com/documents/6500-D14_S14_DS.pdf",
-          "note": "pack value 2500 W is not confirmed: the source gives maximum supply current (D14 redundant DC max 60 A), not watts; converting amps to watts would be a derived figure; reviewed 2026-10-10: left unchanged."
+          "note": "value removed 2026-12-28 (was 2500 W). pack value 2500 W is not confirmed: the source gives maximum supply current (D14 redundant DC max 60 A), not watts; converting amps to watts would be a derived figure; reviewed 2026-10-10: left unchanged."
         },
         "psu": {
           "status": "UNVERIFIED",
@@ -121,6 +121,11 @@
           "status": "UNVERIFIED",
           "source": "https://media.ciena.com/documents/6500-D14_S14_DS.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://media.ciena.com/documents/6500-D14_S14_DS.pdf",
+          "note": "577 x 443 x 280 mm H x W x D."
         }
       },
       "datasheet_note": "Ciena 6500-D14 shelf (13 RU, 577 x 443 x 280 mm H x W x D, 14 service card-carrying slots); platform DWDM/OTN backbone & metro; coherent 100/400G per lambda."
@@ -180,8 +185,8 @@
         }
       ],
       "power": {
-        "typical_w": 600,
-        "max_w": 1800,
+        "typical_w": null,
+        "max_w": null,
         "psu": "redundant-dc",
         "feed": "DC-48V"
       },
@@ -220,12 +225,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://www.nokia.com/asset/f/213394/",
-          "note": "pack value 600 W is not confirmed: power is not published by vendor in this document; shelf set to PSS-32 on 2026-10-10; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed)."
+          "note": "value removed 2026-12-28 (was 600 W). pack value 600 W is not confirmed: power is not published by vendor in this document; shelf set to PSS-32 on 2026-10-10; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed)."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://www.nokia.com/asset/f/213394/",
-          "note": "pack value 1800 W is not confirmed: power is not published by vendor in this document; shelf set to PSS-32 on 2026-10-10; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed)."
+          "note": "value removed 2026-12-28 (was 1800 W). pack value 1800 W is not confirmed: power is not published by vendor in this document; shelf set to PSS-32 on 2026-10-10; reviewed 2026-10-10: left unchanged (not contradicted, only unconfirmed)."
         },
         "psu": {
           "status": "UNVERIFIED",
@@ -236,6 +241,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.nokia.com/asset/f/213394/",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.nokia.com/asset/f/213394/",
+          "note": "PSS-32: 439 wide, 279 deep, 622 mm high."
         }
       },
       "datasheet_note": "Nokia 1830 PSS-32 shelf (14 RU, 622 x 439 x 279 mm H x W x D); ROADM metro; multi-degree WSS; add/drop fleksibel."
@@ -435,7 +445,7 @@
       ],
       "power": {
         "typical_w": null,
-        "max_w": 43.2,
+        "max_w": null,
         "psu": "single (DC terminal, konektor belakang)",
         "feed": "DC-48V"
       },
@@ -448,7 +458,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U-standalone"
+        "form_factor": "1U-standalone",
+        "width_mm": 440,
+        "depth_mm": 242.4,
+        "height_mm": 44.45
       },
       "optical": {
         "line_rate_per_lambda_gbps": 10.709,
@@ -461,9 +474,9 @@
             "note": "secondary only, checked 2026-10-25: 1U = 44.45 x 440 x 242.4 mm from manual section 4.2.2 (ANATEL filing mirror, fccid.io). Pack device is the 1U standalone combiner from the ANATEL technical manual (no part number bound); padtec.com.br lists several 8x2 ODU combiners with different mechanics (TCX22-1QQ-G0 and TCX22-1YY-D0 as \"1U Standalone\" in EOL notices, TCX22-HA as a card with 38 W maximum in its datasheet DSTTCX10G0518V1EN), so no padtec.com.br figure binds to this exact model."
           },
           "port_inventory": {
-            "status": "UNVERIFIED",
-            "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
-            "note": "8 SFP client ports and 2 network OTU2 10.709 Gb/s interfaces match (secondary only): https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF; pack console0 and mgmt-eth0 were not re-verified and are the pack's own interpretation of the GL and DCN ports; awaiting data decision."
+            "status": "V",
+            "source": "https://www.padtec.com.br/wp-content/uploads/2017/01/DSTTCX10G0518V1EN.pdf",
+            "note": "LightPad i6400G 10G ODU-XC 8x2 Combiner: two OTU2 network interfaces (XFP) and eight SFP/SFP+ client interfaces. The TCX22-HA shelf card draws at most 38 W; the 1U standalone unit is not listed."
           },
           "power_typical_w": {
             "status": "UNVERIFIED",
@@ -473,7 +486,7 @@
           "power_max_w": {
             "status": "UNVERIFIED",
             "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
-            "note": "secondary only, checked 2026-10-25: derived, not a vendor watt figure: the manual (ANATEL filing mirror) gives maximum 900 mA at -48 V, 900 mA x 48 V = 43.2 W. Pack device is the 1U standalone combiner from the ANATEL technical manual (no part number bound); padtec.com.br lists several 8x2 ODU combiners with different mechanics (TCX22-1QQ-G0 and TCX22-1YY-D0 as \"1U Standalone\" in EOL notices, TCX22-HA as a card with 38 W maximum in its datasheet DSTTCX10G0518V1EN), so no padtec.com.br figure binds to this exact model."
+            "note": "value removed 2026-12-28 (was 43.2 W). secondary only, checked 2026-10-25: derived, not a vendor watt figure: the manual (ANATEL filing mirror) gives maximum 900 mA at -48 V, 900 mA x 48 V = 43.2 W. Pack device is the 1U standalone combiner from the ANATEL technical manual (no part number bound); padtec.com.br lists several 8x2 ODU combiners with different mechanics (TCX22-1QQ-G0 and TCX22-1YY-D0 as \"1U Standalone\" in EOL notices, TCX22-HA as a card with 38 W maximum in its datasheet DSTTCX10G0518V1EN), so no padtec.com.br figure binds to this exact model."
           },
           "psu": {
             "status": "UNVERIFIED",
@@ -484,6 +497,11 @@
             "status": "UNVERIFIED",
             "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
             "note": "secondary only, checked 2026-10-25: Status and source reused from this device's `psu` provenance entry; the note above restates it."
+          },
+          "dimensions": {
+            "status": "V",
+            "source": "https://fccid.io/ANATEL/00127-09-01757/MANUAL-REV_8/95B6AF98-6026-4DCB-80DD-DF7FDCEDCF61/PDF",
+            "note": "Manual section 4.2.2, 1U: 440 wide, 242.4 deep, 44.45 mm high; the maker's manual as filed with the regulator."
           }
         },
       "datasheet_note": "Combiner 10Gb/s ODU-XC 8x2 G.709: 8 client (protocol-agnostic via SFP) -> 2 network OTU2 tunable C/L-band 50GHz; sensitivitas -24dBm pasca-FEC, OSNR 17dB; power -48VDC min-60V/maks-36V, konsumsi maks 900mA => derived 43.2W (manual teknis resmi Padtec REV 8 via filing ANATEL Brasil, V)."
@@ -531,7 +549,7 @@
         }
       ],
       "power": {
-        "typical_w": 60,
+        "typical_w": null,
         "max_w": 500,
         "psu": "redundant (-48VDC dual-feed atau opsi AC)",
         "feed": "DC-48V"
@@ -542,7 +560,10 @@
       },
       "physical": {
         "ru": 2,
-        "form_factor": "modular-chassis"
+        "form_factor": "modular-chassis",
+        "width_mm": 442,
+        "depth_mm": 269,
+        "height_mm": 87
       },
       "optical": {
         "channels": "1G-800G per kartu, evergreen hingga 38Tbps agregat platform (kartu servis tidak dimodelkan di sini)"
@@ -561,7 +582,7 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf",
-          "note": "pack value 60 W equals source empty-chassis DC consumption (72 W for AC), not a typical loaded figure; typical power is not published by vendor; . Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20251212165249id_/https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf (data sheet V.12, 10/2025); the live vendor URL returns 403 from the research machine.; reviewed 2026-10-10: left unchanged (not contradicted: 60 W is the empty-chassis DC figure and typical power is not published)."
+          "note": "value removed 2026-12-28 (was 60 W). pack value 60 W equals source empty-chassis DC consumption (72 W for AC), not a typical loaded figure; typical power is not published by vendor; . Read from the Wayback raw capture (id_) of the vendor URL: https://web.archive.org/web/20251212165249id_/https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf (data sheet V.12, 10/2025); the live vendor URL returns 403 from the research machine.; reviewed 2026-10-10: left unchanged (not contradicted: 60 W is the empty-chassis DC figure and typical power is not published)."
         },
         "power_max_w": {
           "status": "V",
@@ -577,6 +598,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.ekinops.com/images/resources/datasheets/02ds-ekinops360_chassis-ekinops.pdf",
+          "note": "442 wide, 269 mm deep (DC version), 87 mm high."
         }
       },
       "datasheet_note": "EKINOPS360 C200HC: 6 slot total (Slot Count 6; kartu manajemen PM_MNGT4-2), line rate 1G-800G per kartu (datasheet resmi V.12, 10/2025, via Wayback Machine karena ekinops.com 403 semua path langsung, V). Port aktual = chassis kosong + 1 kartu manajemen representatif -- lihat catatan di ports[]."
@@ -788,7 +814,9 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "modular-1U-shelf"
+        "form_factor": "modular-1U-shelf",
+        "width_mm": 430,
+        "depth_mm": 540
       },
       "optical": {
         "reach_km_typical": {
@@ -827,6 +855,11 @@
           "status": "V",
           "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.adtran.com/-/media/adva-main-site/resources/data-sheets/pdfs/fsp-3000-cloudconnect.pdf",
+          "note": "430 x 540 mm W x D x 1RU, the depth with the front cover."
         }
       },
       "datasheet_note": "FSP 3000 CloudConnect SH1R: 2 slot traffic + 2 slot manajemen, kapasitas hingga 800Gbit/s per shelf (techgardens.com mirror datasheet resmi ADVA 2017, secondary only, kop surat (c) ADVA Optical Networking verbatim). Dimensi depth 540mm* -- tanda bintang vendor berarti 'with front cover', BUKAN body polos -- lihat komentar chassisMm di deviceTypes.ts. Adtran sudah ada di pack OLT (brand sama, kategori produk beda)."

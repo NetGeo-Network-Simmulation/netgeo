@@ -59,8 +59,8 @@
         }
       ],
       "power": {
-        "typical_w": 1400,
-        "max_w": 3000,
+        "typical_w": null,
+        "max_w": null,
         "psu": "redundant",
         "feed": "AC/DC"
       },
@@ -117,12 +117,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
-          "note": "pack value 1400 W is not confirmed: system power is not published by vendor (Cisco refers to its power calculator)."
+          "note": "value removed 2026-12-28 (was 1400 W). pack value 1400 W is not confirmed: system power is not published by vendor (Cisco refers to its power calculator)."
         },
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/en/us/products/collateral/routers/asr-9000-series-aggregation-services-routers/data_sheet_c78-501767.html",
-          "note": "pack value 3000 W is not confirmed: system power is not published by vendor; 3000 W equals one V2 3 kW AC power module output (ASR-9006-AC-V2), not a system consumption figure."
+          "note": "value removed 2026-12-28 (was 3000 W). pack value 3000 W is not confirmed: system power is not published by vendor; 3000 W equals one V2 3 kW AC power module output (ASR-9006-AC-V2), not a system consumption figure."
         },
         "power_bundle": {
           "status": "V",
@@ -216,7 +216,8 @@
         "form_factor": "1U-fixed",
         "width_mm": 447,
         "depth_mm": 470,
-        "height_mm": 43.7
+        "height_mm": 43.7,
+        "weight_kg": 10.29
       },
       "slots": [
         {"id": "psu1", "hot_swappable": true, "slot_type": "psu", "position": "rear", "group": "power", "default_module": "JPSU-650W-AC-AO", "blank_part": "JNP-PWR-BLNK-1", "accepts": ["psu", "blank"]},
@@ -276,6 +277,16 @@
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/overview.html",
           "note": "Successor available: Juniper explicitly recommends MX301 / MX301-M (exact base SKU MX301-HW-BASE) as the upgrade (R-IND4 upgrade comparison). No MX204 end-of-sale notice was read, so the record is kept."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://apps.juniper.net/hct/product/MX204/hwspecs",
+          "note": "1.72 x 17.6 x 18.5 in H x W x D (43.7 x 447 x 469.9 mm); 519 mm deep with fans and supplies."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://apps.juniper.net/hct/product/MX204/hwspecs",
+          "note": "22.7 lb (10.29 kg) as shipped; 10.5 kg fully loaded."
         }
       },
       "datasheet_note": "MX204: 4x100G + 8x10G, full Internet table mampu; PE/peering ringkas. Successor available: Juniper recommends the MX301 (juniper-mx301-edge in this pack); no MX204 EoS notice was read."
@@ -331,7 +342,7 @@
         }
       ],
       "power": {
-        "typical_w": 45,
+        "typical_w": null,
         "max_w": 60,
         "psu": "dual",
         "feed": "AC"
@@ -369,12 +380,12 @@
         "power_typical_w": {
           "status": "UNVERIFIED",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf",
-          "note": "pack value 45 W is not confirmed: typical power is not published by vendor (31 W is the figure without add-ons)."
+          "note": "value removed 2026-12-28 (was 45 W). pack value 45 W is not confirmed: typical power is not published by vendor (31 W is the figure without add-ons)."
         },
         "power_max_w": {
-          "status": "UNVERIFIED",
-          "source": "https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf",
-          "note": "pack value 60 W conflicts with source 49 W (V, brochure): https://cdn.mikrotik.com/web-assets/product_files/CCR2004-1G-12S2XS_250452.pdf; the product page states 60 W: https://mikrotik.com/product/ccr2004_1g_12s_2xs; reviewed 2026-10-10: left unchanged (two vendor documents disagree and the pack value 60 W matches the product page (V) while the brochure says 49 W)."
+          "status": "V",
+          "source": "https://mikrotik.com/product/ccr2004_1g_12s_2xs",
+          "note": "60 W maximum on the product page (read 2026-12-28); the brochure prints 49 W, the higher figure is kept."
         },
         "psu": {
           "status": "V",
@@ -623,8 +634,7 @@
         "cooling": "passive",
         "usb2_ports": 1,
         "microsd_slots": 1,
-        "dc_jacks": 1,
-        "shelf_ru_convention": true
+        "dc_jacks": 1
       },
       "field_provenance": {
         "dimensions": {
@@ -701,6 +711,11 @@
           "status": "V",
           "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf",
           "note": "Successor available: the exact refresh E50UG names RB750Gr3 in the vendor comparison sheet (R-IND4). No RB750Gr3 end-of-sale notice was read, so the record is kept."
+        },
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://mikrotik.com/product/RB750Gr3",
+          "note": "Not rack equipment: 1 is the shelf space it takes in a rack here, not a figure of the maker."
         }
       },
       "datasheet_note": "hEX RB750Gr3: five GbE ports, USB 2.0 Type-A, microSD, DC jack plus passive PoE-in and passive cooling (MikroTik product page, brochure and manual, V inventory; axis and panel mapping are visual observations, not V). Successor available: the E50UG refresh (mikrotik-e50ug in this pack)."
@@ -769,6 +784,11 @@
           "status": "V",
           "source": "https://mikrotik.com/product/rb5009ug_s_in",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://mikrotik.com/product/rb5009ug_s_in",
+          "note": "220 x 125 x 22 mm."
         }
       },
       "datasheet_note": "RB5009 body 220x125x22mm, 7x1G + 1x2.5G + 1xSFP+ and USB-A: https://mikrotik.com/product/rb5009ug_s_in (V). K-79 supports up to four units in 1U: https://mikrotik.com/product/rb5009_mount and https://cdn.mikrotik.com/web-assets/product_files/K79_230513.pdf (V). Bracket thickness, holes and port pitch are proportional visual art, not measured dimensions."
@@ -833,7 +853,7 @@
       ],
       "power": {
         "typical_w": 34.2,
-        "max_w": 140,
+        "max_w": null,
         "psu": "internal AC; optional external secondary AC-DC/DC-DC",
         "feed": "AC/DC"
       },
@@ -893,7 +913,7 @@
         "power_max_w": {
           "status": "UNVERIFIED",
           "source": "https://www.cisco.com/c/dam/en/us/products/collateral/routers/secure-routers/8200-series-secure-routers-ds.pdf",
-          "note": "140 W is the default internal AC power supply rating, not the maximum device draw; the datasheet publishes only typical power (34.20 W). Value kept as the PSU ceiling only."
+          "note": "value removed 2026-12-28 (was 140 W). 140 W is the default internal AC power supply rating, not the maximum device draw; the datasheet publishes only typical power (34.20 W). Value kept as the PSU ceiling only."
         },
         "psu": {
           "status": "V",
@@ -912,6 +932,7 @@
       "id": "vyos-virtual-router",
       "display_name": "VyOS Virtual Router",
       "vendor": "VyOS",
+      "generic": true,
       "vendor_options": [
         "VyOS",
         "generic-x86"
@@ -948,8 +969,8 @@
         }
       ],
       "power": {
-        "typical_w": 0,
-        "max_w": 0,
+        "typical_w": null,
+        "max_w": null,
         "psu": "n/a",
         "feed": "virtual"
       },
@@ -1059,6 +1080,7 @@
       "id": "generic-cpe-router",
       "display_name": "Generic CPE Router (Pelanggan)",
       "vendor": "Generic",
+      "generic": true,
       "vendor_options": [
         "MikroTik",
         "Huawei",
@@ -1108,8 +1130,8 @@
         }
       ],
       "power": {
-        "typical_w": 12,
-        "max_w": 18,
+        "typical_w": null,
+        "max_w": null,
         "psu": "single",
         "feed": "AC-adapter"
       },
@@ -1207,7 +1229,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U rackmount, 443x285x45mm"
+        "form_factor": "1U rackmount, 443x285x45mm",
+        "width_mm": 443,
+        "depth_mm": 285,
+        "height_mm": 45
       },
       "field_provenance": {
         "ru": {
@@ -1239,6 +1264,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.draytek.com/products/vigor3912/",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.draytek.com/products/vigor3912/",
+          "note": "443 x 285 x 45 mm."
         }
       },
       "datasheet_note": "V — DrayTek Vigor3912 product page and panel diagram. Current 10G enterprise gateway and direct successor refresh for the EoS Vigor3910; DrayOS is closed firmware, not white-box."
@@ -1464,7 +1494,7 @@
         "width_mm": 436,
         "depth_mm": 609.6,
         "height_mm": 87.7,
-        "weight_g": 15190
+        "weight_kg": 15.19
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "accepts": ["psu"]},
@@ -1514,6 +1544,16 @@
           "status": "V",
           "source": "https://www.ufispace.com/files/1g/UfiSpace-S9600-72XC-Hardware-Installation-Guide.pdf",
           "note": "Fan modules: 3+1 redundant (four) hot-swappable FRUs, pre-installed; the module part number is not printed."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.ufispace.com/files/1g/UfiSpace-S9600-72XC-Hardware-Installation-Guide.pdf",
+          "note": "Hardware Installation Guide R1.8: S9600-72XC requires 2RU; chassis 436 x 609.6 x 87.7 mm. The guide's dimension table labels the row S9701-82DC, with identical numbers to the S9600-72XC datasheet."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.ufispace.com/files/3S/UfiSpace-Open-Aggregation-Router-S9600-72XC-Datasheet.pdf",
+          "note": "15.19 kg (33.49 lb) without FRUs."
         }
       },
       "datasheet_note": "V — UfiSpace S9600-72XC Datasheet resmi + Hardware Installation Guide resmi (rev R1.8, tabel dimensi melabeli chassis \"S9701-82DC\" — nama part internal ODM identik). Mendukung full SRv6; BGP/OSPF/IS-IS/VXLAN bergantung NOS pihak ketiga yang di-load via ONIE (white-box, tidak ada NOS bundel tetap)."
@@ -1565,7 +1605,10 @@
       },
       "physical": {
         "ru": 1,
-        "form_factor": "1U rackmount, 450x640x43.1mm, berat unpackaged 10,55kg (13,62kg dgn 2 PSU AC)"
+        "form_factor": "1U rackmount, 450x640x43.1mm, berat unpackaged 10,55kg (13,62kg dgn 2 PSU AC)",
+        "width_mm": 450,
+        "depth_mm": 640,
+        "height_mm": 43.1
       },
       "slots": [
         {"id": "psu1", "slot_type": "psu", "group": "power", "default_module": "XN-ACPWR-1600W-F", "accepts": ["psu"]},
@@ -1622,6 +1665,11 @@
           "status": "V",
           "source": "https://www.extremenetworks.com/support/end-of-sale-and-end-of-support-products",
           "note": "EoS/EoL: official Extreme end-of-sale listing dated 2024-09-09. The vendor-named replacement is 8820-40C (including exact airflow and power variants; ordering IDs in https://documentation.extremenetworks.com/release_notes/slxos/20xx/20.6.2c/SLX-OS_20.6.2c-releasenotes-rev-aa.pdf). R-IND4 gives no envelope, port or power facts for the 8820-40C, so this record is marked rather than replaced."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://documentation.extremenetworks.com/slxos/hw/20.2.1/slx9740/downloads/slx9740-installguide.pdf",
+          "note": "Weights and Physical Dimensions: 450 x 640 x 43.1 mm."
         }
       },
       "datasheet_note": "V — Extreme SLX 9740 Data Sheet resmi + Hardware Installation Guide resmi (9036696-01). BGP/OSPF/IS-IS + EVPN-VXLAN + MPLS/VPLS didukung eksplisit sebagai fitur tetap (bukan tergantung NOS pihak ketiga). 40C (1U) dipilih atas 80C (2U) sebagai konfigurasi acuan. EoS/EoL: Extreme end-of-sale listing dated 2024-09-09; vendor-named replacement 8820-40C is not yet specified in the pack. See lifecycle provenance."
@@ -1706,7 +1754,7 @@
         "width_mm": 442.4,
         "depth_mm": 285.6,
         "height_mm": 43.7,
-        "weight_g": 3900
+        "weight_kg": 3.9
       },
       "field_provenance": {
         "dimensions": {
@@ -1743,6 +1791,11 @@
           "status": "V",
           "source": "https://dl.ubnt.com/ds/udm-pro.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://dl.ubnt.com/ds/udm-pro.pdf",
+          "note": "3.9 kg, on the page read for the size."
         }
       },
       "datasheet_note": "V — Ubiquiti Datasheet UDM-Pro resmi (dl.ubnt.com). IDS/IPS throughput 3,5 Gbps (diukur iPerf3). Detail protokol routing dinamis (BGP/OSPF) TIDAK dicantumkan di datasheet ini. NOS: UniFi OS, firmware tertutup, bukan white-box."
@@ -1810,7 +1863,7 @@
         "kind": "fixed-internal",
         "note": "Power-feed count and rating are not published in the cited sources; the M2 research reads dual redundant feeds as internal (no FRU part)."
       },
-      "physical": {"ru": 1, "form_factor": "1U 19-inch hardened rackmount", "width_mm": 444, "depth_mm": 250, "height_mm": 44, "weight_g": 4100, "redundant_fans": true},
+      "physical": {"ru": 1, "form_factor": "1U 19-inch hardened rackmount", "width_mm": 444, "depth_mm": 250, "height_mm": 44, "weight_kg": 4.1, "redundant_fans": true},
       "field_provenance": {
         "dimensions": {"status": "V", "source": "https://www.ericsson.com/en/portfolio/networks/ericsson-radio-system/mobile-transport/router/router-6671", "note": "44 x 444 x 250 mm (H x W x D), 4.1 kg, 1RU 19-inch rackmount."},
         "port_inventory": {"status": "V", "source": "https://www.ericsson.com/en/mobile-transport/latest-5g-transport", "note": "12 x 1/10/25GE, 4 x 1/10GE and 4 x 1GE combo SFP/RJ45; combo positions are not double-counted."},
@@ -1826,6 +1879,16 @@
           "status": "UNVERIFIED",
           "source": "https://www.ericsson.com/4959a8/assets/global/eridoc/1747456/1-28701-FGC1014277UEN.pdf",
           "note": "Status and source reused from this device's `psu` provenance entry; the note above restates it."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.ericsson.com/en/portfolio/networks/ericsson-radio-system/mobile-transport/router/router-6671",
+          "note": "4.1 kg, on the page read for the size."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.ericsson.com/en/portfolio/networks/ericsson-radio-system/mobile-transport/router/router-6671",
+          "note": "1U, printed with the size."
         }
       },
       "datasheet_note": "Router 6671 is a current hardened 1RU cell-site router; wattage and PSU topology intentionally remain null/UNVERIFIED."
@@ -1906,7 +1969,7 @@
         "width_mm": 443,
         "depth_mm": 510,
         "height_mm": 44,
-        "weight_g": 11200,
+        "weight_kg": 11.2,
         "fans": 5,
         "redundant_fans": true,
         "airflow": "front-to-back",
@@ -1974,6 +2037,11 @@
           "status": "UNVERIFIED",
           "source": "https://www.ericsson.com/en/portfolio/networks/ericsson-radio-system/mobile-transport/router/router-6678",
           "note": "Listed in the current Ericsson portfolio (datasheet dated Mar 2025); no end-of-sale notice was found, but a formal lifecycle statement was not read."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.ericsson.com/495bda/assets/global/eridoc/2152836/1-28701-FGC1014215UEN.pdf",
+          "note": "11.2 kg, on the page read for the size."
         }
       },
       "datasheet_note": "Ericsson Router 6678 current 1RU mobile-transport aggregation router. Converted from R-IND2 closure 2026-10-17; no GLB chassis yet."
@@ -2047,7 +2115,7 @@
         "width_mm": 440,
         "depth_mm": 450,
         "height_mm": 44.5,
-        "weight_g": 11580,
+        "weight_kg": 11.58,
         "psu_slots": 2,
         "fan_tray_slots": 6
       },
@@ -2193,6 +2261,11 @@
           "status": "V",
           "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/overview.html",
           "note": "Current: Juniper recommends MX301 (exact base SKU MX301-HW-BASE) as the upgrade for the MX204 (R-IND4 upgrade comparison, 2026-10-17)."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.juniper.net/documentation/us/en/hardware/mx301/topics/concept/overview.html",
+          "note": "11.58 kg, on the page read for the size."
         }
       },
       "datasheet_note": "MX301-HW-BASE: compact 1U PE router, 4 x 400G + 6 x 100G + 16 x 50G, vendor-recommended MX204 upgrade. Converted from R-IND4 2026-10-17; chassis GLB added (GLB-IND2)."
@@ -2264,8 +2337,7 @@
         "cooling": "passive",
         "usb_ports": 1,
         "microsd_slots": 0,
-        "dc_jacks": 1,
-        "shelf_ru_convention": true
+        "dc_jacks": 1
       },
       "field_provenance": {
         "dimensions": {
@@ -2342,6 +2414,11 @@
           "status": "V",
           "source": "https://mikrotik.com/product/hex_2024",
           "note": "Current exact refresh of the RB750Gr3; the vendor comparison sheet names RB750Gr3 as the predecessor."
+        },
+        "ru": {
+          "status": "UNVERIFIED",
+          "source": "https://cdn.mikrotik.com/web-assets/product_files/E50UG_241013.pdf",
+          "note": "Not rack equipment: 1 is the shelf space it takes in a rack here, not a figure of the maker."
         }
       },
       "datasheet_note": "E50UG hEX refresh: 113 x 89 x 28 mm router, RouterOS v7, EN7523 Ethernet switch chip, five GbE RJ45, USB-A, external 24 V adapter plus DC jack/passive PoE-in, passive cooling, no microSD or removable PSU/fan. Official front photo measured for panel positions (verified)."
