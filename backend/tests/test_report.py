@@ -82,3 +82,11 @@ async def test_bom_one_line_per_device_model(client):
     model = next(i for i in rows if i["item"] != "router")
     assert model["qty"] == 2 and "CCR2004" in model["item"].upper()
     assert next(i for i in rows if i["item"] == "router")["qty"] == 1
+
+
+def test_report_draw_is_the_data_sheets_or_says_it_is_not_published():
+    from app.services.report import _rack_draw
+
+    assert _rack_draw([100, 40]) == "140 W · 478 BTU/hr"
+    assert _rack_draw([100, None]) == "at least 100 W · 341 BTU/hr, 1 without a published draw"
+    assert _rack_draw([None]) == "power not published"

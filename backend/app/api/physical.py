@@ -41,7 +41,7 @@ from app.services.physical import (
     unracked_nodes_by_site,
 )
 from app.services.power_graph import is_power_plant, psu_inlets, without_supply
-from app.services.rack_power import rack_power
+from app.services.rack_power import equipment_mass, rack_power
 from app.services.room import room_state, runtime_min
 from app.services.room_products import floor_tiles, products
 from app.store import MemoryRepository
@@ -114,7 +114,7 @@ async def _site_state(r: MemoryRepository, site: Site):
     loads = {k: v["totals"]["max_w"] for k, v in reports.items()}
     load = sum(loads.values())
     racked = [(n, devices.get(n.device_type_id or "")) for n in topo.nodes if n.rack_id in here]
-    mass = sum(float((d.physical or {}).get("weight_kg") or 0) for _n, d in racked if d)
+    mass, unweighed = equipment_mass(d for _n, d in racked)
     state = room_state(site.room, load, mass, len(racks), {k.name: loads[k.id] for k in racks})
     dark = set(site.room.dark) if site.room else set()   # what the room took down still counts as installed backup
     own = {n.rack_id for n, d in racked if d and (d.power_source or {}).get("kind") in BACKED_UP and (n.power_state == "on" or n.id in dark)}
@@ -130,7 +130,8 @@ async def _site_state(r: MemoryRepository, site: Site):
         empty = {k for k in own if (m := own_runtime_min([(n, d) for n, d in racked if n.rack_id == k], loads[k], reports[k])) is not None and spent >= m}
         own -= empty
     own |= {k for k, s in fed.items() if s & own}
-    return {**state, "backed_up": len(own)}, [n for n, _d in racked if n.rack_id not in own]
+    return {**state, "backed_up": len(own), "mass_unpublished": unweighed,
+            "lower_bound": any(v["lower_bound"]["max_w"] for v in reports.values())}, [n for n, _d in racked if n.rack_id not in own]
 
 
 async def _follow_power(r: MemoryRepository, site: Site, dark: list[str]) -> Site:

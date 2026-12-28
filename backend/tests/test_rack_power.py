@@ -195,3 +195,11 @@ def test_external_adapter_dc_device_is_ac_side_no_mismatch():
     assert out["power_domain_mismatches"] == []
     bare = DeviceType(id="a:dc", name="dc", power_supply={"kind": "fixed", "count": 1, "input": "dc"})
     assert len(rack_power(RACK, [node("d", "a:dc")], {"a:dc": bare}, CAT)["power_domain_mismatches"]) == 1
+
+
+def test_a_total_that_misses_figures_says_so():
+    weighed = device("a:ok", 10, 20).model_copy(update={"physical": {"weight_kg": 5}})
+    known = run([node("n1", "a:ok")], [weighed])
+    assert (known["lower_bound"], known["mass_unpublished"]) == ({"typical_w": False, "max_w": False}, 0)
+    out = run([node("n1", "a:ok"), node("n2", "a:none"), node("n3", None)], [weighed, device("a:none")])
+    assert (out["lower_bound"], out["mass_unpublished"]) == ({"typical_w": True, "max_w": True}, 2)

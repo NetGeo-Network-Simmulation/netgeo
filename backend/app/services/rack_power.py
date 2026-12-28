@@ -12,6 +12,7 @@ are class-level estimates, not vendor data, so they are reported the same way.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from app.models import Node, PowerFeed, Rack
@@ -62,6 +63,12 @@ def _redundancy(rated: list[float], load: float | None, slots_empty: int) -> dic
     two_n = len(rated) >= 2 and len(rated) % 2 == 0 and sum(ordered[:len(rated) // 2]) >= load
     status = "insufficient" if cap < load else "redundant" if n_plus_1 else "non-redundant"
     return {**out, "status": status, "n_plus_1": n_plus_1, "two_n": two_n}
+
+
+def equipment_mass(devices: Iterable[DeviceType | None]) -> tuple[float, int]:
+    """Sum of the published masses (kg), and how many of the devices have none: the sum is then a lower bound."""
+    masses = [((d.physical or {}) if d else {}).get("weight_kg") for d in devices]
+    return sum(float(m) for m in masses if m), sum(1 for m in masses if not m)
 
 
 def node_power(node: Node, device: DeviceType | None, catalog: Catalog, unknown: list) -> dict:
@@ -362,7 +369,8 @@ def rack_power(rack: Rack, nodes: list[Node], devices: dict[str, DeviceType], ca
         "power_domain_source": "rectifier-in-rack" if has_plant else "configured",
         "power_domain_mismatches": mismatches,
     }
-    mass = sum(float(((devices[n.device_type_id].physical or {}) if n.device_type_id in devices else {}).get("weight_kg") or 0) for n in mine)
+    out["lower_bound"] = {basis: any(basis in u["field"] for u in unknown) for basis in ("typical_w", "max_w")}
+    mass, out["mass_unpublished"] = equipment_mass(devices.get(n.device_type_id or "") for n in mine)
     out["cooling"] = rack_cooling(typical, max_w, mass)
     load = max_w or typical
     out["headroom"] = {"power": _headroom("power", rack.power_capacity_w, load, warnings),

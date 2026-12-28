@@ -135,6 +135,9 @@ class DeviceType(BaseModel):
     )
 
 
+    size_estimated: bool = Field(default=False, description="The size is not from the maker: kept only to draw the model")
+    generic: bool = Field(default=False, description="Vendor-neutral stand-in, not a product: no size, weight or draw")
+
     # Library facets (UX-BE, UI-1 gaps) — typed, derived from the pack data, never guessed.
     # evidence_tier: V = every provenance field is vendor-primary, Unverified = none is,
     # Mixed = some are or any is secondary (V(2nd)); Core = built-in/custom, no pack provenance.
@@ -170,20 +173,18 @@ _IF_MIB_OIDS = {
     "ifHCInOctets": "1.3.6.1.2.1.31.1.1.1.6",
 }
 
-# Power figures are representative per device *class* (idle / max rated draw,
-# watts) drawn from typical datasheet ranges — not per-SKU precision. Good
-# enough for rack power/heat rollups; see docs/research/rack-device-ui.md.
+# A built-in type names a kind of device, not a product: nobody publishes its draw, so it states none.
 _BUILTIN: list[DeviceType] = [
-    DeviceType(id="builtin-ap",      name="Access Point",   category="wireless",        icon="ap",      description="802.11 wireless access point",                builtin=True, power_watts_idle=7,   power_watts_max=15,  snmp_oids=_IF_MIB_OIDS),
-    DeviceType(id="builtin-cpe",     name="CPE",            category="wireless",        icon="cpe",     description="Customer-premises equipment (wireless)",       builtin=True, power_watts_idle=6,   power_watts_max=12,  snmp_oids=_IF_MIB_OIDS),
-    DeviceType(id="builtin-tower",   name="Tower",          category="wireless",        icon="tower",   description="Cellular / backhaul tower",                   builtin=True, power_watts_idle=150, power_watts_max=400, snmp_oids=_IF_MIB_OIDS, placement="outdoor"),
-    DeviceType(id="builtin-switch",  name="Switch",         category="wired",           icon="switch",  description="Layer-2 Ethernet switch",                     builtin=True, power_watts_idle=20,  power_watts_max=60,  snmp_oids=_IF_MIB_OIDS),
-    DeviceType(id="builtin-router",  name="Router",         category="wired",           icon="router",  description="Layer-3 IP router",                           builtin=True, power_watts_idle=40,  power_watts_max=120, snmp_oids=_IF_MIB_OIDS),
-    DeviceType(id="builtin-olt",     name="OLT",            category="fiber",           icon="olt",     description="Optical Line Terminal (PON/GPON headend)",    builtin=True, power_watts_idle=150, power_watts_max=350, snmp_oids=_IF_MIB_OIDS),
-    DeviceType(id="builtin-onu",     name="ONU/ONT",        category="fiber",           icon="onu",     description="Optical Network Unit / Terminal (subscriber)", builtin=True, power_watts_idle=5,   power_watts_max=12,  snmp_oids=_IF_MIB_OIDS),
-    DeviceType(id="builtin-fw",      name="Firewall",       category="security",        icon="fw",      description="Stateful packet-filter / NGFW",               builtin=True, power_watts_idle=30,  power_watts_max=90,  snmp_oids=_IF_MIB_OIDS),
-    DeviceType(id="builtin-server",  name="Server",         category="infrastructure",  icon="server",  description="Physical or virtual server",                  builtin=True, power_watts_idle=150, power_watts_max=450, snmp_oids=_IF_MIB_OIDS),
-    DeviceType(id="builtin-cloud",   name="Cloud / Internet", category="infrastructure", icon="cloud",  description="Internet gateway / cloud-uplink node",        builtin=True, power_watts_idle=0,   power_watts_max=0),
+    DeviceType(id="builtin-ap",      name="Access Point",   category="wireless",        icon="ap",      description="802.11 wireless access point",                builtin=True, snmp_oids=_IF_MIB_OIDS),
+    DeviceType(id="builtin-cpe",     name="CPE",            category="wireless",        icon="cpe",     description="Customer-premises equipment (wireless)",       builtin=True, snmp_oids=_IF_MIB_OIDS),
+    DeviceType(id="builtin-tower",   name="Tower",          category="wireless",        icon="tower",   description="Cellular / backhaul tower",                   builtin=True, snmp_oids=_IF_MIB_OIDS, placement="outdoor"),
+    DeviceType(id="builtin-switch",  name="Switch",         category="wired",           icon="switch",  description="Layer-2 Ethernet switch",                     builtin=True, snmp_oids=_IF_MIB_OIDS),
+    DeviceType(id="builtin-router",  name="Router",         category="wired",           icon="router",  description="Layer-3 IP router",                           builtin=True, snmp_oids=_IF_MIB_OIDS),
+    DeviceType(id="builtin-olt",     name="OLT",            category="fiber",           icon="olt",     description="Optical Line Terminal (PON/GPON headend)",    builtin=True, snmp_oids=_IF_MIB_OIDS),
+    DeviceType(id="builtin-onu",     name="ONU/ONT",        category="fiber",           icon="onu",     description="Optical Network Unit / Terminal (subscriber)", builtin=True, snmp_oids=_IF_MIB_OIDS),
+    DeviceType(id="builtin-fw",      name="Firewall",       category="security",        icon="fw",      description="Stateful packet-filter / NGFW",               builtin=True, snmp_oids=_IF_MIB_OIDS),
+    DeviceType(id="builtin-server",  name="Server",         category="infrastructure",  icon="server",  description="Physical or virtual server",                  builtin=True, snmp_oids=_IF_MIB_OIDS),
+    DeviceType(id="builtin-cloud",   name="Cloud / Internet", category="infrastructure", icon="cloud",  description="Internet gateway / cloud-uplink node",        builtin=True),
 ]
 
 # Runtime-mutable store for operator-added custom types
@@ -365,7 +366,15 @@ def _device_json_to_type(pack_id: str, dev: dict, manifest: dict | None = None) 
         power_source=dev["power_source"] if isinstance(dev.get("power_source"), dict) else None,
         battery=dev["battery"] if isinstance(dev.get("battery"), dict) else None,
         psu_policy=dev.get("psu_policy"),
+        size_estimated=_size_estimated(dev),
+        generic=bool(dev.get("generic")),
     )
+
+
+def _size_estimated(dev: dict) -> bool:
+    physical, prov = dev.get("physical") or {}, dev.get("field_provenance") or {}
+    entry = prov.get("dimensions") or prov.get("chassis_dimensions") or prov.get("width_mm") or {}
+    return bool(physical.get("width_mm") and entry.get("status") != "V")
 
 
 def _power_provenance(dev: dict) -> dict[str, str] | None:
