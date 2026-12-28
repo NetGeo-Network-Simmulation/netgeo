@@ -11,6 +11,8 @@ import { edgeGeometry, linkSamples } from './floatingEdge';
 import { edgeStroke } from '@/lib/topologyEdgeStyle';
 import { zigzagPath } from './edgeRouting';
 
+import { CableGrips, type MoveCableEnd } from './CableGrips';
+
 export interface PulseEdgeData extends Record<string, unknown> {
   pulse?: PacketPulse;
   /** true when the pulse travels target -> source. */
@@ -34,6 +36,7 @@ export interface PulseEdgeData extends Record<string, unknown> {
   bend?: number;
   /** Status in words on the cable (high-contrast theme, telemetry overlay): never colour alone. */
   badge?: string;
+  onMoveEnd?: MoveCableEnd;
 }
 
 export function PulseEdge(props: EdgeProps) {
@@ -68,6 +71,8 @@ export function PulseEdge(props: EdgeProps) {
         <circle cx={g.sx} cy={g.sy} r={4} fill={aFill} stroke="var(--ng-bg-0)" strokeWidth={1.25} />
         <circle cx={g.tx} cy={g.ty} r={4} fill={bFill} stroke="var(--ng-bg-0)" strokeWidth={1.25} />
       </g>
+
+      {props.selected && data.onMoveEnd && <CableGrips id={props.id} ends={{ source: [g.sx, g.sy], target: [g.tx, g.ty] }} onMove={data.onMoveEnd} />}
 
       {mid && data.badge && (
         <g pointerEvents="none" transform={`translate(${mid.x} ${mid.y})`}>

@@ -29,15 +29,18 @@ export function planRePort(
   cable: Cable | null,
   estimatedLengthM: number,
   lengthIsEstimate = false,
+  /** The port the cable leaves: tells a bandwidth or MTU the user set from one that only followed the ports. */
+  oldPort?: Interface,
 ): RePortPlan {
+  const was = oldPort && Math.min(fixedPort.speed, oldPort.speed), speed = Math.min(fixedPort.speed, targetPort.speed);
   return {
     projectId: link.project_id,
     before: { a_iface: link.a_iface, b_iface: link.b_iface, bandwidth: link.bandwidth, mtu: link.mtu },
     after: {
       a_iface: movedEnd === 'a' ? targetPort.id : fixedPort.id,
       b_iface: movedEnd === 'b' ? targetPort.id : fixedPort.id,
-      bandwidth: Math.min(fixedPort.speed, targetPort.speed),
-      mtu: Math.min(fixedPort.mtu, targetPort.mtu),
+      bandwidth: was !== undefined && link.bandwidth !== was ? Math.min(link.bandwidth, speed) : speed,
+      mtu: oldPort && link.mtu !== Math.min(fixedPort.mtu, oldPort.mtu) ? link.mtu : Math.min(fixedPort.mtu, targetPort.mtu),
     },
     linkId: link.id,
     cable,

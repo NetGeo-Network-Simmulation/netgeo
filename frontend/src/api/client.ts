@@ -314,6 +314,8 @@ export const nodesApi = {
 
 /* ------------------------------- Links ----------------------------------- */
 export const linksApi = {
+  /** The link as it is stored: the topology folds power and cable physics into status and delay. */
+  get: (id: string) => http.get<LinkModel>(`/links/${id}`).then((r) => r.data),
   create: (body: Partial<LinkModel>) => http.post<LinkModel>('/links', body).then((r) => r.data),
   update: (id: string, patch: Partial<LinkModel>) =>
     http.patch<LinkModel>(`/links/${id}`, patch).then((r) => r.data),

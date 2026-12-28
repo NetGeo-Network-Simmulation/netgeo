@@ -194,6 +194,8 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
             annotations: new Map((ev.topology.annotations ?? []).map((a) => [a.id, a])),
             annotationRevision: 0,
           };
+        case 'topology.updated': // a cable moved, power changed: devices, ports and links as the server has them; drawings stay as they are
+          return { nodes: new Map(ev.topology.nodes.map((n) => [n.id, n])), links: new Map(ev.topology.links.map((l) => [l.id, l])) };
         case 'node.updated': {
           const nodes = new Map(s.nodes);
           nodes.set(ev.node.id, ev.node);

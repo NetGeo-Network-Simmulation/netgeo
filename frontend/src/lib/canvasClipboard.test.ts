@@ -14,6 +14,7 @@ vi.mock('@/api/client', () => ({
     move: vi.fn(async () => ({})),
   },
   linksApi: {
+    get: vi.fn(async () => { throw new Error('not stored'); }),
     create: vi.fn(async (b: Record<string, unknown>) => { calls.push(`link+${b.a_iface}>${b.b_iface}`); return b; }),
     remove: vi.fn(async (id: string) => { calls.push(`link-${id}`); }),
   },

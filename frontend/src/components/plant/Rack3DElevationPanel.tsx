@@ -690,14 +690,9 @@ export function Rack3DElevationPanel() {
   });
 
   const cacheRePort = useCallback((project: string, applied: AppliedRePort) => {
-    queryClient.setQueryData<Topology>(['topology', project], (current) => current
-      ? {
-          ...current,
-          links: current.links.map((item) => (item.id === applied.link.id ? applied.link : item)),
-          cables: (current.cables ?? []).map((item) => (item.id === applied.cable?.id ? applied.cable : item)),
-        }
-      : current);
+    // the cached topology may be older than the canvas: patching it would bring the old picture back
     useTopologyStore.getState().upsertLink(applied.link);
+    void queryClient.cancelQueries({ queryKey: ['topology', project] }).then(() => queryClient.invalidateQueries({ queryKey: ['topology', project] }));
     void queryClient.invalidateQueries({ queryKey: ['plant', project] });
   }, [queryClient]);
 
@@ -737,7 +732,7 @@ export function Rack3DElevationPanel() {
       return;
     }
     const plan = planRePort(
-      link, movedEnd, fixedPort, targetPort, cable, lengthM, true,
+      link, movedEnd, fixedPort, targetPort, cable, lengthM, true, ifaceById.get(startIfaceId),
     );
     try {
       const applied = await applyRePort(plan, 'after');

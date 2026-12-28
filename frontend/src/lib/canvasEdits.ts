@@ -19,11 +19,14 @@ export interface NodeSnapshot {
   feeds?: PowerFeed[];
 }
 
+/** Links as the server keeps them. On screen a link to a switched-off device reads "down"; restored like that it would stay down for good. */
+const stored = (links: readonly LinkModel[]) => Promise.all(links.map((l) => linksApi.get(l.id).catch(() => l)));
+
 /** Deleting a device drops its power cords on the server too: keep them for the undo. */
 export async function withFeeds(snap: NodeSnapshot): Promise<NodeSnapshot> {
   const id = snap.node.id;
   const feeds = await powerFeedsApi.list(snap.node.project_id).catch(() => [] as PowerFeed[]);
-  return { ...snap, feeds: feeds.filter((f) => f.from_node_id === id || f.to_node_id === id) };
+  return { ...snap, links: await stored(snap.links), feeds: feeds.filter((f) => f.from_node_id === id || f.to_node_id === id) };
 }
 
 function cablesOf(projectId: string): Cable[] {
@@ -66,7 +69,7 @@ export function linkEntry(label: string, first: LinkModel, added: boolean): Hist
   let link = first;
   let cable: Cable | undefined = cablesOf(first.project_id).find((c) => c.link_id === first.id);
   const remove = async () => {
-    link = useTopologyStore.getState().links.get(first.id) ?? link;
+    [link] = await stored([useTopologyStore.getState().links.get(first.id) ?? link]) as [LinkModel];
     cable = cablesOf(first.project_id).find((c) => c.link_id === first.id) ?? cable;
     await deleteLinkNow(first.id);
   };
@@ -121,7 +124,7 @@ export async function restoreLink(l: LinkModel, cable?: Cable | null): Promise<L
   if (cable) {
     await physicalApi.createCable({
       project_id: cable.project_id, link_id: link.id, media: cable.media, length_m: cable.length_m, label: cable.label,
-      transceivers: cable.transceivers, cable_profile: cable.cable_profile, stock_length_m: cable.stock_length_m, dressing: cable.dressing,
+      transceivers: cable.transceivers, cable_profile: cable.cable_profile, stock_length_m: cable.stock_length_m, dressing: cable.dressing, wiring: cable.wiring,
     });
   }
   return link;
@@ -193,13 +196,14 @@ export async function pasteClip(clip: CanvasClip, projectId: string, offset: num
   const ifaceMap = new Map<string, string>();
   const created: NodeModel[] = [];
   const links: LinkModel[] = [];
+  const originals = await stored(clip.links);
   try {
     for (const n of clip.nodes) {
       const id = uuid();
       const copy = await nodesApi.create({
         id, project_id: projectId, name: n.name, kind: n.kind, nos: n.nos, os: n.os,
         nos_type: (n as { nos_type?: string | null }).nos_type, mode: n.mode, x: n.x + offset, y: n.y + offset,
-        radio: n.radio, intent: n.intent, device_type_id: n.device_type_id, mount: n.mount,
+        radio: n.radio, intent: n.intent, device_type_id: n.device_type_id, mount: n.mount, installed_modules: n.installed_modules,
         interfaces: n.interfaces.map((i) => {
           const ifaceId = uuid();
           ifaceMap.set(i.id, ifaceId);
@@ -209,7 +213,7 @@ export async function pasteClip(clip: CanvasClip, projectId: string, offset: num
       useTopologyStore.getState().upsertNode(copy);
       created.push(copy);
     }
-    for (const l of clip.links) {
+    for (const l of originals) {
       const a = ifaceMap.get(l.a_iface), b = ifaceMap.get(l.b_iface);
       if (!a || !b) continue;
       const cable = clip.cables.find((c) => c.link_id === l.id);

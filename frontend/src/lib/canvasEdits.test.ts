@@ -10,6 +10,7 @@ vi.mock('@/api/client', () => ({
     move: vi.fn(async () => ({})),
   },
   linksApi: {
+    get: vi.fn(async () => { throw new Error('not stored'); }),
     create: vi.fn(async (b: Record<string, unknown>) => {
       calls.push(`link+${b.id}`);
       if (b.id === 'bad') throw { message: 'share no cable medium' };

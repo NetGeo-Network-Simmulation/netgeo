@@ -39,6 +39,13 @@ describe('planRePort', () => {
     expect(plan.cableAfter).toBeNull();
   });
 
+  it('keeps a bandwidth and MTU the user set, and follows the ports otherwise', () => {
+    const fast = port('c-new', 10_000, 9000), far = port('b-fixed', 10_000, 9000);
+    expect(planRePort({ ...link, bandwidth: 10, mtu: 1400 }, 'a', far, fast, cable, 3, false, port('a-old')).after).toMatchObject({ bandwidth: 10, mtu: 1400 });
+    expect(planRePort({ ...link, mtu: 9000 }, 'a', port('b-fixed'), port('c-new'), cable, 3, false, port('a-old')).after.mtu).toBe(9000);
+    expect(planRePort(link, 'a', far, fast, cable, 3, false, port('a-old')).after).toMatchObject({ bandwidth: 10_000, mtu: 9000 });
+  });
+
   it('plans a cable length update only when the run length changed', () => {
     const plan = planRePort(link, 'b', port('a-old'), port('c-new'), cable, 5, true);
     expect(plan.after.b_iface).toBe('c-new');

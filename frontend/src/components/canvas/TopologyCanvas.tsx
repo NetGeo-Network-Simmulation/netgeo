@@ -42,6 +42,7 @@ import { DeviceNode, STATUS_LABEL, type DeviceNodeData } from './DeviceNode';
 import { AnnotationNode, type AnnotationNodeData } from './AnnotationNode';
 import { annotationRows, createAnnotation } from './annotationLogic';
 import { PulseEdge } from './PulseEdge';
+import type { MoveCableEnd } from './CableGrips';
 import { ConnectionLine } from './ConnectionLine';
 import { LinkLabels } from './LinkLabels';
 import { avoidNodes, parallelBends } from './edgeRouting';
@@ -66,7 +67,7 @@ import { placeDevice } from '@/lib/placeDevice';
 import { mediaForIfaceTypes } from '@/lib/cableMedia';
 import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
-import { applyRePort, planRePort, rePortErrorMessage, useRePortUndo, type AppliedRePort } from '@/lib/cableSync';
+import { applyRePort, planRePort, rePortErrorMessage, type AppliedRePort } from '@/lib/cableSync';
 import { beginInteraction, endInteraction } from '@/hooks/useInteractionQuality';
 import { commitDraggedNodePositions } from './nodeDragCommit';
 import type { AnnotationKind, CableMedia, IfaceType, Interface, LinkModel, NodeModel, Topology } from '@/api/types';
@@ -169,9 +170,6 @@ export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: Reac
   const [cableChoice, setCableChoice] = useState<CableChoice>('auto');
   const [cableStart, setCableStart] = useState<CableStart | null>(null);
   const [portTarget, setPortTarget] = useState<PortTarget | null>(null);
-  const lastRePort = useRePortUndo((s) => s.last);
-  const rememberRePort = useRePortUndo((s) => s.remember);
-  const clearRePort = useRePortUndo((s) => s.clear);
   const protoActive = overlays.ospf || overlays.bgp || overlays.vlan;
   // The minimap sits where no panel/rail/control covers (a free corner, else beside a docked panel); re-measured as panels move or dock.
   const spot = useFreeSpot(wrapRef, MINIMAP_BOX);
@@ -352,6 +350,7 @@ export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: Reac
     return map;
   }, [pulses]);
 
+  const moveCableEndRef = useRef<MoveCableEnd>(() => {});
   const rfEdges: Edge[] = useMemo(() => {
     const ends = Array.from(linksMap.values(), (l) => ({ id: l.id, source: ifaceNodeId(nodesMap, l.a_iface), target: ifaceNodeId(nodesMap, l.b_iface) }));
     // Icon centre of a DeviceNode: half its 144px width, 4px pad + 36px disc radius (floatingEdge ICON_TOP/DISC_R).
@@ -417,6 +416,7 @@ export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: Reac
             // Stashed for onReconnect rollback (not rendered).
             a_iface: l.a_iface,
             b_iface: l.b_iface,
+            onMoveEnd: (id: string, end: 'source' | 'target', nodeId: string) => moveCableEndRef.current(id, end, nodeId),
           },
         } as Edge;
       });
@@ -787,35 +787,18 @@ export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: Reac
   );
 
   const cacheRePort = useCallback((project: string, applied: AppliedRePort) => {
+    // the cached topology is older than the canvas (moves and new devices never reach it): refetch, never patch it
     upsertLink(applied.link);
-    queryClient.setQueryData<Topology>(['topology', project], (current) => current
-      ? {
-          ...current,
-          links: current.links.map((item) => (item.id === applied.link.id ? applied.link : item)),
-          cables: (current.cables ?? []).map((item) => (item.id === applied.cable?.id ? applied.cable : item)),
-        }
-      : current);
+    void queryClient.cancelQueries({ queryKey: ['topology', project] }).then(() => queryClient.invalidateQueries({ queryKey: ['topology', project] }));
     void queryClient.invalidateQueries({ queryKey: ['plant', project] });
   }, [queryClient, upsertLink]);
 
   const commitRePort = useCallback(async (plan: ReturnType<typeof planRePort>) => {
     const applied = await applyRePort(plan, 'after');
     cacheRePort(plan.projectId, applied);
-    rememberRePort(applied.undoPlan);
-  }, [cacheRePort, rememberRePort]);
-
-  const undoRePort = useCallback(() => {
-    if (!lastRePort || lastRePort.projectId !== projectId) return;
-    void applyRePort(lastRePort, 'before')
-      .then((applied) => {
-        cacheRePort(lastRePort.projectId, applied);
-        clearRePort();
-      })
-      .catch((error) => {
-        void queryClient.invalidateQueries({ queryKey: ['topology', projectId] });
-        toast.error(`Undo failed. ${rePortErrorMessage(error)}`);
-      });
-  }, [lastRePort, projectId, cacheRePort, clearRePort, queryClient]);
+    const again = (direction: 'after' | 'before') => async () => { cacheRePort(plan.projectId, await applyRePort(plan, direction)); };
+    recordEdit(plan.projectId, { label: 'Move cable', undo: again('before'), redo: again('after') });
+  }, [cacheRePort]);
 
   const createCableLink = useCallback(
     async (aNodeId: string, bNodeId: string, aPort: Interface, bPort: Interface, replace?: LinkModel) => {
@@ -825,17 +808,6 @@ export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: Reac
         toast.error(compatibility.reason);
         return;
       }
-      const duplicate = Array.from(linksMap.values()).some((link) => {
-        if (link.id === replace?.id) return false;
-        const source = ifaceNodeId(nodesMap, link.a_iface);
-        const target = ifaceNodeId(nodesMap, link.b_iface);
-        return (source === aNodeId && target === bNodeId) || (source === bNodeId && target === aNodeId);
-      });
-      if (duplicate) {
-        toast.error('These devices already have a link. Re-port the existing cable instead.');
-        return;
-      }
-
       if (replace) {
         const movedEnd = replace.a_iface === aPort.id ? 'b' : replace.b_iface === aPort.id ? 'a' : null;
         if (!movedEnd) {
@@ -850,6 +822,8 @@ export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: Reac
           bPort,
           cable,
           cable?.length_m ?? 1,
+          false,
+          [...nodesMap.values()].flatMap((n) => n.interfaces).find((i) => i.id === (movedEnd === 'a' ? replace.a_iface : replace.b_iface)),
         );
         try {
           await commitRePort(plan);
@@ -910,22 +884,20 @@ export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: Reac
   );
 
   /* --- Edge reconnect: drag endpoint of an existing edge to a new node ------ */
-  const onReconnect = useCallback(
-    (oldEdge: Edge, newConnection: Connection) => {
-      if (!newConnection.source || !newConnection.target || !projectId) return;
-      const oldLink = linksMap.get(oldEdge.id);
-      if (!oldLink) return;
-      const movedSource = newConnection.source !== oldEdge.source;
-      const fixedNodeId = movedSource ? oldEdge.target : oldEdge.source;
-      const fixedIfaceId = movedSource ? oldLink.b_iface : oldLink.a_iface;
+  const moveCableEnd = useCallback<MoveCableEnd>(
+    (linkId: string, end: 'source' | 'target', nodeId: string) => {
+      const link = linksMap.get(linkId);
+      if (!link) return;
+      const fixedIfaceId = end === 'source' ? link.b_iface : link.a_iface, fixedNodeId = ifaceNodeId(nodesMap, fixedIfaceId);
       const fixedPort = nodesMap.get(fixedNodeId)?.interfaces.find((port) => port.id === fixedIfaceId);
-      const nextNodeId = movedSource ? newConnection.source : newConnection.target;
-      if (!fixedPort || fixedNodeId === nextNodeId) return;
+      if (!fixedPort) return;
+      if (fixedNodeId === nodeId) { toast.error('The other end of this cable is on that device.'); return; }
       setCableStart({ nodeId: fixedNodeId, port: fixedPort });
-      setPortTarget({ nodeId: nextNodeId, phase: 'target', replace: oldLink });
+      setPortTarget({ nodeId, phase: 'target', replace: link });
     },
-    [nodesMap, linksMap, projectId],
+    [nodesMap, linksMap],
   );
+  moveCableEndRef.current = moveCableEnd;
 
   /* --- Drag-drop device creation from the palette -------------------------- */
   const onDragOver = useCallback((e: React.DragEvent) => {
@@ -1130,7 +1102,7 @@ export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: Reac
         onMoveEnd={onViewportMoveEnd}
         onNodeClick={onSelectionNode}
         onConnect={onConnect}
-        onReconnect={onReconnect}
+        edgesReconnectable={false} // the ends are grips of our own on the drawn cable (CableGrips)
         onPaneClick={onPaneClick}
         onSelectionChange={onSelectionChange}
         // Shift+drag boxes the devices it touches, not only those fully inside it (T-01); Ctrl/Shift+click adds one.
@@ -1228,15 +1200,6 @@ export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: Reac
                 className="flex min-h-9 items-center gap-1.5 rounded-lg border border-fg/15 bg-panel px-3 text-xs text-fg/80 shadow-glass transition-colors hover:bg-fg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60"
               >
                 <Undo2 className="size-3.5" aria-hidden /> {lastDelete.replace(/^Delete /, 'Deleted ')} · Undo
-              </button>
-            )}
-            {lastRePort?.projectId === projectId && (
-              <button
-                type="button"
-                onClick={undoRePort}
-                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-fg/15 bg-panel px-3 text-xs text-fg/80 shadow-glass transition-colors hover:bg-fg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60"
-              >
-                <Undo2 className="size-3.5" aria-hidden /> Undo re-port
               </button>
             )}
             <div className="flex items-start gap-2">

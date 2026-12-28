@@ -9,7 +9,8 @@ import { Trash2 } from 'lucide-react';
 import { linksApi, physicalApi, projectsApi } from '@/api/client';
 import type { CableMedia, LinkModel, Topology } from '@/api/types';
 import { Select } from '@/components/ui/Select';
-import { sharedMedia } from '@/lib/cablePorts';
+import { isComboTwin, portCompatibility, sharedMedia } from '@/lib/cablePorts';
+import { applyRePort, planRePort, rePortErrorMessage, type RePortPlan } from '@/lib/cableSync';
 import { recordEdit } from '@/store/historyStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useTopoUiStore } from '@/store/topoUiStore';
@@ -68,9 +69,9 @@ export function LinkInspector({ link }: { link: LinkModel }) {
   const end = (ifaceId: string) => {
     for (const n of nodesById.values()) {
       const i = n.interfaces.find((x) => x.id === ifaceId);
-      if (i) return { label: `${n.name} ${i.name}`, iface: i };
+      if (i) return { label: `${n.name} ${i.name}`, iface: i, node: n };
     }
-    return { label: ifaceId, iface: null };
+    return { label: ifaceId, iface: null, node: null };
   };
   const a = end(link.a_iface), b = end(link.b_iface);
   const media = a.iface && b.iface ? sharedMedia(a.iface, b.iface).filter((m): m is CableMedia => m !== 'wireless' && m !== 'auto') : [];
@@ -105,6 +106,25 @@ export function LinkInspector({ link }: { link: LinkModel }) {
     void sendMedia(m as CableMedia);
   };
 
+  /** Ports of this end's device the cable can go to: its own, and every free one that takes this cable. */
+  const portsFor = (own: ReturnType<typeof end>, far: ReturnType<typeof end>) => (own.node?.interfaces ?? []).filter((p) => p.id === own.iface?.id
+    || (p.peer_link_id == null && !isComboTwin(p, own.node!.interfaces) && !!far.iface && portCompatibility(far.iface, p, cable?.media ?? 'auto').ok));
+  const sendMove = (plan: RePortPlan, direction: 'after' | 'before') => {
+    setError(null);
+    return applyRePort(plan, direction).then((done) => {
+      upsertLink(done.link);
+      void queryClient.invalidateQueries({ queryKey: ['topology', plan.projectId] });
+      void queryClient.invalidateQueries({ queryKey: ['plant', plan.projectId] });
+    }, (e) => setError(rePortErrorMessage(e)));
+  };
+  const movePort = (which: 'a' | 'b', portId: string) => {
+    const own = which === 'a' ? a : b, far = which === 'a' ? b : a, target = own.node?.interfaces.find((p) => p.id === portId);
+    if (!own.iface || !far.iface || !target || target.id === own.iface.id) return;
+    const plan = planRePort(link, which, far.iface, target, cable ?? null, cable?.length_m ?? 1, false, own.iface);
+    recordEdit(link.project_id, { label: 'Move cable', undo: () => sendMove(plan, 'before'), redo: () => sendMove(plan, 'after') });
+    void sendMove(plan, 'after');
+  };
+
   const adminDown = link.status === 'admin_down';
   // A stopped sim carries no live state: "up" there was a lie (RC7 M19). A shut or failed link stays down.
   const state = adminDown ? 'shut down' : link.status === 'down' ? 'down' : simState === 'running' ? link.status ?? 'unknown' : 'idle (simulation stopped)';
@@ -119,6 +139,21 @@ export function LinkInspector({ link }: { link: LinkModel }) {
       </dl>
 
       <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-xs">
+        {(['a', 'b'] as const).map((which) => {
+          const own = which === 'a' ? a : b, far = which === 'a' ? b : a;
+          return own.iface && link.type !== 'wireless' && (
+            <label key={which} className="contents">
+              <span className="max-w-28 self-center truncate text-fg/60" title={own.node?.name}>Port on {own.node?.name}</span>
+              <Select
+                aria-label={`Port on ${own.node?.name}`}
+                value={own.iface.id}
+                onChange={(id) => movePort(which, id)}
+                options={portsFor(own, far).map((p) => ({ value: p.id, label: p.name }))}
+                className="w-full"
+              />
+            </label>
+          );
+        })}
         <span className="self-center text-fg/60">Cable type</span>
         {media.length > 0 ? (
           <Select

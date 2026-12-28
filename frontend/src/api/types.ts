@@ -283,6 +283,7 @@ export interface Topology {
 /** Realtime events pushed over /ws/topology. */
 export type TopologyEvent =
   | { type: 'snapshot'; topology: Topology }
+  | { type: 'topology.updated'; topology: Topology }
   | { type: 'node.updated'; node: NodeModel }
   | { type: 'node.deleted'; node_id: string }
   | { type: 'node.status'; node_id: string; status: NodeStatus }
@@ -462,6 +463,7 @@ export interface Cable {
   cable_profile?: string | null;
   stock_length_m?: number | null;
   dressing?: 'auto' | 'left' | 'right' | 'loose' | null;
+  wiring?: string | null;
 }
 
 export interface CableTransceiver {
@@ -526,6 +528,7 @@ export interface CableCreate {
   cable_profile?: string | null;
   stock_length_m?: number | null;
   dressing?: 'auto' | 'left' | 'right' | 'loose' | null;
+  wiring?: string | null;
 }
 
 export interface CableUpdate {
