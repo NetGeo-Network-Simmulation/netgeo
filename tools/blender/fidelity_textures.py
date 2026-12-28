@@ -168,7 +168,7 @@ def face_atlas(sku):
     draw = ImageDraw.Draw(img)
     for region, base in (('front', skin['face']), ('rear', skin['rear']), ('top', skin['top'])):
         x, y, w, h = atlas[region]
-        draw.rectangle((0, y - spec.ATLAS_PAD, atlas['size'][0] - 1, y + h + spec.ATLAS_PAD - 1), fill=base)
+        draw.rectangle((max(0, x - spec.ATLAS_PAD // 2), y - spec.ATLAS_PAD, atlas['size'][0] - 1, y + h + spec.ATLAS_PAD - 1), fill=base)
     for region, base, mirror in (('front', skin['face'], False), ('rear', skin['rear'], True), ('top', skin['top'], False)):
         plate = Plate(sku, region, base, skin['brushed'] if region != 'top' else 0, mirror)
         plate.draw(sku[region], skin, colors)
@@ -287,4 +287,5 @@ if __name__ == '__main__':
         if len(sys.argv) < 2 or key in sys.argv[1:]:
             sku = build()
             face_atlas(sku)
-            logo_texture(sku)
+            if spec.SKINS[sku['skin']]['logo']:
+                logo_texture(sku)
