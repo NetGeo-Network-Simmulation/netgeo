@@ -27,7 +27,7 @@ for a in amd64 arm64; do
     row linux "$a" deb 'Debian/Ubuntu: `sudo apt install ./FILE`'
     row linux "$a" rpm 'Fedora/RHEL: `sudo dnf install ./FILE`'
     row linux "$a" AppImage '`chmod +x FILE && ./FILE`'
-    row linux "$a" tar.gz 'unpack, run `linux/install.sh`'
+    row linux "$a" tar.xz 'unpack, run `linux/install.sh`'
 done
 for a in amd64 arm64; do
     row windows "$a" exe 'run the installer (per-user, no admin); if SmartScreen asks: More info > Run anyway'

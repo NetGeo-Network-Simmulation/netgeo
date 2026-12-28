@@ -210,7 +210,3 @@ export const GIS_LAYERS: GisLayerDef[] = [
 
 export type GisLayerId = (typeof GIS_LAYERS)[number]['id'];
 
-/** Index for O(1) lookup by id. */
-export const GIS_LAYER_BY_ID: Record<string, GisLayerDef> = Object.fromEntries(
-  GIS_LAYERS.map((l) => [l.id, l]),
-);

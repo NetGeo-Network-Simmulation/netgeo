@@ -14,7 +14,7 @@
  */
 import type { Cable, CableMedia, Interface, LinkModel, NodeKind, NodeModel, PowerFeed, Rack, Topology } from '@/api/types';
 import type { DeviceType as CatalogEntry, ModuleType } from '@/api/client';
-import { frontPortList } from '@/components/rack/DeviceFaceplate';
+import { frontPortList } from '@/components/rack/portList';
 import { DEVICE_TYPES, resolveDeviceType, type PortType as CatalogPortType } from '@/components/rack/deviceTypes';
 import { chassisFamilyForDeviceSlug } from './bootAssets';
 import { emptyModuleFor, moduleAnchor } from './moduleAssets';

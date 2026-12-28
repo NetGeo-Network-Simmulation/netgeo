@@ -115,11 +115,6 @@ class TopologyBus:
         while True:
             yield await sub.queue.get()
 
-    @property
-    def subscriber_count(self) -> int:
-        return len(self._subs)
-
-
 @lru_cache(maxsize=1)
 def get_bus() -> TopologyBus:
     """Process-wide singleton event bus."""

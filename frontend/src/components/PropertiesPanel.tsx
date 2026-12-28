@@ -23,7 +23,7 @@ import { DeviceIcon } from '@/components/canvas/DeviceIcon';
 import { DeviceName } from '@/components/ui/DeviceName';
 import { networkIconKind, nodeTypeLabel } from '@/components/icons/NetworkDeviceIcon';
 import { semantic } from '@/theme/tokens';
-import { frontPortList } from '@/components/rack/DeviceFaceplate';
+import { frontPortList } from '@/components/rack/portList';
 import { PortStrip, PoeBudget, LinksTable, ConfigTabs } from '@/components/DeviceConsoleSections';
 import type { HostOS, Interface, NodeMode, Nos } from '@/api/types';
 

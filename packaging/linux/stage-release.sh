@@ -32,5 +32,5 @@ cp -r "$BUNDLE_DIR" "$T/netgeo/netgeo"
 # build dirs are siblings of the sources by now — leave them out of the tarball
 tar -C "$PKG" --exclude=AppDir --exclude=.appimage-tools --exclude=deb-build --exclude=rpm-build -cf - linux | tar -C "$T/netgeo" -xf -
 cp -r "$PKG/icons" "$T/netgeo/icons"
-tar -C "$T" -czf "$OUT/$BASE.tar.gz" netgeo
+XZ_OPT="-6 -T0" tar -C "$T" -cJf "$OUT/$BASE.tar.xz" netgeo
 ls -l "$OUT"

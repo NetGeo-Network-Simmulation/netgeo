@@ -393,6 +393,7 @@ def main():
         pub = os.path.join(HERE, '..', '..', 'frontend', 'public')
         done = glb_logo_prune.split_tree(os.path.join(pub, '3d'), os.path.join(pub, '3d-local'))
         print(f'[run_blender] logo split: {len(done)} GLB(s) pruned in public/3d, originals in public/3d-local', flush=True)
+        subprocess.run(['python3' if os.name == 'posix' else 'py', os.path.join(HERE, 'glb_webp.py')], check=True)  # needs Pillow, like fidelity_textures.py
     bad = [r for r in results if r[1]]
     if bad:  # every group ran; report which failed and exit non-zero
         print('[run_blender] FAILED groups: ' + '; '.join(f'{r[0]} (exit {r[1]})' for r in bad), flush=True)

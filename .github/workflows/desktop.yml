@@ -8,8 +8,8 @@
 # SHA256SUMS and publishes the GitHub Release.
 #
 #   leg             runner            artifacts
-#   linux-amd64     ubuntu-22.04      .deb .rpm .AppImage .tar.gz
-#   linux-arm64     ubuntu-24.04-arm  .deb .rpm .AppImage .tar.gz
+#   linux-amd64     ubuntu-22.04      .deb .rpm .AppImage .tar.xz
+#   linux-arm64     ubuntu-24.04-arm  .deb .rpm .AppImage .tar.xz
 #   windows-amd64   windows-latest    .exe (Inno Setup; SignPath on release)
 #   windows-arm64   windows-11-arm    .exe (best-effort, continue-on-error)
 #   macos-arm64     macos-15          .dmg (ad-hoc signed, not notarized)
@@ -158,6 +158,8 @@ jobs:
       - name: PyInstaller build
         if: runner.os != 'macOS'
         working-directory: packaging
+        env: # left uncompressed for the installer, which packs it far better as a whole
+          PYINSTALLER_ZLIB_COMPRESSION_LEVEL: 0
         run: pyinstaller netgeo.spec --distpath ./dist --workpath ./build --noconfirm
 
       # ---------------------------- Linux ---------------------------------

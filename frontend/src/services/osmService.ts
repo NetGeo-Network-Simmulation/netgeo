@@ -159,12 +159,6 @@ export function towerKind(tower: OsmTower): OsmTowerKind {
   return 'bts';
 }
 
-/** Invalidate the OSM cache (useful for forced refresh). */
-export function clearOsmCache(): void {
-  CACHE.clear();
-  BUILDING_CACHE.clear();
-}
-
 /* -------------------------------------------------------------------------- */
 /* Building footprints (Phase B2 — population & building density)             */
 /* -------------------------------------------------------------------------- */

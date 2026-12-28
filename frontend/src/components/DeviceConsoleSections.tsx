@@ -8,7 +8,7 @@
  */
 import { useState } from 'react';
 import { Zap } from 'lucide-react';
-import type { ConsolePort } from '@/components/rack/DeviceFaceplate';
+import type { ConsolePort } from '@/components/rack/portList';
 import type { Interface, LinkModel, NodeModel } from '@/api/types';
 import type { DeviceType } from '@/api/client';
 import { cn } from '@/lib/cn';

@@ -59,7 +59,7 @@ something call it is unbuilt work, not a bug.
 | `packet.py` | `Packet` — unit data-plane (TTL, ukuran, jalur) |
 | `runtime.py` | `NodeRuntime` — forwarding default (shortest-path, drop-aware) |
 | `emulation/` | `EmulationAdaptor` (ABC) + `NullEmulationAdaptor` — no live caller yet |
-| `simulation.py` | `Simulation` — perekat: inject, run, run_realtime, snapshot |
+| `simulation.py` | `Simulation` — perekat: inject, run, snapshot |
 | `netstack/` | separate, live packet-realistic engine — see `dev-docs/ENGINE-GUIDE.md`, not this file |
 
 ---
@@ -89,25 +89,19 @@ Default packet-level untuk akurasi. Untuk topologi sangat besar, beralih ke
 **flow-level**: hitung satu event "flow" (rate × durasi) alih-alih ribuan paket.
 Mengubah O(paket) → O(flow), kunci untuk skala backbone/ISP.
 
-### b. Batching event-loop (realtime)
-`Simulation.run_realtime(batch=...)` men-drain queue dalam *batch* lalu
-`await asyncio.sleep(0)` → event-loop FastAPI tetap responsif saat streaming
-telemetry ke `/ws/topology`. `realtime_factor` memacu run ke wall-clock untuk
-tampilan "live".
-
-### c. Sharding topologi (horizontal)
+### b. Sharding topologi (horizontal)
 Partisi graph (mis. `networkx`/METIS atau per-area OSPF) ke beberapa **worker
 DES**. Event lintas-shard dilewatkan sebagai pesan ber-timestamp; sinkronisasi
 jam memakai *conservative* (lookahead = delay link min antar-shard) atau
 *optimistic* (Time Warp) untuk paralelisme lebih tinggi. Pemetaan
 shard→worker dikoordinasikan via Redis (job queue / state realtime).
 
-### d. Pemisahan compute vs serving
+### c. Pemisahan compute vs serving
 Run berat dijalankan oleh **run-manager** terpisah (proses/worker), bukan di
 request handler. API hanya enqueue job + relay hasil. Checkpoint/resume
 belum diimplementasikan — `Simulation` tidak menyerialkan antrean/RNG saat ini.
 
-### e. Hemat alokasi pada hot-path
+### d. Hemat alokasi pada hot-path
 `SimEvent`/`Packet`/model memakai `dataclass(slots=True)`; lookup id via dict
 flat; adjacency via `networkx` O(1). Mengurangi overhead GC per-event.
 

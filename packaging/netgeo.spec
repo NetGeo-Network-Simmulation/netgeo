@@ -18,13 +18,14 @@ BACKEND = REPO_ROOT / "backend"
 FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
 ICONS = REPO_ROOT / "packaging" / "icons"
 
-datas = [(str(BACKEND / "app"), "app"), (str(ICONS), "icons")]
+datas = [(str(BACKEND / "app" / "data"), "app/data"), (str(ICONS), "icons")]  # the modules themselves are in the PYZ
 datas += [(str(REPO_ROOT / "config-gen" / "templates"), "config-gen/templates"),
           (str(REPO_ROOT / "config-gen" / "targets.yaml"), "config-gen"),
           (str(REPO_ROOT / "network" / "devices"), "network/devices"),
           (str(REPO_ROOT / "network" / "cli-reference"), "network/cli-reference")]
 if FRONTEND_DIST.is_dir():
-    datas.append((str(FRONTEND_DIST), "frontend_dist"))
+    # source maps stay out: 12 MB nobody opens on a user's machine
+    datas += [(str(f), str(Path("frontend_dist", f.relative_to(FRONTEND_DIST).parent))) for f in FRONTEND_DIST.rglob("*") if f.is_file() and f.suffix != ".map"]
 
 # The cloud node's NAT uplink (engine/emulation/cloud_nat.py), Linux only; built by
 # `cargo build --release --target $(uname -m)-unknown-linux-musl` in tools/netgeo-wire.
@@ -132,7 +133,9 @@ a = Analysis(
     + (_COCOA_HIDDEN if IS_MAC else [] if IS_WIN else _QT_HIDDEN),
     hookspath=[],
     runtime_hooks=[str(REPO_ROOT / "packaging" / "windowed_stdio.py")],
-    excludes=["PySide6", "qtpy", "webview", "pythonnet", "clr"] if IS_WIN else [],
+    # test and lint tools come in through backend/requirements.txt, watchfiles only serves `uvicorn --reload`; container labs need Linux
+    excludes=["pytest", "_pytest", "pluggy", "iniconfig", "argcomplete", "pygments", "setuptools", "_distutils_hack", "watchfiles"]
+    + (["PySide6", "qtpy", "webview", "pythonnet", "clr", "podman", "requests", "urllib3", "rich"] if IS_WIN else []),
     noarchive=False,
 )
 pyz = PYZ(a.pure)

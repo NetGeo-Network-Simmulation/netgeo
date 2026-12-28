@@ -173,15 +173,3 @@ class RunningConfig:
         for i in reversed(gone):
             del self.lines[i]
         return bool(gone)
-
-    def delete_path(self, path: str) -> int:
-        """Flat dialects: ``delete <path>`` drops every statement under ``path``
-        (compared after the leading ``set`` / ``/configure`` keyword)."""
-        gone = [i for i, _, s in self._parse() if _tail(s) == path or _tail(s).startswith(path + " ")]
-        for i in reversed(gone):
-            del self.lines[i]
-        return len(gone)
-
-
-def _tail(stmt: str) -> str:
-    return stmt.split(None, 1)[1] if stmt.startswith("set ") else stmt

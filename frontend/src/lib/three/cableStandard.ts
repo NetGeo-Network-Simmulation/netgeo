@@ -9,7 +9,9 @@ import * as THREE from 'three';
  *  3. FREE   Between two supports it lies as its weight, stiffness and coil set put it (`cablePhysics.ts`), never dead straight,
  *            unless it hangs plumb. Every support is a real part: plug, tie, ring, rung, tile, foam strip.
  *  4. SOLID  It goes through nothing: not a unit, a rail, a tray, nor another cable (`cableContact.ts`, rack3d.pierce/powerPierce tests).
- *  5. LENGTH It is as long as it is sold, or cut for the route; what is over is wound up and tied (`cableTidy.ts`).
+ *  5. ROUTE  It takes the way a fitter would: to the side of the rack that is nearest, along it, and in again at its own height. It makes no
+ *            detour, and no loop hangs in the open middle of the rack (`ROUTE`).
+ *  6. LENGTH It is as long as it is sold, or cut for the route; what is over is wound up and tied (`cableTidy.ts`).
  *
  * How it is kept: `buildScene` hands every cable to `lieRight` before it is drawn, and `cableStandard.scene.test.ts` builds racks with
  * every kind of device NetGeo has and fails on the first cable `cableFaults` complains about. A new device or a new route therefore
@@ -25,6 +27,17 @@ export const RULES = {
   /** Longest stretch without any curve, metres. */
   straight: 0.24,
 } as const;
+
+/** NetGeo's own limits (no standard gives one inside a rack): how far a dressed cable may hang below its lower end, and how much longer it may
+ *  be than the shortest way round either side of the rack, metres. Spare length that is wound up or folded in a manager does not count. */
+export const ROUTE = { hang: 0.16, detour: 0.6 } as const;
+
+/** A cable with both ends in the rack at `x`: how far it hangs below its lower end, and what it is longer than the shortest way by a side lane. */
+export function routeOf(curve: THREE.Curve<THREE.Vector3>, x: number, half = 0.25): { hang: number; detour: number } {
+  const p = curve.getSpacedPoints(120), a = p[0]!, b = p.at(-1)!;
+  const by = (s: number) => Math.abs(a.x - x - s * half) + Math.abs(b.x - x - s * half);
+  return { hang: Math.min(a.y, b.y) - Math.min(...p.map((q) => q.y)), detour: curve.getLength() - Math.min(by(-1), by(1)) - Math.abs(a.y - b.y) - Math.abs(a.z - b.z) };
+}
 
 export interface StandardCable {
   curve: THREE.Curve<THREE.Vector3>;

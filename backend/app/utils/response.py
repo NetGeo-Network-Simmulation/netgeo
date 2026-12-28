@@ -11,13 +11,3 @@ def success(data: Any = None, message: str = "OK") -> dict:
 def error(code: str, message: str) -> dict:
     return {"success": False, "error": {"code": code, "message": message}}
 
-
-def paginated(items: list, page: int, limit: int, total: int) -> dict:
-    total_pages = (total + limit - 1) // limit if limit else 0
-    return {
-        "items": items,
-        "page": page,
-        "limit": limit,
-        "total": total,
-        "total_pages": total_pages,
-    }

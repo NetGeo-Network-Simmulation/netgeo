@@ -34,14 +34,13 @@ describe('cable tidying', () => {
     expect(coilSpec(2, 0.082, 0.0045, 0.182)!.radiusM).toBeGreaterThanOrEqual(0.091);
   });
 
-  it('keeps one bundle on the preferred side and splits a bigger set at the true optimum', () => {
+  it('splits the runs over the two sides at the true optimum', () => {
     const runs = Array.from({ length: 9 }, (_, id) => ({ id, left: ((id * 7) % 11) / 10, right: ((id * 5) % 9) / 10 }));
-    expect(new Set(splitSides(runs, 1).values())).toEqual(new Set([1]));
     const cost = (left: (i: number) => boolean) => {
       const k = runs.filter((_, i) => left(i)).length;
       return runs.reduce((s, r, i) => s + (left(i) ? r.left : r.right), 0) + 0.3 * (Math.ceil(k / 4) + Math.ceil((9 - k) / 4));
     };
-    const got = splitSides(runs, 1, 4, 0.3);
+    const got = splitSides(runs, 4, 0.3);
     let best = Infinity;
     for (let mask = 0; mask < 512; mask++) best = Math.min(best, cost((i) => (mask >> i) % 2 === 1));
     expect(cost((i) => got.get(i) === -1)).toBeCloseTo(best, 9);

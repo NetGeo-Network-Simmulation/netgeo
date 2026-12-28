@@ -29,13 +29,10 @@ export function lengthFor(media: string, routeM: number, own?: number): { m: num
 }
 
 /**
- * Which side post each run of one rack is strapped to. Up to one full bundle everything goes to `prefer` (the side most ports are
- * on), which leaves the other post to the power leads. Beyond that the runs are split so that total cable length plus a price per
- * opened bundle is minimal: sorted by how much shorter the left side is, some prefix goes left, and trying every prefix is exact.
+ * Which side post each run of one rack is strapped to: total cable length plus a price per opened bundle is minimal, sorted by how much shorter the left side is, some prefix goes left, and trying every prefix is exact.
  */
-export function splitSides(runs: readonly { id: number; left: number; right: number }[], prefer: 1 | -1, max = 24, bundlePrice = 1): Map<number, 1 | -1> {
+export function splitSides(runs: readonly { id: number; left: number; right: number }[], max = 24, bundlePrice = 1): Map<number, 1 | -1> {
   const n = runs.length;
-  if (n <= max) return new Map(runs.map((r) => [r.id, prefer]));
   const order = [...runs].sort((a, b) => a.left - a.right - (b.left - b.right) || a.id - b.id);
   let sum = order.reduce((s, r) => s + r.right, 0), best = Infinity, cut = 0;
   for (let k = 0; k <= n; k++) {

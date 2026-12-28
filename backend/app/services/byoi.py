@@ -249,9 +249,3 @@ def get_registry() -> ImageRegistry:
         _registry = ImageRegistry(get_settings().NETGEO_IMAGES_STORE)
     return _registry
 
-
-def reset_registry(path: str | os.PathLike | None) -> ImageRegistry:
-    """Point the singleton at ``path`` (tests, or a relocated config dir)."""
-    global _registry
-    _registry = ImageRegistry(path)
-    return _registry

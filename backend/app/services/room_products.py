@@ -10,11 +10,12 @@ Own designs (formulas in SI units):
 from __future__ import annotations
 
 import json
+import sys
 from functools import lru_cache
 from math import sqrt
 from pathlib import Path
 
-FILE = Path(__file__).resolve().parents[3] / "network" / "devices" / "room_equipment.json"
+FILE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[3])) / "network" / "devices" / "room_equipment.json"
 DEFAULT = {"cooler": "vertiv-pdx-px011", "inrow": "apc-inrow-rc-acrc301s", "ups": "delta-modulon-dph-80k", "battery": "vertiv-hpl-p1", "genset": "fgwilson-p33-3", "ats": "netgeo-ng-ats100"}
 STEEL = 7850.0
 TABLE_KW = (2, 5, 10, 20, 40)

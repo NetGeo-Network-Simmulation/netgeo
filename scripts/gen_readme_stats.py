@@ -28,7 +28,7 @@ from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-import vendor_inventory as inv  # noqa: E402
+import vendor_inventory as inv
 
 OUT = ROOT / ".github" / "readme"
 LANGS = ("en", "id")
@@ -78,7 +78,7 @@ def collect() -> dict:
             for entry in (json.loads(path.read_text(encoding="utf-8")).get("asset_status") or {}).values():
                 bundle_status[entry.get("status", "unknown")] += 1
     tests = sum(len(re.findall(TEST_RE, p.read_text(encoding="utf-8"))) for p in sorted((ROOT / "backend" / "tests").rglob("*.py")))
-    version = re.search(r'^APP_VERSION\s*=\s*"([^"]+)"', (ROOT / "backend/app/core/config.py").read_text("utf-8"), re.M)[1]
+    version = re.search(r'^APP_VERSION\s*=\s*"([^"]+)"', (ROOT / "backend/app/core/config.py").read_text("utf-8"), re.MULTILINE)[1]
     targets = sorted(inv._targets() - {"forgeos"})  # forgeos = the built-in simulator personality, not a vendor NOS
     return {
         "version": version, "vendors": len(data["vendors"]), "devices": len(devs), "modules": len(mods),
@@ -96,7 +96,7 @@ def collect() -> dict:
     }
 
 
-TEST_RE = re.compile(r"^\s*(?:async\s+)?def test_", re.M)
+TEST_RE = re.compile(r"^\s*(?:async\s+)?def test_", re.MULTILINE)
 PACK_RE = re.compile(r"^network/devices/packs/[^/]+/(devices|modules)/[^/]+\.json$")
 
 
@@ -144,7 +144,7 @@ def _tree(sha: str) -> tuple[int, dict[str, str]]:
 
 
 def _totals(files: dict[str, tuple[int, int]]) -> tuple[int, int, int]:
-    kind = lambda p: p.split("/")[4] if p.startswith("network/") else ""  # noqa: E731
+    kind = lambda p: p.split("/")[4] if p.startswith("network/") else ""
     return (sum(c[0] for p, c in files.items() if kind(p) == "devices"), sum(c[0] for p, c in files.items() if kind(p) == "modules"),
             sum(c[1] for p, c in files.items() if p.endswith(".py")))
 
@@ -319,12 +319,6 @@ PACK_LABELS = {"cell-site": ("cell-site", "situs seluler"), "firewalls": ("firew
                "servers": ("servers", "server"), "switches": ("switches", "switch"), "wireless-ap": ("wireless AP", "AP nirkabel")}
 
 
-def day_label(iso: str, lang: int) -> str:
-    """'2026-10-30' -> 'Oct 30' (en) / '30 Okt' (id)."""
-    m, d = MONTHS[lang][int(iso[5:7]) - 1], int(iso[8:])
-    return f"{m} {d}" if lang == 0 else f"{d} {m}"
-
-
 def txt(x, y, s, cls="l", anchor="start", extra="") -> str:
     """Hand-lettered text as glyph outlines: <use> of per-glyph paths (see GLYPHS)."""
     parts = cls.split()
@@ -364,8 +358,8 @@ def chart_history(s: dict, lang: int) -> str:
     ymax = step * n
     ords = [date.fromisoformat(d).toordinal() for d in dates]
     X0 = ords[0]
-    X = lambda o: x0 + (x1 - x0) * (o - X0) / max(1, ords[-1] - X0)  # noqa: E731
-    Y = lambda v: y1 - (y1 - y0) * v / ymax  # noqa: E731
+    X = lambda o: x0 + (x1 - x0) * (o - X0) / max(1, ords[-1] - X0)
+    Y = lambda v: y1 - (y1 - y0) * v / ymax
     pts = [(X(o), Y(v)) for o, v in zip(ords, vals)]
     body = [sk.axes(x0, y0, x1 + 12, y1), x_ticks(sk, dates, ords, X, y1, lang)]
     body += [sk.line(x0 - 7, Y(i * step), x0, Y(i * step), "var(--ink)", 2, .4) + txt(x0 - 12, round(Y(i * step)) + 5, i * step, "s", "end") for i in range(n + 1)]
@@ -391,8 +385,8 @@ def chart_hero(s: dict, lang: int) -> str:
         body.append(sk.axes(x0, y0, x1, y1))
         if len(ords) > 1:
             step, n = nice_ticks(max(h[hk]), 3)
-            X = lambda o: x0 + 4 + (x1 - x0 - 12) * (o - ords[0]) / max(1, ords[-1] - ords[0])  # noqa: E731
-            Y = lambda v: y1 - (y1 - y0 - 8) * v / (step * n)  # noqa: E731
+            X = lambda o: x0 + 4 + (x1 - x0 - 12) * (o - ords[0]) / max(1, ords[-1] - ords[0])
+            Y = lambda v: y1 - (y1 - y0 - 8) * v / (step * n)
             body.append(x_ticks(sk, h["dates"], ords, X, y1, lang, "s", 4, 17).replace('class="s"', 'class="s" style="font-size:10px"'))
             body += [sk.line(x0 - 5, Y(k * step), x0, Y(k * step), "var(--ink)", 1.6, .3) + txt(x0 - 8, round(Y(k * step)) + 4, k * step, "s", "end", ' style="font-size:10px"') for k in range(n + 1)]
             body.append(sk.curve([(X(o), Y(v)) for o, v in zip(ords, h[hk])], "var(--a)", 3))
@@ -456,7 +450,7 @@ def chart_nos(s: dict, lang: int) -> str:
     sk = Sketch(f"nos-{lang}")
     rows = s["nos"]["rows"]
     order = ["fallback", "shape", "prompt", "deep"]
-    X = lambda lv: 290 + order.index(lv) * 120  # noqa: E731
+    X = lambda lv: 290 + order.index(lv) * 120
     body = [sk.line(220, 70, X("deep") + 16, 70, "var(--ink)", 2.2)]
     body += [txt(X(lv), 56, T["lvl_" + lv][lang], "s", "middle") + sk.line(X(lv), 64, X(lv), 76, "var(--ink)", 2, .4) for lv in order]
     for i, r in enumerate(rows):
@@ -516,7 +510,7 @@ def expected_files(hist: dict | None = None) -> dict[Path, str]:
     for fname, i in (("README.en.md", 0), ("README.md", 1)):
         path = ROOT / fname
         text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
-        new, n = re.subn(r"<!-- stats:begin -->.*?<!-- stats:end -->", lambda _: stats_line(s, i), text, flags=re.S)
+        new, n = re.subn(r"<!-- stats:begin -->.*?<!-- stats:end -->", lambda _: stats_line(s, i), text, flags=re.DOTALL)
         if n != 1:
             raise SystemExit(f"{fname}: need exactly one stats:begin/stats:end marker pair (found {n})")
         files[path] = new

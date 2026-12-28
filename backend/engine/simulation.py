@@ -6,7 +6,6 @@ runnable object. It exposes:
 
     - ``inject(packet, at)``       — schedule traffic onto the network
     - ``run(...)``                 — drain the queue (sync, as-fast-as-possible)
-    - ``run_realtime(...)``        — async generator streaming events for WS
     - ``snapshot()`` / ``result`` — state for checkpoint/resume & reporting
 
 Determinism: a seeded ``random.Random`` drives every stochastic decision (loss),
@@ -15,10 +14,8 @@ so two runs of the same model + seed are identical — the contract behind
 """
 from __future__ import annotations
 
-import asyncio
 import logging
 import random
-import time
 from dataclasses import dataclass, field
 
 from engine.emulation import EmulationAdaptor, NullEmulationAdaptor
@@ -39,7 +36,6 @@ class SimulationConfig:
     seed: int = 0
     horizon: float | None = None          # stop after this many sim-seconds
     max_events: int | None = None         # hard event cap (runaway guard)
-    realtime_factor: float = 0.0          # 0 = as fast as possible; 1.0 = wall-clock
     metric_interval: float = 1.0          # seconds between METRIC_SAMPLE events
 
 
@@ -130,34 +126,3 @@ class Simulation:
         self.result.sim_time = self.kernel.now
         self.result.events_dispatched = self.kernel.dispatched
         return self.result
-
-    async def run_realtime(self, batch: int = 256):
-        """Async generator yielding progress dicts for WebSocket streaming.
-
-        Drains the queue in batches so the event loop stays responsive and the
-        UI gets incremental telemetry. ``realtime_factor`` paces the run against
-        the wall clock (0 = no pacing). Designed to back ``/ws/topology``.
-        """
-        wall_start = time.monotonic()
-        while self.kernel.pending:
-            dispatched = self.kernel.step(until=self.config.horizon, max_events=batch).dispatched
-            if dispatched == 0:
-                break
-            self.result.sim_time = self.kernel.now
-            self.result.events_dispatched = self.kernel.dispatched
-
-            if self.config.realtime_factor > 0:
-                target = wall_start + self.kernel.now / self.config.realtime_factor
-                drift = target - time.monotonic()
-                if drift > 0:
-                    await asyncio.sleep(drift)
-            else:
-                await asyncio.sleep(0)  # cooperative yield
-
-            yield {
-                "sim_time": round(self.kernel.now, 6),
-                "delivered": self.result.delivered,
-                "dropped": self.result.dropped,
-                "pending_events": self.kernel.pending,
-            }
-        self.result.sim_time = self.kernel.now

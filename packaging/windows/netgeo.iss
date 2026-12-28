@@ -74,11 +74,8 @@ Source: "{#MyBundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdir
 
 ; Qt files of older versions: the window no longer uses them (~500 MB).
 [InstallDelete]
-Type: filesandordirs; Name: "{app}\_internal\PySide6"
-Type: filesandordirs; Name: "{app}\_internal\shiboken6"
-Type: filesandordirs; Name: "{app}\_internal\webview"
-; Hashed file names: every update left the previous build's UI files behind.
-Type: filesandordirs; Name: "{app}\_internal\frontend_dist"
+; All of it is ours and is written anew: every update used to leave files of the previous build behind. Settings, logs and projects live elsewhere.
+Type: filesandordirs; Name: "{app}\_internal"
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

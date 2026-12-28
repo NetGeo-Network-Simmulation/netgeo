@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { assetFamiliesForScene, buildScene, disposeScene, type BuildOptions, type DeviceDef, type PowerInletDef, type RackBay } from './rack3d';
-import { cableFaults } from './cableStandard';
+import { ROUTE, cableFaults, routeOf } from './cableStandard';
 import { adaptTopology } from './plantAdapter';
 import { invalidatePackAssetRegistry, loadAssetFamilies, loadBrandAssets } from './bootAssets';
 import { loadModuleAssets } from './moduleAssets';
@@ -34,6 +34,14 @@ async function faults(input: Partial<BuildOptions>): Promise<string[]> {
   const opts = { links: [], ...input } as BuildOptions, devices = opts.racks.flatMap((r) => r.devices);
   await Promise.all([loadAssetFamilies(assetFamiliesForScene(opts), read), loadBrandAssets(devices.flatMap((d) => d.chassisAsset ?? []), read), loadModuleAssets(devices.flatMap((d) => d.moduleMounts?.map((m) => m.part) ?? []), read)]);
   const built = buildScene(opts), out = built.registry.cables.flatMap((c) => cableFaults(c).map((f) => `${c.meta.name} (${c.mediaKey}): ${f.rule} ${f.value.toFixed(3)}, limit ${f.limit.toFixed(3)}, at ${f.p.toArray().map((v) => v.toFixed(2)).join(' ')}`));
+  for (const c of built.registry.cables) { // RULE 5, for what has both ends in one rack
+    const a = c.curve.getPointAt(0), b = c.curve.getPointAt(1), rack = Object.values(built.registry.racks).find((r) => [a, b].every((p) => Math.abs(p.x - r.x) < 0.3));
+    if (!rack || c.loose) continue;
+    const { hang, detour } = routeOf(c.curve, rack.x), power = c.mediaKey.startsWith('pwr');
+    if (hang > ROUTE.hang) out.push(`${c.meta.name} (${c.mediaKey}): hangs ${hang.toFixed(2)} m into the rack`);
+    // the link of a plant starts deep inside its front; a patch cord that uses up its stock length is folded into a manager on purpose
+    if (detour > ROUTE.detour && !/^plant-/.test(c.meta.name) && (power || c.stockLengthM! - c.length > 0.15)) out.push(`${c.meta.name} (${c.mediaKey}): ${detour.toFixed(2)} m longer than the way needs`);
+  }
   expect(built.registry.cables.length).toBeGreaterThan(0);
   disposeScene(built);
   return out;

@@ -2617,17 +2617,6 @@ def build_baicells_neutrino430():
 # imagery, not measurement claims. Every cue sits proud of the shell so there
 # are no coplanar faces, and this slice deliberately uses no booleans.
 
-def passive_rack_ears(prefix, body_w, depth, height, material, rgb):
-    ear_w = (0.4826 - body_w) / 2
-    if ear_w <= 0:
-        return
-    front_y = -depth / 2 - 0.0015
-    for sign, side in ((-1, 'left'), (1, 'right')):
-        painted_box(f'{prefix}-{side}-ear', (ear_w, 0.003, height),
-                    (sign * (body_w / 2 + ear_w / 2), front_y, 0),
-                    material, rgb, 0.45)
-
-
 def build_panduit_patch_panel(sku, ports, height):
     """Panduit patch panel (24 or 48 ports): recessed steel face with real RJ45 jack cavities, `port_NNN` hooks in pack
     order and a write-on label strip per row. The 29.6 mm depth is the drawing's unlabeled axis, used as a cue only."""

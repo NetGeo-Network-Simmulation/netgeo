@@ -110,6 +110,6 @@ chmod 755 "$STAGE/DEBIAN/postinst" "$STAGE/DEBIAN/postrm" "$STAGE/DEBIAN/prerm"
 echo "Packing .deb ..."
 OUT_FILE="$OUT_DIR/netgeo_${VERSION}_${DEB_ARCH}.deb"
 rm -f "$OUT_FILE"
-dpkg-deb --root-owner-group --build "$STAGE" "$OUT_FILE"
+dpkg-deb -Zxz --root-owner-group --build "$STAGE" "$OUT_FILE"
 
 echo "Built: $OUT_FILE ($(du -h "$OUT_FILE" | cut -f1))"

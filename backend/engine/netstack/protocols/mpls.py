@@ -198,10 +198,6 @@ class LdpProcess:
         self.router.lfib = lfib
         self.router.mpls_fec = fec
 
-    def forwarding_rows(self) -> list[dict]:
-        return self.router.mpls_forwarding_rows()
-
-
 class L3vpnProcess:
     """Per-interface VRFs + VPNv4 exchange over the PE's iBGP session."""
 

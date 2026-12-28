@@ -95,24 +95,8 @@ class Dialect:
     def run(self, s: CliSession, line: str) -> str:
         raise NotImplementedError
 
-    # ----- shared pieces ---------------------------------------------------------
-    @staticmethod
-    def _sim_exec(s: CliSession, words: list[str], table: dict[str, str]) -> str | None:
-        """Vendor command names over the sim tables. ``table`` maps a vendor command
-        prefix to the Cisco-shaped renderer that already reads the live state.
-        ponytail: output is a shape replica until the per-vendor show slices (3.4-3.6)."""
-        low = " ".join(words)
-        for prefix, target in table.items():
-            if low == prefix or low.startswith(prefix + " "):
-                return s._cisco_show(target)
-        return None
-
     def start(self, s: CliSession) -> None:
         """Hook run once when a session opens (after ``runcfg`` is attached)."""
-
-    def _config_text(self, s: CliSession) -> str:
-        return s.runcfg.text() if s.runcfg is not None else ""
-
 
 # =============================== Cisco-like =====================================
 class CiscoDialect(Dialect):

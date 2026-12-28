@@ -22,8 +22,17 @@ import uuid
 from collections import Counter, defaultdict
 from collections.abc import Callable
 
-from podman import PodmanClient
-from podman.errors import APIError, NotFound
+try:
+    from podman import PodmanClient
+    from podman.errors import APIError, NotFound
+except ModuleNotFoundError:  # the Windows bundle leaves it out: rootless Podman needs Linux, `socket_reachable` refuses before a client is made
+    PodmanClient = None
+
+    class APIError(Exception):
+        pass
+
+    class NotFound(APIError):
+        pass
 
 from engine.emulation.adaptor import (
     EmulatedNodeHandle,

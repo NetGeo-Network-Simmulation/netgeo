@@ -182,10 +182,6 @@ class Switch(Device):
     def bridge_id(self) -> str:
         return f"{self.priority}.{self.bridge_mac}"
 
-    def _my_vector(self) -> tuple:
-        """This bridge's claim as (root_prio, root_mac, cost, prio, mac)."""
-        return (self.priority, self.bridge_mac, 0, self.priority, self.bridge_mac, 0)
-
     # ----- lifecycle ------------------------------------------------------------
     def start(self, net: Network) -> None:
         """Kick off periodic STP hellos (idempotent)."""

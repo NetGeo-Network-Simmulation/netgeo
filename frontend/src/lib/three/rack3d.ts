@@ -1027,41 +1027,6 @@ function faceTexture(def: DeviceDef, rear: boolean) {
   return tex;
 }
 
-/**
- * NG-PH3D 3a: the physically correct hang of a cable between two points —
- * not an eyeballed bezier bow. A catenary `y(u) = a·cosh((u−x0)/a) + c` has
- * curvature radius `a·cosh²((u−x0)/a) ≥ a` everywhere, minimum exactly `a`
- * at its vertex — so using the media's own minimum bend radius AS the
- * catenary parameter `a` (with a small safety margin) guarantees the hang
- * itself never bends tighter than the cable can physically take, by
- * construction, no invariant-test-and-adjust loop required. `x0` (the
- * vertex's horizontal offset from p0) is the standard closed-form two-point
- * solution once `a` is fixed. The hang is computed in the vertical plane
- * through both endpoints (x/z lerp linearly with the horizontal parameter)
- * — cable sagging sideways out of that plane isn't a real catenary effect
- * gravity produces, so it isn't modelled. Falls back to a straight line
- * when the two points coincide or have no horizontal separation.
- */
-export function catenarySpan(p0: THREE.Vector3, p1: THREE.Vector3, minRadius: number, n: number): THREE.Vector3[] {
-  const dx = p1.x - p0.x, dz = p1.z - p0.z;
-  const L = Math.hypot(dx, dz);
-  const dy = p1.y - p0.y;
-  if (L < 1e-5) {
-    return Array.from({ length: n + 1 }, (_, i) => p0.clone().lerp(p1, i / n));
-  }
-  const a = Math.max(1e-4, minRadius) * 1.2; // 20% margin over the enforced floor
-  const x0 = L / 2 - a * Math.asinh(dy / (2 * a * Math.sinh(L / (2 * a))));
-  const ux = dx / L, uz = dz / L;
-  const pts: THREE.Vector3[] = [];
-  for (let i = 0; i <= n; i++) {
-    const u = (i / n) * L;
-    const y = a * (Math.cosh((u - x0) / a) - Math.cosh(x0 / a));
-    pts.push(new THREE.Vector3(p0.x + ux * u, p0.y + y, p0.z + uz * u));
-  }
-  return pts;
-}
-
-
 /* ─── Rack power cords ───────────────────────────────────────────────────── */
 
 /** Round every interior corner of `pts` with a circular fillet of radius `r`.
@@ -1379,8 +1344,8 @@ function sideCordCurve(inlet: THREE.Vector3, end: THREE.Vector3, exit: THREE.Vec
         const trace = (n: number) => swing.getSpacedPoints(n).map((p, i) => p.setY(p.y - span * droop * Math.sin((Math.PI * i) / n) ** 2));
         const rough = trace(24);
         if (rough.some((p, i) => p.z < zMin || (i < 23 && inPdu(p))) || hits(rough)) continue;
-        const bend = Math.min(tightestBend(rough), 0.16); // past 16 cm a wider bend is no nicer, a shorter cord is
-        const s = bend - swing.getLength() * 0.05;
+        const bend = tightestBend(rough); // past three times what it needs a wider bend is no nicer, a shorter cord that hangs less is
+        const s = Math.min(bend, minBend * 3) - swing.getLength() * 0.3 - Math.max(0, Math.min(inlet.y, end.y) - Math.min(...rough.map((p) => p.y))) * 0.6;
         if (s > score) { best = trace(72); score = s; }
         if (bend < minBend) score -= 0.02;
       }
@@ -2836,13 +2801,15 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   let laneDir: 1 | -1 = 1; // which way the run goes in the vertical manager
   let viaPost = false; // spare length to stow: go round by the side post instead of straight through a horizontal manager
   let ductSlack = 0; // spare length to fold into the horizontal manager: along it, a U-turn, and back
-  let runSide: 1 | -1 | 0 = 0; // post this data run is meant for; 0 = the rack's majority side
+  let runSide: 1 | -1 | 0 = 0; // post the user wants this data run on
+  let runLink = -1; // which link is being routed, for its place in `sideOf`
   /** Is this in the vertical cable manager beside the rail. */
   const inLane = (rack: RackEntry, p: THREE.Vector3) => Math.abs(p.x - rack.x) > rack.w / 2 - 0.06 && Math.abs(p.x - rack.x) < rack.w / 2 && p.z < rack.d / 2 - LANE_BACK + 0.035 && p.z > rack.d / 2 - LANE_BACK - 0.09;
   const bundleKey = (rack: RackEntry) => `${rack.x}:${powerRun ? 'pwr' : 'data'}:${powerRun ? 0 : bundleSide(rack)}`;
   const majority = new Map<RackEntry, 1 | -1>();
   const bundleSide = (rack: RackEntry): 1 | -1 => {
-    if (runSide && !powerRun) return runSide;
+    const own = powerRun ? undefined : runSide || sideOf.get(`${rack.x}:${runLink}`);
+    if (own) return own;
     let side = majority.get(rack);
     if (side === undefined) {
       let sum = 0;
@@ -3098,7 +3065,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     try {
       const R = bendR(minBend), dir = Math.sign(toward - p.x) || 1, face = rack.d / 2 - EAR_FRONT, below = p.y < duct.lo;
       const pile = pileOf(rack, duct), mine = pile.find((q) => q.p.distanceTo(p) < 1e-4), far = (link: number) => Math.max(...pile.filter((q) => q.link === link).map((q) => Math.abs(q.p.x - lx)));
-      const own = mine ? far(mine.link) : 0, rank = mine ? new Set(pile.filter((q) => q.link !== mine.link && (sideOf.get(q.link) ?? 0) === runSide && (far(q.link) > own || (far(q.link) === own && q.link < mine.link))).map((q) => q.link)).size : 0;
+      const own = mine ? far(mine.link) : 0, rank = mine ? new Set(pile.filter((q) => q.link !== mine.link && sideOf.get(`${rack.x}:${q.link}`) === sideOf.get(`${rack.x}:${runLink}`) && (far(q.link) > own || (far(q.link) === own && q.link < mine.link))).map((q) => q.link)).size : 0;
       const cell = Math.max(0.0062, routeRadius * 2.06), floor = duct.lo + 0.0029 + routeRadius, y = Math.min(floor + Math.floor(rank / 5) * cell, duct.hi - 0.0029 - routeRadius), z = face + 0.0005 + routeRadius + (rank % 5) * cell;
       const x0 = mine?.x ?? p.x, stub = new THREE.Vector3(p.x, p.y, p.z + routeRigid + 0.002), endX = toward === lx ? rack.x + Math.sign(lx - rack.x) * 0.2525 : 0, row = below ? duct.lo : duct.hi;
       let best = null as Leg | null, least = 0.0004;
@@ -3954,15 +3921,17 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     const low = pts.slice(20, 101).reduce((m, p) => (p.y < m.y ? p : m));
     return { ...place(new THREE.Vector3(low.x, Math.max(R + thick, low.y - R), low.z + thick), new THREE.Vector3(0, 0, 1), up, low.x, low.y - R), hangs: true };
   };
-  /** Runs of a rack that would overfill one bundle are shared out over both posts. */
-  const sideOf = new Map<number, 1 | -1>();
+  /** Every run goes to the post that is nearest to its ports, as a rack is dressed by hand: the left half to the left, the right half to the right.
+   *  Where a -48 V plant has its leads on one post, the data keeps to the other as long as it fits in one bundle. */
+  const sideOf = new Map<string, 1 | -1>();
   for (const [key, rack] of Object.entries(registry.racks)) {
     const post = rack.w / 2 - 0.05;
     const runs = opts.links.flatMap((l, id) => {
       const xs = [l.a, l.b].flatMap(([d, port]) => (registry.devices[d]?.rackKey === key ? registry.devices[d]!.portRefs[port]?.x ?? [] : []));
       return xs.length && (l.cable?.dressing ?? 'auto') === 'auto' ? [{ id, left: xs.reduce((s, x) => s + Math.abs(x + post), 0), right: xs.reduce((s, x) => s + Math.abs(x - post), 0) }] : [];
     });
-    if (runs.length > BUNDLE_MAX) for (const [id, side] of splitSides(runs, bundleSide(rack), BUNDLE_MAX)) if (!sideOf.has(id)) sideOf.set(id, side);
+    const own = hasOwnPlant(bays.find((q) => q.key === key)?.devices ?? []);
+    if (!own || runs.length > BUNDLE_MAX) for (const [id, side] of splitSides(runs, BUNDLE_MAX, own ? 1 : 0.2)) sideOf.set(`${rack.x}:${id}`, side);
   }
   /** Cables whose place is known but which have not been drawn yet: first they make room for each other. */
   interface Laid { media: string; tied?: (p: THREE.Vector3) => boolean; curve: THREE.Curve<THREE.Vector3>; spare?: { curve: THREE.Curve<THREE.Vector3>; spec: CoilSpec; /** Hangs from its own cable, tied there. */ hangs?: boolean }; radiusM: number; minBendM?: number; holdM?: number; draw: (curve: THREE.Curve<THREE.Vector3>, spare: Laid['spare']) => void }
@@ -4052,7 +4021,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   const patches: Laid[] = [];
   for (const [i, l] of opts.links.entries()) {
     const free = l.cable?.dressing === 'loose';
-    runSide = l.cable?.dressing === 'left' ? -1 : l.cable?.dressing === 'right' ? 1 : sideOf.get(i) ?? 0;
+    runSide = l.cable?.dressing === 'left' ? -1 : l.cable?.dressing === 'right' ? 1 : 0;
+    runLink = i;
     const aPresent = !!registry.devices[l.a[0]];
     const bPresent = !!registry.devices[l.b[0]];
     if (!aPresent && !bPresent) continue; // neither endpoint renders in this scene
@@ -4436,7 +4406,10 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const list = plant.filter((u) => u.loads.length && order.includes(u.t.role)).sort((p, q) => order.indexOf(p.t.role) - order.indexOf(q.t.role));
       const u = list.find((x) => x.def.id === want) ?? list[0];
       if (!u) return null;
-      const spot = side === 'B' && u.t.inside && u.loads.length > 4 ? u.loads.pop()! : u.loads.shift()!; // A from one end of the row, B from the other
+      powerRun = true;
+      const right = u.t.inside ? side === 'B' && u.loads.length > 4 : bundleSide(rack) > 0; // A from one end of the row, B from the other; in front: the one nearest to the post they go to
+      powerRun = false;
+      const spot = right ? u.loads.pop()! : u.loads.shift()!;
       wired.set(spot, circuit);
       return { u, spot };
     };
@@ -4494,7 +4467,9 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             // one sweep from the supply past the rail on its inner side, one into the lane; at the top the same the other way round
             const base = new THREE.Vector3(lane, tie, z), crest = new THREE.Vector3(lane, top, z), over = new THREE.Vector3(rack.x + sx * Math.min(0.176, Math.abs(lane - rack.x)), top + 0.085, z), slant = new THREE.Vector3(sx * 0.02, 0.05, 0), lean = new THREE.Vector3(-sx * 0.028, 0.042, 0);
             const sweep = (a: THREE.Vector3, u: THREE.Vector3, c: THREE.Vector3, v: THREE.Vector3, n: number) => new THREE.CubicBezierCurve3(a, a.clone().add(u), c.clone().sub(v), c).getSpacedPoints(n);
-            const curve = dressed([from, ...sweep(out, supply.dir.clone().multiplyScalar(0.07).add(new THREE.Vector3(0, 0, Math.min(0, z - out.z) * 0.3)), door, slant.clone().multiplyScalar(Math.max(1, (door.y - out.y) / 0.12)), 16), ...sweep(door, slant, base, new THREE.Vector3(0, 0.03, 0), 6).slice(1),
+            const back = Math.min(0.1, end.z + rack.d / 2 - 0.03), curve = start.y > unit.y - 0.33 // level with the unit: one open loop from back to back
+              ? dressed([from, ...sweep(out, supply.dir.clone().multiplyScalar(0.08), new THREE.Vector3(end.x, end.y, end.z - 0.018), new THREE.Vector3(0, 0.02, back), 24), end], bend, CABLE_BODIES.pwrDC!, () => false, [...behind(def.id), ...unitBoxes, ...besideLane], 0.012, 0.02, phase)
+              : dressed([from, ...sweep(out, supply.dir.clone().multiplyScalar(0.07).add(new THREE.Vector3(0, 0, Math.min(0, z - out.z) * 0.3)), door, slant.clone().multiplyScalar(Math.max(1, (door.y - out.y) / 0.12)), 16), ...sweep(door, slant, base, new THREE.Vector3(0, 0.03, 0), 6).slice(1),
               ...Array.from({ length: Math.max(1, Math.ceil((top - tie) / 0.05)) }, (_, q, all = Math.max(1, Math.ceil((top - tie) / 0.05))) => base.clone().lerp(crest, (q + 1) / all)),
               ...sweep(crest, new THREE.Vector3(0, 0.04, 0), over, lean, 6).slice(1), ...sweep(over, lean.clone().add(new THREE.Vector3(0, 0, -0.01)), new THREE.Vector3(end.x, end.y, end.z - 0.018), new THREE.Vector3(0, 0.022, 0.052), 12).slice(1), end],
               bend, CABLE_BODIES.pwrDC!, held, [...behind(def.id), ...unitBoxes, ...besideLane], 0.012, 0.02, phase);
@@ -4754,7 +4729,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             curve = powerCordCurve(start, upstream.x, Math.min(sweepZ, upstream.z - 0.03), upstream.z - 0.008, minBend, drop, upstream.y, y + h / 2 - drop - 0.006);
           } else if (spec.exit === 'side') {
             const exit = cordExit(standard, side === 'A' ? 1 : -1), schuko = standard === 'cee7';
-            const oy = takeOutlet(side, 'c13', start.y + 0.035, Math.abs(laneX - start.x) < 0.17 ? 0.13 : 0, past); // a little above the inlet, so the cord hangs between the two plugs; right beside it there is no room to turn
+            // above the inlet: the cord leaves this plug downwards, so from an outlet lower down it would have to come round from below. Right beside it there is no room to turn
+            const beside = Math.abs(laneX - start.x) < 0.17, oy = takeOutlet(side, 'c13', start.y + (beside ? 0.16 : 0.06), 0, (to) => past(to) + (beside && Math.abs(to - start.y) < 0.11 ? 0.3 : 0) + Math.max(0, start.y - to) * 0.4);
             sourcePlug = `plug-${standard}` as MainsFamily;
             mainsInstances.push({ cord: `${def.id}/${inlet.slotId}`, fam: sourcePlug, pos: new THREE.Vector3(laneX, oy, faceZ), quat: mainsQuat(new THREE.Vector3(0, 0, 1), exit) });
             const tail = new THREE.Vector3(laneX, oy, faceZ - (schuko ? 0.0064 : 0.0085)).addScaledVector(exit, schuko ? 0.0305 : 0.0285);
@@ -4831,6 +4807,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   // Straps round every bundle, spaced by its thickness (Huawei site practice: 150 mm under 10 mm, 200 mm to 30 mm, 300 mm above). Data cords
   // get soft hook-and-loop (BICSI: nylon ties deform the pairs), power leads narrow nylon ties; a stub holds each to the post.
   runSide = 0;
+  runLink = -1;
   if (!registry.instancer.large) {
     const straps: { at: THREE.Vector3; size: THREE.Vector3; power: boolean; post: number; /** Round a run that goes from the front to the back of the rack. */ along?: boolean; axis?: 'x' }[] = lines ? [] : [...coilTies];
     for (const rack of lines ? [] : Object.values(registry.racks)) {

@@ -104,37 +104,3 @@ export function parseLedgerInfo(info: string | undefined | null): LedgerCols {
   if (macs) return { layer: 'L2', proto: DASH, source: macs[1] ?? DASH, destination: macs[2] ?? DASH, result };
   return EMPTY;
 }
-
-/**
- * ponytail self-check (no test runner in this project). Runnable on demand:
- *   npx esbuild src/lib/parseLedgerInfo.ts --bundle --format=esm | node --input-type=module -e "..."
- * Tree-shaken from the browser bundle (unused export). Throws on regression.
- */
-export function _demoParseLedgerInfo(): void {
-  const eq = (got: LedgerCols, want: Partial<LedgerCols>, label: string) => {
-    for (const k of Object.keys(want) as (keyof LedgerCols)[]) {
-      if (got[k] !== want[k]) throw new Error(`${label}: ${k} = ${got[k]!}, want ${want[k]!}`);
-    }
-  };
-  eq(
-    parseLedgerInfo('aa:bb:cc:00:00:01 > 01:00:5e:00:00:05 | IPv4 10.0.1.1 -> 224.0.0.5 ttl=1 OSPF Hello rid=1.1.1.1 area=0 seen=2'),
-    { layer: 'L3', proto: 'OSPF', source: '10.0.1.1', destination: '224.0.0.5', result: 'OK' },
-    'ospf-hello',
-  );
-  eq(
-    parseLedgerInfo('aa:bb:cc:00:00:02 > ff:ff:ff:ff:ff:ff | ARP who-has 10.0.1.2 tell 10.0.1.1'),
-    { layer: 'L2', proto: 'ARP', source: '10.0.1.1', destination: '10.0.1.2', result: 'OK' },
-    'arp-request',
-  );
-  eq(
-    parseLedgerInfo('aa:bb:cc:00:00:03 > aa:bb:cc:00:00:04 | IPv4 10.0.2.5 -> 10.0.3.9 ttl=64 ICMP time-exceeded code=0'),
-    { layer: 'L3', proto: 'ICMP', source: '10.0.2.5', destination: '10.0.3.9', result: 'FAILED' },
-    'icmp-ttl-exceeded',
-  );
-  eq(
-    parseLedgerInfo('aa:bb:cc:00:00:05 > aa:bb:cc:00:00:06 | IPv4 10.0.1.10 -> 10.0.2.20 ttl=64 TCP 179->51000 [PSH] BGP UPDATE 3 route(s)'),
-    { layer: 'L3', proto: 'TCP', source: '10.0.1.10', destination: '10.0.2.20', result: 'OK' },
-    'bgp-over-tcp',
-  );
-  eq(parseLedgerInfo(''), { layer: DASH, proto: DASH, result: DASH }, 'empty');
-}

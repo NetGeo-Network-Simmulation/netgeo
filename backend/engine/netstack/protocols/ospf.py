@@ -396,9 +396,6 @@ class OspfProcess:
         self._spf_pending = False
         router.processes.append(self)
 
-    def _pick_router_id(self) -> str:
-        return default_router_id(self.router)
-
     @staticmethod
     def _parse_redistribute(redistribute: dict[str, dict] | None) -> dict[str, tuple[int, int]]:
         return {

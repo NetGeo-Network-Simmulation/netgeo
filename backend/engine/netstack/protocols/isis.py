@@ -567,9 +567,3 @@ class IsisProcess:
             {"system_id": lsp.system_id, "seq": lsp.seq, "links": len(lsp.links)}
             for lsp in sorted(self.lsdb.values(), key=lambda l: l.system_id)
         ]
-
-    def dis_rows(self) -> list[dict]:
-        return [
-            {"iface": name, "dis": dis}
-            for name, dis in self._iface_dis.items()
-        ]

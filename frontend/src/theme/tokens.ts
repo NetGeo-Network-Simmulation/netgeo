@@ -10,7 +10,7 @@
  *
  * Themes (03_UI_UX_GUIDELINES §Theme): Light · Dark · High contrast.
  */
-import type { NodeKind } from '@/api/types';
+
 
 export type ThemeMode = 'light' | 'dark' | 'high-contrast';
 
@@ -34,29 +34,6 @@ export const semantic = {
   info: '#38BBC7',
 } as const;
 
-/** Node-kind accent colors — mirror tailwind `colors.node` + used by canvas. */
-export const nodeColors: Record<NodeKind, string> = {
-  router: '#2F6BFF',
-  switch: '#27C28B',
-  host: '#8A93A6',
-  ap: '#7C5CFC',
-  cpe: '#007AFF',  // wireless client (map deploy)
-  olt: '#F5A623',
-  firewall: '#FF4D4F',
-  server: '#27B5C2',
-  cloud: '#3BC9DB',
-};
-
-/** Link-status colors for edges (up/down/admin-down/unknown). */
-export const linkStatusColors = {
-  up: '#27C28B',
-  down: '#FF4D4F',
-  admin_down: '#F5A623',
-  // Physically errored (NG-PH-03): cable over its rated max length. Amber-red
-  // to read as a fault distinct from an operator-driven admin_down.
-  errored: '#FF7A45',
-  unknown: '#8A93A6',
-} as const;
 
 /**
  * Per-theme CSS custom properties. Every shell surface reads these (via the

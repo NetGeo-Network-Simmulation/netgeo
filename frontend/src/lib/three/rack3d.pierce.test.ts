@@ -50,9 +50,11 @@ it('no data cable goes through a post, a rail, a ring or the fingers of a cable 
       }
     }
   });
-  // all of them climb on one side of the rack, through one opening in its roof
+  // each of them climbs on the side its port is on, through the opening in the roof there
   const sides = built.registry.cables.filter((q) => q.routePoints).map((c) => Math.sign(c.curve.getSpacedPoints(400).find((p) => p.y > rack.h && Math.abs(p.x - rack.x) < rack.w / 2)!.x - rack.x));
-  expect(new Set(sides).size).toBe(1);
+  const ports = built.registry.cables.filter((q) => q.routePoints).map((c) => c.curve.getPointAt(0).x - rack.x);
+  expect(sides.filter((s, i) => Math.abs(ports[i]!) > 0.06 && s !== Math.sign(ports[i]!))).toEqual([]);
+  expect(new Set(sides).size).toBe(2);
   disposeScene(built);
   expect([...hits]).toEqual([]);
 }, 60_000);

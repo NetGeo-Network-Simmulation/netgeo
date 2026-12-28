@@ -39,6 +39,7 @@ sed "s|__NETGEO_EXEC__|/opt/netgeo/netgeo|" "$REPO_ROOT/packaging/linux/netgeo.d
 
 echo "Building .rpm via rpmbuild ..."
 rpmbuild -bb \
+    --define "_binary_payload w6.xzdio" \
     --define "_topdir $TOPDIR" \
     --define "_app_version $VERSION" \
     --define "_bundle_dir $BUNDLE_DIR" \
