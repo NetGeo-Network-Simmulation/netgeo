@@ -30,7 +30,7 @@ export type BootFamily =
   | 'rj45-hood' | 'qsfp-pull-loop' | 'iec-c13' | 'iec-c19';
 /** Rack-PDU outlet tiles and the plugs that fit them, per national standard. */
 /** What a -48 V lead ends in. Which one goes where: `DC_END` in rack3d.ts. */
-export type TerminalFamily = 'ferrule' | 'lug-two-hole-90' | 'lug-ring' | 'lug-ring-90' | 'lug-ring-small' | 'lug-fork' | 'plug-epc' | 'plug-dc-inline';
+export type TerminalFamily = 'ferrule' | 'lug-two-hole-90' | 'lug-ring' | 'lug-ring-90' | 'lug-ring-small' | 'lug-fork' | 'plug-epc' | 'plug-dc-inline' | 'plug-dc-dsub';
 export type MainsFamily = TerminalFamily | 'mcb-bridge' | 'mcb-lever' | 'plug-battery' | 'adapter-wall' | 'plug-dc-barrel' | 'outlet-iec-c13' | 'outlet-iec-c19' | `${'outlet' | 'plug'}-${'cee7' | 'bs1363' | 'nema5' | 'as3112'}`;
 export type CageFamily = 'cage-sfp' | 'cage-qsfp' | 'cage-rj11' | 'jack-rj45' | 'jack-lc';
 export type EnclosureFamily = 'cabinet-outdoor' | RoomFamily;
@@ -227,7 +227,7 @@ const URLS: Record<Exclude<AssetFamily, ChassisFamily>, string> = {
   'rj45-hood': '/3d/connector-rj45-hood.glb',
   'outlet-iec-c13': '/3d/outlet-iec-c13.glb', 'outlet-iec-c19': '/3d/outlet-iec-c19.glb',
   'plug-battery': '/3d/plug-battery.glb', 'adapter-wall': '/3d/adapter-wall.glb', 'plug-dc-barrel': '/3d/plug-dc-barrel.glb',
-  'ferrule': '/3d/ferrule.glb', 'mcb-bridge': '/3d/mcb-bridge.glb', 'mcb-lever': '/3d/mcb-lever.glb', 'lug-two-hole-90': '/3d/lug-two-hole-90.glb', 'lug-ring': '/3d/lug-ring.glb', 'lug-ring-90': '/3d/lug-ring-90.glb', 'lug-ring-small': '/3d/lug-ring-small.glb', 'lug-fork': '/3d/lug-fork.glb', 'plug-epc': '/3d/plug-epc.glb', 'plug-dc-inline': '/3d/plug-dc-inline.glb',
+  'ferrule': '/3d/ferrule.glb', 'mcb-bridge': '/3d/mcb-bridge.glb', 'mcb-lever': '/3d/mcb-lever.glb', 'lug-two-hole-90': '/3d/lug-two-hole-90.glb', 'lug-ring': '/3d/lug-ring.glb', 'lug-ring-90': '/3d/lug-ring-90.glb', 'lug-ring-small': '/3d/lug-ring-small.glb', 'lug-fork': '/3d/lug-fork.glb', 'plug-epc': '/3d/plug-epc.glb', 'plug-dc-inline': '/3d/plug-dc-inline.glb', 'plug-dc-dsub': '/3d/plug-dc-dsub.glb',
   'outlet-cee7': '/3d/outlet-cee7.glb', 'plug-cee7': '/3d/plug-cee7.glb',
   'outlet-bs1363': '/3d/outlet-bs1363.glb', 'plug-bs1363': '/3d/plug-bs1363.glb',
   'outlet-nema5': '/3d/outlet-nema5.glb', 'plug-nema5': '/3d/plug-nema5.glb',

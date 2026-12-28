@@ -13,7 +13,7 @@
  * `node.interfaces`. That order is exactly what rack3d expects.
  */
 import type { Cable, CableMedia, LinkModel, NodeKind, NodeModel, PowerFeed, Rack, Topology } from '@/api/types';
-import type { DeviceType as CatalogEntry, ModuleType } from '@/api/client';
+import type { DeviceType as CatalogEntry, InletType, ModuleType } from '@/api/client';
 import { frontPortList, IFACE_PORT } from '@/components/rack/portList';
 import { resolveDeviceType, type PortType as CatalogPortType } from '@/components/rack/deviceTypes';
 import { chassisFamilyForDeviceSlug } from './bootAssets';
@@ -160,6 +160,9 @@ function dcLoadOf(devices: readonly DeviceDef[], nodes: readonly NodeModel[], de
   return own.some((w) => w == null) ? null : own.reduce<number>((sum, w) => sum + w!, 0);
 }
 
+/** The inlet of a supply whose maker does not publish it. AC: a C14 up to what its 10 A carry at 230 V (IEC 60320-1), above that a C20. */
+const usualInlet = (domain: 'ac' | 'dc', ratedW?: number | null): InletType => (domain === 'dc' ? 'dc-ring-lug' : (ratedW ?? 0) > 2300 ? 'iec-c20' : 'iec-c14');
+
 function powerInletsForNode(
   node: NodeModel,
   pack: CatalogEntry | undefined,
@@ -185,13 +188,13 @@ function powerInletsForNode(
       const domain = input === 'dc' ? 'dc' : input === 'ac' || input === 'ac-hvdc' ? 'ac' : null;
       if (!domain) return [];
       const inferredInlet = !module?.inlet_type;
-      const inletType = module?.inlet_type ?? (domain === 'dc' ? 'dc-ring-lug' : 'iec-c14');
+      const inletType = module?.inlet_type ?? usualInlet(domain, module?.power?.rated_w);
       const feed = feedBySlot.get(slot.id);
       return [{
         slotId: slot.id, domain, inletType, part,
         side: feed?.side ?? (index % 2 === 0 ? 'A' : 'B'),
         feedId: feed?.id, circuitId: feed?.circuit_id ?? undefined, sourceDev: feed?.from_node_id ?? undefined,
-        inferred: inferredInlet || !feed,
+        inferred: inferredInlet || !feed, ...(inferredInlet ? { unpublished: true } : {}),
       }];
     });
     return rows;
@@ -202,15 +205,16 @@ function powerInletsForNode(
     const domain = fixed.kind === 'external-adapter' ? 'ac'
       : fixed.input === 'dc' ? 'dc' : fixed.input === 'ac' || fixed.input === 'ac-hvdc' ? 'ac' : null;
     if (!domain) return undefined;
+    const known = fixed.kind === 'external-adapter' ? null : fixed.inlet_type;
     return Array.from({ length: fixed.count }, (_, index) => {
       const slotId = `fixed${index + 1}`;
       const feed = feedBySlot.get(slotId);
       return {
         slotId, domain,
-        inletType: domain === 'dc' ? 'dc-ring-lug' : 'iec-c14',
+        inletType: known ?? usualInlet(domain, fixed.rated_w),
         side: feed?.side ?? (index % 2 === 0 ? 'A' : 'B'),
         feedId: feed?.id, circuitId: feed?.circuit_id ?? undefined, sourceDev: feed?.from_node_id ?? undefined,
-        inferred: true,
+        inferred: true, ...(known ? {} : { unpublished: true }),
         ...(fixed.kind === 'external-adapter' ? { adapter: true } : {}),
       };
     });

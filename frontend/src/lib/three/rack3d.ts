@@ -10,6 +10,7 @@
  * rewriting ~700 lines of scene graph into JSX — react-three-fiber would
  * buy nothing here; the host owns one renderer and one ortho camera.
  */
+import type { InletType } from '@/api/client';
 import { cableGeometry, type CableEnd } from './cableGeometry';
 import * as THREE from 'three';
 import { cableBody, type CableBody, CABLE_BODIES, evenly, settleCable, type Obstacle } from './cablePhysics';
@@ -167,10 +168,10 @@ export const MEDIA: Record<string, MediaSpec> = {
   pwrBatP: { label: 'Battery + lead', jacket: 0xc4501a, boot: 0xc4501a, r: 0.0045, minBendM: 0.038 },
   pwrBatN: { label: 'Battery - lead', jacket: 0x17171a, boot: 0x17171a, r: 0.0045, minBendM: 0.038 },
   pwrPE: { label: 'Protective earth', jacket: 0xd6c21c, boot: 0x1f7a36, r: 0.0026, minBendM: 0.02 },
-  pwrDCrtn: { label: 'DC RTN (0 V, +) lead', jacket: 0xa81a1c, boot: 0xa81a1c, r: 0.00315, minBendM: 0.0252 },
+  pwrDCrtn: { label: 'DC RTN lead, 0 V (+)', jacket: 0xa81a1c, boot: 0xa81a1c, r: 0.00315, minBendM: 0.0252 },
   // between racks: rubber H07RN-F, which is made in black only, so its polarity is on sleeves at both ends
   pwrDCfeed: { label: 'DC -48 V feeder', jacket: 0x1b1b1d, boot: 0xe4e2da, r: 0.0067, minBendM: 0.0536 },
-  pwrDCfeedrtn: { label: 'DC RTN (0 V, +) feeder', jacket: 0x1b1b1d, boot: 0xa81a1c, r: 0.0067, minBendM: 0.0536 },
+  pwrDCfeedrtn: { label: 'DC RTN feeder, 0 V (+)', jacket: 0x1b1b1d, boot: 0xa81a1c, r: 0.0067, minBendM: 0.0536 },
 };
 
 /** Official cable profiles used by routing, tube radius and strain relief.
@@ -270,8 +271,9 @@ export function resolveCableProfile(
 export type PortType = 'rj45' | 'sfp28' | 'qsfp28' | 'bay' | 'lc' | 'pon' | 'mpo' | 'fxs';
 export type DeviceKind = 'odf' | 'patch' | 'duct' | 'pdu' | 'switch' | 'fw' | 'server' | 'olt' | 'rectifier';
 export type RackPowerDomain = 'ac' | 'dc' | 'mixed';
-export type PowerInletType = 'iec-c14' | 'iec-c20' | 'dc-ring-lug' | 'dc-fork-lug' |
-  'dc-two-hole-lug' | 'dc-terminal-block' | 'dc-plug' | 'anderson';
+export type PowerInletType = InletType;
+/** C16 and C22 are the hot versions of C14 and C20: their cords end in a C15 and a C21, the same bodies with a notch. */
+const takesC19 = (inlet: PowerInletType) => inlet === 'iec-c20' || inlet === 'iec-c22';
 
 /** One installed/default PSU inlet. The adapter resolves this from the module
  *  catalogue; legacy fixtures may omit it. */
@@ -284,6 +286,12 @@ export interface PowerInletDef {
   feedId?: string;
   circuitId?: string;
   inferred?: boolean;
+  /** The maker does not say which connector this supply takes: the usual one is drawn. */
+  unpublished?: boolean;
+  /** Terminal screws of the model the lugs sit on: distance between them and depth below the panel, m. */
+  seat?: { pitch: number; depth: number };
+  /** The model takes this cord at its front. */
+  front?: boolean;
   /** Rack device whose outlet this inlet is wired to by a saved power feed (a UPS or ATS in the same rack). */
   sourceDev?: string;
   /** Wall-wart / brick supply: the cord to the PDU ends in this AC adapter, the device itself takes DC. */
@@ -422,6 +430,9 @@ export interface CableMeta {
     feedId?: string;
     polarity?: '-48V' | '+RTN';
     inferred: boolean;
+    /** What the supply takes; `unpublished`: the usual one, its maker does not say. */
+    inlet?: PowerInletType;
+    unpublished?: boolean;
   };
 }
 
@@ -1221,7 +1232,7 @@ function dcJack(chassis: string | undefined): { x: number; y: number } | undefin
 /** Cable ends by terminal: where the lead starts, `along` the way it leaves and `off` the panel; a two-pole plug holds both leads, `apart` each side of its middle. */
 const DC_END: Record<TerminalFamily, { along: number; off: number; apart?: number }> = {
   'ferrule': { along: 0, off: -0.007 }, 'lug-ring': { along: 0.040, off: 0.006 }, 'lug-ring-small': { along: 0.028, off: 0.0031 }, 'lug-fork': { along: 0.028, off: 0.0031 },
-  'lug-ring-90': { along: 0.010, off: 0.022 }, 'lug-two-hole-90': { along: 0.0195, off: 0.022 }, 'plug-epc': { along: 0, off: 0.0385, apart: 0.0054 }, 'plug-dc-inline': { along: 0, off: 0.0445, apart: 0.0065 },
+  'lug-ring-90': { along: 0.010, off: 0.022 }, 'lug-two-hole-90': { along: 0.0195, off: 0.022 }, 'plug-epc': { along: 0, off: 0.0385, apart: 0.0054 }, 'plug-dc-inline': { along: 0, off: 0.0445, apart: 0.0065 }, 'plug-dc-dsub': { along: 0, off: 0.0400, apart: 0.0062 },
 };
 /** Distribution unit of a -48 V rack that has no plant of its own: a real 1U model, 65 mm deep, so it fits on the rear rails. */
 export const REAR_DC: ChassisFamily = 'chassis-huawei-dcdu-12b';
@@ -1409,6 +1420,14 @@ export function powerInletsForDevice(def: DeviceDef): PowerInletDef[] {
   }));
 }
 
+/** Where the model itself takes the cord of a supply: its node, null when it has fewer inlets than the pack supplies (a UPS has one, so it
+ *  gets one cord), undefined when it draws none of this kind. */
+function ownInlet(model: THREE.Object3D | undefined, inlet: PowerInletDef, i: number): THREE.Object3D | null | undefined {
+  const first = model?.getObjectByName('inlet_1'), type = first?.userData.type as string | undefined;
+  if (!first || (type && type.startsWith('dc') !== (inlet.domain === 'dc'))) return undefined;
+  return model!.getObjectByName(`inlet_${/\d+$/.exec(inlet.slotId)?.[0] ?? i + 1}`) ?? null;
+}
+
 function powerInletSlots(def: DeviceDef, panelW: number, h: number) {
   const inlets = powerInletsForDevice(def);
   return inlets.map((inlet, i) => {
@@ -1535,7 +1554,7 @@ export function assetFamiliesForScene(
     for (const device of rack.devices) {
       devices.set(device.id, device);
       if (device.chassisAsset && DC_TERMINALS[device.chassisAsset]?.role === 'battery') result.add('plug-battery');
-      for (const inlet of powerInletsForDevice(device)) if (inlet.domain === 'ac') result.add(inlet.inletType === 'iec-c20' ? 'iec-c19' : 'iec-c13');
+      for (const inlet of powerInletsForDevice(device)) if (inlet.domain === 'ac') result.add(takesC19(inlet.inletType) ? 'iec-c19' : 'iec-c13');
       for (const group of portGroupsOf(device)) {
         if (group.type === 'sfp28') result.add('cage-sfp');
         if (group.type === 'qsfp28') result.add('cage-qsfp');
@@ -2348,12 +2367,13 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       const part = (color: number, w: number, ph: number, d: number, x: number, y: number, z: number) => supplyParts.push({
         pos: new THREE.Vector3(rack.x + x, devY + y, rearZ - z), scale: new THREE.Vector3(w, ph, d), color,
       });
-      for (const { inlet, x, y } of rackMounted && !model.getObjectByName('inlet_1') ? powerInletSlots(def, panelW, h) : []) {
-        if (inlet.adapter || model.getObjectByName(moduleAnchor(inlet.slotId) ?? '')) continue;
+      for (const { inlet, x, y, index } of rackMounted ? powerInletSlots(def, panelW, h) : []) {
+        const bay = model.getObjectByName(moduleAnchor(inlet.slotId) ?? '');
+        if (inlet.adapter || ownInlet(model, inlet, index) !== undefined || (bay && (inlet.domain === 'dc' || bay.position.z < 0))) continue; // a supply loaded from the front has its mains inlet on the back
         const ph = h * (def.h >= 2 ? 0.42 : 0.76);
         const out = inlet.side === 'B' ? -1 : 1; // vent grille on the outboard half of the supply, handle on the inboard edge
         part(0x2b2d31, 0.096, ph, 0.004, x, y, 0.002);
-        if (inlet.domain === 'ac') part(0x08090a, inlet.inletType === 'iec-c20' ? 0.0266 : 0.021, 0.016, 0.002, x, y - h * 0.1, 0.005);
+        if (inlet.domain === 'ac') part(0x08090a, takesC19(inlet.inletType) ? 0.0266 : 0.021, 0.016, 0.002, x, y - h * 0.1, 0.005);
         else part(0x08090a, 0.038, 0.017, 0.006, x, y - h * 0.08, 0.007);
         for (let i = 0; i < 4; i++) part(0x08090a, 0.0035, ph * 0.6, 0.001, x + out * (0.022 + i * 0.006), y, 0.0045);
         part(0x9a9da3, 0.004, ph * 0.7, 0.012, x - out * 0.038, y, 0.01);
@@ -2550,7 +2570,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         if (powerInlet.domain === 'ac') {
           // C14/C20 socket on the PSU; the cord's source end is the opposite
           // C13/C19 coupler at the PDU.
-          const c20 = powerInlet.inletType === 'iec-c20';
+          const c20 = takesC19(powerInlet.inletType);
           const inlet = c20
             ? box(0.0266, 0.019, 0.003, mats.port, 'iec-c20-inlet')
             : box(0.019, 0.014, 0.003, mats.port, 'iec-c14-inlet');
@@ -4177,7 +4197,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         serviceLoopAllowed: false, stockLengthM: stock, excessLengthM: stock - len,
         meta: { name, devs, live: false, media, stockLengthM: stock,
           power: { domain: inlet?.domain ?? 'dc', side: inlet?.side ?? 'A', psuSlot: inlet?.slotId ?? '', connector: inlet?.inletType ?? 'dc-plant', sourceConnector: 'dc-breaker-load',
-            circuitId: inlet?.circuitId, feedId: inlet?.feedId, polarity, inferred: inlet?.inferred ?? !inlet?.feedId } },
+            circuitId: inlet?.circuitId, feedId: inlet?.feedId, polarity, inferred: inlet?.inferred ?? !inlet?.feedId, inlet: inlet?.inletType, unpublished: inlet?.unpublished } },
       });
       } });
     };
@@ -4190,13 +4210,14 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     };
     const IN = new THREE.Vector3(0, 0, -1), OUT = new THREE.Vector3(0, 0, 1), DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);
     /** The end a supply takes; a ring where its vendor does not say (`inferred`). `square`: the lead leaves straight away from the panel. */
-    const supplyEnd = (inlet: PowerInletDef, square: boolean): TerminalFamily => (inlet.inletType === 'dc-plug' ? 'plug-dc-inline' : inlet.inletType === 'dc-fork-lug' ? 'lug-fork' : inlet.inletType === 'dc-two-hole-lug' ? 'lug-two-hole-90' : square ? 'lug-ring-90' : 'lug-ring-small');
-    /** Both ends of a pair at a supply on the rear. */
+    const supplyEnd = (inlet: PowerInletDef, square: boolean): TerminalFamily => (inlet.inletType === 'dc-plug' || inlet.inletType === 'dc-terminal-block' ? 'plug-dc-inline' : inlet.inletType === 'dc-dsub' ? 'plug-dc-dsub' : inlet.inletType === 'dc-fork-lug' ? 'lug-fork' : inlet.inletType === 'dc-two-hole-lug' ? 'lug-two-hole-90' : square ? 'lug-ring-90' : 'lug-ring-small');
+    /** Both ends of a pair at a supply, on the rear or on the front of its unit. */
     const atSupply = (inlet: PowerInletDef, start: THREE.Vector3, square: boolean, sx: number, name: string, cord: string): { from: (k: number) => THREE.Vector3; dir: THREE.Vector3 } => {
-      const family = supplyEnd(inlet, square);
-      if (DC_END[family].apart) { const from = terminal(family, start.clone(), OUT, UP, name, cord); return { from, dir: IN }; }
-      const exit = square || family.endsWith('-90') ? UP : new THREE.Vector3(sx, 0, 0), ends = [0, 1].map((k) => terminal(family, start.clone().add(new THREE.Vector3(sx * (k ? -0.007 : 0.007), k ? 0.0055 : -0.0055, 0)), OUT, exit, name, cord));
-      return { from: (k) => ends[k]!(0), dir: exit === UP ? IN : exit };
+      const family = supplyEnd(inlet, square || !!inlet.seat);
+      const into = inlet.front ? IN : OUT, away = into.clone().negate();
+      if (DC_END[family].apart) { const from = terminal(family, start.clone(), into, UP, name, cord); return { from, dir: away }; }
+      const exit = square || family.endsWith('-90') ? UP : new THREE.Vector3(sx, 0, 0), dx = inlet.seat ? inlet.seat.pitch / 2 : 0.007, dy = inlet.seat ? 0 : 0.0055, ends = [0, 1].map((k) => terminal(family, start.clone().add(new THREE.Vector3(sx * (k ? -dx : dx), k ? dy : -dy, 0)), into, exit, name, cord));
+      return { from: (k) => ends[k]!(0), dir: exit === UP ? away : exit };
     };
     /** Where a lead leaves through the foam strip in the back of the plant. */
     const slotAt = (u: Unit) => u.d.faceZ - u.t.inside!.rear / 1000;
@@ -4378,28 +4399,32 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       if (!units.length) return;
       const unitBoxes = units.map((u): Obstacle => ({ lo: [rack.x - 0.241, u.y - U / 2, u.z], hi: [rack.x + 0.241, u.y + U / 2, u.z + DCDU_DEPTH] }));
       const radius = MEDIA.pwrDC!.r, bend = MEDIA.pwrDC!.minBendM!, zc = -rack.d / 2 + DC_LANE.z;
-      for (const [side, sx] of [['A', 1], ['B', -1]] as const) {
+      for (const [side, home] of [['A', 1], ['B', -1]] as const) {
         const list = loads.filter((l) => (l.inlet.side ?? 'A') === side).sort((p, q) => p.start.y - q.start.y);
-        const breakers = spots.filter(([x]) => x * sx > 0).sort((p, q) => sx * (q[0] - p[0])).slice(-DC_PER_SIDE);
+        const half = (to: number) => spots.filter(([x]) => x * to > 0).sort((p, q) => to * (q[0] - p[0])).slice(-DC_PER_SIDE);
         const feeder = feeders.find((f) => f.to === b.key && f.side === side), outer = DC_LANE.x - (feeder ? 2 * feeder.cable.odM + 0.003 : 0);
         list.forEach(({ def, inlet, start }, i) => {
-          const own = units.filter((q) => q.side === side), unit = own[Math.min(own.length - 1, Math.floor(i / DC_PER_SIDE))] ?? units[0]!, n = i % DC_PER_SIDE, [bx, by] = breakers[n % breakers.length]!;
+          // a connector on the front: round the end of the unit it is nearest to, and from its back on like the others
+          const sx = inlet.front ? (start.x < rack.x ? -1 : 1) : home, own = units.filter((q) => q.side === side), unit = own[Math.min(own.length - 1, Math.floor(i / DC_PER_SIDE))] ?? units[0]!, n = i % DC_PER_SIDE, [bx, by] = half(sx)[n]!;
           const name = `power-${def.id}-${inlet.slotId}`, supply = atSupply(inlet, start, false, sx, name, `${def.id}/${inlet.slotId}`);
           fed.set(`${units.indexOf(unit)}:${spots.findIndex((q) => q[0] === bx)}`, `load:${def.id}:${inlet.slotId}`);
           const plug = terminal('plug-epc', new THREE.Vector3(rack.x + bx, unit.y + by, unit.z), OUT, UP, name);
           const phase = nextPhase();
           for (const k of [0, 1]) {
             // up the sheltered lane between the rear rail and the power strip, which no mains cord ever crosses; -48 V and return one behind the other
-            const media = k ? 'pwrDCrtn' : 'pwrDC', z = zc + (k ? 1 : -1) * (radius + 0.0004), lane = rack.x + sx * (outer - radius - i * (2 * radius + 0.0012));
-            const from = supply.from(k), end = plug(k), top = unit.y - 0.2 - n * 0.012, out = from.clone().addScaledVector(supply.dir, 0.04);
-            const tie = Math.min(top - 0.1, from.y + 0.09 + Math.hypot(lane - out.x, Math.max(0, out.z - z)) * 0.3), door = new THREE.Vector3(rack.x + sx * Math.min(0.186, Math.abs(lane - rack.x)), tie - 0.07, z); // cut to length: right to the first tie, past the rail on its inner side
+            const media = k ? 'pwrDCrtn' : 'pwrDC', z = zc + (k ? 1 : -1) * (radius + 0.0004), lane = rack.x + sx * (outer - radius - (i + (sx === home ? 0 : loads.length - list.length)) * (2 * radius + 0.0012));
+            const from = supply.from(k), end = plug(k), top = unit.y - 0.2 - n * 0.012, lead = from.clone().addScaledVector(supply.dir, 0.04), front = registry.devices[def.id]!.faceZ;
+            const corner = new THREE.Vector3(rack.x + sx * 0.262, from.y + 0.065, front - 0.03), out = inlet.front ? corner.clone().setZ(front - (def.bodyDepthM ?? 0.4) - 0.03) : lead, dir = inlet.front ? IN : supply.dir;
+            const tie = Math.min(top - 0.1, out.y + (inlet.front ? 0.12 : 0.09) + Math.hypot(lane - out.x, Math.max(0, out.z - z)) * 0.3), door = new THREE.Vector3(rack.x + sx * Math.min(inlet.front ? 0.2 : 0.186, Math.abs(lane - rack.x)), tie - 0.07, z); // cut to length: right to the first tie, past the rail on its inner side
             const held = (p: THREE.Vector3) => Math.abs(p.x - lane) < 0.003 && Math.abs(p.z - z) < 0.003 && p.y > tie + 0.03 && p.y < top - 0.03;
-            // one sweep from the supply past the rail on its inner side, one into the lane; at the top the same the other way round
-            const base = new THREE.Vector3(lane, tie, z), crest = new THREE.Vector3(lane, top, z), over = new THREE.Vector3(rack.x + sx * Math.min(0.176, Math.abs(lane - rack.x)), top + 0.085, z), slant = new THREE.Vector3(sx * 0.02, 0.05, 0), lean = new THREE.Vector3(-sx * 0.028, 0.042, 0);
+            // one sweep from the supply past the rail on its inner side, one into the lane; at the top the same the other way round. `flat`: the
+            // tie is level with the supply, so the lead comes in from the side and does not dip to rise again
+            const base = new THREE.Vector3(lane, tie, z), crest = new THREE.Vector3(lane, top, z), over = new THREE.Vector3(rack.x + sx * Math.min(0.176, Math.abs(lane - rack.x)), top + 0.085, z), flat = !inlet.front && door.y < out.y + 0.04, slant = new THREE.Vector3(sx * (flat ? 0.045 : 0.02), flat ? 0.02 : 0.05, dir.z && !inlet.front ? -0.12 * Math.max(0, out.z - z) : 0), lean = new THREE.Vector3(-sx * 0.028, 0.042, 0);
             const sweep = (a: THREE.Vector3, u: THREE.Vector3, c: THREE.Vector3, v: THREE.Vector3, n: number) => new THREE.CubicBezierCurve3(a, a.clone().add(u), c.clone().sub(v), c).getSpacedPoints(n);
-            const back = Math.min(0.1, end.z + rack.d / 2 - 0.03), curve = start.y > unit.y - 0.33 // level with the unit: one open loop from back to back
-              ? dressed([from, ...sweep(out, supply.dir.clone().multiplyScalar(0.08), new THREE.Vector3(end.x, end.y, end.z - 0.018), new THREE.Vector3(0, 0.02, back), 24), end], bend, CABLE_BODIES.pwrDC!, () => false, [...behind(def.id), ...unitBoxes, ...besideLane], 0.012, 0.02, phase)
-              : dressed([from, ...sweep(out, supply.dir.clone().multiplyScalar(0.07).add(new THREE.Vector3(0, 0, Math.min(0, z - out.z) * 0.3)), door, slant.clone().multiplyScalar(Math.max(1, (door.y - out.y) / 0.12)), 16), ...sweep(door, slant, base, new THREE.Vector3(0, 0.03, 0), 6).slice(1),
+            const round = inlet.front ? [from, ...sweep(lead, new THREE.Vector3(0, 0.008, 0.074), corner, new THREE.Vector3(0, 0, -0.095), 16), ...[1, 2, 3, 4, 5].map((q) => corner.clone().lerp(out, q / 6).setY(corner.y - 0.016 * Math.sin((q * Math.PI) / 6)))] : [from];
+            const back = Math.min(0.1, end.z + rack.d / 2 - 0.03), curve = start.y > unit.y - 0.33 - Math.min(0.12, Math.max(0, out.z - z - 0.3)) // level with the unit: one open loop from back to back; from a shallow device a little further down too
+              ? dressed([...round, ...sweep(out, dir.clone().multiplyScalar(0.08), new THREE.Vector3(end.x, end.y, end.z - 0.018), new THREE.Vector3(0, 0.02, back), 24), end], bend, CABLE_BODIES.pwrDC!, () => false, [...behind(def.id), ...unitBoxes, ...besideLane], (inlet.front ? 0.05 : 0.012) + Math.max(0, out.distanceTo(end) - 0.3) * 0.08, 0.02, phase)
+              : dressed([...round, ...sweep(out, dir.clone().multiplyScalar(0.07).add(new THREE.Vector3(0, 0, Math.min(0, z - out.z) * (inlet.front ? 0.18 : dir.z ? 0.1 : 0.3))), door, slant.clone().multiplyScalar(Math.max(1, (door.y - out.y) / 0.12)), 16), ...sweep(door, inlet.front ? slant : slant.clone().setLength(0.054), base, new THREE.Vector3(0, 0.03, 0), 6).slice(1),
               ...Array.from({ length: Math.max(1, Math.ceil((top - tie) / 0.05)) }, (_, q, all = Math.max(1, Math.ceil((top - tie) / 0.05))) => base.clone().lerp(crest, (q + 1) / all)),
               ...sweep(crest, new THREE.Vector3(0, 0.04, 0), over, lean, 6).slice(1), ...sweep(over, lean.clone().add(new THREE.Vector3(0, 0, -0.01)), new THREE.Vector3(end.x, end.y, end.z - 0.018), new THREE.Vector3(0, 0.022, 0.052), 12).slice(1), end],
               bend, CABLE_BODIES.pwrDC!, held, [...behind(def.id), ...unitBoxes, ...besideLane], 0.012, 0.02, phase);
@@ -4562,15 +4587,16 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       // one, so it gets one cord). Everything else keeps the generic A-right / B-left placement.
       const visual = def.chassisAsset ? getVisualChassis(def.chassisAsset, rackMounted) : undefined;
       visual?.updateMatrixWorld(true);
-      const socket = (name?: string) => (name && visual?.getObjectByName(name)?.getWorldPosition(new THREE.Vector3())) || undefined;
-      const ownInlets = !!socket('inlet_1');
       const slots = powerInletSlots(def, panelW, h).flatMap((s, i) => {
+        const own = ownInlet(visual, s.inlet, i);
+        if (own === null) return [];
         // a supply that slides into a bay has its socket off the middle of that bay
-        const bay = ownInlets ? undefined : visual?.getObjectByName(moduleAnchor(s.inlet.slotId) ?? ''), part = def.moduleMounts?.find((m) => m.slotId === s.inlet.slotId)?.part;
+        const bay = own ? undefined : visual?.getObjectByName(moduleAnchor(s.inlet.slotId) ?? ''), part = def.moduleMounts?.find((m) => m.slotId === s.inlet.slotId)?.part;
         const [mx, my] = bay && part && getModuleAsset(part) ? moduleSocket(part) : [0, 0];
-        const p = ownInlets ? socket(`inlet_${i + 1}`) : bay?.localToWorld(new THREE.Vector3(mx / 1000, my / 1000, 0));
-        if (p && p.z < 0) return [{ inlet: s.inlet, x: p.x, y: p.y, z: p.z + (d.group.getObjectByName('chassis')?.position.z ?? 0) }]; // rear sockets only: cords run at the back
-        return ownInlets ? [] : [{ inlet: s.inlet, x: s.x, y: s.y - (s.inlet.domain === 'ac' ? h * 0.1 : h * 0.08) }];
+        const p = own?.getWorldPosition(new THREE.Vector3()) ?? bay?.localToWorld(new THREE.Vector3(mx / 1000, my / 1000, 0));
+        const hook = own?.userData as { pitch_mm?: number; recess_mm?: number } | undefined;
+        if (p && (p.z < 0 || s.inlet.domain === 'dc')) return [{ own: !!own, inlet: { ...s.inlet, front: p.z > 0, ...(hook?.pitch_mm ? { seat: { pitch: hook.pitch_mm / 1000, depth: hook.recess_mm! / 1000 } } : {}) }, x: p.x, y: p.y, z: p.z + (d.group.getObjectByName('chassis')?.position.z ?? 0) }]; // mains cords run at the back
+        return [{ own: false, inlet: s.inlet, x: s.x, y: s.y - (s.inlet.domain === 'ac' ? h * 0.1 : h * 0.08) }];
       });
       // an AC cord ends on the outlet's own centreline
       const sweepZ = -rack.d / 2 + 0.04; // behind every rail/channel hazard (NG-PH3D P4)
@@ -4603,7 +4629,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             power: {
               domain: inlet.domain, side: inlet.side ?? 'A', psuSlot: inlet.slotId,
               connector, sourceConnector, circuitId: inlet.circuitId, feedId: inlet.feedId,
-              polarity, inferred: inlet.inferred ?? !inlet.feedId,
+              polarity, inferred: inlet.inferred ?? !inlet.feedId, inlet: inlet.adapter ? undefined : inlet.inletType, unpublished: inlet.unpublished,
             },
           },
         });
@@ -4634,10 +4660,10 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         }
         return undefined;
       };
-      for (const { inlet, x, y, z } of slots as { inlet: PowerInletDef; x: number; y: number; z?: number }[]) {
+      for (const { inlet, x, y, z, own } of slots as { inlet: PowerInletDef; x: number; y: number; z?: number; own: boolean }[]) {
         if (rackDomain !== 'mixed' && rackDomain !== inlet.domain) continue; // no silent cross-domain cord
         const side = inlet.side ?? 'A';
-        const start = new THREE.Vector3(rack.x + x, d.group.position.y + y, (z ?? rearZ) - 0.014);
+        const start = new THREE.Vector3(rack.x + x, d.group.position.y + y, (z ?? rearZ) + (inlet.seat?.depth ?? (own && inlet.domain === 'dc' ? 0 : -0.014)) * (inlet.front ? -1 : 1));
         if (inlet.adapter) {
           // the adapter sits on the power strip itself; only its thin DC cord goes to the unit's jack
           const jack = dcJack(def.chassisAsset), laneX = rack.x + (side === 'A' ? 1 : -1) * (rack.w / 2 - PDU_INSET);
@@ -4651,7 +4677,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         }
         if (inlet.domain === 'ac') {
           const feed = side === 'B' ? 'pwrB' : 'pwrA';
-          const c19 = inlet.inletType === 'iec-c20';
+          const c19 = takesC19(inlet.inletType);
           const connector = c19 ? 'c19' : 'c13';
           const sourceConnector = c19 ? 'c20' : 'c14';
           const laneX = rack.x + (side === 'A' ? 1 : -1) * (rack.w / 2 - PDU_INSET);
@@ -4741,6 +4767,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       mesh.userData.litMaterial = pair.jk;
       mesh.userData.dimMaterial = pair.jkDim;
       mesh.userData.link = g.cords[0]!.meta;
+      let last = 0;
+      mesh.userData.cords = g.geoms.map((x, i) => ({ to: (last += x.index?.count ?? 0), meta: g.cords[i]!.meta })); // which cord a triangle of the merged mesh belongs to
       root.add(mesh);
       for (const c of g.cords) registry.cables.push({ ...c, mesh });
     }
@@ -5306,12 +5334,16 @@ export function applyUnderfloor(hall: THREE.Object3D, open: boolean) {
 
 /** doors: closed = swung open past the cable plane (default), so no lead ever
  *  crosses the slab; the toggle shuts them flush for the enclosure look. */
+/** Angle the plant is looked at from, right of straight ahead. */
+export const VIEW_AZ = (7 * Math.PI) / 180;
+/** An open leaf stands edge-on to that view, so it hides neither its own units nor those of the rack beside it. `rear`: the leaf's side. */
+const openAngle = (rear?: number) => (rear ? rear * (Math.PI / 2 + rear * VIEW_AZ) : VIEW_AZ - Math.PI / 2);
+
 export function applyDoors(registry: Registry, closed: boolean) {
   for (const hinge of registry.doors) {
     const rear = hinge.userData.rear as number | undefined;
     if (hinge.userData.lid) hinge.rotation.x = closed ? 0 : hinge.userData.lid; // front cover of a unit, let down
-    else if (rear) hinge.rotation.y = closed ? 0 : rear * 1.85; // split pair
-    else hinge.rotation.y = closed ? 0 : -1.95; // front leaf
+    else hinge.rotation.y = closed ? 0 : openAngle(rear); // a split pair at the rear, one leaf in front
   }
 }
 
@@ -5327,7 +5359,7 @@ export function toggleDoor(pivot: THREE.Object3D, registry?: Registry) {
   const rear = pivot.userData.rear as number | undefined;
   // a cover that is let down stands in the way of the front door
   if (!rear && pivot.rotation.y) for (const lid of registry?.doors ?? []) if (lid.userData.lid) for (let o: THREE.Object3D | null = pivot; o; o = o.parent) if (o === registry!.racks[lid.userData.rack as string]?.group) lid.rotation.x = 0;
-  pivot.rotation.y = pivot.rotation.y === 0 ? (rear ? rear * 1.85 : -1.95) : 0;
+  pivot.rotation.y = pivot.rotation.y === 0 ? openAngle(rear) : 0;
 }
 
 /** with 25 runs in frame, showing every label at once is unreadable: without a

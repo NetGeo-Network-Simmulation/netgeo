@@ -218,11 +218,11 @@
   },
   {
    "date": "2026-12-28",
-   "sha": "dc2e387fd64a",
+   "sha": "8ea3bc9eab2e",
    "devices": 172,
    "modules": 267,
-   "glb_files": 565,
-   "tests": 2557
+   "glb_files": 566,
+   "tests": 2556
   }
  ]
 }

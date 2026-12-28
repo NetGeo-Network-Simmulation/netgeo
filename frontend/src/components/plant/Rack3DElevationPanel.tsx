@@ -25,7 +25,7 @@
 import { HotSwapAnimator, diffMounts } from '@/lib/three/hotSwapAnim';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Boxes, Building2, Cable, DoorClosed, Eye, House, Link2, MousePointer2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap } from 'lucide-react';
+import { AlertTriangle, Boxes, Building2, Cable, DoorClosed, Eye, House, Link2, Loader2, MousePointer2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap } from 'lucide-react';
 import * as THREE from 'three';
 import type { Cable as CableModel, CableUpdate, Interface, NodeKind, NodeModel, Rack, Site, Topology } from '@/api/types';
 import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType, type SiteCooling } from '@/api/client';
@@ -68,6 +68,7 @@ import { BayMarkers, bayAt, baysOf, type Bay } from '@/lib/three/bayMarkers';
 import { AutoRackPreviewDialog } from './AutoRackPreviewDialog';
 import { nodeTypeLabel } from '@/components/icons/NetworkDeviceIcon';
 import { fidelityBadge, plantZoomFactor } from './plantControls';
+import { cableText } from './plantLabels';
 import { Select } from '@/components/ui/Select';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
 import {
@@ -110,6 +111,7 @@ import {
   applySelection,
   assetFamiliesForScene,
   doorPivotOf,
+  VIEW_AZ,
   toggleDoor,
   applyBreakers,
   type BreakerHandle,
@@ -160,7 +162,7 @@ const BUTTON_LABEL: Record<string, string> = { power: 'Power button', reset: 'Re
 const ROOM_POV = { az: (38 * Math.PI) / 180, elev: (30 * Math.PI) / 180 };
 /** Arrow and page keys move the view by this share of the picture. */
 const PAN_KEYS: Record<string, [number, number]> = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12], PageUp: [0, 0.8], PageDown: [0, -0.8] };
-const POV = { az: (7 * Math.PI) / 180, elev: (4 * Math.PI) / 180, span: 1.05, dist: 14 };
+const POV = { az: VIEW_AZ, elev: (4 * Math.PI) / 180, span: 1.05, dist: 14 };
 const EMPTY_BAYS: RackBay[] = [];
 const EMPTY_LINKS: LinkDef[] = [];
 
@@ -381,6 +383,9 @@ export function Rack3DElevationPanel() {
     return shownRef.current.value;
   }, [topoQ.data, viewRackIds, deviceTypesById, modulesById, powerFeedsQ.data]);
   const loadedAssets = useRef(new Set<string>());
+  const [loadingModels, setLoadingModels] = useState(false);
+  /** Models are on their way: the scene is built once, when they are here, not first with stand-ins. */
+  const awaitingModels = useRef(false);
   useEffect(() => {
     if (!adapted) return;
     const families = [...(roomShape?.items ?? []).flatMap((i) => { const a = itemModel(i).asset; return a.startsWith('chassis-') ? [a as ChassisFamily] : []; }), ...adapted.racks.flatMap((rack) =>
@@ -397,20 +402,24 @@ export function Rack3DElevationPanel() {
     const roomScene = { ...adapted, room: roomShape };
     const wanted = [...assetFamiliesForScene(roomScene), ...families, ...[...rackmountAccessories].map((f) => 'ears:' + f), ...moduleParts,
       ...adapted.racks.map((rack) => rack.enclosure)];
-    if (wanted.every((name) => loadedAssets.current.has(name))) return; // nothing new to fetch: the first build is already complete
+    awaitingModels.current = !wanted.every((name) => loadedAssets.current.has(name));
+    if (awaitingModels.current) setLoadingModels(true); // until the picture with them is drawn
+    else return; // nothing new to fetch: the first build is already complete
     let live = true;
+    const arrived = () => {
+      if (!live) return;
+      awaitingModels.current = false;
+      setAssetsLoaded((loaded) => !loaded);
+    };
     Promise.all([
       loadAssetFamilies(assetFamiliesForScene(roomScene)),
       loadBrandAssets(families, undefined, rackmountAccessories),
       loadModuleAssets(moduleParts),
       loadRackAssets(adapted.racks.map((rack) => rack.enclosure)),
     ])
-      .then(() => {
-        if (!live) return;
-        wanted.forEach((name) => loadedAssets.current.add(name));
-        setAssetsLoaded((loaded) => !loaded);
-      })
-      .catch(() => {});
+      .then(() => { if (live) wanted.forEach((name) => loadedAssets.current.add(name)); })
+      .catch(() => {})
+      .finally(arrived);
     return () => { live = false; };
   }, [adapted, roomShape]);
 
@@ -1305,6 +1314,7 @@ export function Rack3DElevationPanel() {
       if (!refiner.carry(hole, corded ? hole!.w : undefined)) refiner.plain();
       drawOverlay();
       outgoing.splice(0).forEach(disposeScene); // only now: the new scene has taken over its shader programs
+      if (built && !awaitingModels.current) setLoadingModels(false);
       restartRefine();
     }, () => {
       if (swapRef.current?.active) return 'full';
@@ -1361,7 +1371,7 @@ export function Rack3DElevationPanel() {
   useEffect(() => {
     const renderer = rendererRef.current;
     const scene = (renderer as unknown as { _sceneRef?: THREE.Scene } | null)?._sceneRef;
-    if (!scene) return;
+    if (!scene || awaitingModels.current) return;
     if (builtRef.current) {
       builtRef.current.root.removeFromParent();
       outgoingRef.current.push(builtRef.current);
@@ -1685,6 +1695,33 @@ export function Rack3DElevationPanel() {
       const reach = surfaceDepth(hits);
       return hits.filter((h) => h.distance < reach).map(hitPort).find((p) => p != null) ?? null;
     };
+    const portText = (dev: string, port: number) => {
+      const id = adaptedRef.current?.ifaceByDevPort.get(`${dev}:${port}`), node = topoDataRef.current?.nodes.find((n) => n.id === dev);
+      return `${node?.name ?? 'device'} ${node?.interfaces.find((i) => i.id === id)?.name ?? `port ${port + 1}`}`;
+    };
+    /** The cable under the pointer, if nothing of a device is nearer. */
+    const hitCable = (hits: THREE.Intersection[]): CableMeta | null => {
+      const jacket = hits.find((h) => h.object.userData?.link !== undefined);
+      if (!jacket || jacket.distance >= surfaceDepth(hits) - 0.06) return null;
+      const cords = jacket.object.userData.cords as { to: number; meta: CableMeta }[] | undefined;
+      return cords?.find((c) => (jacket.faceIndex ?? 0) * 3 < c.to)?.meta ?? (jacket.object.userData.link as CableMeta);
+    };
+    /** What is under the pointer, in words. */
+    const describe = (e: PointerEvent, hits = raycastFromEvent(e)): string | null => {
+      if (mode === 'adddev') {
+        const slot = unitAt(e);
+        return slot && `U${slot.u}: ${slot.taken ? `taken by ${nodeName(slot.taken)}` : 'free, click to add a device here'}`;
+      }
+      const cable = hitCable(hits), port = cable ? null : portAt(hits), dev = cable || port ? null : hitDevice(hits), def = dev ? builtRef.current?.registry.devices[dev]?.def : undefined;
+      if (cable) return cableText(cable, nodeName, portText);
+      if (port) {
+        const link = adaptedRef.current?.links.find((l) => [l.a, l.b].some(([d, p]) => d === port.dev && p === port.port)), far = link && (link.a[0] === port.dev && link.a[1] === port.port ? link.b : link.a);
+        return `${portText(port.dev, port.port)}${far ? `, patched to ${portText(far[0], far[1])}` : ', free'}`;
+      }
+      if (def) return `${nodeName(dev!)}: ${deviceLabel(def.brand, def.model)}, U${def.u}`;
+      const door = hits[0] && doorPivotOf(hits[0].object);
+      return door ? 'Click to open or close' : null;
+    };
     /** Front-panel button under the pointer (instanced invisible hit box), if it is the nearest thing hit. */
     const hitButton = (hits: THREE.Intersection[]): { dev: string; action: PanelButton } | null => {
       const first = hits.find((h) => h.object.name === 'button-hit-instanced' || hitPort(h) != null
@@ -1894,6 +1931,13 @@ export function Rack3DElevationPanel() {
      *  plane. Without the fallback a drop between the rails read as "Drop on a rack" / cancelled (RC18 F-04). */
     const dropPoint = (e: PointerEvent): THREE.Vector3 | null =>
       raycastFromEvent(e)[0]?.point ?? pointerOnPortPlane(e, 0);
+    /** The rack unit under the pointer when a device is being added. */
+    const unitAt = (e: PointerEvent): { u: number; taken?: string } | null => {
+      const at = dropPoint(e), rack = at && racksInRow().sort((p, q) => Math.abs(at.x - p.x) - Math.abs(at.x - q.x))[0], u = at ? Math.floor((at.y - 0.055) / U) + 1 : 0;
+      const bay = rack && dragCtxRef.current.bays.find((b) => b.key === rack.key);
+      if (!at || !rack || !bay || Math.abs(at.x - rack.x) >= 0.45 || u < 1 || u > (builtRef.current?.registry.racks[rack.key]?.spec.u ?? 0)) return null;
+      return { u, taken: bay.devices.find((d) => u >= d.u && u < d.u + d.h)?.id };
+    };
     const resetCableVisual = () => {
       clearLooseCable();
       restoreOriginalCable();
@@ -2204,7 +2248,9 @@ export function Rack3DElevationPanel() {
       setStatus(`Drag ${node.name} onto a rack U`);
     };
 
+    let describing = 0;
     const onMove = (e: PointerEvent) => {
+      window.clearTimeout(describing);
       const cameraDrag = cameraDragRef.current;
       if (cameraDrag && e.buttons === 0) { // the button was let go outside the window
         cameraDragRef.current = null;
@@ -2236,7 +2282,7 @@ export function Rack3DElevationPanel() {
       }
       if (roomDragRef.current) { moveRoomDrag(e); return; }
       const active = dragRef.current || cableDragRef.current.phase !== 'idle';
-      if (!active && e.target !== canvas) return;
+      if (!active && e.target !== canvas) { setHoverTip(null); return; }
       lastPointer = e;
       if (cableDragRef.current.phase !== 'idle') {
         updateCableAtPointer(e);
@@ -2270,7 +2316,9 @@ export function Rack3DElevationPanel() {
       const btn = mode === null ? hitButton(hover) : null, breaker = mode === null && !btn ? hitBreaker(hover) : null, focus = dragCtxRef.current.roomMove.focus;
       canvas.style.cursor = btn || breaker ? 'pointer' : focus && hover[0]?.object.userData.roomItem === focus ? 'grab' : '';
       const r = canvas.getBoundingClientRect();
-      setHoverTip(btn ? { x: e.clientX - r.left, y: e.clientY - r.top, text: BUTTON_LABEL[btn.action] ?? btn.action } : breaker ? { x: e.clientX - r.left, y: e.clientY - r.top, text: breakerText(breaker) } : null);
+      const tip = (text: string | null) => setHoverTip(text ? { x: e.clientX - r.left, y: e.clientY - r.top, text } : null);
+      if (btn || breaker) tip(btn ? BUTTON_LABEL[btn.action] ?? btn.action : breakerText(breaker!));
+      else describing = window.setTimeout(() => tip(describe(e, mode === null ? hover : undefined)), 120); // once the pointer rests: naming a thing costs a search through the topology
     };
 
     /** Cancel an in-flight drag with zero requests sent — used for Escape
@@ -2306,11 +2354,13 @@ export function Rack3DElevationPanel() {
       view.current.focusY = 0.055 + (device.def.u - 1 + device.def.h / 2) * U;
       view.current.zoomed = true;
       selectDevice(devId);
-      setMode('cable');
-      // Server NICs are on the rear I/O panel: turn the rack so the ports to cable are the ones on screen.
+      // Server NICs are on the rear I/O panel: turn the rack so the ports to cable are the ones on screen. Who looks at the back of a unit
+      // with its ports in front wants to see that back, though: the view stays.
       const port = device.portRefs[0];
       const portFace = port && port.z < device.faceZ - 0.05 ? 'back' : 'front';
-      if (port && portFace !== face) {
+      const atBack = face === 'back' && portFace === 'front';
+      if (!atBack) setMode('cable');
+      if (port && portFace !== face && !atBack) {
         setFace(portFace);
         setStatus(`${deviceLabel(device.def.brand, device.def.model)}: ports are on the ${portFace}, view turned`);
       }
@@ -2473,6 +2523,8 @@ export function Rack3DElevationPanel() {
         return;
       }
       setSelCable(null);
+      const lead = hitCable(hits);
+      if (lead?.power) { selectDevice(null); setStatus(cableText(lead, nodeName, portText)); return; }
       const cabinet = hits.find((h) => h.object.userData?.roomItem !== undefined);
       const enclosure = hits.find((h) => doorPivotOf(h.object) != null || h.object.name.startsWith('rack-') || h.object.parent?.name.startsWith('rack-'));
       if (cabinet && cabinet.distance < Math.min(surfaceDepth(hits) - 0.06, enclosure?.distance ?? Infinity)) {
@@ -2565,6 +2617,14 @@ export function Rack3DElevationPanel() {
         return;
       }
       if (e.key === 'Escape') {
+        const idle = mode !== 'adddev' && !pick && !dragRef.current && !roomDragRef.current && cableDragRef.current.phase === 'idle';
+        if (idle && view.current.zoomed) { // a step back from the device to the whole row, on the side it was seen from
+          view.current.zoomed = false;
+          view.current.focusRack = '';
+          view.current.focusY = null;
+          selectDevice(null);
+          tweenCamera();
+        }
         stopAutoPan();
         endInteraction('rack');
         cableDragRef.current = cancelConnectorDrag();
@@ -2589,6 +2649,8 @@ export function Rack3DElevationPanel() {
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      window.clearTimeout(describing);
+      setHoverTip(null);
       const r = canvas.getBoundingClientRect();
       zoomCameraAt({
         x: ((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1,
@@ -2605,6 +2667,7 @@ export function Rack3DElevationPanel() {
     canvas.addEventListener('contextmenu', onContextMenu);
     window.addEventListener('keydown', onKeyDown);
     return () => {
+      window.clearTimeout(describing);
       stopAutoPan();
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
@@ -2622,7 +2685,7 @@ export function Rack3DElevationPanel() {
       connectorMat.dispose();
       looseMaterial.dispose();
     };
-  }, [mode, face, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction, requestRender, requestOverlay, requestHold, applyCameraPose, panTo, zoomCameraAt, tweenCamera]);
+  }, [mode, pick, face, handlePortPick, handleAddDevice, selectDevice, adapted, rePortPhysicalCable, requestPanelAction, requestRender, requestOverlay, requestHold, applyCameraPose, panTo, zoomCameraAt, tweenCamera]);
 
   /* ─── live front-panel state (LEDs / screens): subscribe to the devices drawn in detail ─────────────────────── */
   useEffect(() => {
@@ -2678,6 +2741,12 @@ export function Rack3DElevationPanel() {
               ? 'This site has no racks yet — create one with the toolbar on the left, or switch Site to see another one’s racks.'
               : 'Create a rack using the toolbar on the left — placed devices render as RU-accurate 3D blocks.'}
           />
+        </div>
+      )}
+
+      {(topoQ.isPending || (loadingModels && bays.length > 0)) && (
+        <div role="status" className="glass pointer-events-none absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-xl px-4 py-2.5 text-xs text-fg shadow-glass">
+          <Loader2 className="size-4 animate-spin" /> Loading the 3D view
         </div>
       )}
 
@@ -2768,7 +2837,7 @@ export function Rack3DElevationPanel() {
                 </div>
               </>
             ) },
-            { id: 'reset', icon: RotateCcw, label: 'Reset view', hint: 'Wheel or + and - zoom. Drag beside a device, or use the arrow keys, to move the view', onClick: resetCamera },
+            { id: 'reset', icon: RotateCcw, label: 'Reset view', hint: 'Wheel or + and - zoom. Drag beside a device, or use the arrow keys, to move the view. Esc steps back from a device', onClick: resetCamera },
           ],
         ]}
       />

@@ -1281,7 +1281,7 @@ export interface DeviceType {
     inlets?: { type: string; count?: number }[] | null;
   } | null;
   /** Fixed/non-modular supply metadata. */
-  power_supply?: { kind?: string; count?: number; input?: 'ac' | 'dc' | 'hvdc' | 'ac-hvdc'; rated_w?: number | null } | null;
+  power_supply?: { kind?: string; count?: number; input?: 'ac' | 'dc' | 'hvdc' | 'ac-hvdc'; rated_w?: number | null; inlet_type?: InletType | null } | null;
   /** Server-derived (UX-BE). Absent on an older backend; the library then shows neutral defaults. */
   evidence_tier?: 'V' | 'Mixed' | 'Unverified' | 'Core';
   lifecycle_status?: 'current' | 'eos' | 'unknown';
@@ -1307,6 +1307,9 @@ export interface DeviceSlot {
   blank_part?: string | null;
 }
 
+/** What a power supply takes at its cable end. */
+export type InletType = 'iec-c14' | 'iec-c16' | 'iec-c20' | 'iec-c22' | 'dc-ring-lug' | 'dc-fork-lug' | 'dc-two-hole-lug' | 'dc-terminal-block' | 'dc-plug' | 'dc-dsub' | 'anderson';
+
 export interface ModuleType {
   part: string;
   display_name: string;
@@ -1319,7 +1322,7 @@ export interface ModuleType {
   speed_mbps?: number | null;
   airflow?: string | null;
   input?: 'ac' | 'dc' | 'hvdc' | 'ac-hvdc' | null;
-  inlet_type?: 'iec-c14' | 'iec-c20' | 'dc-ring-lug' | 'dc-fork-lug' | 'dc-two-hole-lug' | 'dc-terminal-block' | 'dc-plug' | 'anderson' | null;
+  inlet_type?: InletType | null;
   input_voltage?: { nominal_v?: number | null; min_v?: number | null; max_v?: number | null } | null;
   ports: { pattern?: string; count?: number; type?: string; speed_mbps?: number; cage?: string }[];
   power?: { typical_w?: number | null; max_w?: number | null; rated_w?: number | null } | null;

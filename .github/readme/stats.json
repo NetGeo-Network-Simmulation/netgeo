@@ -1,6 +1,6 @@
 {
   "backend_tests": {
-    "functions": 2556
+    "functions": 2557
   },
   "categories": {
     "cell-site": {
@@ -123,15 +123,15 @@
   },
   "provenance": {
     "cell-site": {
-      "UNVERIFIED": 31,
-      "V": 73
+      "UNVERIFIED": 32,
+      "V": 74
     },
     "firewalls": {
-      "UNVERIFIED": 47,
+      "UNVERIFIED": 48,
       "V": 140
     },
     "olt": {
-      "UNVERIFIED": 57,
+      "UNVERIFIED": 58,
       "V": 89
     },
     "onu": {
@@ -151,11 +151,11 @@
       "V": 109
     },
     "routers": {
-      "UNVERIFIED": 54,
+      "UNVERIFIED": 55,
       "V": 160
     },
     "servers": {
-      "UNVERIFIED": 45,
+      "UNVERIFIED": 46,
       "V": 78
     },
     "switches": {
@@ -172,7 +172,7 @@
       "placeholder": 6
     },
     "devices_with_glb": 168,
-    "glb_files": 565,
+    "glb_files": 567,
     "modules_with_glb": 265
   },
   "vendors": 104,
