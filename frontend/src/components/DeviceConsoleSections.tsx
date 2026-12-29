@@ -6,12 +6,13 @@
  * PATCH helper PropertiesPanel already uses for every other field, no new
  * endpoint.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Zap } from 'lucide-react';
 import type { ConsolePort } from '@/components/rack/portList';
 import type { Interface, LinkModel, NodeModel } from '@/api/types';
 import type { DeviceType } from '@/api/client';
 import { cn } from '@/lib/cn';
+import { shortPort } from '@/components/canvas/edgeRouting';
 
 /* ─── Toggle switch (P5 admin/PoE controls) ──────────────────────────────── */
 
@@ -360,10 +361,12 @@ function IpRow({
 }) {
   const [text, setText] = useState(iface.ip.join(', '));
   const [error, setError] = useState<string | null>(null);
+  const saved = iface.ip.join(', ');
+  useEffect(() => setText(saved), [saved]); // an undo or the console changed it: a stale text here was written back on the next blur
 
   return (
     <tr>
-      <td className="px-2.5 py-1.5 font-mono text-fg/70">{iface.name}</td>
+      <td className="px-2.5 py-1.5 font-mono text-fg/70" title={iface.name}>{shortPort(iface.name)}</td>
       <td className="px-2.5 py-1.5">
         <input
           value={text}
@@ -389,7 +392,7 @@ function IpRow({
           }}
           placeholder="unassigned"
           className={cn(
-            'w-full min-w-[12ch] rounded border border-transparent bg-transparent px-1 py-0.5 font-mono text-fg/90 outline-none transition-colors focus:border-fg/50 focus:bg-recess/20',
+            'w-full min-w-[18ch] rounded border border-transparent bg-transparent px-1 py-0.5 font-mono text-fg/90 outline-none transition-colors focus:border-fg/50 focus:bg-recess/20',
             error && 'border-danger/60',
           )}
         />

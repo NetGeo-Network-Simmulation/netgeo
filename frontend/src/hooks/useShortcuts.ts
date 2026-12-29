@@ -44,7 +44,7 @@ export function useShortcuts() {
         if (topo.tool !== 'select') {
           t.select({ nodeId: null, linkId: null, annotationId: null });
           topo.setTool('select');
-        } else if (t.selectedNodeId || t.selectedLinkId || t.selectedAnnotationId) {
+        } else if (t.selectedNodeIds.length > 0 || t.selectedLinkId || t.selectedAnnotationId) {
           t.select({ nodeId: null, linkId: null, annotationId: null });
         }
         if (topo.inspectorPinned) topo.togglePin();

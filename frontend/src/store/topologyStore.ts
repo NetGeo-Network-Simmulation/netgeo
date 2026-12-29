@@ -52,6 +52,16 @@ interface TopologyState {
   applyEvent: (ev: TopologyEvent) => void;
 }
 
+/** The ports a removed cable leaves are free again. The server frees its own copy, but only says that the link is gone. */
+function withFreePorts(nodes: Map<string, NodeModel>, gone: ReadonlySet<string>): Map<string, NodeModel> {
+  const out = new Map(nodes);
+  for (const [id, n] of nodes) {
+    if (!n.interfaces.some((i) => i.peer_link_id && gone.has(i.peer_link_id))) continue;
+    out.set(id, { ...n, interfaces: n.interfaces.map((i) => (i.peer_link_id && gone.has(i.peer_link_id) ? { ...i, peer_link_id: null } : i)) });
+  }
+  return out;
+}
+
 export const useTopologyStore = create<TopologyState>((set, get) => ({
   nodes: new Map(),
   links: new Map(),
@@ -101,11 +111,12 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
       const links = new Map(s.links);
       const node = s.nodes.get(id);
       const ifaceIds = new Set(node?.interfaces.map((i) => i.id) ?? []);
+      const gone = new Set<string>();
       for (const [lid, l] of links) {
-        if (ifaceIds.has(l.a_iface) || ifaceIds.has(l.b_iface)) links.delete(lid);
+        if (ifaceIds.has(l.a_iface) || ifaceIds.has(l.b_iface)) { links.delete(lid); gone.add(lid); }
       }
       return {
-        nodes,
+        nodes: withFreePorts(nodes, gone),
         links,
         dirty: true,
         selectedNodeId: s.selectedNodeId === id ? null : s.selectedNodeId,
@@ -117,7 +128,7 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
     set((s) => {
       const links = new Map(s.links);
       links.delete(id);
-      return { links, dirty: true, selectedLinkId: s.selectedLinkId === id ? null : s.selectedLinkId };
+      return { nodes: withFreePorts(s.nodes, new Set([id])), links, dirty: true, selectedLinkId: s.selectedLinkId === id ? null : s.selectedLinkId };
     }),
 
   upsertAnnotation: (annotation) =>
@@ -209,11 +220,12 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
           // cascade-remove links attached to this node's interfaces
           const links = new Map(s.links);
           const ifaceIds = new Set(node?.interfaces.map((i) => i.id) ?? []);
+          const gone = new Set<string>();
           for (const [lid, l] of links) {
-            if (ifaceIds.has(l.a_iface) || ifaceIds.has(l.b_iface)) links.delete(lid);
+            if (ifaceIds.has(l.a_iface) || ifaceIds.has(l.b_iface)) { links.delete(lid); gone.add(lid); }
           }
           return {
-            nodes,
+            nodes: withFreePorts(nodes, gone),
             links,
             selectedNodeId: s.selectedNodeId === ev.node_id ? null : s.selectedNodeId,
             selectedNodeIds: s.selectedNodeIds.includes(ev.node_id) ? s.selectedNodeIds.filter((x) => x !== ev.node_id) : s.selectedNodeIds,
@@ -236,6 +248,7 @@ export const useTopologyStore = create<TopologyState>((set, get) => ({
           const links = new Map(s.links);
           links.delete(ev.link_id);
           return {
+            nodes: withFreePorts(s.nodes, new Set([ev.link_id])),
             links,
             selectedLinkId: s.selectedLinkId === ev.link_id ? null : s.selectedLinkId,
           };

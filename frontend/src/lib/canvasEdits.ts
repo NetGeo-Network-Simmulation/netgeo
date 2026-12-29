@@ -96,18 +96,21 @@ export async function restoreNode({ node: n, links, cables, feeds = [] }: NodeSn
   } as Partial<NodeModel>);
   if (n.rack_id) node = await nodesApi.update(n.id, { rack_id: n.rack_id, ru_start: n.ru_start, ru_span: n.ru_span });
   useTopologyStore.getState().upsertNode(node);
-  // The device is back even if one of its old cables no longer validates (a link made before a port rule existed).
+  await recable(n.name, links, cables);
+  // A cord whose other end is gone as well comes back with that device.
+  for (const { id: _id, ...feed } of feeds) await powerFeedsApi.create(feed).catch(() => undefined);
+  return node;
+}
+
+/** Links of restored devices. A device is back even if one old cable no longer validates (made before a port rule existed): the rest still follow. */
+async function recable(who: string, links: Iterable<LinkModel>, cables: readonly Cable[]): Promise<void> {
   const failed: string[] = [];
   for (const l of links) {
     await restoreLink(l, cables.find((c) => c.link_id === l.id)).catch((err: { message?: string }) => failed.push(err?.message ?? 'refused'));
   }
-  // A cord whose other end is gone as well comes back with that device.
-  for (const { id: _id, ...feed } of feeds) await powerFeedsApi.create(feed).catch(() => undefined);
-  if (failed.length > 0) {
-    const detail = `${n.name} is back, but ${failed.length} of its links could not be re-cabled: ${failed[0]}`;
-    window.dispatchEvent(new CustomEvent(NOTIFY_ERROR_EVENT, { detail }));
-  }
-  return node;
+  if (failed.length === 0) return;
+  const detail = `${who} is back, but ${failed.length} of its links could not be re-cabled: ${failed[0]}`;
+  window.dispatchEvent(new CustomEvent(NOTIFY_ERROR_EVENT, { detail }));
 }
 
 export async function deleteLinkNow(id: string): Promise<void> {
@@ -169,7 +172,7 @@ export async function restoreNodes(snaps: readonly NodeSnapshot[]): Promise<void
   for (const s of snaps) await restoreNode({ ...s, links: [], cables: [] });
   const links = new Map(snaps.flatMap((s) => s.links.map((l) => [l.id, l] as const)));
   const cables = snaps.flatMap((s) => s.cables);
-  for (const l of links.values()) await restoreLink(l, cables.find((c) => c.link_id === l.id));
+  await recable(snaps.length === 1 ? snaps[0]!.node.name : `The group of ${snaps.length} devices`, links.values(), cables);
 }
 
 /** What Ctrl+C holds: the devices (config, IPs and intent live on the node) and the links among them. */

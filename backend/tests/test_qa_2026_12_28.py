@@ -312,3 +312,45 @@ def test_archive_keeps_what_if_scenarios_and_points_them_at_the_new_ids(lab):
     topo, (got,) = lab.h.get(f"/api/projects/{pid}/topology").json(), lab.h.get(f"/api/projects/{pid}/whatif").json()
     assert got["mutations"][0]["target_id"] == topo["links"][0]["id"] != ln["id"]
     assert {got["probes"][0]["src"], got["probes"][0]["dst"]} == {n["id"] for n in topo["nodes"]}
+
+
+def test_a_link_runs_at_the_speed_of_its_ports_unless_told_otherwise(lab):
+    ends = []
+    for n in "AB":
+        r = lab.h.post("/api/nodes", json={"project_id": lab.pid, "name": n, "kind": "switch", "nos": "ios", "seed_ports": True}).json()
+        ends.append({k: [i["id"] for i in r["interfaces"] if i["type"] == k] for k in ("eth", "sfp", "qsfp")})
+    new = lambda k, n=0, **more: lab.h.post("/api/links", json={"project_id": lab.pid, "a_iface": ends[0][k][n], "b_iface": ends[1][k][n], **more}).json()
+    assert [new(k)["bandwidth"] for k in ("eth", "sfp", "qsfp")] == [1000, 10_000, 100_000]
+    assert new("qsfp", 1, bandwidth=40_000)["bandwidth"] == 40_000
+
+
+def test_an_old_port_list_from_a_client_does_not_change_what_is_cabled(lab):
+    lab.host("A", "10.0.0.1/24")
+    lab.host("B", "10.0.0.2/24")
+    url = f"/api/nodes/{lab.n['A']['id']}"
+    cabled = lambda: lab.h.get(url).json()["interfaces"][0]["peer_link_id"]
+    first = lab.link("A", "eth0", "B", "eth0")
+    old = lab.h.get(url).json()["interfaces"]
+    lab.h.delete(f"/api/links/{first['id']}")
+    lab.h.patch(url, json={"interfaces": old})
+    assert cabled() is None
+    second = lab.link("A", "eth0", "B", "eth0")
+    lab.h.patch(url, json={"interfaces": old})
+    assert cabled() == second["id"]
+
+
+@pytest.mark.parametrize("nos, typed", [("ios", ("enable", "configure terminal", "hostname Alpha", "end")), ("junos", ("configure", "set system host-name Alpha", "commit")),
+                                        ("fortios", ("config system global", "set hostname Alpha", "end")), ("panos", ("configure", "set deviceconfig system hostname Alpha", "commit"))])
+def test_a_rename_or_a_copy_on_the_canvas_reaches_the_console_text(lab, nos, typed):
+    pack = next((d.id for d in device_index().values() if nos in ("fortios", "panos") and nos in (d.nos or [])), None)
+    new = {"project_id": lab.pid, "name": "R1", "kind": "firewall" if pack else "router", **({"device_type_id": pack} if pack else {"nos": nos, "seed_ports": True})}
+    lab.n["R1"] = lab.h.post("/api/nodes", json=new).json()
+    node = lambda n: lab.h.get(f"/api/nodes/{lab.n[n]['id']}").json()
+    lab.cli("R1", *typed)
+    assert node("R1")["name"] == "Alpha"
+    lab.n["R2"] = lab.h.post("/api/nodes", json={**new, "name": "Alpha", "intent": node("R1")["intent"]}).json()
+    assert lab.h.patch(f"/api/nodes/{lab.n['R1']['id']}", json={"name": "Beta"}).status_code == 200
+    for n, name in (("R1", "Beta"), ("R2", lab.n["R2"]["name"])):
+        lab.cli(n, "?")
+        prompt = lab.h.post(f"/api/lab/{lab.pid}/cli", json={"node": lab.n[n]["id"], "command": ""}).json()["prompt"]
+        assert name in prompt and node(n)["name"] == name and "Alpha\n" not in node(n)["intent"]["console_config"] + "\n"

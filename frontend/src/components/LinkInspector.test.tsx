@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { linksApi, projectsApi } from '@/api/client';
 import type { Interface, LinkModel, NodeModel } from '@/api/types';
+import { useHistoryStore } from '@/store/historyStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { LinkInspector } from './LinkInspector';
 
@@ -27,5 +28,18 @@ describe('moving a cable from the link panel', () => {
     expect(options.map((o) => o.textContent)).toEqual(['a-ge1', 'a-ge2']); // not the busy one, not the SFP cage
     await act(async () => { options[1]!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); options[1]!.click(); });
     expect(update).toHaveBeenCalledWith('l', expect.objectContaining({ a_iface: 'a2', b_iface: 'b1' }));
+  });
+
+  it('goes back to the old value and leaves no undo step when a change is refused', async () => {
+    vi.spyOn(projectsApi, 'topology').mockResolvedValue({ nodes: [], links: [link], cables: [] } as never);
+    vi.spyOn(linksApi, 'update').mockRejectedValue({ status: 422, message: 'no' });
+    useHistoryStore.setState({ projectId: 'p', past: [], future: [] });
+    useTopologyStore.setState({ nodes: new Map(nodes.map(([id, interfaces]) => [id, { id, name: id.toUpperCase(), interfaces } as unknown as NodeModel])), links: new Map([['l', link]]) });
+    root = createRoot(document.body.appendChild(document.createElement('div')));
+    await act(async () => root!.render(<QueryClientProvider client={new QueryClient()}><LinkInspector link={link} /></QueryClientProvider>));
+    await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Shut down')!.click());
+    expect(useTopologyStore.getState().links.get('l')!.status).toBe('up');
+    expect(useHistoryStore.getState().past).toHaveLength(0);
+    expect(document.querySelector('[role=alert]')!.textContent).toContain('no');
   });
 });

@@ -32,7 +32,7 @@ describe('IP row', () => {
     await act(async () => root.render(<ConfigTabs node={node} ports={[]} patchInterface={vi.fn()} />));
     const input = el.querySelector<HTMLInputElement>('input[aria-label^="IP address for"]')!;
     expect(input.placeholder).toBe('unassigned');
-    expect(input.className).toContain('min-w-[12ch]');
+    expect(input.className).toContain('min-w-[18ch]');
     root.unmount();
   });
 

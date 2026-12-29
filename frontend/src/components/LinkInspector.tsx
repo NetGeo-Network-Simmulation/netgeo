@@ -76,16 +76,17 @@ export function LinkInspector({ link }: { link: LinkModel }) {
   const a = end(link.a_iface), b = end(link.b_iface);
   const media = a.iface && b.iface ? sharedMedia(a.iface, b.iface).filter((m): m is CableMedia => m !== 'wireless' && m !== 'auto') : [];
 
+  // A step that fails throws, so undo/redo reports it instead of counting it as done; only an edit made here writes in the panel.
+  const refused = (text: string) => (e: { message?: string }) => setError(e?.message ? `${text} (${e.message})` : text);
   const sendLink = (p: LinkPatch) => {
     const current = useTopologyStore.getState().links.get(link.id) ?? link;
     upsertLink({ ...current, ...p });
     setError(null);
-    return linksApi.update(link.id, p).then((l) => upsertLink(l), () => setError('Failed to save this change to the server. It may not persist.'));
+    return linksApi.update(link.id, p).then((l) => upsertLink(l), (e) => { upsertLink(current); throw e; });
   };
   const patchLink = (p: LinkPatch) => {
     const before = Object.fromEntries(Object.keys(p).map((k) => [k, link[k as keyof LinkPatch]])) as LinkPatch;
-    recordEdit(link.project_id, { label: 'Edit link', key: `link:${link.id}:${Object.keys(p).sort().join(',')}`, undo: () => sendLink(before), redo: () => sendLink(p) });
-    void sendLink(p);
+    void sendLink(p).then(() => recordEdit(link.project_id, { label: 'Edit link', key: `link:${link.id}:${Object.keys(p).sort().join(',')}`, undo: () => sendLink(before), redo: () => sendLink(p) }), refused('Failed to save this change. The link keeps its old value.'));
   };
 
   const setCache = (next: NonNullable<typeof cable>) => queryClient.setQueryData<Topology>(['topology', link.project_id], (t) => t
@@ -97,13 +98,14 @@ export function LinkInspector({ link }: { link: LinkModel }) {
     const req = current
       ? physicalApi.updateCable(current.id, { media: m })
       : physicalApi.createCable({ project_id: link.project_id, link_id: link.id, media: m, length_m: 1, label: 'estimate' });
-    return req.then((c) => void setCache(c), () => setError('Failed to change the cable type.'));
+    return req.then((c) => void setCache(c));
   };
   const changeMedia = (m: string) => {
     const before = cable?.media;
     if (m === before) return;
-    if (before) recordEdit(link.project_id, { label: 'Change cable type', undo: () => sendMedia(before), redo: () => sendMedia(m as CableMedia) });
-    void sendMedia(m as CableMedia);
+    void sendMedia(m as CableMedia).then(() => {
+      if (before) recordEdit(link.project_id, { label: 'Change cable type', undo: () => sendMedia(before), redo: () => sendMedia(m as CableMedia) });
+    }, refused('Failed to change the cable type.'));
   };
 
   /** Ports of this end's device the cable can go to: its own, and every free one that takes this cable. */
@@ -115,14 +117,13 @@ export function LinkInspector({ link }: { link: LinkModel }) {
       upsertLink(done.link);
       void queryClient.invalidateQueries({ queryKey: ['topology', plan.projectId] });
       void queryClient.invalidateQueries({ queryKey: ['plant', plan.projectId] });
-    }, (e) => setError(rePortErrorMessage(e)));
+    });
   };
   const movePort = (which: 'a' | 'b', portId: string) => {
     const own = which === 'a' ? a : b, far = which === 'a' ? b : a, target = own.node?.interfaces.find((p) => p.id === portId);
     if (!own.iface || !far.iface || !target || target.id === own.iface.id) return;
     const plan = planRePort(link, which, far.iface, target, cable ?? null, cable?.length_m ?? 1, false, own.iface);
-    recordEdit(link.project_id, { label: 'Move cable', undo: () => sendMove(plan, 'before'), redo: () => sendMove(plan, 'after') });
-    void sendMove(plan, 'after');
+    void sendMove(plan, 'after').then(() => recordEdit(link.project_id, { label: 'Move cable', undo: () => sendMove(plan, 'before'), redo: () => sendMove(plan, 'after') }), (e) => setError(rePortErrorMessage(e)));
   };
 
   const adminDown = link.status === 'admin_down';

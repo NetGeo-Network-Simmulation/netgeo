@@ -22,6 +22,7 @@ from app.models import (
 )
 from app.services import notify
 from app.services.auto_rack import pack_ru_span, rack_placement_refusal
+from app.services.cliwriteback import renamed
 from app.services.ifnames import native_name
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
@@ -126,6 +127,8 @@ async def create_node(body: NodeCreate, r: Annotated[MemoryRepository, Depends(r
         device_type_id=dev.id if dev else body.device_type_id,  # canonical id, not the bundle alias the picker may send
     )
     created = await r.add_node(node)
+    if (intent := renamed(created.intent, created.name)) != created.intent:  # a copy: its console text still has the original's hostname
+        created = await r.update_node(nid, {"intent": intent})
     await notify.node_changed(r, created)
     return created
 
@@ -169,6 +172,10 @@ async def update_node(
             raise translate_not_found(exc) from exc
         _check_nos_type(fields.get("nos") or current.nos, fields.get("nos_type", current.nos_type))
     try:
+        if fields.get("name"):
+            current = await r.get_node(node_id)
+            if (intent := renamed(fields.get("intent", current.intent), fields["name"])) != current.intent:
+                fields["intent"] = intent
         updated = await r.update_node(node_id, fields)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc

@@ -500,6 +500,9 @@ class MemoryRepository:
             if "interfaces" in filtered:  # PATCH bodies carry plain dicts; model_copy would store them raw
                 filtered["interfaces"] = [Interface.model_validate(i) if isinstance(i, dict) else i
                                           for i in filtered["interfaces"]]
+                # which cable sits in a port is this store's to say: a client's copy may be older than the last cable change
+                cabled = {end: link.id for link in self._links.values() for end in (link.a_iface, link.b_iface)}
+                filtered["interfaces"] = [i.model_copy(update={"peer_link_id": cabled.get(i.id)}) for i in filtered["interfaces"]]
             if isinstance(filtered.get("vm"), dict):
                 filtered["vm"] = VmConfig.model_validate(filtered["vm"])
             updated = node.model_copy(update=filtered)

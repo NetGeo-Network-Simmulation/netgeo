@@ -14,7 +14,7 @@ import { useIconStore } from '@/store/iconStore';
 import { useUiStore } from '@/store/uiStore';
 import { nodesApi, configsApi, deviceTypesApi, physicalApi } from '@/api/client';
 import { patchNodeNow } from '@/lib/canvasEdits';
-import { recordEdit } from '@/store/historyStore';
+import { recordEdit, type HistoryEntry } from '@/store/historyStore';
 import { VmPanel } from '@/components/VmPanel';
 import { CloudUplink } from '@/components/CloudUplink';
 import { LinkInspector } from '@/components/LinkInspector';
@@ -72,6 +72,7 @@ export function PropertiesPanel() {
   const [patchError, setPatchError] = useState<string | null>(null);
 
   useEffect(() => setName(node?.name ?? ''), [node?.id, node?.name]);
+  useEffect(() => setPatchError(null), [node?.id]);
   useEffect(() => {
     setLocationText(node?.lat != null && node?.lon != null ? `${node.lat}, ${node.lon}` : '');
   }, [node?.id, node?.lat, node?.lon]);
@@ -106,22 +107,22 @@ export function PropertiesPanel() {
     );
   }
 
-  const patch = (p: Partial<typeof node>) => {
+  const patch = (p: Partial<typeof node>, step?: Pick<HistoryEntry, 'undo' | 'redo' | 'key'>) => {
     const updated = { ...node, ...p };
     const before = Object.fromEntries(Object.keys(p).map((k) => [k, node[k as keyof typeof node] ?? null])) as Partial<typeof node>;
     const keys = Object.keys(p).sort().join(',');
-    recordEdit(node.project_id, {
+    upsertNode(updated);
+    setPatchError(null);
+    void nodesApi.update(node.id, p).then(() => recordEdit(node.project_id, {
       label: 'name' in p ? `Rename ${node.name}` : `Edit ${node.name}`,
       key: `node:${node.id}:${keys}`,
       undo: () => patchNodeNow(node.id, before),
       redo: () => patchNodeNow(node.id, p),
-    });
-    upsertNode(updated);
-    setPatchError(null);
-    void nodesApi.update(node.id, p).catch((e) => {
+      ...step,
+    }), (e) => {
       console.error('Failed to save node change', node.id, e);
-      if (e?.status === 422) {
-        upsertNode(node); // refused (e.g. a bad IP address, T-27): the stored value stays, so the view goes back to it
+      if (e?.status >= 400 && e.status < 500) {
+        upsertNode(node); // refused (e.g. a bad IP address, T-27, or a name another device has): the stored value stays, so the view goes back to it
         setPatchError(e.message || 'The server refused this change.');
         return;
       }
@@ -132,7 +133,11 @@ export function PropertiesPanel() {
   // Device console (P5): per-port admin/PoE/IP edits all round-trip through
   // the same generic node PATCH — replace the one interface, patch the array.
   const patchInterface = (ifaceId: string, p: Partial<Interface>) => {
-    patch({ interfaces: node.interfaces.map((i) => (i.id === ifaceId ? { ...i, ...p } : i)) });
+    // An undo step touches this port only: the list as it was then would drop what the console set on the others since.
+    const now = (q: Partial<Interface>) => ({ interfaces: (useTopologyStore.getState().nodes.get(node.id) ?? node).interfaces.map((i) => (i.id === ifaceId ? { ...i, ...q } : i)) });
+    const was = node.interfaces.find((i) => i.id === ifaceId);
+    const before = Object.fromEntries(Object.keys(p).map((k) => [k, was?.[k as keyof Interface]])) as Partial<Interface>;
+    patch(now(p), { key: `port:${ifaceId}:${Object.keys(p).sort().join()}`, undo: () => patchNodeNow(node.id, now(before)), redo: () => patchNodeNow(node.id, now(p)) });
   };
 
   const deviceTypeId = node.device_type_id ?? '';

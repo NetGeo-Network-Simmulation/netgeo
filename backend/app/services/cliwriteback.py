@@ -17,14 +17,23 @@ from engine.netstack.lag import LagInterface
 from engine.netstack.routing import Router
 from engine.netstack.switching import Switch
 
-# `hostname X`, VRP `sysname`, Junos / SR Linux `host-name`, RouterOS `/system identity set name=X` in a config text
-_HOSTNAME = re.compile(r'^(?:hostname|sysname|set system host-name|set / system name host-name|/system identity set name=|/configure system name )[ \t]*'
+# `hostname X`, VRP `sysname`, Junos / SR Linux `host-name`, RouterOS `/system identity set name=X`,
+# FortiOS `set hostname`, PAN-OS `set deviceconfig system hostname` in a config text
+_HOSTNAME = re.compile(r'^(?:hostname|sysname|set system host-name|set / system name host-name|/system identity set name=|/configure system name |[ \t]*set hostname |set deviceconfig system hostname )[ \t]*'
                        r'"?([A-Za-z0-9][A-Za-z0-9._-]*)"?[ \t\r]*$', re.MULTILINE)
 
 
 def _hostname(text: str | None) -> str | None:
     found = _HOSTNAME.findall(text or "")
     return found[-1] if found else None
+
+
+def renamed(intent: dict | None, name: str) -> dict | None:
+    """``intent`` with the hostname line of its stored console text set to ``name`` (a rename or a copy made on the canvas)."""
+    text = (intent or {}).get("console_config")
+    if not text or _hostname(text) in (None, name):
+        return intent
+    return {**intent, "console_config": _HOSTNAME.sub(lambda m: m[0][:m.start(1) - m.start()] + name + m[0][m.end(1) - m.start():], text)}
 
 
 def _ospf(dev: Router, old: dict) -> dict | None:

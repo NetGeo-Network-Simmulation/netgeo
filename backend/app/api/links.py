@@ -111,6 +111,10 @@ async def create_link(body: LinkCreate, r: Annotated[MemoryRepository, Depends(r
         payload = body.model_dump(exclude={"id"})
         payload["a_iface"] = _resolve_endpoint(all_nodes, updated, body.project_id, body.a_iface, link_id)
         payload["b_iface"] = _resolve_endpoint(all_nodes, updated, body.project_id, body.b_iface, link_id)
+        ends = [i for n in updated.values() for i in n.interfaces if i.id in (payload["a_iface"], payload["b_iface"])]
+        for field, of in (("bandwidth", "speed"), ("mtu", "mtu")):  # not given: what the slower of the two ports runs at
+            if field not in body.model_fields_set and body.type != "wireless":
+                payload[field] = min(getattr(i, of) for i in ends)
         return Link(id=link_id, **payload), updated
 
     created = await r.add_link_atomic(build)

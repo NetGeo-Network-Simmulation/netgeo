@@ -20,6 +20,8 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // Steps the UI uses outside Tailwind's scale: without them `border-fg/8` made no rule and drew a full white line.
+      opacity: { 3: '0.03', 4: '0.04', 8: '0.08', 12: '0.12' },
       textColor: { fg: fgText },
       placeholderColor: { fg: fgText },
       fill: { fg: fgText },

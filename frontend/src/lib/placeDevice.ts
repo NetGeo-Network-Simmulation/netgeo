@@ -182,7 +182,7 @@ function place(
     .catch((err) => {
       // The node was never stored: drop the optimistic copy and say so, never a phantom node.
       removeNode(tempId);
-      const why = err instanceof Error ? err.message : 'unknown error';
+      const why = (err as { message?: string } | null)?.message ?? 'unknown error'; // ApiError is a plain object
       window.dispatchEvent(new CustomEvent(NOTIFY_ERROR_EVENT, { detail: `Could not add ${draft.name}: ${why}` }));
     });
 }
