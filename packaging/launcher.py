@@ -519,7 +519,7 @@ def _own_state_file(mode: str) -> None:
         return
     path = Path(raw).expanduser()
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    handle = open(path.with_name(path.name + ".lock"), "a+b")
+    handle = open(path.with_name(path.name + ".lock"), "a+b")  # noqa: SIM115 - held open on purpose
     handle.seek(0)
     for left in range(20, -1, -1):  # 5 s: after an update the old engine may still be closing
         try:
