@@ -21,9 +21,9 @@ A pack is a folder under ``network/devices/packs/<pack-id>/`` holding a
 ``manifest.json`` plus ``devices/*.json`` (schema ``netgeo.device.v2`` —
 additive extension of the existing ``netgeo.device.v1`` library schema with
 optional ``snmp_oids``/``layout``/``rf``). Packs are scanned and their device
-JSON re-parsed on every call — no import-time filesystem walk, no in-memory
-cache, no plugin engine: enable/disable is just an entry in
-``network/devices/packs_enabled.json`` and takes effect on the next request.
+JSON parsed on demand, no import-time filesystem walk, no plugin engine:
+enable/disable is just an entry in ``network/devices/packs_enabled.json`` and
+takes effect on the next request (:func:`_per_pack_state`).
 """
 from __future__ import annotations
 
@@ -36,8 +36,9 @@ import struct
 import sys
 import tempfile
 import threading
+import time
 import zipfile
-from functools import lru_cache
+from functools import lru_cache, wraps
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -384,12 +385,27 @@ def _power_provenance(dev: dict) -> dict[str, str] | None:
     return out or None
 
 
+def _per_pack_state(load):
+    """Keep the last result of ``load``: one lab build or rack view asks for the catalogue once per device, and parsing
+    every pack takes tens of ms. Read again when a pack or the enable state changes, or after 2 s (a file edited in place)."""
+    kept: list = []
+
+    @wraps(load)
+    def cached():
+        paths = (_DEVICES_DIR, _PACKS_DIR, _USER_PACKS_DIR, _PACKS_STATE_FILE, _USER_PACKS_STATE_FILE)
+        state = [(p, p.stat().st_mtime_ns if p.exists() else None) for p in paths] + [_load_enabled_pack_devices]  # the loader too: tests swap it
+        if not kept or kept[0] != state or time.monotonic() - kept[1] > 2:
+            kept[:] = [state, time.monotonic(), load()]
+        return kept[2]
+
+    return cached
+
+
+@_per_pack_state
 def _load_enabled_pack_devices() -> list[DeviceType]:
     """Parse ``devices/*.json`` for every currently-enabled pack.
 
-    On-demand, not cached: a disabled pack costs nothing (never parsed); an
-    enabled pack is re-read every call. Fine at this scale (a handful of
-    packs, tens of devices) — add a cache only if profiling says otherwise.
+    A disabled pack costs nothing (never parsed).
     """
     overrides = _load_pack_overrides()
     out: list[tuple[bool, str, DeviceType]] = []  # (from a vendor bundle, bare device id, type)
@@ -439,6 +455,7 @@ def _alias_groups() -> list[frozenset[str]]:
     return groups
 
 
+@_per_pack_state
 def device_index() -> dict[str, DeviceType]:
     """Listed pack devices by id, plus the alias of each one: a node saved against ``cisco:<id>`` still
     resolves when the core pack wins the dedupe (and ``<pack>:<id>`` when only the bundle is enabled)."""
@@ -461,6 +478,7 @@ def realias_nodes(nodes: list) -> list:
             if n.device_type_id in index and index[n.device_type_id].id != n.device_type_id else n for n in nodes]
 
 
+@_per_pack_state
 def _load_enabled_pack_modules() -> list[dict]:
     """Raw ``modules/*.json`` entries of every enabled pack (MODULES.md), each tagged
     with its ``pack_id``. First definition of a part number wins across packs."""

@@ -101,23 +101,6 @@ async def ws_topology(
     repo = get_repo()
     bus = get_bus()
 
-    # --- initial snapshot ---------------------------------------------------
-    if project:
-        try:
-            topo = await repo.topology(project)
-            await ws.send_json(
-                {"type": "snapshot", "topology": topo.model_dump(mode="json")}
-            )
-            plan = wsvc.plan_topology(topo)
-            await ws.send_json(
-                {"type": "wireless.plan", **plan.model_dump(mode="json")}
-            )
-        except NotFound:
-            with contextlib.suppress(Exception):
-                await ws.send_json({"type": "error", "reason": "project not found"})
-        except WebSocketDisconnect:
-            return
-
     # --- fan-out loop -------------------------------------------------------
     async def pump_client() -> None:
         """Relay client → server frames (ping/pong). Raises on disconnect."""
@@ -141,7 +124,24 @@ async def ws_topology(
                 await ws.send_json(frame)
 
     stream = panel_service.PanelStream(repo, project) if project else None
+    # Subscribed before the snapshot is read: an edit made while it is being sent used to reach nobody.
     async with bus.subscription(project) as events:
+        # --- initial snapshot ---------------------------------------------------
+        if project:
+            try:
+                topo = await repo.topology(project)
+                await ws.send_json(
+                    {"type": "snapshot", "topology": topo.model_dump(mode="json")}
+                )
+                plan = wsvc.plan_topology(topo)
+                await ws.send_json(
+                    {"type": "wireless.plan", **plan.model_dump(mode="json")}
+                )
+            except NotFound:
+                with contextlib.suppress(Exception):
+                    await ws.send_json({"type": "error", "reason": "project not found"})
+            except WebSocketDisconnect:
+                return
 
         async def pump_bus() -> None:
             async for event in events:

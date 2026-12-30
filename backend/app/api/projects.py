@@ -55,39 +55,40 @@ async def import_archive(body: dict, r: Annotated[MemoryRepository, Depends(repo
     while name in taken:
         name = f"{src.name} (imported{'' if n == 1 else f' {n}'})"
         n += 1
-    project = await r.create_project(name, src.description)
-    await r.update_annotations(project.id, src.annotations)
-    try:
-        remapped = archive_svc.remap(parsed, project.id)
-        for site in remapped["sites"]:
-            await r.add_site(site)
-        for rack in remapped["racks"]:
-            await r.add_rack(rack)
-        from app.api.device_types import realias_nodes
+    with r.batch():
+        project = await r.create_project(name, src.description)
+        await r.update_annotations(project.id, src.annotations)
+        try:
+            remapped = archive_svc.remap(parsed, project.id)
+            for site in remapped["sites"]:
+                await r.add_site(site)
+            for rack in remapped["racks"]:
+                await r.add_rack(rack)
+            from app.api.device_types import realias_nodes
 
-        for node in realias_nodes(remapped["nodes"]):
-            await r.add_node(node)
-        for link in remapped["links"]:
-            await r.add_link(link)
-        for cable in remapped["cables"]:  # after links: add_cable needs the link
-            await r.add_cable(cable)
-        for feed in remapped["power_feeds"]:  # after nodes: add_power_feed needs both ends
-            await r.add_power_feed(feed)
-        for scenario in remapped["scenarios"]:
-            await r.add_scenario(scenario)
-        for config in remapped["configs"]:
-            await r.add_config(config)
-        for path in remapped["fiber_paths"]:
-            await r.add_fiber_path(path)
-        for study in remapped["rf_studies"]:
-            await r.add_rf_study(study)
-        for case in remapped["whatif"]:
-            await r.add_whatif(case)
-    except Exception as exc:  # all-or-nothing: never leave a half-made project behind
-        await r.delete_project(project.id)
-        if isinstance(exc, StoreNotFound):
-            raise ValidationError(f"archive references a missing entity: {exc}") from exc
-        raise
+            for node in realias_nodes(remapped["nodes"]):
+                await r.add_node(node)
+            for link in remapped["links"]:
+                await r.add_link(link)
+            for cable in remapped["cables"]:  # after links: add_cable needs the link
+                await r.add_cable(cable)
+            for feed in remapped["power_feeds"]:  # after nodes: add_power_feed needs both ends
+                await r.add_power_feed(feed)
+            for scenario in remapped["scenarios"]:
+                await r.add_scenario(scenario)
+            for config in remapped["configs"]:
+                await r.add_config(config)
+            for path in remapped["fiber_paths"]:
+                await r.add_fiber_path(path)
+            for study in remapped["rf_studies"]:
+                await r.add_rf_study(study)
+            for case in remapped["whatif"]:
+                await r.add_whatif(case)
+        except Exception as exc:  # all-or-nothing: never leave a half-made project behind
+            await r.delete_project(project.id)
+            if isinstance(exc, StoreNotFound):
+                raise ValidationError(f"archive references a missing entity: {exc}") from exc
+            raise
     return project
 
 

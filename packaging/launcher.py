@@ -505,7 +505,52 @@ def _stop_static_server(server: ThreadingHTTPServer, thread: threading.Thread) -
         raise RuntimeError("Remote frontend server did not stop cleanly.")
 
 
+_state_lock = None  # open handle on <state file>.lock; the OS lets go of it when this process ends
+
+
+def _own_state_file(mode: str) -> None:
+    """One engine per state file. Each engine holds the whole state in memory and rewrites the file, so a second
+    NetGeo dropped every project the first one saved. The second start shows the open window and ends."""
+    global _state_lock
+    from app.core.config import get_settings
+
+    raw = get_settings().NETGEO_STATE_STORE
+    if _state_lock or not raw:
+        return
+    path = Path(raw).expanduser()
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    handle = open(path.with_name(path.name + ".lock"), "a+b")
+    handle.seek(0)
+    for left in range(20, -1, -1):  # 5 s: after an update the old engine may still be closing
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            _state_lock = handle
+            return
+        except OSError:
+            if left:
+                time.sleep(0.25)
+    handle.close()
+    if sys.platform == "win32" and mode == "native-offline":
+        user32 = ctypes.windll.user32
+        if window := user32.FindWindowW("Window Class", "NetGeo"):  # the class tao gives the shell's window
+            if user32.IsIconic(window):
+                user32.ShowWindow(window, 9)  # SW_RESTORE
+            user32.SetForegroundWindow(window)
+            sys.exit(0)
+        user32.MessageBoxW(None, "NetGeo is already running with this data.", "NetGeo", 0x40)
+    sys.exit(f"[netgeo-launcher] NetGeo is already running with {path}; use its window, or stop it first.")
+
+
 def _start_local_backend(host: str, port: int, mode: str) -> tuple[str, object, threading.Thread]:
+    _ensure_secret_key()  # before anything reads the settings
+    _own_state_file(mode)
     uvicorn, app = _bundled_backend()
     _mount_frontend(app)
     # Security context for this engine instance: only loopback Host values on the

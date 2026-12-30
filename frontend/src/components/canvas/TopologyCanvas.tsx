@@ -1467,15 +1467,8 @@ const REPORTED_PAINT: Record<ReportedLink['reported'], { stroke: string; dash?: 
 
 /** Port names + per-end status dot; an admin-disabled port reads as down. */
 function endData(nodes: Map<string, NodeModel>, l: LinkModel, linkFill: string) {
-  const find = (id: string) => {
-    for (const n of nodes.values()) {
-      const i = n.interfaces.find((x) => x.id === id);
-      if (i) return i;
-    }
-    return undefined;
-  };
-  const a = find(l.a_iface);
-  const b = find(l.b_iface);
+  const a = portsById(nodes).get(l.a_iface);
+  const b = portsById(nodes).get(l.b_iface);
   return {
     aPort: a?.name,
     bPort: b?.name,
@@ -1499,22 +1492,23 @@ function memberById(nodes: Map<string, NodeModel>, id: string, o: Record<Overlay
   return !!n && nodeInOverlay(n, o);
 }
 
+/** Every port by id, built once per store Map (each change makes a new Map): every cable looks its two ends up several times. */
+const portIndex = new WeakMap<Map<string, NodeModel>, Map<string, Interface>>();
+function portsById(nodes: Map<string, NodeModel>): Map<string, Interface> {
+  let ports = portIndex.get(nodes);
+  if (!ports) portIndex.set(nodes, ports = new Map(Array.from(nodes.values()).flatMap((n) => n.interfaces.map((i) => [i.id, i.node_id === n.id ? i : { ...i, node_id: n.id }] as const))));
+  return ports;
+}
+
 function ifaceNodeId(nodes: Map<string, NodeModel>, ifaceId: string): string {
-  for (const n of nodes.values()) {
-    if (n.interfaces.some((i) => i.id === ifaceId)) return n.id;
-  }
   // Fallback for optimistic temp links keyed by node id directly.
-  return ifaceId;
+  return portsById(nodes).get(ifaceId)?.node_id ?? ifaceId;
 }
 
 /** Port type of a link endpoint, for deriving its physical cable media. */
 function ifaceType(nodes: Map<string, NodeModel>, ifaceId: string): IfaceType {
-  for (const n of nodes.values()) {
-    const iface = n.interfaces.find((i) => i.id === ifaceId);
-    if (iface) return iface.type;
-  }
   // `ifaceId` may be a node-id stand-in for an interface the
   // backend hasn't created yet — it always auto-provisions a plain `ethN`
   // (links.py `_resolve_endpoint`), so 'eth' is the correct value, not a guess.
-  return 'eth';
+  return portsById(nodes).get(ifaceId)?.type ?? 'eth';
 }

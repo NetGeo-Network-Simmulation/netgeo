@@ -77,10 +77,12 @@ def _vlan(i) -> dict | None:
         return None
     if i.name in getattr(i.device, "routed_ports", ()):
         return {"mode": "routed"}  # `no switchport` without an address yet
+    # a port keeps the settings of the mode it is not in: a native VLAN typed before `switchport mode trunk` counts afterwards
+    kept = {**({"vlan": i.access_vlan} if i.access_vlan != 1 else {}), **({"allowed": sorted(i.trunk_vlans)} if i.trunk_vlans is not None else {}),
+            **({"native": i.native_vlan} if i.native_vlan != 1 else {})}
     if i.vlan_mode == "trunk":
-        return {"mode": "trunk", **({"allowed": sorted(i.trunk_vlans)} if i.trunk_vlans is not None else {}),
-                **({"native": i.native_vlan} if i.native_vlan != 1 else {})}
-    return {"mode": "access", "vlan": i.access_vlan} if i.access_vlan != 1 else None
+        return {"mode": "trunk", **kept}
+    return {"mode": "access", **kept} if kept else None
 
 
 def node_patch(node: Node, dev: Device, session=None) -> dict | None:

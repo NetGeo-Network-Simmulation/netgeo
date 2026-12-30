@@ -20,6 +20,7 @@ import shutil
 import threading
 import time
 from collections import defaultdict
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -123,6 +124,7 @@ class MemoryRepository:
     def __init__(self, state_path: str | Path | None = None, flush_interval: float | None = None) -> None:
         self._flush_interval = self.FLUSH_INTERVAL if flush_interval is None else flush_interval
         self._dirty = False
+        self._batch = 0  # open batch() blocks
         self._io_lock = threading.Lock()
         self._wake = threading.Event()
         self._worker: threading.Thread | None = None
@@ -266,6 +268,8 @@ class MemoryRepository:
         if self._state_path is None:
             return
         self._dirty = True
+        if self._batch:
+            return
         if self._flush_interval <= 0 or not lazy:
             self.flush()
             return
@@ -274,6 +278,16 @@ class MemoryRepository:
             self._worker = threading.Thread(target=self._run_worker, name="state-flush", daemon=True)
             self._worker.start()
         self._wake.set()
+
+    @contextmanager
+    def batch(self):
+        """Many edits, one disk write at the end: an import used to rewrite the whole state once per entity."""
+        self._batch += 1
+        try:
+            yield
+        finally:
+            self._batch -= 1
+            self.flush()
 
     def _run_worker(self) -> None:
         while True:
@@ -292,11 +306,9 @@ class MemoryRepository:
                 return
             self._dirty = False  # clear first: an edit during the write re-marks it
             try:
-                payload = {
-                    attr: [obj.model_dump(mode="json") for obj in list(getattr(self, attr).values())]
-                    for attr, _, _ in _PERSISTED
-                }
-                write_private_text(self._state_path, json.dumps(payload))
+                write_private_text(self._state_path, "{" + ", ".join(
+                    f'"{attr}": [{", ".join(obj.model_dump_json() for obj in list(getattr(self, attr).values()))}]'
+                    for attr, _, _ in _PERSISTED) + "}")
                 self._save_error = None
             except Exception as exc:
                 self._dirty = True

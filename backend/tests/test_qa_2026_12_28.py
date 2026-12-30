@@ -1,6 +1,10 @@
 """Bugs found by the strict QA of v1.3.0-alpha.1 (28 Dec 2026), each driven through the real REST API."""
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+
 import pytest
 from starlette.testclient import TestClient
 
@@ -354,3 +358,50 @@ def test_a_rename_or_a_copy_on_the_canvas_reaches_the_console_text(lab, nos, typ
         lab.cli(n, "?")
         prompt = lab.h.post(f"/api/lab/{lab.pid}/cli", json={"node": lab.n[n]["id"], "command": ""}).json()["prompt"]
         assert name in prompt and node(n)["name"] == name and "Alpha\n" not in node(n)["intent"]["console_config"] + "\n"
+
+
+def test_a_port_keeps_the_vlan_settings_of_the_mode_it_is_not_in(lab):
+    lab.node("S1", "ios", 2, kind="switch")
+    lab.cli("S1", "enable", "configure terminal", f"interface {port('ios', 0)}", "switchport trunk native vlan 20", "switchport trunk allowed vlan 10,20", "end")
+    lab.cli("S1", "configure terminal", f"interface {port('ios', 1)}", "switchport access vlan 30", "switchport mode trunk", "end")
+    lab.rebuild()
+    first, second = (lab.dev("S1").interfaces[port("ios", n)] for n in (0, 1))
+    assert (first.vlan_mode, first.native_vlan, first.trunk_vlans) == ("access", 20, {10, 20})
+    assert (second.vlan_mode, second.access_vlan) == ("trunk", 30)
+
+
+def test_a_lab_build_and_an_import_do_not_repeat_slow_work_per_device(lab, monkeypatch, tmp_path):
+    from app.api import device_types
+    from app.store import MemoryRepository, memory
+
+    for n in range(12):
+        lab.node(f"S{n}", kind="switch")
+    reads, real = [], device_types._load_pack_overrides
+    monkeypatch.setattr(device_types, "_load_pack_overrides", lambda: reads.append(1) or real())
+    lab.rebuild()
+    assert len(reads) <= 4  # the catalogue is parsed once, not once per device
+
+    writes, store = [], MemoryRepository(tmp_path / "state.json", 0)
+    monkeypatch.setattr(memory, "write_private_text", lambda path, text: writes.append(text))
+    with store.batch():
+        for _ in range(5):
+            store._save()
+        assert not writes
+    assert len(writes) == 1
+
+
+@pytest.mark.parametrize("second, starts", [("same", False), ("other", True)])
+def test_one_engine_per_state_file(tmp_path, second, starts):
+    """Two engines on one file: each kept its own copy in memory and the last to save dropped the other's projects."""
+    code = ("import sys, time; sys.path[:0] = ['../packaging', '.']; import launcher; launcher.time.sleep = lambda s: None\n"
+            "launcher._own_state_file('headless'); launcher._own_state_file('headless'); print('up', flush=True); sys.stdin.read()")
+    run = lambda name: subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                        env={**os.environ, "NETGEO_STATE_STORE": str(tmp_path / name)})
+    one = run("same")
+    assert one.stdout.readline() == "up\n"
+    two = run(second)
+    out, err = two.communicate("", timeout=60)
+    assert (out == "up\n", two.returncode == 0) == (starts, starts), err
+    assert starts or "already running" in err
+    one.communicate("", timeout=60)
+    assert run("same").communicate("", timeout=60)[0] == "up\n"  # free again once the first has ended
