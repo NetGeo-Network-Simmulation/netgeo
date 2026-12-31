@@ -19,12 +19,9 @@ _MTU6 = "`ipv6 mtu` is not simulated; `mtu` / `ip mtu` bound the link for IPv4 a
 _DISCARD = "a static discard/reject route only serves as a BGP origin; it is not installed in the forwarding table and drops no traffic"
 _QOS = "QoS class-maps and policy-maps are not simulated; no traffic is classified, shaped or policed"
 _SPEED = "interface speed/duplex do not change the simulated link, which always runs at its native rate and never mismatches"
-_SUBIF = "tagged sub-interfaces are not simulated; route between VLANs with an SVI / irb / bridge VLAN interface instead"
 _OSPF_OPT = "this OSPF option is not simulated; areas behave as normal areas, distances and reference bandwidth keep their defaults"
 _REDIST_MAP = "redistribution filters are not simulated; with a route-map or policy that selects routes nothing is redistributed"
-_REDIST = "redistribution into OSPF is not simulated on this NOS; no route is injected"
 _CISCO = [
-    (r"encapsulation dot1q\b", _SUBIF),
     (r"(area \S+ (stub|nssa|range|virtual-link)|auto-cost|distance)\b", _OSPF_OPT),
     (r"redistribute \S+ .*route-map\b", _REDIST_MAP),
     (r"(speed (10|100|1000|10000|nonegotiate|forced \S+)|duplex (half|full))$", _SPEED),
@@ -41,18 +38,14 @@ _RULES: dict[str, list[tuple[str, str]]] = {
     "nxos": [*_CISCO, _CISCO_GRE],
     "iosxr": [*_CISCO, _CISCO_GRE, (r"(router isis|ip router isis)\b", _ISIS)],
     "frr": [(r"(router ospf6|ipv6 ospf6)\b", _OSPF3), (r"address-family ipv6\b", _BGP6), (r"(router isis|ip router isis)\b", _ISIS)],
-    "junos": [(r"set interfaces \S+ (unit [1-9]\d* |vlan-tagging|flexible-vlan-tagging)", _SUBIF),
-              (r"set protocols ospf (export|area \S+ (stub|nssa|area-range)|reference-bandwidth)\b", _REDIST),
+    "junos": [(r"set protocols ospf export\b", _REDIST_MAP), (r"set protocols ospf (area \S+ (stub|nssa|area-range)|reference-bandwidth)\b", _OSPF_OPT),
               (r"set routing-options (rib \S+ )?static route \S+ (discard|reject)\b", _DISCARD), (r"set protocols ospf3\b", _OSPF3), (r"set protocols bgp .*family inet6\b", _BGP6),
               (r"set interfaces (gr|ip)-\S+", _GRE), 
               (r"set policy-options policy-statement .* from (?!protocol|route-filter|prefix-list|community)\S+", _POL),
               (r"set policy-options policy-statement .* then (?!accept|reject|next term|default-action (accept|reject)|local-preference \d|metric \d|as-path-prepend|community (add|set))\S+", _POL)],
     "vrp": [(r"if-match (?!ip-prefix)\S+", _POL), (r"apply (?!local-preference|cost \d|as-path .* additive|community)\S+", _POL),
             (r"(ospfv3|ospfv3 \S+ area)\b", _OSPF3), (r"ipv6-family\b", _BGP6), (r"(tunnel-protocol gre|interface tunnel\S*)\b", _GRE)],
-    "routeros": [(r"/?ip firewall \S+ add .*place-before=", "place-before is not simulated; the rule goes last, use `move` to put it in place"),
-                 (r"/?routing ospf instance (add|set) .*redistribute=", _REDIST),
-                 (r"/?routing ospf interface-template (add|set) .*(cost|auth(-key|-id)?)=", "OSPF cost and authentication are not simulated on RouterOS; every interface costs 1 and is open"),
-                 (r"/?interface vlan add .*interface=(?!bridge)", _SUBIF), (r"/?(routing ospf instance) (add|set) .*version=3\b", _OSPF3)],
+    "routeros": [(r"/?(routing ospf instance) (add|set) .*version=3\b", _OSPF3)],
 }
 _COMPILED = {nos: [(re.compile(rx, re.IGNORECASE), msg) for rx, msg in rules] for nos, rules in _RULES.items()}
 

@@ -96,6 +96,7 @@ SCHEMA = {
                      "port-speed": E("10M", "100M", "1G", "2.5G", "5G", "10G", "25G", "40G", "50G", "100G", "200G", "400G")},
         "subinterface": Keyed((N(0, 9999),), {
             "description": S(), "admin-state": ADM, "ip-mtu": N(1280, 9486),
+            "vlan": {"encap": {"single-tagged": {"vlan-id": N(1, 4094)}}},
             "ipv4": {"admin-state": ADM, "address": Keyed((IPPFX4,), {})},
             "ipv6": {"admin-state": ADM, "address": Keyed((Leaf(chk=_ippfx6, what="an IPv6 address with prefix length", sample="2001:db8::1/64"),), {})},
         }),
@@ -170,7 +171,7 @@ def _node(ctx: tuple[str, ...]) -> dict:
 
 # =============================== sim facts ======================================
 def facts(lines: list[str]) -> tuple[dict, set]:
-    """Interface addresses / admin state (``subinterface 0`` of each interface) and static routes of network-instance default."""
+    """Interface addresses / admin state (``subinterface 0`` is the port itself, another one is a VLAN of it) and static routes of network-instance default."""
     ifs: dict[str, dict] = {}
     groups: dict[str, list[str]] = {}
     sroutes: list[tuple[str, str]] = []
@@ -186,6 +187,14 @@ def facts(lines: list[str]) -> tuple[dict, set]:
                     d["shut"] = v == "disable"
             elif kw[1:] == ["subinterface", "ipv4", "address"] and key[1] == "0" and val is None:
                 d["ips"].append(IPv4Interface(key[3]))
+            elif kw[1:2] == ["subinterface"] and key[1] != "0":  # its own VLAN of a `vlan-tagging true` port
+                e = ifs.setdefault(f"{key[0]}.{key[1]}", {"ips": [], "shut": None, "sub": (key[0], None)})
+                if kw[2:] == ["vlan", "encap", "single-tagged", "vlan-id"]:
+                    e["sub"] = (key[0], int(v))
+                elif kw[2:] == ["ipv4", "address"] and val is None:
+                    e["ips"].append(IPv4Interface(key[3]))
+                elif kw[2:] == ["admin-state"]:
+                    e["shut"] = v == "disable"
         elif kw[0] == "network-instance" and key[0] == "default":
             if kw[1:] == ["next-hop-groups", "group", "nexthop", "ip-address"]:
                 groups.setdefault(key[2], []).append(v)
@@ -551,7 +560,7 @@ def _sub(nm: str) -> str:
 
 def _show_if(s, a: list[str]) -> str:
     rows = [[r["name"], "enable" if r["adm"] else "disable", "up" if r["up"] else "down",
-             (f"{int(r['sim'].attachment.bandwidth_bps / 1e9)}G" if r["sim"] is not None and r["sim"].attachment and r["sim"].attachment.bandwidth_bps else ""),
+             (f"{int(r['sim'].cable.bandwidth_bps / 1e9)}G" if r["sim"] is not None and r["sim"].cable and r["sim"].cable.bandwidth_bps else ""),
              "", ""] for r in _ifs(s) if not a or r["name"] == a[0]]
     return _table(["Port", "Admin State", "Oper State", "Speed", "Type", "Description"], rows)
 

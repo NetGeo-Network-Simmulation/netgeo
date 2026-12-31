@@ -12,6 +12,7 @@ from ipaddress import ip_interface
 from app.models import Node
 from app.services.netlab import is_internet
 from engine.netstack.device import Device, Host
+from engine.netstack.iface import SubInterface
 from engine.netstack.l3switch import SviInterface
 from engine.netstack.lag import LagInterface
 from engine.netstack.routing import Router
@@ -73,7 +74,7 @@ def _bgp(dev: Router, old: dict) -> dict | None:
 
 def _vlan(i) -> dict | None:
     """``intent.vlans`` entry for a switchport (None = default access VLAN 1)."""
-    if isinstance(i, SviInterface) or i.virtual:
+    if isinstance(i, (SviInterface, SubInterface)) or i.virtual:
         return None
     if i.name in getattr(i.device, "routed_ports", ()):
         return {"mode": "routed"}  # `no switchport` without an address yet
@@ -108,7 +109,8 @@ def node_patch(node: Node, dev: Device, session=None) -> dict | None:
         patch["interfaces"] = ifaces
     intent = dict(node.intent or {})
     stored = {alias.get(i.name, i.name) for i in node.interfaces}
-    virt = [{"name": n, "ip": [str(x) for x in (*i.ips, *getattr(i, "ips6", ()))], **({} if i.enabled else {"shutdown": True})}
+    virt = [{"name": n, "ip": [str(x) for x in (*i.ips, *getattr(i, "ips6", ()))], **({} if i.enabled else {"shutdown": True}),
+             **({"parent": i.parent.name, "vlan": i.vlan, "native": i.native} if isinstance(i, SubInterface) else {})}
             for n, i in dev.interfaces.items() if n not in stored and i.attachment is None and not isinstance(i, LagInterface)]
     if virt != (intent.get("virtual_ifaces") or []):
         intent["virtual_ifaces"] = virt  # console loopbacks/bridges are rebuilt from here after a restart (N04)

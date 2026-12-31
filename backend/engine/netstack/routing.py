@@ -956,6 +956,9 @@ class Router(L3Device):
         return iface, next_hop
 
     # ----- ingress -----------------------------------------------------------------
+    def bridges(self, iface: Interface) -> bool:
+        return iface.name in self.vxlan_ports  # an access port of the overlay
+
     def on_frame(self, net: Network, iface: Interface, frame: EthernetFrame) -> None:
         if not self.powered_on:
             return

@@ -346,6 +346,9 @@ def build_network(topo: Topology, seed: int = 0) -> Network:
             iface_owner[i.id] = (n.id, name)
         for v in intent.get("virtual_ifaces") or []:  # console-made loopbacks/bridges (cliwriteback, N04)
             if isinstance(v, dict) and v.get("name") and v["name"] not in dev.interfaces:
+                if v.get("parent"):  # an 802.1Q sub-interface; one of a port-channel waits until that is built
+                    _add_subif(net, dev, v)
+                    continue
                 if isinstance(dev, L3Switch) and (svi_vlan(str(v["name"])) or v["name"] in (ros_bridge or {}).get("bridges", {})):
                     vif = dev.ensure_svi(net, svi_vlan(str(v["name"])), str(v["name"]))
                     vif.ips = [parse_ip_interface(x) for x in _good_ips(net, n.name, v["name"], v.get("ip")) if ":" not in x]
@@ -425,6 +428,14 @@ def _resolve_iface(net: Network, owner: dict, ref: str):
     return net.add_iface(dev, f"eth{n}")
 
 
+def _add_subif(net: Network, dev: Device, v: dict) -> None:
+    sub = net.add_subif(dev, str(v["name"]), str(v["parent"]), v.get("vlan"), bool(v.get("native")))
+    if sub is not None:
+        good = _good_ips(net, dev.name, v["name"], v.get("ip"))
+        sub.ips, sub.ips6 = [parse_ip_interface(x) for x in good if ":" not in x], [parse_ip_interface6(x) for x in good if ":" in x]
+        sub.enabled = not v.get("shutdown")
+
+
 def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
     # Link aggregation first — any device kind can bundle ports (NG-SIM-04).
     for lag in intent.get("lag") or []:
@@ -441,6 +452,10 @@ def _apply_intent(net: Network, dev: Device, intent: dict) -> None:
             port.ips6 = [parse_ip_interface6(x) for x in good if ":" in x]
         except (KeyError, ValueError, TypeError) as exc:
             logger.warning("%s: bad lag config %r: %s", dev.name, lag, exc)
+
+    for v in intent.get("virtual_ifaces") or []:
+        if isinstance(v, dict) and v.get("parent") and v.get("name") not in dev.interfaces:
+            _add_subif(net, dev, v)
 
     arp_cfg = intent.get("arp") or {}
     if isinstance(dev, L3Device) and arp_cfg.get("ttl") is not None:
@@ -808,6 +823,7 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
             from engine.netstack.cli import routeros
 
             routeros._sync_filter(s)  # `/ip firewall filter` (N-17 item 10)
+            routeros._sync_ospf(s)  # per-interface cost, timers and authentication, redistribution
             continue
         if nos == "junos":
             from engine.netstack.cli import junos

@@ -186,6 +186,9 @@ class CliSession:
         dev = self.device
         if words[0] == "interface" and len(words) >= 2:
             name = line.split(None, 1)[1]
+            port, _, vlan = name.rpartition(".")
+            if name not in dev.interfaces and vlan.isdigit() and isinstance(dev, Router):  # the kernel's VLAN port, `eth0.10`
+                self.net.add_subif(dev, name, port, int(vlan))
             if name not in dev.interfaces:
                 return f"% Interface {name} not found\n"
             self.current_iface = name

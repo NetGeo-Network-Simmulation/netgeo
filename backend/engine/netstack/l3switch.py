@@ -10,7 +10,7 @@ import re
 from typing import TYPE_CHECKING
 
 from engine.netstack.frames import BpduFrame, EthernetFrame
-from engine.netstack.iface import Interface
+from engine.netstack.iface import Interface, SubInterface
 from engine.netstack.routing import Router
 from engine.netstack.switching import Switch
 
@@ -66,7 +66,10 @@ class L3Switch(Router, Switch):
         return macs[0] if macs else "00:00:00:00:00:00"
 
     def is_routed(self, iface: Interface) -> bool:
-        return not isinstance(iface, SviInterface) and (bool(iface.ips or iface.ips6) or iface.name in self.routed_ports)
+        return not isinstance(iface, SviInterface) and (bool(iface.ips or iface.ips6 or iface.subs) or iface.name in self.routed_ports or isinstance(iface, SubInterface))
+
+    def bridges(self, iface: Interface) -> bool:
+        return not self.is_routed(iface) or iface.name in self.vxlan_ports
 
     def ensure_svi(self, net: Network, vlan: int, name: str | None = None) -> SviInterface:
         name = name or f"Vlan{vlan}"
@@ -77,7 +80,7 @@ class L3Switch(Router, Switch):
         return self.add_interface(svi)  # type: ignore[return-value]
 
     def on_frame(self, net: Network, iface: Interface, frame: EthernetFrame) -> None:
-        if isinstance(iface, SviInterface) or self.is_routed(iface) or iface.name in self.vxlan_ports:
+        if isinstance(iface, (SviInterface, SubInterface)) or self.is_routed(iface) or iface.name in self.vxlan_ports:
             Router.on_frame(self, net, iface, frame)
         else:
             Switch.on_frame(self, net, iface, frame)

@@ -64,6 +64,7 @@ import { copyNodes, deleteLinkNow, deleteNodeNow, deleteNodesNow, linkEntry, mov
 import { CanvasContextMenu, type CanvasMenu } from './CanvasContextMenu';
 import { recordEdit, useHistoryStore } from '@/store/historyStore';
 import { placeDevice } from '@/lib/placeDevice';
+import { nodeIps } from '@/lib/nodeIps';
 import { mediaForIfaceTypes } from '@/lib/cableMedia';
 import { candidatePorts, portCompatibility, type CableChoice } from '@/lib/cablePorts';
 import { topologyEdgeVisual } from '@/lib/topologyEdgeStyle';
@@ -1351,7 +1352,7 @@ function CanvasToolbar({
     if (!query) return [];
     const out: NodeModel[] = [];
     for (const n of allNodes.values()) {
-      if (n.name.toLowerCase().includes(query) || mgmtIp(n)?.toLowerCase().includes(query)) {
+      if (n.name.toLowerCase().includes(query) || nodeIps(n).some((ip) => ip.toLowerCase().includes(query))) {
         out.push(n);
         if (out.length >= 6) break;
       }
@@ -1436,7 +1437,7 @@ export function nodeGateway(node: NodeModel): string | undefined {
 }
 
 function mgmtIp(node: NodeModel): string | undefined {
-  return node.interfaces.find((i) => i.ip.length > 0)?.ip[0];
+  return nodeIps(node)[0];
 }
 
 /**

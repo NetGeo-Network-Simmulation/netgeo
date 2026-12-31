@@ -10,6 +10,7 @@
  *   - stepper state     — which review stage the twin is at, from what exists.
  */
 import type { Interface, LinkModel, NodeModel } from '@/api/types';
+import { virtualPorts } from '@/lib/nodeIps';
 
 /* ------------------------------- IPv4 utils ------------------------------ */
 // ponytail: IPv4-only, matching the importer (its regex parsers are IPv4).
@@ -138,7 +139,7 @@ export function deriveValidationIssues(nodes: NodeModel[], links: LinkModel[]): 
       // An empty, unlinked port is normal (RC8 N05); only a cabled port without an address is worth a warning.
       // Switch, OLT/ONU and AP ports and PON ports forward at layer 2: no address is the normal case there (F-23).
       if (L2_KINDS.has(n.kind) || i.type === 'gpon') continue;
-      if (i.ip.length === 0 && (i.peer_link_id != null || linkedIfaces.has(i.id))) {
+      if (i.ip.length === 0 && !virtualPorts(n).some((v) => v.parent === i.name) && (i.peer_link_id != null || linkedIfaces.has(i.id))) {
         issues.push({
           id: `noip:${i.id}`,
           severity: 'warning',

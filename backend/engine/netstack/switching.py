@@ -522,6 +522,9 @@ class Switch(Device):
         self._recompute_roles(net)
 
     # ----- data plane -----------------------------------------------------------------
+    def bridges(self, iface: Interface) -> bool:
+        return True
+
     def on_frame(self, net: Network, iface: Interface, frame: EthernetFrame) -> None:
         if not self.powered_on:
             return

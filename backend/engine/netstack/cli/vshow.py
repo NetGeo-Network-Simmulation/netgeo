@@ -108,8 +108,19 @@ def lags(s: CliSession) -> list:
     return [i for i in s.device.interfaces.values() if isinstance(i, LagInterface)]
 
 
+def ospf_state(n: dict, gap: str = "") -> str:
+    """``FULL/DR``, ``2WAY/DROTHER``, ``FULL/  -`` (``gap`` = the blanks a dialect prints before the dash)."""
+    return f"{str(n['state']).upper().replace('2-WAY', '2WAY')}/{gap + '-' if n['role'] == '-' else n['role']}"
+
+
+def ospf_dead(s: CliSession, proc, n: dict) -> str:
+    """Time left of the dead interval since the neighbour's last hello, ``00:00:33``."""
+    left = max(0, int(proc.dead_for(n["iface"]) - (s.net.now - n["last_seen"])))
+    return f"{left // 3600:02d}:{left % 3600 // 60:02d}:{left % 60:02d}"
+
+
 def speed_mbps(i) -> int:
-    a = i.attachment
+    a = i.cable
     return int(a.bandwidth_bps // 1_000_000) if a else 0
 
 
@@ -555,7 +566,7 @@ def ios_ip_interface(s: CliSession, only: str | None = None) -> str:
         acl = {d: next((c.split()[2] for c in cfg if re.fullmatch(rf"ip access-group \S+ {d}", c)), None) for d in ("in", "out")}
         out += [f"  Internet address is {i.ips[0]}", "  Broadcast address is 255.255.255.255",
                 *[f"  Secondary address {x}" for x in i.ips[1:]],
-                f"  MTU is {i.attachment.mtu if i.attachment else 1500} bytes",
+                f"  MTU is {i.cable.mtu if i.cable else 1500} bytes",
                 "  Helper address is " + (next((c.split()[2] for c in cfg if c.startswith("ip helper-address ")), None) or "not set"),
                 "  Directed broadcast forwarding is disabled",
                 "  Outgoing Common access list is not set",

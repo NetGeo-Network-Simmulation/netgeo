@@ -321,7 +321,7 @@ class _Neighbor:
 
 def _iface_mtu(iface) -> int | None:
     """The port's configured IP MTU (console ``mtu``/``ip mtu``) or its cable's own MTU."""
-    att = getattr(iface, "attachment", None)
+    att = getattr(iface, "cable", None)
     if att is None:
         return None
     return getattr(iface.device, "cfg_mtu", {}).get(iface.name) or att.base_mtu or att.mtu
@@ -813,7 +813,7 @@ class OspfProcess:
     def _iface_cost(self, iface: Interface) -> int:
         if iface.name in self.costs:
             return self.costs[iface.name]
-        att = iface.attachment
+        att = iface.cable
         if att is None and iface.virtual and self.router.nos in ("junos", "vrp"):
             return 0  # Junos and VRP advertise a loopback as a stub with metric 0 (IOS, NX-OS, XR: 1)
         bw = att.bandwidth_bps if att else 1e9
@@ -1426,9 +1426,18 @@ class OspfProcess:
                 "area": n.area,
                 "state": n.state,
                 "priority": n.priority,
+                "role": self._role(n),
+                "last_seen": n.last_seen,
             }
             for n in self.neighbors.values()
         ]
+
+    def _role(self, n: _Neighbor) -> str:
+        """DR, BDR or DROTHER on a LAN segment, ``-`` on a point-to-point link (no election)."""
+        st = self._iface_dr.get(n.iface_name)
+        if st is None or not st.dr:
+            return "-"
+        return "DR" if n.router_id == st.dr else "BDR" if n.router_id == st.bdr else "DROTHER"
 
     def dr_rows(self) -> list[dict]:
         return [

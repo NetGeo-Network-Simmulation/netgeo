@@ -35,6 +35,7 @@ import re
 from typing import TYPE_CHECKING
 
 from engine.netstack.cli import (
+    cfgsim,
     eos,
     fwcli,
     iosxe,
@@ -147,7 +148,8 @@ class CiscoDialect(Dialect):
         if stmt.startswith("interface "):
             name = stmt.split(None, 1)[1]
             has_ports = any(not getattr(i, "virtual", False) for i in s.device.interfaces.values())
-            if has_ports and name not in s.device.interfaces and not _logical_iface(name):
+            if (has_ports and name not in s.device.interfaces and not _logical_iface(name)
+                    and not cfgsim.subif_name(s, name, lambda _s, port: port)):
                 return self.invalid(s, line)
         shape = rc.match(stmt, s.stack)
         if (shape is None and s.device.nos == "frr" and s.stack and s.stack[-1][1].startswith("router bgp ")

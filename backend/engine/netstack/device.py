@@ -119,6 +119,10 @@ class Device:
         return self.add_interface(lag)
 
     # ----- frame entry point --------------------------------------------------
+    def bridges(self, iface: Interface) -> bool:
+        """Does ``iface`` switch frames of any VLAN (a switchport), instead of ending them (a routed or host port)?"""
+        return False
+
     def on_frame(self, net: Network, iface: Interface, frame: EthernetFrame) -> None:
         """Called when a frame is fully received on ``iface``. Override."""
 

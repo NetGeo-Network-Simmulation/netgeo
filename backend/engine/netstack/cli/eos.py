@@ -216,7 +216,7 @@ CFG = _pats([
     ("exit", "exit", "*"), ("end", "end", "*"), ("do <rest...>", "do", "*"),
     ("abort", "abort", "sess"), ("commit", "commit", "sess"), ("commit timer <t>", "commit", "sess"),
     # ---- interface (listed before the globals: a word both levels know stays in the open block)
-    ("ip address <rest...>", "ipaddr", "if"), ("ipv6 address <rest...>", "ipv6addr", "if"),
+    ("encapsulation dot1q vlan <n>", "cfg", "if"), ("ip address <rest...>", "ipaddr", "if"), ("ipv6 address <rest...>", "ipv6addr", "if"),
     ("shutdown", "shut", "if ospf bgp bgp-vrf mgmt mlag"), ("description <rest...>", "desc", "if vrf rmap"),
     ("mtu <n?>", "mtu", "if"), ("switchport", "switchport", "if"),
     ("switchport mode", "swmode", "if"), ("switchport mode access", "swmode", "if"),
@@ -296,6 +296,8 @@ def _canon_if(s: CliSession, tok: str) -> str | None:
     by_low = {n.lower(): n for n in s.device.interfaces}
     if tok.lower() in by_low:
         return by_low[tok.lower()]
+    if name := cfgsim.subif_name(s, tok, _canon_if):
+        return name
     m = re.fullmatch(r"([A-Za-z][A-Za-z-]*)\s*(\d\S*)", tok)
     if not m:
         return None
@@ -1173,7 +1175,7 @@ def _view(s: CliSession) -> list[dict]:
         enabled = i.enabled if i is not None else not any(b.strip() == "shutdown" for b in blk)
         link = (enabled if virt else i.is_up) if i is not None else (enabled and virt)
         mtu = next((int(b.split()[1]) for b in blk if re.fullmatch(r" +mtu \d+", b)), None) or (
-            65535 if name.startswith("Loopback") else i.attachment.mtu if i is not None and i.attachment else 1500)
+            65535 if name.startswith("Loopback") else i.cable.mtu if i is not None and i.cable else 1500)
         rows.append({
             "name": name, "sim": i, "ip": ip, "enabled": enabled, "up": bool(link), "mtu": mtu, "virtual": virt,
             "desc": next((b.strip().split(None, 1)[1] for b in blk if b.strip().startswith("description ")), ""),
@@ -1206,7 +1208,7 @@ def j_ipbrief(s) -> dict:
 
 
 def _speed(i) -> str:
-    bps = i.attachment.bandwidth_bps if i is not None and i.attachment else 0
+    bps = i.cable.bandwidth_bps if i is not None and i.cable else 0
     return {1e8: "100M", 1e9: "1G", 2.5e9: "2.5G", 1e10: "10G", 2.5e10: "25G", 4e10: "40G", 1e11: "100G"}.get(
         bps, f"{bps / 1e6:g}M" if bps else "auto")
 
@@ -1233,7 +1235,7 @@ def h_ifstatus(s, c):
 def j_ifstatus(s) -> dict:
     return {"interfaceStatuses": {r["name"]: {
         "description": r["desc"], "interfaceStatus": r["status"], "linkStatus": r["status"],
-        "duplex": "duplexFull", "bandwidth": int(r["sim"].attachment.bandwidth_bps) if r["sim"] is not None and r["sim"].attachment else 0,
+        "duplex": "duplexFull", "bandwidth": int(r["sim"].cable.bandwidth_bps) if r["sim"] is not None and r["sim"].cable else 0,
         "vlanInformation": {"interfaceMode": "routed" if _vlan_col(r) == "routed" else "bridged",
                             "vlanId": int(_vlan_col(r)) if _vlan_col(r).isdigit() else 0}} for r in _phys(s)}}
 
@@ -1253,7 +1255,7 @@ def h_interfaces(s, c):
             f"  Hardware is {'Loopback' if r['name'].startswith('Loopback') else 'Ethernet'}, address is {mac} (bia {mac})",
             *([f"  Description: {r['desc']}"] if r["desc"] else []),
             *([f"  Internet address is {r['ip']}", "  Broadcast address is 255.255.255.255"] if r["ip"] else []),
-            f"  IP MTU {r['mtu']} bytes , BW {int(i.attachment.bandwidth_bps / 1000) if i is not None and i.attachment else 0} kbit",
+            f"  IP MTU {r['mtu']} bytes , BW {int(i.cable.bandwidth_bps / 1000) if i is not None and i.cable else 0} kbit",
         ]
         if i is not None:
             k = i.counters
@@ -1330,7 +1332,7 @@ def h_ospf_nbr(s, c):
     out = ["Neighbor ID     Instance VRF      Pri State                  Dead Time   Address         Interface"]
     for n in proc.neighbor_rows():
         out.append(f"{n['router_id']:<15} {getattr(proc, 'pid', 1):<8} {'default':<8} {n['priority']:>3} "
-                   f"{str(n['state']).upper() + '/-':<22} {'-':<11} {n['ip']:<15} {n['iface']}")
+                   f"{_vs.ospf_state(n):<22} {_vs.ospf_dead(s, proc, n):<11} {n['ip']:<15} {n['iface']}")
     return "\n".join(out) + "\n"
 
 

@@ -209,7 +209,7 @@ CMDS = _pats([
                                            _words("cost circuit-type silent authentication-mode")],
     ("ospf cost <n>", "cfg", "if"), ("ospf timer <rest...>", "cfg", "if"), ("ospf dr-priority <n>", "cfg", "if"),
     ("ospf network-type <t>", "cfg", "if"), ("ospf authentication-mode <rest...>", "cfg", "if"),
-    ("ospf enable <rest...>", "cfg", "if"),
+    ("ospf enable <rest...>", "cfg", "if"), ("dot1q termination vid <n>", "cfg", "if"),
     *[(f"{k} <rest...>", "cfg", "if") for k in _IF_GEN],
     # ---- ospf / area / isis
     ("area <area>", "area", "ospf"), ("silent-interface all", "cfg", "ospf"), ("silent-interface <if>", "silent", "ospf"),
@@ -267,6 +267,8 @@ def _canon_if(s: CliSession, tok: str) -> str | None:
     by_low = {n.lower(): n for n in s.device.interfaces}
     if tok.lower() in by_low:
         return by_low[tok.lower()]
+    if name := cfgsim.subif_name(s, tok, _canon_if):
+        return name
     m = re.fullmatch(r"(\d*[A-Za-z][A-Za-z-]*)\s*(\d\S*)", tok)
     if not m:
         return None
@@ -1418,7 +1420,7 @@ def h_interface(s, c):
             *([f"Description: {desc}"] if desc else []),
             (f"Switch Port, PVID : {i.access_vlan if i.vlan_mode == 'access' else i.native_vlan}, "
              "TPID : 8100(Hex), The Maximum Frame Length is 9216") if isinstance(s.device, Switch) else
-            f"Route Port,The Maximum Transmit Unit is {i.attachment.mtu if i.attachment else 1500}",
+            f"Route Port,The Maximum Transmit Unit is {i.cable.mtu if i.cable else 1500}",
             *([f"Internet Address is {i.ips[0].ip}/{i.ips[0].network.prefixlen}"] if i.ips else []),
             f"IP Sending Frames' Format is PKTFMT_ETHNT_2, Hardware address is {_hw(i.mac)}",
             f"    Input:  {k.rx_frames} packets, {k.rx_bytes} bytes",
@@ -1739,6 +1741,7 @@ HANDLERS = {k[2:]: v for k, v in globals().items() if k.startswith("h_") and cal
 
 
 # =============================== RC24 N-17: common display commands over vshow =====================
+from engine.netstack.cli import cfgsim
 from engine.netstack.cli import vshow as _vs
 
 CMDS[:0] = _pats([

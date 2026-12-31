@@ -204,13 +204,15 @@ def live_junos(lines: list[str]) -> list[str]:
 def parse_junos(lines: list[str]) -> dict | None:
     """Same shape as :func:`parse_ospf` from committed ``set protocols ospf area A interface IF [hello-interval|dead-interval N]``
     lines (``nets`` is empty, ``ifaces`` maps port -> area)."""
-    out: dict = {"router_id": None, "nets": [], "ifaces": {}, "hello": None, "dead": None, "passive": set(), "iface": {}}
-    on = False
+    out: dict = {"router_id": None, "nets": [], "ifaces": {}, "hello": None, "dead": None, "passive": set(), "iface": {}, "redistribute": {}}
+    on, export = False, set()
     for raw in lines:
         w = raw.split()
         try:
             if w[:3] == ["set", "routing-options", "router-id"]:
                 out["router_id"] = w[3]
+            elif w[:4] == ["set", "protocols", "ospf", "export"]:
+                export.update(x.strip("[]") for x in w[4:] if x.strip("[]"))
             elif w[:4] == ["set", "protocols", "ospf", "area"] and w[5:6] == ["interface"] and len(w) >= 7:
                 on = True
                 port = re.sub(r"\.0$", "", w[6])
@@ -227,6 +229,18 @@ def parse_junos(lines: list[str]) -> dict | None:
                     out["iface"].setdefault(port, {}).update(type="md5", md5=f"{w[9]}:{w[11].strip(chr(34))}")
         except (ValueError, IndexError):
             continue
+    terms: dict[tuple, list[list[str]]] = {}
+    for w in map(str.split, lines):
+        if w[:3] == ["set", "policy-options", "policy-statement"] and len(w) > 5 and w[3] in export:
+            key, rest = ((w[3], w[5]), w[6:]) if w[4] == "term" else ((w[3], ""), w[4:])
+            terms.setdefault(key, []).append(rest)
+    for rows in terms.values():  # a term that takes every route of a protocol; one that selects prefixes announces nothing
+        if ["then", "accept"] in rows and all(r[:2] == ["from", "protocol"] or r[:1] == ["then"] for r in rows):
+            metric = next((int(r[2]) for r in rows if r[:2] == ["then", "metric"] and r[2:3] and r[2].isdigit()), 0)
+            kind = 1 if ["then", "external", "type", "1"] in rows else 2
+            for word in [x.strip("[]") for r in rows if r[:1] == ["from"] for x in r[2:]]:
+                for src in _REDIST.get({"direct": "connected"}.get(word, word), ()):
+                    out["redistribute"][src] = {"metric": metric, "metric_type": kind}
     return out if on else None
 
 
@@ -320,6 +334,58 @@ def _sync_lags(s: CliSession) -> None:
                             block.append(ln)
                     s.runcfg.lines[at if at is not None else len(s.runcfg.lines):at if at is not None else len(s.runcfg.lines)] = [f"interface {name}", *block, "!"]
                 _replay_block(s, name)
+
+
+def subif_name(s: CliSession, tok: str, canon) -> str | None:
+    """``g0/0.10`` -> ``GigabitEthernet0/0.10`` when the router has the parent port; ``canon`` = the dialect's port-name reader."""
+    head, _, unit = tok.rpartition(".")
+    if not head or not unit.isdigit() or not isinstance(s.device, Router):
+        return None
+    port = s.device.interfaces.get(canon(s, head) or "")
+    return f"{port.name}.{unit}" if port is not None and not port.virtual and not port.broadcast else None
+
+
+_VID = re.compile(r"(?i)(?:encapsulation[ -]dot1q(?: vlan)?|dot1q termination vid|vlan-type dot1q) (\d+)( native)?\b")
+
+
+def _sync_subifs(s: CliSession) -> None:
+    """``interface X.N`` blocks and their ``encapsulation dot1q V`` are the router's 802.1Q sub-interfaces (router on a stick)."""
+    from engine.netstack.iface import SubInterface
+
+    dev, want, name = s.device, {}, None
+    if not isinstance(dev, Router):
+        return
+    ips: dict[str, list] = {}
+    ips6: dict[str, list] = {}
+    down = set()
+    for raw in s.runcfg.lines:
+        if not raw.startswith(" "):
+            w = raw.split()
+            name = w[1] if len(w) == 2 and w[0] == "interface" and re.search(r"\.\d+$", w[1]) else None
+            if name:  # FRR names the kernel's own VLAN port: eth0.10 is VLAN 10
+                want[name] = (int(name.rpartition(".")[2]) if dev.nos == "frr" else None, False)
+        elif name and (m := _VID.match(raw.strip())):
+            want[name] = (int(m[1]), bool(m[2]))
+        elif name and (w := raw.split())[:2] in (["ip", "address"], ["ipv4", "address"]) and len(w) > 2:
+            try:
+                ips.setdefault(name, []).append(IPv4Interface(w[2] if "/" in w[2] else f"{w[2]}/{w[3]}"))
+            except (ValueError, IndexError):
+                continue
+        elif name and w[:2] in (["ipv6", "address"],) and len(w) > 2 and "/" in w[2]:
+            ips6.setdefault(name, []).append(parse_ip_interface6(w[2]))
+        elif name and w == ["shutdown"]:
+            down.add(name)
+    have = {n for n, i in dev.interfaces.items() if isinstance(i, SubInterface)}
+    for n in have - want.keys():
+        dev.interfaces.pop(n).release()
+    state = lambda: [(i.vlan, i.native, i.enabled, i.ips, i.ips6) for i in dev.interfaces.values() if isinstance(i, SubInterface)]
+    before = state()
+    for n, (vlan, native) in want.items():
+        sub = s.net.add_subif(dev, n, n.rpartition(".")[0], vlan, native)
+        if sub is not None:
+            sub.ips, sub.ips6, sub.enabled = ips.get(n, []), ips6.get(n, []), n not in down
+    if before != state():
+        dev.sync_connected_routes()
 
 
 _LOOP = re.compile(r"(?i)lo(?:opback)?\d*")
@@ -1531,6 +1597,8 @@ def sync(s: CliSession) -> None:
         _sync_distances(s)
     if dev.nos in ("ios", "eos", "nxos", "vrp", "junos", "iosxr"):
         _sync_lags(s)
+    if dev.nos in ("ios", "frr", "eos", "nxos", "iosxr", "vrp", "zxr-os"):
+        _sync_subifs(s)
     if dev.nos in ("ios", "frr", "junos", "eos", "nxos", "iosxr", "vrp", "zxr-os"):
         _sync_loopbacks(s, was)
     if dev.nos in ("ios", "eos"):

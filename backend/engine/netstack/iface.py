@@ -147,6 +147,7 @@ class Interface:
         "stp_role",
         # STP per-port state (used when the owning device is a Switch)
         "stp_state",
+        "subs",
         "trunk_vlans",
         "virtual",
         "vlan_mode",
@@ -195,6 +196,7 @@ class Interface:
         self.stp_state: str = "forwarding"       # forwarding | learning | listening | blocking
         self.stp_role: str = "designated"        # root | designated | alternate | backup | blocked
         self.lag_parent: Interface | None = None
+        self.subs: dict[int | None, SubInterface] | None = None  # 802.1Q sub-interfaces by VLAN (None: untagged)
 
     # ----- addressing ----------------------------------------------------
     @property
@@ -605,9 +607,32 @@ class Interface:
             if type(payload).__name__ == "LacpFrame":
                 self.lag_parent.on_lacp(net, self, payload)  # type: ignore[attr-defined]
             else:
-                self.device.on_frame(net, self.lag_parent, frame)
+                self.lag_parent.hand_up(net, frame)
             return
-        self.device.on_frame(net, self, frame)
+        self.hand_up(net, frame)
+
+    def hand_up(self, net: Network, frame: EthernetFrame) -> None:
+        """Give a received frame to the device: a bridging port takes any VLAN; a routed port gives a tagged frame to the
+        sub-interface of its VLAN and drops it when there is none."""
+        port: Interface = self
+        if not self.device.bridges(self) and (frame.vlan is not None or self.subs):
+            sub = (self.subs or {}).get(frame.vlan)
+            if sub is None and frame.vlan is not None:
+                net.record_drop("vlan_unknown")
+                return
+            if sub is not None:
+                if not sub.is_up:
+                    sub.counters.drops_down += 1
+                    return
+                sub.counters.rx_frames += 1
+                sub.counters.rx_bytes += frame.size_bytes
+                port = sub
+        self.device.on_frame(net, port, frame)
+
+    @property
+    def cable(self) -> LinkAttachment | None:
+        """The link under this port, a sub-interface's included."""
+        return self.attachment
 
     # ----- introspection ---------------------------------------------------
     def brief(self) -> dict:
@@ -661,3 +686,44 @@ class LinkAttachment:
         if self.bandwidth_bps <= 0:
             return 0.0
         return (size_bytes * 8) / self.bandwidth_bps
+
+
+class SubInterface(Interface):
+    """802.1Q sub-interface of a routed port (``GigabitEthernet0/0.10``): its VLAN's frames on the parent's wire.
+    ``vlan`` None = no encapsulation configured yet, so it stays down; ``native`` = its VLAN travels untagged."""
+
+    __slots__ = ("native", "parent", "vlan")
+    broadcast = True  # a VLAN is a LAN segment
+
+    def __init__(self, name: str, parent: Interface) -> None:
+        super().__init__(name=name, device=parent.device, mac=parent.mac)
+        self.parent = parent
+        self.vlan: int | None = None
+        self.native = False
+
+    def set_vlan(self, vlan: int | None, native: bool = False) -> None:
+        self.release()
+        self.vlan, self.native = vlan, native
+        if vlan is not None:
+            self.parent.subs = {**(self.parent.subs or {}), None if native else vlan: self}
+
+    def release(self) -> None:
+        self.parent.subs = {k: v for k, v in (self.parent.subs or {}).items() if v is not self} or None
+
+    @property
+    def is_up(self) -> bool:
+        return self.enabled and self.vlan is not None and self.parent.is_up
+
+    @property
+    def cable(self) -> LinkAttachment | None:
+        return self.parent.cable
+
+    def transmit(self, net: Network, frame: EthernetFrame) -> None:
+        if not self.is_up:
+            self.counters.drops_down += 1
+            net.record_drop("link_down")
+            return
+        frame.vlan = None if self.native else self.vlan
+        self.counters.tx_frames += 1
+        self.counters.tx_bytes += frame.size_bytes
+        self.parent.transmit(net, frame)

@@ -34,6 +34,7 @@ from engine.netstack.cli.iosxe import (
     _slot,
     _walk,
 )
+from engine.netstack.iface import SubInterface
 from engine.netstack.routing import Route, Router
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -314,11 +315,19 @@ def apply_facts(s: CliSession, old: tuple[dict, set], new: tuple[dict, set]) -> 
         if a == b:
             continue
         i = by_low.get(name.lower())
+        if name not in ni and isinstance(i, SubInterface):
+            dev.interfaces.pop(i.name).release()
+            continue
+        if b.get("sub"):  # (parent port, VLAN)
+            i = s.net.add_subif(dev, name, *b["sub"])
         if i is None:
-            if not b.get("virtual"):
+            if re.search(r"\.\d+$", name):  # a sub-interface; cfgsim._sync_subifs reads its VLAN
+                i = s.net.add_subif(dev, name, name.rpartition(".")[0])
+            elif b.get("virtual"):
+                i = s.net.add_iface(dev, name)      # a loopback exists by being configured
+                i.virtual = True
+            if i is None:
                 continue
-            i = s.net.add_iface(dev, name)      # a loopback exists by being configured
-            i.virtual = True
         if (a or {"ips": []})["ips"] != b["ips"]:
             i.ips = list(b["ips"])
         if b["shut"] is not None and b["shut"] != (a or {}).get("shut"):
@@ -359,7 +368,7 @@ def view(s: CliSession, virtual: tuple[str, ...]) -> list[dict]:
         enabled = i.enabled if i is not None else (virt and "shutdown" not in stmts) or "no shutdown" in stmts
         link = (enabled if virt else i.is_up) if i is not None else (enabled and virt)
         mtu = next((int(b.split()[1]) for b in stmts if re.fullmatch(r"mtu \d+", b)), None) or (
-            1500 if virt else i.attachment.mtu if i is not None and i.attachment else 1500)
+            1500 if virt else i.cable.mtu if i is not None and i.cable else 1500)
         rows.append({
             "name": name, "sim": i, "ip": ip, "enabled": enabled, "up": bool(link), "mtu": mtu, "virtual": virt,
             "desc": next((b.split(None, 1)[1] for b in stmts if b.startswith("description ")), ""),

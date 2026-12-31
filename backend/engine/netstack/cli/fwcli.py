@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 
 from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli import cfgsim, vshow
+from engine.netstack.iface import SubInterface
 from engine.netstack.routing import Route, Router
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -76,6 +77,15 @@ def _adopt_statics(s: CliSession, name: str) -> None:
     """The stored topology's static routes belong to the CLI entries :func:`_static_rows` lists, so deleting one removes it."""
     rows = [r for r in getattr(s.device, "routes", ()) if r.source == "static" and r.next_hop]
     s.fw_routes = {f"{name}{n}": r for n, r in enumerate(rows, 1)}
+
+
+def _keep_subifs(s: CliSession, want: dict[str, tuple[str, int]]) -> None:
+    """The router has exactly these 802.1Q sub-interfaces: ``{name: (parent port, VLAN)}``."""
+    for name in [n for n, i in s.device.interfaces.items() if isinstance(i, SubInterface) and n not in want]:
+        s.device.interfaces.pop(name).release()
+    for name, (port, vlan) in want.items():
+        s.net.add_subif(s.device, name, port, vlan)
+    s.device.sync_connected_routes()
 
 
 def _drop_loopback(s: CliSession, name: str) -> None:
@@ -308,7 +318,7 @@ def fg_run(s: CliSession, line: str) -> str:
         for i in s.device.interfaces.values():
             ip = f"{i.ips[0].ip} {i.ips[0].netmask}" if i.ips else "0.0.0.0 0.0.0.0"
             out.append(f"== [ {i.name} ]\nname: {i.name}   mode: static    ip: {ip}   status: {'up' if i.enabled else 'down'}    "
-                       f"netbios-forward: disable    type: {'loopback' if i.virtual else 'physical'}   link-status: {'up' if i.is_up else 'down'}")
+                       f"netbios-forward: disable    type: {'vlan' if isinstance(i, SubInterface) else 'loopback' if i.virtual else 'physical'}   link-status: {'up' if i.is_up else 'down'}")
         return "\n".join(out) + "\n"
     if w[:2] == ["show", "full-configuration"]:
         w, low = ["show", *w[2:]], " ".join(["show", *w[2:]]).lower()
@@ -433,8 +443,11 @@ def _fg_cfg(s: CliSession, line: str, w: list[str]) -> str:
         key = w[1].strip('"')
         if path == ("system", "interface"):
             i = s.device.interfaces.get(key)
-            if i is None or not i.virtual:
-                return "NetGeo: only a loopback interface can be deleted\nCommand fail. Return code -61\n"
+            if isinstance(i, SubInterface):
+                s.device.interfaces.pop(key).release()
+                s.device.sync_connected_routes()
+            elif i is None or not i.virtual:
+                return "NetGeo: only a loopback or VLAN interface can be deleted\nCommand fail. Return code -61\n"
             _drop_loopback(s, key)
         s.fg_cfg.pop((path, key), None)
         if path == ("router", "static"):
@@ -484,10 +497,13 @@ def _fg_apply(s: CliSession, path: tuple, key: str) -> str:
     if path == ("firewall", "policy"):
         _fg_nat(s)
     ent = s.fg_cfg.get((path, key), {})
+    if path == ("system", "interface") and ent.get("vlanid", "").isdigit() and isinstance(s.device, Router):
+        s.net.add_subif(s.device, key, ent.get("interface", "").strip('"'), int(ent["vlanid"]))
     if path == ("system", "interface") and key not in s.device.interfaces:
         if ent.get("type") != "loopback":
             s.fg_cfg.pop((path, key), None)
-            return f"NetGeo: interface '{key}' does not exist; only 'set type loopback' creates one here\nCommand fail. Return code -61\n"
+            return (f"NetGeo: interface '{key}' does not exist; 'set type loopback', or 'set interface' to a port of this device with "
+                    "'set vlanid', creates one here\nCommand fail. Return code -61\n")
         _loopback(s, key)
     if path == ("system", "interface") and "ip" in ent:
         parts = ent["ip"].split()
@@ -534,7 +550,7 @@ def _fg_show(s: CliSession, path: tuple, only: str | None = None) -> str:
                 if not i.enabled:
                     ent["status"] = "down"
                 ent.setdefault("vdom", '"root"')
-                ent.setdefault("type", "loopback" if i.virtual else "physical")
+                ent.setdefault("type", "vlan" if isinstance(i, SubInterface) else "loopback" if i.virtual else "physical")
             out.append(f"    edit {k if k.isdigit() else repr(k).replace(chr(39), chr(34))}")
             out += [f"        set {a} {v}" for a, v in ent.items()]
             out.append("    next")
@@ -565,7 +581,7 @@ def pa_start(s: CliSession) -> None:
 
 
 def _pa_down(s: CliSession) -> list[list[str]]:
-    return [["network", "interface", "ethernet", i.name, "link-state", "down"] for i in s.device.interfaces.values() if not i.enabled and not i.virtual]
+    return [["network", "interface", "ethernet", i.name, "link-state", "down"] for i in s.device.interfaces.values() if not i.enabled and not i.virtual and not isinstance(i, SubInterface)]
 
 
 def pa_text(s: CliSession) -> str:
@@ -617,7 +633,17 @@ def _pa_same(a: list[str], b: list[str]) -> bool:
     return len(a) == len(b) and a[:-1] == b[:-1]
 
 
+def _pa_unit(c: list[str]) -> list[str]:
+    """``network interface ethernet P layer3 units P.N ip|tag X`` as a line about the port ``P.N``."""
+    return [*c[:3], c[6], "layer3", *c[7:]] if c[:3] == ["network", "interface", "ethernet"] and c[4:6] == ["layer3", "units"] and len(c) > 6 else c
+
+
 def _pa_apply(s: CliSession, old: list[list[str]], cfg: list[list[str]]) -> None:
+    units = {c[6]: (c[3], int(c[8])) for c in cfg if c[:3] == ["network", "interface", "ethernet"] and c[4:6] == ["layer3", "units"]
+             and c[7:8] == ["tag"] and len(c) == 9 and c[8].isdigit()}
+    old, cfg = [_pa_unit(c) for c in old], [_pa_unit(c) for c in cfg]
+    if isinstance(s.device, Router):
+        _keep_subifs(s, units)
     for c in old:   # what the commit deleted leaves the sim first
         if c in cfg:
             continue
@@ -737,7 +763,7 @@ def _pa_op(s: CliSession, w: list[str], low: str) -> str:
                "name                    id    speed/duplex/state            mac address", "-" * 80]
         out += [f"{i.name:<23} {n + 16:<5} {('ukn/ukn/' + ('up' if i.is_up else 'down')):<29} {i.mac}" for n, i in enumerate(s.device.interfaces.values())]
         out += ["", "name                id    vsys zone             forwarding               tag    address", "-" * 80]
-        out += [f"{i.name:<19} {n + 16:<5} 1    {'':<16} {'vr:default' if i.ips else 'N/A':<24} 0      {i.ips[0] if i.ips else 'N/A'}"
+        out += [f"{i.name:<19} {n + 16:<5} 1    {'':<16} {'vr:default' if i.ips else 'N/A':<24} {getattr(i, 'vlan', None) or 0:<6} {i.ips[0] if i.ips else 'N/A'}"
                 for n, i in enumerate(s.device.interfaces.values())]
         return "\n".join(out) + "\n"
     if len(w) == 3 and w[:2] == ["show", "interface"]:
@@ -819,7 +845,7 @@ def vy_start(s: CliSession) -> None:
 
 
 def _vy_down(s: CliSession) -> list[list[str]]:
-    return [["interfaces", "ethernet", i.name, "disable"] for i in s.device.interfaces.values() if not i.enabled and not i.virtual]
+    return [["interfaces", "ethernet", i.name, "disable"] for i in s.device.interfaces.values() if not i.enabled and not i.virtual and not isinstance(i, SubInterface)]
 
 
 def vy_text(s: CliSession) -> str:
@@ -875,7 +901,16 @@ def vy_run(s: CliSession, line: str) -> str:
     return _vy_op(s, w)
 
 
+def _vy_vif(c: list[str]) -> list[str]:
+    """``interfaces ethernet eth0 vif 10 ...`` as a line about the port ``eth0.10``."""
+    return [*c[:2], f"{c[2]}.{c[4]}", *c[5:]] if c[:1] == ["interfaces"] and c[3:4] == ["vif"] and len(c) > 4 else c
+
+
 def _vy_apply(s: CliSession, old: list[list[str]], new: list[list[str]]) -> None:
+    vifs = {(c[2], c[4]) for c in new if c[:1] == ["interfaces"] and c[3:4] == ["vif"] and len(c) > 4 and c[4].isdigit()}
+    old, new = [_vy_vif(c) for c in old], [_vy_vif(c) for c in new]
+    if isinstance(s.device, Router):
+        _keep_subifs(s, {f"{port}.{vid}": (port, int(vid)) for port, vid in vifs})
     for c in old:
         if c in new:
             continue

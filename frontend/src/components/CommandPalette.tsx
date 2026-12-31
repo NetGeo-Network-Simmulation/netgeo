@@ -25,6 +25,7 @@ import { useTopologyStore } from '@/store/topologyStore';
 import { useMapStore } from '@/store/mapStore';
 import { simApi } from '@/api/client';
 import type { NodeModel } from '@/api/types';
+import { nodeIps } from '@/lib/nodeIps';
 import { geocode, type GeoResult } from '@/services/geocodeService';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
@@ -52,7 +53,7 @@ function subseq(text: string, q: string): boolean {
 }
 
 function mgmtIp(node: NodeModel): string | undefined {
-  return node.interfaces.find((i) => i.ip.length > 0)?.ip[0];
+  return nodeIps(node)[0];
 }
 
 export function CommandPalette() {

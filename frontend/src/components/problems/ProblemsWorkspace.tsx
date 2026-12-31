@@ -34,6 +34,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { projectsApi, twinApi } from '@/api/client';
 import type { Topology, NodeModel } from '@/api/types';
+import { nodeIps } from '@/lib/nodeIps';
 import { useUiStore } from '@/store/uiStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { cn } from '@/lib/cn';
@@ -129,7 +130,7 @@ function deriveProblems(topo: Topology): Problem[] {
   // 2) Routers/firewalls with no interface carrying an IP — can't route.
   for (const n of nodes) {
     if (n.kind !== 'router' && n.kind !== 'firewall') continue;
-    const hasIp = n.interfaces.some((i) => i.ip.length > 0);
+    const hasIp = nodeIps(n).length > 0;
     if (hasIp) continue;
     out.push({
       id: `noip:${n.id}`,

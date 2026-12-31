@@ -150,6 +150,19 @@ class Network:
         iface.ips6 = [parse_ip_interface6(i) for i in v6]
         return device.add_interface(iface)
 
+    def add_subif(self, device: Device, name: str, parent: str, vlan: int | None = None, native: bool = False) -> Interface | None:
+        """The 802.1Q sub-interface ``name`` of ``parent``, made when it is not there yet (None: no such parent port)."""
+        from engine.netstack.iface import SubInterface
+
+        sub = device.interfaces.get(name)
+        if not isinstance(sub, SubInterface):
+            if sub is not None or parent not in device.interfaces:
+                return None
+            sub = device.add_interface(SubInterface(name, device.interfaces[parent]))
+        if (sub.vlan, sub.native) != (vlan, native):
+            sub.set_vlan(vlan, native)
+        return sub
+
     def connect(
         self,
         link_id: str,

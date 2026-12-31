@@ -89,6 +89,7 @@ from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli import acl4, acl6
 from engine.netstack.cli.iosxe import Err, _pats, _resolve, _slot, _walk
 from engine.netstack.cli.runcfg import RunningConfig
+from engine.netstack.iface import SubInterface
 from engine.netstack.protocols.bgp import uptime_text
 from engine.netstack.routing import AclRule, Route, Router
 from engine.netstack.switching import Switch
@@ -977,7 +978,7 @@ def _families(unit: N) -> list[tuple[str, list[str]]]:
 
 
 def _all_ifnames(s: CliSession) -> list[str]:
-    names = list(s.device.interfaces)
+    names = [n for n, i in s.device.interfaces.items() if not isinstance(i, SubInterface)]  # a unit is a row under its port
     names += [n for n in _cfg_ifaces(s) if n not in names]
     return names
 
@@ -1209,7 +1210,7 @@ def h_ospf_nbr(s, w):
     out = [f"{'Address':<17}{'Interface':<23}{'State':<16}{'ID':<17}{'Pri':<5}Dead"]
     for n in proc.neighbor_rows():
         out.append(f"{n['ip']:<17}{_lif(n['iface']):<23}{str(n['state']).capitalize():<16}"
-                   f"{n['router_id']:<17}{n['priority']:<5}-")
+                   f"{n['router_id']:<17}{n['priority']:<5}{int(max(0, proc.dead_for(n['iface']) - (s.net.now - n['last_seen'])))}")
     return "\n".join(out) + "\n"
 
 
@@ -1759,18 +1760,23 @@ def _live(root: N) -> N:
 
 def _facts(root: N) -> dict[str, set]:
     root = _live(root)
-    f: dict[str, set] = {k: set() for k in ("addr", "addr6", "down", "static", "static6", "switch")}
+    f: dict[str, set] = {k: set() for k in ("addr", "addr6", "down", "static", "static6", "switch", "sub")}
     vlan_ids = {k[0]: next((x[1] for x, _c in _kids(c, "vlan-id")), None)
                 for _, v in _kids(root, "vlans") for k, c in v.kids.items()}
     for _, ifs in _kids(root, "interfaces"):
-        for (name, *_r), ic in ifs.kids.items():
-            if name in ("interface-range", "apply-groups"):
+        for (port, *_r), ic in ifs.kids.items():
+            if port in ("interface-range", "apply-groups"):
                 continue
             if _kids(ic, "disable"):
-                f["down"].add(name)
+                f["down"].add(port)
+            native = next((x[1] for x, _c in _kids(ic, "native-vlan-id")), None)
             for u, un in _units(ic):
-                if u != "0":
-                    continue
+                name, vid = port, next((x[1] for x, _c in _kids(un, "vlan-id")), None)
+                if u != "0" or vid:  # a logical unit of its own VLAN: an 802.1Q sub-interface
+                    if port.startswith(("irb", "lo", "gr-", "st", "vlan")):
+                        continue
+                    name = f"{port}.{u}"
+                    f["sub"].add((name, port, int(vid) if vid else None, vid is not None and vid == native))
                 if _kids(un, "disable"):
                     f["down"].add(name)
                 for k, fam in _kids(un, "family"):
@@ -1870,6 +1876,12 @@ def _sim(s: CliSession, old: N, new: N) -> None:
 def _sim_diff(s: CliSession, a: dict, b: dict) -> None:
     dev = s.device
     ifs = dev.interfaces
+    for name, port, vlan, native in b["sub"] - a["sub"]:
+        if isinstance(dev, Router):
+            s.net.add_subif(dev, name, port, vlan, native)
+    for name in {r[0] for r in a["sub"]} - {r[0] for r in b["sub"]}:
+        if name in ifs:
+            ifs.pop(name).release()
     for name, addr in a["addr"] - b["addr"]:
         if name in ifs:
             ifs[name].ips = [i for i in ifs[name].ips if i != IPv4Interface(addr)]

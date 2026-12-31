@@ -52,7 +52,7 @@ import re
 from ipaddress import IPv4Address, IPv4Network, ip_address
 from typing import TYPE_CHECKING
 
-from engine.netstack.cli import ciscofam, eos, iosxe
+from engine.netstack.cli import cfgsim, ciscofam, eos, iosxe
 from engine.netstack.cli.ciscofam import (
     Family,
     apply_diff,
@@ -146,7 +146,7 @@ _IP_GEN = _words(
     "prefix-list radius sla ssh tacacs"
 )
 _IF_GEN = _words(
-    "bandwidth beacon cdp delay duplex flowcontrol link load-interval lldp logging negotiate service-policy snmp speed "
+    "bandwidth beacon cdp delay duplex encapsulation flowcontrol link load-interval lldp logging negotiate service-policy snmp speed "
     "spanning-tree storm-control udld vpc"
 )
 _IF_IP = _words("access-group arp directed-broadcast dhcp forward helper-address igmp pim port-unreachable proxy-arp redirects unreachables verify")
@@ -233,6 +233,8 @@ def canon_if(s: CliSession, tok: str) -> str | None:
     by_low = {n.lower(): n for n in s.device.interfaces}
     if tok.lower() in by_low:
         return by_low[tok.lower()]
+    if name := cfgsim.subif_name(s, tok, canon_if):
+        return name
     m = re.fullmatch(r"([A-Za-z][A-Za-z-]*?)\s*(\d\S*)", tok)
     if not m:
         return None
@@ -782,7 +784,7 @@ def h_ipbrief(s, c):
 
 
 def _speed(i) -> str:
-    bps = i.attachment.bandwidth_bps if i is not None and i.attachment else 0
+    bps = i.cable.bandwidth_bps if i is not None and i.cable else 0
     return f"{int(bps / 1e6)}(D)" if bps else "auto(D)"
 
 
@@ -872,7 +874,7 @@ def h_show_ospf(s, c):
     rows = proc.neighbor_rows()
     out = [f" OSPF Process ID {getattr(proc, 'pid', 1)} VRF default", f" Total number of neighbors: {len(rows)}",
            " Neighbor ID     Pri State            Up Time  Address         Interface"]
-    out += [f" {n['router_id']:<15} {n['priority']:>3} {str(n['state']).upper() + '/ -':<16} {uptime(s)[:8]:<8} {n['ip']:<15} {short(n['iface'] or '')}"
+    out += [f" {n['router_id']:<15} {n['priority']:>3} {_vs.ospf_state(n, ' '):<16} {uptime(s)[:8]:<8} {n['ip']:<15} {short(n['iface'] or '')}"
             for n in rows]
     return "\n".join(out) + "\n"
 

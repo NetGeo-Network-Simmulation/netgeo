@@ -27,7 +27,7 @@ that ``add`` prints nothing interactively.
 Deliberate simplifications (``ponytail:``):
 - item numbers are valid at any time (the device only honours them after a ``print``);
 - ``export verbose`` prints the same text (config-gen renders no defaults to add);
-- ``copy-from`` / ``place-before`` and standalone ``find`` / ``get`` / ``move`` are absent;
+- ``copy-from`` and standalone ``find`` / ``get`` / ``move`` are absent;
 - an exact repeat of a stored ``add`` is a silent no-op (the 3.2 paste contract; the
   device would answer ``failure: already have such ...``);
 - an interface the sim does not know by that exact name gets the config line only.
@@ -42,6 +42,7 @@ from typing import TYPE_CHECKING
 
 from engine.netstack.cli import rosext
 from engine.netstack.cli.runcfg import RunningConfig
+from engine.netstack.iface import SubInterface
 from engine.netstack.protocols.bgp import default_router_id
 from engine.netstack.protocols.ospf import OspfProcess
 from engine.netstack.routing import Route, Router
@@ -377,9 +378,9 @@ def _if_rows(s: CliSession, cfg: list[Row]) -> list[Row]:
     rows = []
     bridges = {r.stored.get("name") for r in _cfg_rows(s.runcfg, ("interface", "bridge"), MENUS[("interface", "bridge")])}
     for i in s.device.interfaces.values():
-        mtu = str(i.attachment.mtu if i.attachment else 1500)
+        mtu = str(i.cable.mtu if i.cable else 1500)
         rows.append(Row({"default-name": i.name},
-                        {"name": i.name, "type": "bridge" if i.name in bridges else "ether", "actual-mtu": mtu, "mac-address": str(i.mac)},
+                        {"name": i.name, "type": "bridge" if i.name in bridges else "vlan" if isinstance(i, SubInterface) else "ether", "actual-mtu": mtu, "mac-address": str(i.mac)},
                         ("X" if not i.enabled else "") + ("R" if i.is_up else "")))
     return rows
 
@@ -569,6 +570,19 @@ def _apply(s: CliSession, path: tuple[str, ...], p: dict[str, str], on: bool) ->
             del dev.interfaces[p["name"]]
             if isinstance(dev, Router):
                 dev.sync_connected_routes()
+    elif path == ("interface", "vlan") and isinstance(dev, Router) and p.get("name") and p.get("vlan-id", "1").isdigit():
+        from engine.netstack.l3switch import L3Switch, SviInterface
+
+        name, port, vid = p["name"], p.get("interface", ""), int(p.get("vlan-id", "1"))
+        if on and isinstance(dev, L3Switch) and isinstance(dev.interfaces.get(port), SviInterface):
+            dev.ensure_svi(s.net, vid, name).vlan_id = vid  # a VLAN of the bridge: the router's leg into it
+        elif on:
+            s.net.add_subif(dev, name, port, vid)
+        elif isinstance(gone := dev.interfaces.get(name), (SubInterface, SviInterface)):
+            del dev.interfaces[name]
+            if isinstance(gone, SubInterface):
+                gone.release()
+        dev.sync_connected_routes()
     elif path == ("ip", "address"):
         if on and p.get("interface") == "lo" and "lo" not in dev.interfaces:
             s.net.add_iface(dev, "lo").virtual = True
@@ -607,6 +621,8 @@ def _area_num(text: str) -> int:
 def _sync_ospf(s: CliSession) -> None:
     """(Re)build the device's OSPF process from the ``/routing ospf`` rows: instance -> router-id, area -> area-id,
     interface-template -> the ports (by ``interfaces=`` or by ``networks=`` containing the port address) that join it."""
+    from engine.netstack.cli import cfgsim
+
     dev = s.device
     if not isinstance(dev, Router):
         return
@@ -616,30 +632,39 @@ def _sync_ospf(s: CliSession) -> None:
         if a.get("name") and a.get("area-id"):
             areas[a["name"]] = _area_num(a["area-id"])
     joined: dict[str, int] = {}
-    passive: set[str] = set()
+    cfg: dict = {"iface": {}, "passive": set()}
+    secs = lambda text: float(sum(int(n) * {"h": 3600, "m": 60}.get(u, 1) for n, u in re.findall(r"(\d+)([hms]?)", text)))
     for t in templates:
+        own = {k: secs(t[f]) for k, f in (("h", "hello-interval"), ("d", "dead-interval")) if t.get(f)}
+        if t.get("cost", "").isdigit():
+            own["cost"] = int(t["cost"])
+        if t.get("auth") == "simple":
+            own |= {"type": "text", "key": t.get("auth-key", "")}
+        elif t.get("auth"):  # md5, sha1, sha256, ...: one keyed digest to the simulation, both ends need the same one
+            own |= {"type": "md5", "md5": f"{t.get('auth-id', '0')}:{'' if t['auth'] == 'md5' else t['auth'] + ':'}{t.get('auth-key', '')}"}
         nets = [IPv4Network(n, strict=False) for n in t.get("networks", "").split(",") if _norm_net(n)]
         names = [n for n in t.get("interfaces", "").split(",") if n]
         for name, ifc in dev.interfaces.items():
-            if name in names or any(ip.ip in n for ip in ifc.ips for n in nets):
-                joined.setdefault(name, areas.get(t.get("area", "backbone"), 0))
-                if t.get("passive") == "yes":
-                    passive.add(name)
+            if name not in joined and (name in names or any(ip.ip in n for ip in ifc.ips for n in nets)):  # the first match counts
+                joined[name], cfg["iface"][name] = areas.get(t.get("area", "backbone"), 0), own
+                if "passive" in t and t["passive"] != "no":
+                    cfg["passive"].add(name)
     rows = bool(inst or templates or on("area"))
     olds = [p for p in dev.processes if p.proto == "ospf" and (rows or getattr(p, "from_cli", False))]
     for old in olds:
         old.stop()
     if inst and joined:
-        secs = lambda key: next((float(re.sub(r"s$", "", t[key])) for t in templates if t.get(key)), None)
-        hello = secs("hello-interval") or 10.0
-        proc = OspfProcess(dev, router_id=inst[0].get("router-id"), hello_interval=hello,
-                           dead_interval=secs("dead-interval") or hello * 4, ifaces=list(joined), areas=joined)
+        red = {src: {} for word in inst[0].get("redistribute", "").split(",") for src in cfgsim._REDIST.get(word, ())}
+        proc = OspfProcess(dev, router_id=inst[0].get("router-id"), hello_interval=10.0, dead_interval=40.0, ifaces=list(joined),
+                           areas=joined, redistribute=red)
+        if inst[0].get("originate-default", "never") != "never":
+            proc.default_info = (inst[0]["originate-default"] == "always", 1, 1)
         for old in olds:
             proc.replace(old)
         proc.from_cli = True
         proc.instance_name = inst[0].get("name")  # recorded for write-back/config-gen only
         proc.area_names = {n: name for name, n in areas.items() if name != "backbone"}  # area number -> user's name, for config-gen
-        proc.passive = passive
+        cfgsim.apply_ospf_iface(s.net, proc, cfg)
         if s.net._started:
             proc.start(s.net)
 
@@ -940,6 +965,8 @@ def _add(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str, in
     kvs = _keys(m, args)
     new = {k: unq(v) for k, v in kvs}
     _check(s, path, new)
+    before = new.pop("place-before", None)
+    kvs = [(k, v) for k, v in kvs if k != "place-before"]
     if any(r.stored == new for r in _cfg_rows(rc, path, m)):
         return ""
     if miss := [k for k in m.need if k not in new]:
@@ -951,7 +978,13 @@ def _add(s: CliSession, path: tuple[str, ...], m: Menu, args: list[tuple[str, in
         raise Ros("failure: already have such address")
     if "name" in new and path[0] != "ip" and any(r.stored.get("name") == new["name"] for r in rows):
         raise Ros("failure: already have such name")
-    _insert(rc, rows, path, f"/{' '.join(path)} add " + " ".join(f"{k}={v}" for k, v in kvs))
+    line = f"/{' '.join(path)} add " + " ".join(f"{k}={v}" for k, v in kvs)
+    if before is None:
+        _insert(rc, rows, path, line)
+    elif before.isdigit() and int(before) < len(rows) and (at := rows[int(before)].line) is not None:
+        rc.lines.insert(at, line)
+    else:
+        raise Ros("no such item")
     return _resync(s, path, None, new) or ""
 
 

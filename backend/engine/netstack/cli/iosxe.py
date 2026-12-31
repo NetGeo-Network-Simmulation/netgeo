@@ -92,6 +92,7 @@ from typing import TYPE_CHECKING
 from engine.netstack.addr import parse_ip_interface6
 from engine.netstack.cli import acl4, acl6, cfgsim
 from engine.netstack.cli.runcfg import RunningConfig, Shape
+from engine.netstack.iface import SubInterface
 from engine.netstack.protocols.bgp import uptime_text
 from engine.netstack.routing import Route, Router
 from engine.netstack.switching import Switch
@@ -430,6 +431,8 @@ def _canon_if(s: CliSession, tok: str) -> str | None:
     by_low = {n.lower(): n for n in dev.interfaces}
     if tok.lower() in by_low:
         return by_low[tok.lower()]
+    if name := cfgsim.subif_name(s, tok, _canon_if):
+        return name
     m = re.fullmatch(r"([A-Za-z][A-Za-z-]*)\s*(\d\S*)", tok)
     if not m:
         return None
@@ -1137,6 +1140,9 @@ def h_ipaddr(s, c):
     if len(args) > 2 and not second:
         raise Bad(4)
     ip = IPv4Interface(f"{args[0]}/{args[1]}")
+    if isinstance(iface, SubInterface) and iface.vlan is None:
+        return ("\n% Configuring IP routing on a LAN subinterface is only allowed if that\nsubinterface is already configured as part of an IEEE 802.10,\n"
+                "IEEE 802.1Q, or ISL vLAN.\n\n")
     if iface:
         if second:
             if ip not in iface.ips:
@@ -1648,7 +1654,8 @@ def h_interfaces(s, c):
             f"  Hardware is NetGeo Ethernet, address is {_mac(i.mac)} (bia {_mac(i.mac)})",
             *([f"  Description: {desc}"] if desc else []),
             *([f"  Internet address is {i.ips[0]}"] if i.ips else []),
-            f"  MTU {i.attachment.mtu if i.attachment else 1500} bytes",
+            f"  MTU {i.cable.mtu if i.cable else 1500} bytes",
+            *([f"  Encapsulation 802.1Q Virtual LAN, Vlan ID  {i.vlan}."] if isinstance(i, SubInterface) and i.vlan else []),
             f"     {k.rx_frames} packets input, {k.rx_bytes} bytes",
             f"     {k.tx_frames} packets output, {k.tx_bytes} bytes",
             (f"     {k.drops_queue} output drops (queue), {k.drops_loss} lost on the link, "
@@ -1830,7 +1837,7 @@ def h_ospf_nbr(s, c):
         return ""
     out = ["Neighbor ID     Pri   State           Dead Time   Address         Interface"]
     for n in proc.neighbor_rows():
-        out.append(f"{n['router_id']:<15} {n['priority']:>3}   {str(n['state']).upper() + '/  -':<15} {'-':<11} "
+        out.append(f"{n['router_id']:<15} {n['priority']:>3}   {_vs.ospf_state(n, '  '):<15} {_vs.ospf_dead(s, proc, n):<11} "
                    f"{n['ip']:<15} {n['iface']}")
     return "\n".join(out) + "\n"
 
@@ -1980,7 +1987,7 @@ def h_showipif(s, c):
         out += [f"{i.name} is {state}, line protocol is {'up' if up else 'down'}",
                 f"  Internet address is {i.ips[0]}" if i.ips else "  Internet protocol processing disabled"]
         if i.ips:
-            out += [f"  MTU is {i.attachment.mtu if i.attachment else 1500} bytes",
+            out += [f"  MTU is {i.cable.mtu if i.cable else 1500} bytes",
                     f"  Outgoing access list is {acl_out or 'not set'}", f"  Inbound  access list is {acl_in or 'not set'}"]
     return "\n".join(out) + "\n"
 

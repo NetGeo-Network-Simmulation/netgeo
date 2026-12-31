@@ -106,7 +106,7 @@ _VPRN = Keyed((S(),), {
 })
 CONFIGURE = {
     "system": {"name": S(), "location": S(), "contact": S()},
-    "port": Keyed((_PORT,), {"admin-state": ADM, "description": S(), "ethernet": {"mode": E("access", "network", "hybrid")}}),
+    "port": Keyed((_PORT,), {"admin-state": ADM, "description": S(), "ethernet": {"mode": E("access", "network", "hybrid"), "encap-type": E("null", "dot1q", "qinq")}}),
     "router": Keyed((S(sample="Base"),), _ROUTER),
     "service": {"vprn": _VPRN},
     "policy-options": {"policy-statement": Keyed((S(),), {"entry": Keyed((N(1, 4294967295),), {
@@ -197,6 +197,9 @@ def facts(lines: list[str]) -> tuple[dict, set]:
     out: dict[str, dict] = {p: {"ips": [], "shut": sh} for p, sh in ports.items()}
     for nm, d in ifs.items():
         e = out.setdefault(d["port"] or nm, {"ips": [], "shut": None})
+        port, _, tag = (d["port"] or "").partition(":")  # `port 1/1/1:10`: VLAN 10 of a dot1q port
+        if tag.isdigit():
+            e["sub"] = (port, int(tag))
         if not d["port"] and (nm == "system" or d.get("virtual")):
             e["virtual"] = True
         if d["addr"] and d["plen"]:
@@ -650,7 +653,7 @@ def _show_port(s, a: list[str]) -> str:
         i = s.device.interfaces.get(pid)
         up = i is not None and i.is_up
         a_up = adm.get(pid, ("enable" if i is not None and i.enabled else "disable")) == "enable"
-        mtu = i.attachment.mtu if i is not None and i.attachment else 9212
+        mtu = i.cable.mtu if i is not None and i.cable else 9212
         out.append(f"{pid:<13} {'Up' if a_up else 'Down':<5} {'Yes' if up else 'No':<4} {'Up' if up else 'Down':<7} {mtu:<4} {mtu:<4} "
                    f"{'-':<4} {'netw':<4} {'null':<4} cgige")
     return "\n".join([*out, _EQ]) + "\n"
