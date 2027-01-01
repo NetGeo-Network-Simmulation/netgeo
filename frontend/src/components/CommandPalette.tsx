@@ -134,6 +134,7 @@ export function CommandPalette() {
       { id: 'go-fiber', title: 'Go to Fiber / FTTH', hint: 'Navigate', run: () => setViewMode('fiber') },
       { id: 'go-plant', title: 'Go to Physical Plant', hint: 'Navigate', run: () => setViewMode('plant') },
       { id: 'add-device', title: 'Add device…', hint: 'Action', run: () => openPicker() },
+      { id: 'device-library', title: 'Open device library', hint: 'Action', run: () => openModal('deviceLibrary') },
       {
         id: 'run-sim',
         title: 'Run simulation',

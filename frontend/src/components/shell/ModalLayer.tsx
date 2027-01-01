@@ -2,7 +2,7 @@
  * ModalLayer — the app-wide, cross-mode modal surfaces (design 12-UI §2.3):
  * Settings, Scenarios, and the first-run Onboarding wizard. All read the single
  * uiStore.activeModal slot, so at most one is ever mounted. Workspace-scoped
- * modals (device picker, import config, device library, map onboarding, fiber
+ * modals (device picker, import config, map onboarding, fiber
  * detail) live inside their own workspace but share the same slot.
  *
  * Mounted once by AppShell. Owns the first-run onboarding trigger so onboarding
@@ -17,6 +17,7 @@ import { ScenariosPanel } from '@/components/ScenariosPanel';
 import { OnboardingModal, ONBOARDING_KEY } from '@/components/OnboardingModal';
 import { FirstRunMapSetup } from '@/components/FirstRunMapSetup';
 import { AddressingWizard } from '@/components/lab/AddressingWizard';
+import { DeviceLibraryModal } from '@/components/map/DeviceLibraryModal';
 import { IconLibraryModal } from '@/components/icons/IconLibraryModal';
 
 export function ModalLayer() {
@@ -56,6 +57,8 @@ export function ModalLayer() {
   if (activeModal === 'onboarding') return <OnboardingModal onClose={dismissOnboarding} />;
 
   if (activeModal === 'addressingWizard') return <AddressingWizard />;
+
+  if (activeModal === 'deviceLibrary') return <DeviceLibraryModal />;
 
   if (activeModal === 'iconLibrary') return <IconLibraryModal />;
 

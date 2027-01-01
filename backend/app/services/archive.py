@@ -159,7 +159,8 @@ def remap(parsed: dict, new_project_id: str) -> dict:
 
     sites = [
         s.model_copy(update={"id": site_map[s.id], "project_id": new_project_id,
-                             "room": s.room.model_copy(update={"dark": moved(s.room.dark)}) if s.room else s.room})
+                             "room": s.room.model_copy(update={"dark": moved(s.room.dark), "mounts": [
+                                 m.model_copy(update={"id": node_map[m.id]}) for m in s.room.mounts if m.id in node_map]}) if s.room else s.room})
         for s in parsed["sites"]
     ]
     racks = [

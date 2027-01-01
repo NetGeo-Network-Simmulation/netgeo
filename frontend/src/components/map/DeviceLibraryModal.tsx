@@ -1,5 +1,6 @@
 /**
- * DeviceLibraryModal — the flexible device-type manager for map mode.
+ * DeviceLibraryModal — look a device up (3D, size, ports, power), then add it to the topology; opened from the topology
+ * toolbar, the Add device dialog, Physical Plant and the command palette.
  *
  * Surfaces the backend device-type registry (`/api/device-types`) and lets the
  * operator extend it three ways, UISP/EVE-NG style:
@@ -10,7 +11,7 @@
  * Built-in types are read-only; custom types can be deleted. All network calls
  * surface first-class loading / error / empty states.
  */
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Boxes, Container, UploadCloud, Plus, X, Loader2,
@@ -19,8 +20,10 @@ import {
 import {
   deviceTypesApi,
   type ApiError,
+  type DeviceType,
 } from '@/api/client';
 import { useUiStore } from '@/store/uiStore';
+import { placePackDevice } from '@/lib/placeDevice';
 import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/cn';
 import { zc } from '@/theme/z';
@@ -49,13 +52,21 @@ export function DeviceLibraryModal() {
     staleTime: 30_000,
   });
 
+  /** Puts the device in the middle of the topology and shows it there. */
+  const add = (type: DeviceType) => {
+    const { projectId, setViewMode } = useUiStore.getState();
+    if (!projectId) return;
+    setViewMode('topology');
+    placePackDevice(projectId, type);
+    close();
+  };
   const invalidate = () => qc.invalidateQueries({ queryKey: ['device-types'] });
 
   const TABS: { key: Tab; label: string; icon: LucideIcon }[] = [
-    { key: 'library', label: 'Library', icon: Boxes },
-    { key: 'upload', label: 'Upload ISO', icon: UploadCloud },
-    { key: 'docker', label: 'Docker', icon: Container },
-    { key: 'manual', label: 'Custom', icon: Plus },
+    { key: 'library', label: 'Browse devices', icon: Boxes },
+    { key: 'upload', label: 'From a disk image', icon: UploadCloud },
+    { key: 'docker', label: 'From a Docker image', icon: Container },
+    { key: 'manual', label: 'By hand', icon: Plus },
   ];
 
   return (
@@ -73,9 +84,9 @@ export function DeviceLibraryModal() {
             <Boxes className="h-5 w-5" />
           </div>
           <div className="flex-1">
-            <h2 className="text-base font-semibold text-fg">Device Library</h2>
+            <h2 className="text-base font-semibold text-fg">Device library</h2>
             <p className="text-xs text-fg/45">
-              Built-in types plus your custom appliances, Docker images, and uploads.
+              Pick a device, check its look, size, ports and power, then add it to your topology.
             </p>
           </div>
           <button
@@ -90,8 +101,9 @@ export function DeviceLibraryModal() {
         {/* Tabs */}
         <div className="flex gap-1 border-b border-fg/10 px-4 pt-3">
           {TABS.map(({ key, label, icon: Icon }) => (
+            <Fragment key={key}>
+            {key === 'upload' && <span className="ml-3 self-center border-l border-fg/10 pl-3 pr-1 text-[11px] text-fg/45">Add your own:</span>}
             <button
-              key={key}
               onClick={() => setTab(key)}
               className={cn(
                 'flex items-center gap-1.5 rounded-t-lg px-3 py-2 text-xs font-medium transition-colors',
@@ -103,6 +115,7 @@ export function DeviceLibraryModal() {
               <Icon className="h-3.5 w-3.5" />
               {label}
             </button>
+            </Fragment>
           ))}
         </div>
 
@@ -116,6 +129,7 @@ export function DeviceLibraryModal() {
                 isError={isError}
                 error={error as ApiError | null}
                 onChanged={invalidate}
+                onAdd={add}
               />
             </Suspense>
           )}

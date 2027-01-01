@@ -25,7 +25,7 @@
 import { HotSwapAnimator, diffMounts } from '@/lib/three/hotSwapAnim';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Boxes, Building2, Cable, DoorClosed, Eye, House, Link2, Loader2, MousePointer2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Undo2, X, Zap } from 'lucide-react';
+import { AlertTriangle, BookOpen, Boxes, Building2, Cable, DoorClosed, Eye, House, Link2, Loader2, MousePointer2, Move, Plus, RotateCcw, Server, SlidersHorizontal, Tag, Trash2, Undo2, X, Zap } from 'lucide-react';
 import * as THREE from 'three';
 import type { Cable as CableModel, CableUpdate, Interface, NodeKind, NodeModel, Rack, Site, Topology } from '@/api/types';
 import { autoRackApi, deviceTypesApi, linksApi, modulesApi, nodesApi, physicalApi, powerFeedsApi, projectsApi, type ApiError, type AutoRackPreview, type DeviceType, type SiteCooling } from '@/api/client';
@@ -33,12 +33,13 @@ import { useUiStore } from '@/store/uiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { WorkspaceEmptyState } from '@/components/shell/WorkspaceEmptyState';
 import { FlyoutItem, PlantToolbar, RackBackIcon, RackFrontIcon } from './PlantToolbar';
+import { devicePlacement } from '@/components/library/DeviceLibraryBrowser';
 import { RoomPanel } from './RoomPanel';
 import { STOCK_BY_MEDIA, lengthFor } from '@/lib/three/cableTidy';
 import type { ChassisFamily } from '@/lib/three/bootAssets';
 import { antennaHeightM } from '@/lib/antenna';
-import { draggedTo, itemModel, itemProblem, rowName, rowsOf, wideEnough, type RoomItem, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
-import { itemPose, roomScreens, roomShapeKey, type RoomScreens } from '@/lib/three/roomLive';
+import { draggedTo, itemModel, itemProblem, mountProblem, onSurface, rowName, rowsOf, wideEnough, type RoomItem, type RoomMount, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
+import { itemPose, mountView, roomScreens, roomShapeKey, type RoomScreens } from '@/lib/three/roomLive';
 import { StillRefiner } from '@/lib/three/stillRefine';
 import { studioEnvironment } from '@/lib/three/surfaceDetail';
 import { cn } from '@/lib/cn';
@@ -81,7 +82,9 @@ import {
   DEFAULT_ENCLOSURE,
   dropDecision,
   effectiveRackPowerDomain,
-  ENCLOSURE_KEYS,
+  ENCLOSURE_GROUPS,
+  enclosureName,
+  enclosureSize,
   frameCenterY,
   frustumSpan,
   placementVerdict,
@@ -123,7 +126,6 @@ import {
   stockLength,
   tick,
   MEDIA,
-  RACK_SPECS,
   U,
   type BuiltScene,
   type CableEntry,
@@ -168,7 +170,7 @@ const EMPTY_LINKS: LinkDef[] = [];
 
 /** Selectable rack heights (10U–48U) — moved here from the deleted 2D panel,
  *  the only place rack creation lives now. */
-const RACK_SIZES = [10, 12, 18, 24, 36, 42, 48];
+const RACK_SIZES = [10, 12, 18, 24, 36, 42, 44, 45, 48];
 
 type Mode = 'cable' | 'adddev' | null;
 type Face = 'front' | 'back';
@@ -228,7 +230,7 @@ export function Rack3DElevationPanel() {
   const requestView = useCallback(() => lightRenderRef.current('view'), []);
   // mutable view state the render loop reads every frame — deliberately not
   // React state: a 60 fps camera must not re-render the component tree.
-  const view = useRef({ bay: null as CameraPose | null, elev: POV.elev, room: null as SiteRoom | null, item: null as RoomItem | null, az: POV.az, anim: false, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null, row: '' });
+  const view = useRef({ bay: null as CameraPose | null, elev: POV.elev, room: null as SiteRoom | null, item: null as RoomItem | RoomMount | null, az: POV.az, anim: false, doors: false, labels: false, sel: null as string | null, zoomed: false, focusRack: '', focusY: null as number | null, row: '' });
   // Real per-bay rack height in metres, keyed by rack id, from the backend's
   // `ru_height` — NOT the enclosure mesh's height (RACK_SPECS is a fixed
   // 42U shell regardless of the real rack). Camera framing (spanFor/
@@ -388,7 +390,7 @@ export function Rack3DElevationPanel() {
   const awaitingModels = useRef(false);
   useEffect(() => {
     if (!adapted) return;
-    const families = [...(roomShape?.items ?? []).flatMap((i) => { const a = itemModel(i).asset; return a.startsWith('chassis-') ? [a as ChassisFamily] : []; }), ...adapted.racks.flatMap((rack) =>
+    const families = [...(roomShape?.items ?? []).flatMap((i) => { const a = itemModel(i).asset; return a.startsWith('chassis-') ? [a as ChassisFamily] : []; }), ...(adapted.mounted ?? []).flatMap((m) => m.chassisAsset ?? []), ...adapted.racks.flatMap((rack) =>
       rack.devices.flatMap((device) => device.chassisAsset ? [device.chassisAsset] : [])),
       ...(adapted.racks.some((rack) => (rack.powerDomain ?? 'ac') !== 'ac' && !hasOwnPlant(rack.devices)) ? [REAR_DC] : [])];
     const rackmountAccessories = new Set(adapted.racks.flatMap((rack) =>
@@ -435,7 +437,7 @@ export function Rack3DElevationPanel() {
 
   // NG-PH3D P3: shared helpers with the old 2D panel's rollups (deleted;
   // these numbers used to need to agree between the two views).
-  const unplaced = useMemo(() => unplacedNodes(topoQ.data?.nodes ?? []).filter((n) => n.kind !== 'cloud' && !(n.kind === 'ap' && n.lat != null)), [topoQ.data]); // a cloud is a line through the wall, an antenna on the map stands outside: neither is a box to place
+  const unplaced = useMemo(() => unplacedNodes(topoQ.data?.nodes ?? []).filter((n) => !topoQ.data?.sites?.some((s) => s.room?.mounts?.some((m) => m.id === n.id)) && n.kind !== 'cloud' && !(n.kind === 'ap' && n.lat != null)), [topoQ.data]); // a cloud is a line through the wall, an antenna on the map stands outside: neither is a box to place
   const overLength = useMemo(
     () => overLengthCables(topoQ.data?.cables ?? [], plantQ.data?.links),
     [topoQ.data, plantQ.data],
@@ -470,6 +472,7 @@ export function Rack3DElevationPanel() {
   const [newRackSiteOverride, setNewRackSiteOverride] = useState<string | null>(null);
   const newRackSite = rackSiteForView(viewSiteId, newRackSiteOverride);
   const [newRackU, setNewRackU] = useState(42);
+  const [newRackKind, setNewRackKind] = useState(DEFAULT_ENCLOSURE);
   const newRackNameRef = useRef<HTMLInputElement>(null);
   useEffect(() => setNewRackSiteOverride(null), [projectId]);
 
@@ -587,8 +590,8 @@ export function Rack3DElevationPanel() {
   }, [queryClient, projectId]);
 
   const createRack = useMutation({
-    mutationFn: (v: { name: string; siteId: string | null; ruHeight: number }) =>
-      physicalApi.createRack({ project_id: projectId!, name: v.name, site_id: v.siteId, ru_height: v.ruHeight }),
+    mutationFn: (v: { name: string; siteId: string | null; ruHeight: number; kind: string }) =>
+      physicalApi.createRack({ project_id: projectId!, name: v.name, site_id: v.siteId, ru_height: v.ruHeight, enclosure_profile: v.kind }),
     onSuccess: (_data, v) => {
       setNewRackName('');
       setNewRackSiteOverride(null);
@@ -614,6 +617,17 @@ export function Rack3DElevationPanel() {
       physicalApi.updateRack(v.rackId, { enclosure_profile: v.profile }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['topology', projectId] }),
     onError: () => setError('Could not save the enclosure profile.'),
+  });
+  const changeRack = useMutation({
+    mutationFn: (v: { rackId: string; patch: { name?: string; ru_height?: number } }) => physicalApi.updateRack(v.rackId, v.patch),
+    onSuccess: () => { setError(null); invalidate(); },
+    onError: (e) => setError((e as unknown as ApiError).message || 'Could not change the rack.'),
+  });
+  const [rackToRemove, setRackToRemove] = useState<Rack | null>(null);
+  const removeRack = useMutation({
+    mutationFn: (rack: Rack) => physicalApi.deleteRack(rack.id),
+    onSuccess: (out, rack) => { invalidate(); setStatus(out.unracked ? `${rack.name} removed. Its ${out.unracked} device${out.unracked === 1 ? ' waits' : 's wait'} for another rack` : `${rack.name} removed`); },
+    onError: () => setError('Could not remove the rack.'),
   });
   const moveRackToRow = useMutation({
     mutationFn: (v: { rackId: string; row: string }) => physicalApi.updateRack(v.rackId, { row_id: v.row }),
@@ -918,6 +932,14 @@ export function Rack3DElevationPanel() {
     const room = wideEnough(siteRoom, others.reduce((m, r) => m + (all[r.id]?.w ?? 0.6) + 0.1, (joins && all[joins]?.w) || 0.6));
     if (room !== siteRoom) saveRoom.mutate({ siteId: roomSite.id, room });
   };
+  /** Devices of the topology that are made for a ceiling, a wall or a desk, and hang in no other room yet. */
+  const mountable = useMemo(() => {
+    const taken = new Set((topoQ.data?.sites ?? []).filter((q) => q.id !== roomSite?.id).flatMap((q) => q.room?.mounts ?? []).map((m) => m.id));
+    return (topoQ.data?.nodes ?? []).flatMap((n) => {
+      const type = n.device_type_id ? deviceTypesById.get(n.device_type_id) : undefined, form = type?.physical?.form_factor ?? '';
+      return !type || n.rack_id || taken.has(n.id) || devicePlacement(type) === 'outdoor' || !/ceiling|wall|desktop/.test(form) ? [] : [{ id: n.id, name: n.name, model: type.name, ceiling: /ceiling/.test(form) }];
+    });
+  }, [topoQ.data, roomSite?.id, deviceTypesById]);
   const roomMove = { room: roomOpen ? siteRoom : null, focus: roomFocus, siteId: roomSite?.id, saveRoom, roomRow };
   const dragCtxRef = useRef({ bays, viewRacks, moveDevice, rackLabel, deviceTypesById, roomMove });
   dragCtxRef.current = { bays, viewRacks, moveDevice, rackLabel, deviceTypesById, roomMove };
@@ -945,7 +967,7 @@ export function Rack3DElevationPanel() {
   } | null>(null);
   const cableDragRef = useRef<ConnectorDragState>({ phase: 'idle' });
   // a ref like the others: the picking effect is set up again on renders, also in the middle of a drag
-  const roomDragRef = useRef<{ item: RoomItem; room: SiteRoom; startX: number; startY: number; moved: boolean; at: { x: number; z: number }; problem: string | null } | null>(null);
+  const roomDragRef = useRef<{ item: RoomItem | RoomMount; room: SiteRoom; startX: number; startY: number; moved: boolean; at: { x: number; z: number; up?: number }; problem: string | null } | null>(null);
   const cameraDragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -1047,7 +1069,8 @@ export function Rack3DElevationPanel() {
     if (view.current.bay) return view.current.bay;
     if (view.current.item && !view.current.zoomed) {
       const host = hostRef.current;
-      return itemPose(view.current.item, (host?.clientWidth || 1) / (host?.clientHeight || 1));
+      const aspect = (host?.clientWidth || 1) / (host?.clientHeight || 1);
+      return 'up' in view.current.item ? mountView(view.current.room!, view.current.item, aspect) : itemPose(view.current.item, aspect);
     }
     if (view.current.room && !view.current.zoomed) return { az, elev: view.current.elev, span: spanFor(1, false), cx: 0, cy: view.current.room.height_m / 2 - 0.35 };
     const entries = keys.map((k) => built.registry.racks[k]!);
@@ -1383,6 +1406,7 @@ export function Rack3DElevationPanel() {
         outdoorNodes: outdoorNodeMarkers,
         floor: !structureSpec,
         room: roomShape,
+        mounted: adapted.mounted,
       });
       scene.add(built.root);
       builtRef.current = built;
@@ -1496,7 +1520,7 @@ export function Rack3DElevationPanel() {
     const selectedFocus = (mode === 'cable' || hardwareOpen) && sel != null && builtRef.current?.registry.devices[sel] != null;
     const on = mode === 'adddev' || selectedFocus;
     view.current.room = roomOpen ? siteRoom : null;
-    view.current.item = (roomOpen && siteRoom?.items.find((i) => i.id === roomFocus)) || null;
+    view.current.item = (roomOpen && (siteRoom?.items.find((i) => i.id === roomFocus) ?? siteRoom?.mounts?.find((m) => m.id === roomFocus))) || null;
     const front = view.current.room && !on ? ROOM_POV : POV;
     view.current.elev = front.elev;
     view.current.az = face === 'back' ? front.az + Math.PI : front.az;
@@ -2116,11 +2140,15 @@ export function Rack3DElevationPanel() {
     };
 
     // The selected room unit is dragged over the floor. Only its meshes move; the saved room rebuilds the scene.
-    const placeRoomItem = (item: RoomItem, at: { x: number; z: number }) => {
+    const placeRoomItem = (item: RoomItem | RoomMount, at: { x: number; z: number; up?: number }) => {
       const hall = builtRef.current?.hall;
       if (!hall) return;
       for (const o of hall.children) {
-        if (o.name === 'room-item-' + item.id || o.userData.padFor === item.id) { o.position.x = at.x; o.position.z = at.z; }
+        if (o.name === 'room-mount-' + item.id) { // it keeps its distance to the surface it hangs on
+          const home = (o.userData.home ??= o.position.clone()) as THREE.Vector3;
+          o.position.x = home.x + at.x - item.x; o.position.z = home.z + at.z - item.z;
+          if ('up' in item && at.up !== undefined) o.position.y = home.y + at.up - item.up;
+        } else if (o.name === 'room-item-' + item.id || o.userData.padFor === item.id) { o.position.x = at.x; o.position.z = at.z; }
       }
       screensRef.current?.shift(item.id, at.x - item.x, at.z - item.z);
       if (rendererRef.current) rendererRef.current.shadowMap.needsUpdate = true;
@@ -2134,9 +2162,17 @@ export function Rack3DElevationPanel() {
       // projection jumps metres for a few pixels: depth is never stretched more than twice.
       const look = cam.getWorldDirection(new THREE.Vector3()), mpp = (cam.top - cam.bottom) / cam.zoom / canvas.getBoundingClientRect().height;
       const right = new THREE.Vector3().crossVectors(look, cam.up).setY(0).normalize(), ahead = look.clone().setY(0).normalize();
-      const by = right.multiplyScalar((e.clientX - d.startX) * mpp).addScaledVector(ahead, ((d.startY - e.clientY) * mpp) / Math.max(0.5, -look.y));
-      d.at = draggedTo(d.item, by.x, by.z);
-      d.problem = itemProblem(d.room, { ...d.item, ...d.at }, dragCtxRef.current.roomMove.roomRow());
+      const by = right.multiplyScalar((e.clientX - d.startX) * mpp).addScaledVector(ahead, ((d.startY - e.clientY) * mpp) / (look.y > 0 ? -Math.max(0.5, look.y) : Math.max(0.5, -look.y))); // from below, up on the screen is towards the viewer
+      if ('up' in d.item) {
+        const wall = d.item.on === 'wall', side = ((e.clientX - d.startX) * mpp) / Math.max(0.3, Math.abs(Math.cos(Math.atan2(-look.x, -look.z) - (d.item.turn * Math.PI) / 180)));
+        const along = wall ? new THREE.Vector3(Math.cos((d.item.turn * Math.PI) / 180), 0, -Math.sin((d.item.turn * Math.PI) / 180)).multiplyScalar(side) : by; // on a wall: along it, and up or down
+        const to = onSurface(d.room, { ...d.item, x: d.item.x + along.x, z: d.item.z + along.z, up: wall ? d.item.up + (d.startY - e.clientY) * mpp : d.item.up });
+        d.at = { x: to.x, z: to.z, up: to.up };
+        d.problem = mountProblem(d.room, to);
+      } else {
+        d.at = draggedTo(d.item, by.x, by.z);
+        d.problem = itemProblem(d.room, { ...d.item, ...d.at }, dragCtxRef.current.roomMove.roomRow());
+      }
       placeRoomItem(d.item, d.at);
       const r = canvas.getBoundingClientRect();
       setDragHint({ x: e.clientX - r.left, y: e.clientY - r.top, text: d.problem ? `It ${d.problem}` : 'Drop to place · Esc cancels', tone: d.problem ? 'danger' : 'ok' });
@@ -2173,8 +2209,9 @@ export function Rack3DElevationPanel() {
       }
       if (e.button !== 0) return;
       const { room, focus, saveRoom: saving } = dragCtxRef.current.roomMove;
-      const item = mode !== 'adddev' && !saving.isPending ? room?.items.find((i) => i.id === focus) : undefined;
-      if (room && item && raycastFromEvent(e)[0]?.object.userData.roomItem === item.id) {
+      const held = mode !== 'adddev' && !saving.isPending && focus ? raycastFromEvent(e)[0]?.object.userData : undefined;
+      const item = room && (held?.roomItem === focus ? room.items.find((i) => i.id === focus) : held?.roomMount === focus ? room.mounts?.find((m) => m.id === focus) : undefined);
+      if (room && item) {
         roomDragRef.current = { item, room, startX: e.clientX, startY: e.clientY, moved: false, at: item, problem: null };
         canvas.setPointerCapture?.(e.pointerId);
         return;
@@ -2309,7 +2346,7 @@ export function Rack3DElevationPanel() {
       hideConnector();
       const hover = mode === null ? raycastFromEvent(e) : [];
       const btn = mode === null ? hitButton(hover) : null, breaker = mode === null && !btn ? hitBreaker(hover) : null, focus = dragCtxRef.current.roomMove.focus;
-      canvas.style.cursor = btn || breaker ? 'pointer' : focus && hover[0]?.object.userData.roomItem === focus ? 'grab' : '';
+      canvas.style.cursor = btn || breaker ? 'pointer' : focus && (hover[0]?.object.userData.roomItem ?? hover[0]?.object.userData.roomMount) === focus ? 'grab' : '';
       const r = canvas.getBoundingClientRect();
       const tip = (text: string | null) => setHoverTip(text ? { x: e.clientX - r.left, y: e.clientY - r.top, text } : null);
       if (btn || breaker) tip(btn ? BUTTON_LABEL[btn.action] ?? btn.action : breakerText(breaker!));
@@ -2390,9 +2427,10 @@ export function Rack3DElevationPanel() {
           const back = () => placeRoomItem(d.item, d.item);
           const { siteId, saveRoom: save } = dragCtxRef.current.roomMove;
           if (d.problem || !siteId) { back(); setStatus(`It ${d.problem}: back where it was`); }
-          else if (d.at.x !== d.item.x || d.at.z !== d.item.z) {
-            save.mutate({ siteId, room: { ...d.room, items: d.room.items.map((i) => (i.id === d.item.id ? { ...i, ...d.at } : i)) } }, { onError: back });
-            setStatus(`Moved to ${d.at.x} m left/right, ${d.at.z} m back/front`);
+          else if (d.at.x !== d.item.x || d.at.z !== d.item.z || ('up' in d.item && d.at.up !== d.item.up)) {
+            save.mutate({ siteId, room: 'up' in d.item ? { ...d.room, mounts: d.room.mounts!.map((m) => (m.id === d.item.id ? { ...m, ...d.at } : m)) }
+              : { ...d.room, items: d.room.items.map((i) => (i.id === d.item.id ? { ...i, ...d.at } : i)) } }, { onError: back });
+            setStatus('up' in d.item && d.item.on === 'wall' ? `Moved, now ${d.at.up} m up the wall` : `Moved to ${d.at.x} m left/right, ${d.at.z} m back/front`);
           } else back();
           return;
         }
@@ -2520,6 +2558,15 @@ export function Rack3DElevationPanel() {
       setSelCable(null);
       const lead = hitCable(hits);
       if (lead?.power) { selectDevice(null); setStatus(cableText(lead, nodeName, portText)); return; }
+      const hanging = hits[0]?.object.userData.roomMount as string | undefined;
+      if (hanging) { // on the ceiling or a wall: its place is in the room panel
+        selectDevice(null);
+        setRoomOpen(true);
+        setEnclosuresOpen(false);
+        setHardwareOpen(false);
+        setRoomFocus(hanging);
+        return;
+      }
       const cabinet = hits.find((h) => h.object.userData?.roomItem !== undefined);
       const enclosure = hits.find((h) => doorPivotOf(h.object) != null || h.object.name.startsWith('rack-') || h.object.parent?.name.startsWith('rack-'));
       if (cabinet && cabinet.distance < Math.min(surfaceDepth(hits) - 0.06, enclosure?.distance ?? Infinity)) {
@@ -2764,6 +2811,9 @@ export function Rack3DElevationPanel() {
                   aria-label="New rack name"
                   className="w-full rounded-md border border-fg/15 bg-panel px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg/55 focus:border-fg/40"
                 />
+                <Select aria-label="Kind of rack" value={newRackKind} onChange={setNewRackKind} className="w-full"
+                  options={ENCLOSURE_GROUPS.flatMap((g) => g.keys.map((key) => ({ value: key, label: `${g.label.split(/[ ,]/)[0]}: ${enclosureName(key)}` })))} />
+                <p className="text-[11px] leading-snug text-fg/50">{ENCLOSURE_GROUPS.find((g) => g.keys.includes(newRackKind))?.hint}. {enclosureSize(newRackKind)}.</p>
                 <div className="flex items-center gap-1.5">
                   <Select aria-label="Rack height" value={String(newRackU)} onChange={(v) => setNewRackU(Number(v))} className="min-w-0 flex-1"
                     options={RACK_SIZES.map((u) => ({ value: String(u), label: `${u}U` }))} />
@@ -2775,7 +2825,7 @@ export function Rack3DElevationPanel() {
                         newRackNameRef.current?.focus();
                         return;
                       }
-                      createRack.mutate({ name, siteId: newRackSite || null, ruHeight: newRackU });
+                      createRack.mutate({ name, siteId: newRackSite || null, ruHeight: newRackU, kind: newRackKind });
                     }}
                     className="rounded-md border border-fg/15 px-2.5 py-1.5 text-xs text-fg hover:bg-fg/10 disabled:cursor-not-allowed disabled:opacity-40">
                     Add rack
@@ -2785,6 +2835,8 @@ export function Rack3DElevationPanel() {
                   <FlyoutItem icon={Boxes} label={autoRackBusy && !autoRackPreview ? 'Loading…' : `Auto-rack${unplaced.length ? ` (${unplaced.length} waiting)` : ''}`}
                     disabled={autoRackBusy || viewRacks.length === 0 || unplaced.length === 0} onClick={openAutoRackPreview}
                     title={unplaced.length === 0 ? 'Every device is already racked' : "Preview the server's placement by role, RU and power/heat headroom"} />
+                  <FlyoutItem icon={BookOpen} label="Look up a device" title="Device library: 3D view, size, ports and power of every device"
+                    onClick={() => useUiStore.getState().openModal('deviceLibrary')} />
                   <FlyoutItem icon={Building2} label="New site on the map" title="Opens the map: click a point to place and name the new site"
                     onClick={() => {
                       useUiStore.getState().setViewMode('map');
@@ -2797,7 +2849,7 @@ export function Rack3DElevationPanel() {
             ) },
             { id: 'room', icon: House, label: 'Room', hint: roomSite ? 'Walls, coolers and UPS round these racks' : 'Give these racks a site first', active: roomOpen, controls: 'plant-room-panel',
               disabled: !roomSite || !!structureSpec || viewRacks.length === 0, onClick: () => { setRoomOpen((open) => !open); setEnclosuresOpen(false); setHardwareOpen(false); } },
-            { id: 'enclosure', icon: SlidersHorizontal, label: 'Enclosure', hint: 'Rack type, power domain and outlets', active: enclosuresOpen, controls: 'rack-enclosure-panel',
+            { id: 'enclosure', icon: SlidersHorizontal, label: 'Enclosure', hint: 'Name, height and kind of each rack, its power and outlets; remove a rack', active: enclosuresOpen, controls: 'rack-enclosure-panel',
               disabled: viewRacks.length === 0, onClick: () => { setEnclosuresOpen((open) => !open); setHardwareOpen(false); setRoomOpen(false); } },
             { id: 'modules', icon: Boxes, label: 'Modules & power', hint: selNode ? `Modules of ${selNode.name}` : 'Select a device to manage its modules', active: hardwareOpen, controls: 'rack-hardware-panel',
               onClick: () => { setHardwareOpen((open) => !open); setEnclosuresOpen(false); setRoomOpen(false); } },
@@ -3047,6 +3099,7 @@ export function Rack3DElevationPanel() {
           onFocus={setRoomFocus}
           products={productsQ.data ?? []}
           tiles={tilesQ.data ?? []}
+          mountable={mountable}
           busy={saveRoom.isPending || moveRackToRow.isPending}
           onChange={(room) => saveRoom.mutate({ siteId: roomSite.id, room })}
           onClose={() => { setRoomOpen(false); setRoomFocus(null); }}
@@ -3057,7 +3110,9 @@ export function Rack3DElevationPanel() {
           racks={viewRacks}
           domains={rackDomains}
           sites={(topoQ.data?.sites ?? []).filter((site) => viewRacks.some((rack) => rack.site_id === site.id))}
-          busy={updateEnclosure.isPending || updatePowerDomain.isPending || updateOutlets.isPending}
+          busy={updateEnclosure.isPending || updatePowerDomain.isPending || updateOutlets.isPending || changeRack.isPending || removeRack.isPending}
+          onChange={(rackId, patch) => changeRack.mutate({ rackId, patch })}
+          onRemove={setRackToRemove}
           onOutletsUpdate={(siteId, standard) => updateOutlets.mutate({ siteId, standard })}
           onUpdate={(rackId, profile) => updateEnclosure.mutate({ rackId, profile })}
           onDomainUpdate={(rackId, domain) => updatePowerDomain.mutate({ rackId, domain })}
@@ -3128,6 +3183,16 @@ export function Rack3DElevationPanel() {
         </div>
       )}
 
+      {rackToRemove && (
+        <ConfirmDialog
+          title={`Remove ${rackToRemove.name}?`}
+          message={((inside) => (inside ? `Its ${inside} device${inside === 1 ? '' : 's'} and their links stay in the topology and wait for another rack.` : 'The rack is empty.'))((topoQ.data?.nodes ?? []).filter((n) => n.rack_id === rackToRemove.id).length)}
+          confirmLabel="Remove rack"
+          danger
+          onConfirm={() => { removeRack.mutate(rackToRemove); setRackToRemove(null); }}
+          onCancel={() => setRackToRemove(null)}
+        />
+      )}
       {pendingPanel && (
         <ConfirmDialog
           title={`${BUTTON_LABEL[pendingPanel.button]} — ${nodeName(pendingPanel.dev)}`}
@@ -3251,6 +3316,8 @@ function RackEnclosurePanel({
   onOutletsUpdate,
   onUpdate,
   onDomainUpdate,
+  onChange,
+  onRemove,
   onClose,
 }: {
   racks: Rack[];
@@ -3260,6 +3327,8 @@ function RackEnclosurePanel({
   onOutletsUpdate: (siteId: string, standard: OutletStandard) => void;
   onUpdate: (rackId: string, profile: string) => void;
   onDomainUpdate: (rackId: string, domain: 'ac' | 'dc' | 'mixed') => void;
+  onChange: (rackId: string, patch: { name?: string; ru_height?: number }) => void;
+  onRemove: (rack: Rack) => void;
   onClose: () => void;
 }) {
   const dock = useDock('plant-enclosures', {
@@ -3312,35 +3381,51 @@ function RackEnclosurePanel({
         ))}
         {racks.map((rack) => {
           const value = rack.enclosure_profile ?? DEFAULT_ENCLOSURE;
-          const options = ENCLOSURE_KEYS.filter((key) => key !== 'cpi' || value === 'cpi');
           return (
-            <fieldset key={rack.id} className="rounded-lg border border-fg/10 bg-surface/70 p-2.5">
+            <fieldset key={rack.id} className="min-w-0 rounded-lg border border-fg/10 bg-surface/70 p-2.5">
               <legend className="max-w-full truncate px-1 text-xs font-medium text-fg" title={rack.name}>
                 {rack.name}
               </legend>
-              <div className="mt-1 grid grid-cols-2 gap-1" role="group" aria-label={`Enclosure profile for ${rack.name}`}>
-                {options.map((key) => {
+              <div className="mt-1 flex items-center gap-1">
+                <input key={rack.name} defaultValue={rack.name} aria-label={`Name of ${rack.name}`} maxLength={64} disabled={busy}
+                  onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = rack.name; e.currentTarget.blur(); } }}
+                  onBlur={(e) => { const name = e.currentTarget.value.trim(); if (!name) e.currentTarget.value = rack.name; else if (name !== rack.name) onChange(rack.id, { name }); }}
+                  className="min-w-0 flex-1 rounded-md border border-fg/15 bg-panel px-2 py-1 text-xs text-fg outline-none focus:border-fg/40" />
+                <Select aria-label={`Height of ${rack.name}`} value={String(rack.ru_height)} disabled={busy} onChange={(v) => onChange(rack.id, { ru_height: Number(v) })} className="w-[4.5rem] shrink-0"
+                  options={[...new Set([...RACK_SIZES, rack.ru_height])].sort((a, b) => a - b).map((u) => ({ value: String(u), label: `${u}U` }))} />
+                <button type="button" disabled={busy} onClick={() => onRemove(rack)} aria-label={`Remove ${rack.name}`} title="Remove this rack"
+                  className="grid size-7 shrink-0 place-items-center rounded-md text-fg/50 hover:bg-danger/10 hover:text-danger disabled:opacity-40"><Trash2 className="size-3.5" aria-hidden /></button>
+              </div>
+              {ENCLOSURE_GROUPS.map((group) => (
+              <div key={group.label} className="mt-1.5">
+              <p className="text-[11px] text-fg/70">{group.label}</p>
+              <p className="text-[10px] leading-snug text-fg/45">{group.hint}</p>
+              <div className="mt-1 grid gap-1" role="group" aria-label={`${group.label} for ${rack.name}`}>
+                {group.keys.map((key) => {
                   const active = key === value;
                   return (
                     <button
                       key={key}
                       type="button"
                       aria-pressed={active}
-                      title={RACK_SPECS[key]!.label}
+                      title={`${enclosureName(key)}, ${enclosureSize(key)}`}
                       disabled={busy}
                       onClick={() => onUpdate(rack.id, key)}
                       className={cn(
-                        'truncate rounded-md border px-2 py-1.5 text-left text-[11px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60 disabled:opacity-40',
+                        'flex min-w-0 items-baseline justify-between gap-2 rounded-md border px-2 py-1.5 text-left text-[11px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60 disabled:opacity-40',
                         active
                           ? 'border-fg/40 bg-fg/10 text-fg'
                           : 'border-fg/10 text-fg/60 hover:bg-fg/8 hover:text-fg',
                       )}
                     >
-                      {RACK_SPECS[key]!.label.replace(/ \d+U.*/, '')}
+                      <span className="min-w-0 truncate">{enclosureName(key)}</span>
+                      <span className="shrink-0 text-[10px] text-fg/45">{enclosureSize(key).replace(' mm', '')}</span>
                     </button>
                   );
                 })}
               </div>
+              </div>
+              ))}
               <div className="mt-2 flex items-center gap-1" role="group" aria-label={`Power domain for ${rack.name}`}>
                 <span className="mr-auto text-[10px] text-fg/45">Power</span>
                 {(['ac', 'dc', 'mixed'] as const).map((domain) => (

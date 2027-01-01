@@ -182,8 +182,11 @@ export function DevicePicker() {
           )}
         </div>
 
-        <div className="shrink-0 border-t border-fg/10 px-3.5 py-2 text-[11px] text-fg/45">
-          Enter to add the first match, Esc to close
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-fg/10 px-3.5 py-2 text-[11px] text-fg/45">
+          <span>Enter to add the first match, Esc to close</span>
+          <button onClick={() => useUiStore.getState().openModal('deviceLibrary')} className="shrink-0 rounded font-medium text-fg/75 underline-offset-2 hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-fg/60">
+            Not sure which one? Open the device library
+          </button>
         </div>
       </div>
     </div>

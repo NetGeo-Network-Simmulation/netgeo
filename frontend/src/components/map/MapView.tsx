@@ -102,7 +102,6 @@ import { MapDeployMenu } from './MapDeployMenu';
 import { MapContextMenu } from './MapContextMenu';
 import { SiteCreateMenu } from './SiteCreateMenu';
 import { SitePopup } from './SitePopup';
-import { DeviceLibraryModal } from './DeviceLibraryModal';
 import { Layers as LayersIcon, AlertTriangle, ChevronDown } from 'lucide-react';
 import { useUiStore } from '@/store/uiStore';
 import { placeMapDevice } from '@/lib/mapDeploy';
@@ -2630,9 +2629,8 @@ export function MapView({ rfMode = false }: { rfMode?: boolean } = {}) {
           />
         )}
 
-        {/* First-run + device library — share the single exclusive modal slot. */}
+        {/* First run, in the single exclusive modal slot. */}
         {activeModal === 'mapOnboarding' && <MapOnboardingModal />}
-        {activeModal === 'deviceLibrary' && <DeviceLibraryModal />}
       </MapCtx.Provider>
     </div>
   );

@@ -346,6 +346,7 @@ export const physicalApi = {
   createRack: (body: RackCreate) => http.post<Rack>('/racks', body).then((r) => r.data),
   updateRack: (id: string, patch: RackUpdate) =>
     http.patch<Rack>(`/racks/${id}`, patch).then((r) => r.data),
+  deleteRack: (id: string) => http.delete<{ deleted: string; unracked: number }>(`/racks/${encodeURIComponent(id)}`).then((r) => r.data),
   separatePower: (id: string) => http.post<Rack>(`/racks/${encodeURIComponent(id)}/separate-power`).then((r) => r.data),
   throwBreaker: (id: string, circuit: string, on: boolean) =>
     http.post<Rack>(`/racks/${encodeURIComponent(id)}/breakers`, { circuit, on }).then((r) => r.data),

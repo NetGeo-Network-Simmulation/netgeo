@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Boxes, Loader2, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, Boxes, Loader2, MapPin, Plus, Search, Trash2 } from 'lucide-react';
 import { devicePacksApi, deviceTypesApi, type ApiError, type DevicePack, type DeviceSlot, type DeviceType } from '@/api/client';
 import { ConfirmDialog } from '@/components/shell/ConfirmDialog';
 import { Select } from '@/components/ui/Select';
@@ -25,6 +25,17 @@ function packFor(device: DeviceType, packs: DevicePack[]): DevicePack | undefine
 export const devicePlacement = (device: DeviceType): Exclude<Placement, 'all'> => device.placement ?? 'indoor';
 export const evidenceTier = (device: DeviceType): NonNullable<DeviceType['evidence_tier']> =>
   device.evidence_tier ?? (device.id.includes(':') ? 'Mixed' : 'Core');
+/** Where a unit of this type is installed, in words. */
+export function whereItGoes(device: DeviceType): string {
+  const form = device.physical?.form_factor ?? '';
+  if (!device.physical || form === 'virtual') return 'Exists in the topology only, it has no physical form';
+  if (/^0U/.test(form)) return 'Goes upright on a rear post of a rack, takes no units';
+  if (/floor/.test(form)) return 'Stands on the floor of the room, beside the racks';
+  if (isRackUnit(device)) return `Goes in a rack, takes ${device.physical?.ru ?? 1}U`;
+  if (/ceiling|wall/.test(form) && devicePlacement(device) === 'indoor') return `Goes on a ${[/ceiling/.test(form) && 'ceiling', /wall/.test(form) && 'wall'].filter(Boolean).join(' or ')}`;
+  if (devicePlacement(device) === 'outdoor' || /pole|strand|outdoor/.test(form)) return 'Goes outdoors, on a pole or a wall';
+  return 'Stands on a desk, or on a shelf in a rack';
+}
 const lifecycle = (device: DeviceType) => device.lifecycle_status ?? 'unknown';
 
 function trademarkPending(device: DeviceType, pack?: DevicePack): boolean {
@@ -38,7 +49,7 @@ function Badge({ children, tone = 'neutral' }: { children: React.ReactNode; tone
   return <span className={cn('rounded-full border px-2 py-0.5 text-[10px] font-semibold', tone === 'good' && 'border-success/30 bg-success/10 text-success', tone === 'warn' && 'border-warning/30 bg-warning/10 text-warning', tone === 'danger' && 'border-danger/30 bg-danger/10 text-danger', tone === 'neutral' && 'border-fg/15 bg-fg/5 text-fg/55')}>{children}</span>;
 }
 
-export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChanged }: { types: DeviceType[] | undefined; isLoading: boolean; isError: boolean; error: ApiError | null; onChanged: () => void }) {
+export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChanged, onAdd }: { types: DeviceType[] | undefined; isLoading: boolean; isError: boolean; error: ApiError | null; onChanged: () => void; onAdd?: (type: DeviceType) => void }) {
   const [query, setQuery] = useState('');
   const [vendor, setVendor] = useState('all');
   const [category, setCategory] = useState('all');
@@ -121,7 +132,7 @@ export function DeviceLibraryBrowser({ types, isLoading, isError, error, onChang
       <section className="ng-scroll min-h-0 overflow-auto rounded-xl border border-fg/10 bg-recess/15 p-4" aria-label="Device details">
         {selected && <>
           <DevicePreview3D family={chassisFamilyForType(selected)} label={selected.name} fidelity={selected.fidelity} />
-          <div className="mt-4 flex items-start gap-3"><div className="min-w-0 flex-1"><p className="text-xs font-medium text-fg/45">{selected.vendor ?? 'NetGeo'}</p><h3 className="truncate font-display text-lg font-semibold text-fg">{selected.name}</h3></div>{!selected.builtin && <button onClick={() => setConfirmRemove(selected)} aria-label={`Delete ${selected.name}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-fg/45 hover:bg-danger/10 hover:text-danger"><Trash2 className="h-4 w-4" /></button>}</div>
+          <div className="mt-4 flex items-start gap-3"><div className="min-w-0 flex-1"><p className="text-xs font-medium text-fg/45">{selected.vendor ?? 'NetGeo'}</p><h3 className="truncate font-display text-lg font-semibold text-fg">{selected.name}</h3><p className="mt-1 flex items-center gap-1.5 text-xs text-fg/60"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />{whereItGoes(selected)}</p></div>{onAdd && <button onClick={() => onAdd(selected)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-xs font-medium text-accent-fg hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg/60"><Plus className="h-4 w-4" aria-hidden />Add to topology</button>}{!selected.builtin && <button onClick={() => setConfirmRemove(selected)} aria-label={`Delete ${selected.name}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-fg/45 hover:bg-danger/10 hover:text-danger"><Trash2 className="h-4 w-4" /></button>}</div>
               <div className="mt-3 flex flex-wrap gap-1.5"><Badge tone={evidenceTier(selected) === 'V' ? 'good' : 'warn'}>Evidence {evidenceTier(selected)}</Badge>{lifecycle(selected) === 'eos' && <Badge tone="danger">EoS</Badge>}{lifecycle(selected) === 'current' && <Badge tone="good">Current</Badge>}{trademarkPending(selected, selectedPack) && <Badge tone="warn">Trademark pending</Badge>}<Badge>{devicePlacement(selected)}</Badge>{selected.generic && <Badge>Generic, not a product</Badge>}{selected.fidelity === 'verified' && <Badge>Verified</Badge>}{selected.fidelity === 'spec-verified' && <Badge>Spec-verified layout</Badge>}</div>
           <div className="mt-4 flex gap-1 border-b border-fg/10" role="tablist"><button role="tab" aria-selected={detailTab === 'details'} onClick={() => setDetailTab('details')} className={cn('px-3 py-2 text-xs font-semibold', detailTab === 'details' ? 'border-b-2 border-fg/40 text-fg' : 'text-fg/45')}>Details</button><button role="tab" aria-selected={detailTab === 'modules'} onClick={() => setDetailTab('modules')} className={cn('px-3 py-2 text-xs font-semibold', detailTab === 'modules' ? 'border-b-2 border-fg/40 text-fg' : 'text-fg/45')}>Modules {selected.slots?.length ? `(${selected.slots.length} slots)` : ''}</button></div>
           {detailTab === 'details' ? <div className="space-y-4 pt-4"><p className="text-sm leading-relaxed text-fg/65">{selected.description || 'No device description is available.'}</p><dl className="grid grid-cols-2 gap-2 text-xs">{[['Category', selected.category], ['Form factor', selected.physical?.form_factor], ['Rack units', isRackUnit(selected) ? selected.physical?.ru : 'Not rack equipment'], ['Ports', selected.ports?.reduce((sum, port) => sum + port.count, 0)], ['Size', sizeOf(selected)], ['Weight', weightOf(selected)], ['Typical power', wattsOf(selected, 'typical_w')], ['Maximum power', wattsOf(selected, 'max_w')]].map(([term, value]) => <div key={String(term)} className="rounded-lg bg-fg/5 p-2.5"><dt className="text-fg/40">{term}</dt><dd className="mt-1 font-medium text-fg/80">{value ?? 'Not specified'}</dd></div>)}</dl></div> : <ModulesPane device={selected} />}

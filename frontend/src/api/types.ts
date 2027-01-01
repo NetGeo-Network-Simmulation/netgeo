@@ -513,6 +513,8 @@ export interface RackCreate {
 
 /** PATCH body — every field optional, only provided keys are applied. */
 export interface RackUpdate {
+  name?: string;
+  ru_height?: number;
   row_id?: string | null;
   enclosure_profile?: string | null;
   power_domain?: 'ac' | 'dc' | 'mixed';

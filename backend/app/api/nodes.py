@@ -8,7 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.api.deps import repo, translate_not_found
+from app.api.deps import check_same_project, repo, translate_not_found
 from app.exceptions.base import Conflict, NotFound, ValidationError
 from app.models import (
     IfaceType,
@@ -165,6 +165,12 @@ async def update_node(
             # it here also keeps overlap validation honest for tall chassis.
             if (span := pack_ru_span(device)) is not None:
                 fields["ru_span"] = span
+    if fields.get("rack_id") or fields.get("site_id"):
+        try:
+            project_id = (await r.get_node(node_id)).project_id
+        except StoreNotFound as exc:
+            raise translate_not_found(exc) from exc
+        await check_same_project(r, project_id, fields.get("rack_id"), fields.get("site_id"))
     if "nos" in fields or "nos_type" in fields:  # validate the pair as it will be stored
         try:
             current = await r.get_node(node_id)

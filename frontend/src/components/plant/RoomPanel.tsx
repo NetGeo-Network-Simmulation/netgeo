@@ -1,10 +1,10 @@
-import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, House, Plus, RotateCw, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, House, Plus, Wifi, RotateCw, Trash2, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { FloorTile, RoomProduct, SiteCooling } from '@/api/client';
 import { Select } from '@/components/ui/Select';
 import { minutes, screenText, type RoomItemState } from '@/lib/three/roomLive';
 import { CollapseToggle, DockToggle, FloatingWindow, useDock } from '@/components/ui/FloatingWindow';
-import { ROOM_KINDS, ROOM_MODELS, ROW_STEP_M, defaultRoom, itemModel, modelId, freeSpot, itemProblem, rowName, rowProblem, rowsOf, withRow, type RoomItem, type RoomKind, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
+import { ROOM_KINDS, ROOM_MODELS, ROW_STEP_M, defaultRoom, itemModel, modelId, freeMount, freeSpot, itemProblem, mountProblem, onSurface, rowName, rowProblem, rowsOf, withRow, type RoomItem, type RoomKind, type RoomMount, type RowSize, type SiteRoom } from '@/lib/three/roomPlan';
 import { cn } from '@/lib/cn';
 
 const STATUS: Record<SiteCooling['status'], { text: string; tone: string }> = {
@@ -123,6 +123,74 @@ function ItemControls({ item, state, problem, busy, products, onPatch, onBack, o
   );
 }
 
+/** A device of the topology that can hang in this room. */
+export interface Mountable { id: string; name: string; model: string; /** Made for a ceiling. */ ceiling: boolean }
+const WALLS: Record<RoomMount['turn'], string> = { 0: 'back wall', 90: 'left wall', 180: 'front wall', 270: 'right wall' };
+
+function MountControls({ room, mount, device, busy, onPatch, onBack, onRemove }: {
+  room: SiteRoom; mount: RoomMount; device: Mountable | undefined; busy: boolean; onPatch: (to: RoomMount) => void; onBack: () => void; onRemove: () => void;
+}) {
+  const problem = mountProblem(room, mount), put = (patch: Partial<RoomMount>) => onPatch(onSurface(room, { ...mount, ...patch }));
+  const along = mount.turn % 180 ? 'z' : 'x';
+  return (
+    <>
+      <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-xs text-fg-muted hover:text-fg"><ArrowLeft className="size-3.5" /> Whole room</button>
+      <div className="rounded-lg border border-fg/10 bg-surface/70 p-2.5">
+        <div className="text-sm font-medium text-fg">{device?.name ?? 'Device'}</div>
+        <div className="text-xs text-fg-muted">{device?.model}</div>
+        <div className="mt-1 text-xs text-fg-muted">{mount.on === 'ceiling' ? `On the ceiling, ${room.height_m} m up` : `On the ${WALLS[mount.turn]}, ${mount.up} m up`}</div>
+      </div>
+      <Select aria-label="Where it hangs" value={mount.on === 'ceiling' ? 'ceiling' : String(mount.turn)} disabled={busy}
+        onChange={(v) => put(v === 'ceiling' ? { on: 'ceiling', x: mount.on === 'wall' ? 0 : mount.x, z: mount.on === 'wall' ? 0 : mount.z } : { on: 'wall', turn: Number(v) as RoomMount['turn'], up: mount.on === 'wall' ? mount.up : 1.5 })}
+        options={[{ value: 'ceiling', label: 'Ceiling' }, ...([0, 90, 180, 270] as const).map((t) => ({ value: String(t), label: WALLS[t][0]!.toUpperCase() + WALLS[t].slice(1) }))]} />
+      <div className="grid grid-cols-2 gap-2">
+        {mount.on === 'ceiling' ? <>
+          <Num label="Left/right, m" value={mount.x} step={0.1} onCommit={(v) => v != null && put({ x: v })} />
+          <Num label="Back/front, m" value={mount.z} step={0.1} onCommit={(v) => v != null && put({ z: v })} />
+        </> : <>
+          <Num label="Along the wall, m" value={mount[along]} step={0.1} onCommit={(v) => v != null && put({ [along]: v })} />
+          <Num label="Height, m" value={mount.up} step={0.1} min={0.3} max={room.height_m - 0.3} onCommit={(v) => v != null && put({ up: v })} />
+        </>}
+      </div>
+      <p className="text-[11px] text-fg-muted">Drag it in the picture to move it. Its cable comes from the rack over the ceiling.</p>
+      {problem && <p className="flex items-center gap-1 text-[11px] text-danger"><AlertTriangle className="size-3" /> It {problem}</p>}
+      <button type="button" disabled={busy} onClick={onRemove} className="flex items-center gap-1.5 rounded-md border border-fg/15 px-2 py-1.5 text-xs text-fg-muted hover:bg-fg/8 hover:text-danger"><Trash2 className="size-3.5" /> Take it down</button>
+    </>
+  );
+}
+
+/** What hangs on the ceiling and the walls, and the devices that still wait for a place. */
+function Mounts({ room, devices, busy, onChange, onFocus }: { room: SiteRoom; devices: readonly Mountable[]; busy: boolean; onChange: (room: SiteRoom) => void; onFocus: (id: string) => void }) {
+  const mounts = (room.mounts ?? []).filter((m) => devices.some((d) => d.id === m.id)), waiting = devices.filter((d) => !mounts.some((m) => m.id === d.id));
+  const hang = (d: Mountable, on: RoomMount['on']) => {
+    const spot = freeMount({ ...room, mounts }, d.id, on);
+    if (spot) { onChange({ ...room, mounts: [...mounts, spot] }); onFocus(d.id); }
+  };
+  const small = 'shrink-0 rounded-md border border-fg/15 px-1.5 py-1 text-[11px] text-fg hover:bg-fg/8 disabled:opacity-40';
+  return (
+    <section aria-label="On the ceiling and walls" className="grid gap-1 rounded-lg border border-fg/10 p-2 text-xs">
+      <h3 className="flex items-center gap-1.5 font-medium text-fg"><Wifi className="size-3.5" aria-hidden /> On the ceiling and walls</h3>
+      {!devices.length && <p className="text-[11px] text-fg-muted">Add an access point or an ONT to the topology, then hang it here.</p>}
+      {mounts.map((m) => {
+        const d = devices.find((q) => q.id === m.id)!;
+        return (
+          <button key={m.id} type="button" onClick={() => onFocus(m.id)} className="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-left text-fg hover:bg-fg/10">
+            <span className="min-w-0 flex-1 truncate">{d.name}</span>
+            {mountProblem(room, m) ? <AlertTriangle className="size-3.5 shrink-0 text-danger" aria-label={`It ${mountProblem(room, m)}`} /> : <span className="shrink-0 text-fg-muted">{m.on === 'ceiling' ? 'ceiling' : WALLS[m.turn]}</span>}
+          </button>
+        );
+      })}
+      {waiting.map((d) => (
+        <div key={d.id} className="flex min-w-0 items-center gap-1 px-1.5 py-0.5">
+          <span className="min-w-0 flex-1 truncate text-fg-muted" title={d.model}>{d.name}</span>
+          {d.ceiling && <button type="button" disabled={busy} onClick={() => hang(d, 'ceiling')} className={small} aria-label={`Hang ${d.name} on the ceiling`}>Ceiling</button>}
+          <button type="button" disabled={busy} onClick={() => hang(d, 'wall')} className={small} aria-label={`Hang ${d.name} on a wall`}>Wall</button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 /** Size of the room round the racks and the free-standing equipment in it, with the heat balance of the site. */
 export interface RowRack { id: string; name: string; row: string | null }
 /** Rows of racks: where each stands, which way it faces and which racks are in it. */
@@ -163,7 +231,7 @@ function Rows({ room, sizes, racks, busy, onChange, onRackRow }: {
   );
 }
 
-export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, products, tiles, onFocus, onChange, onRackRow, onClose }: {
+export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, products, tiles, mountable, onFocus, onChange, onRackRow, onClose }: {
   siteName: string;
   room: SiteRoom | null;
   /** The rows as they stand. */
@@ -176,6 +244,7 @@ export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, pr
   focus: string | null;
   products: readonly RoomProduct[];
   tiles: readonly FloorTile[];
+  mountable: readonly Mountable[];
   onFocus: (id: string | null) => void;
   onChange: (room: SiteRoom | null) => void;
   onClose: () => void;
@@ -184,7 +253,7 @@ export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, pr
     mode: 'docked', rect: { x: window.innerWidth - 352, y: 72, w: 340, h: Math.max(240, Math.min(640, window.innerHeight - 160)) },
   });
   const setItem = (id: string, patch: Partial<RoomItem>) => room && onChange({ ...room, items: room.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
-  const picked = room?.items.find((i) => i.id === focus);
+  const picked = room?.items.find((i) => i.id === focus), hung = room?.mounts?.find((m) => m.id === focus);
   const add = (kind: RoomKind) => {
     const spot = room && freeSpot(room, kind, row);
     if (room && spot) onChange({ ...room, items: [...room.items, { id: crypto.randomUUID(), kind, ...spot }] });
@@ -204,6 +273,10 @@ export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, pr
           <ItemControls key={picked.id} item={picked} state={cooling?.items.find((c) => c.id === picked.id)} problem={itemProblem(room, picked, row)} busy={busy} products={products}
             onPatch={(patch) => setItem(picked.id, patch)} onBack={() => onFocus(null)}
             onRemove={() => { onFocus(null); onChange({ ...room, items: room.items.filter((i) => i.id !== picked.id) }); }} />
+        ) : room && hung ? (
+          <MountControls key={hung.id} room={room} mount={hung} device={mountable.find((d) => d.id === hung.id)} busy={busy} onBack={() => onFocus(null)}
+            onPatch={(to) => onChange({ ...room, mounts: room.mounts!.map((m) => (m.id === to.id ? to : m)) })}
+            onRemove={() => { onFocus(null); onChange({ ...room, mounts: room.mounts!.filter((m) => m.id !== hung.id) }); }} />
         ) : !room ? (
           <button type="button" disabled={busy} onClick={() => onChange(defaultRoom(row[0]!))} className="w-full rounded-lg border border-fg/20 px-3 py-2 text-xs font-medium text-fg hover:bg-fg/8 disabled:opacity-40">Draw a room round these racks</button>
         ) : (
@@ -251,6 +324,7 @@ export function RoomPanel({ siteName, room, row, racks, cooling, busy, focus, pr
                 {cooling.warnings.map((w) => <div key={w} className="mt-0.5 text-[var(--ng-warning)]">{w[0]!.toUpperCase() + w.slice(1)}</div>)}
               </div>
             )}
+            <Mounts room={room} devices={mountable} busy={busy} onChange={onChange} onFocus={onFocus} />
             <div className="grid grid-cols-2 gap-1.5">
               {(Object.keys(ROOM_KINDS) as RoomKind[]).map((kind) => {
                 const full = !freeSpot(room, kind, row);

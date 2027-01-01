@@ -12,7 +12,7 @@
  * this used to borrow `CHROME_INSET`'s 136px meant for chrome the rail
  * actually floats over, leaving a dead gap at the left edge for no reason).
  */
-import { Circle, MousePointer2, Redo2, Spline, Plus, Square, Trash2, Type, Undo2 } from 'lucide-react';
+import { BookOpen, Circle, MousePointer2, Redo2, Spline, Plus, Square, Trash2, Type, Undo2 } from 'lucide-react';
 import { useTopoUiStore } from '@/store/topoUiStore';
 import { useTopologyStore } from '@/store/topologyStore';
 import { useHistoryStore } from '@/store/historyStore';
@@ -59,6 +59,7 @@ export function TopologyToolbar() {
           <Plus className="h-4 w-4" />
           <span className="hidden sm:inline">Add</span>
         </button>
+        <ToolButton active={false} onClick={() => useUiStore.getState().openModal('deviceLibrary')} icon={BookOpen} label="Library" hint="Device library: see a device in 3D with its size, ports and power before you add it" />
 
         <span className="mx-0.5 h-6 w-px bg-fg/10" aria-hidden />
 

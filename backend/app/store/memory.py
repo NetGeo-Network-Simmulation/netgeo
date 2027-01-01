@@ -764,6 +764,16 @@ class MemoryRepository:
             self._save()
             return updated
 
+    async def delete_rack(self, rid: str) -> None:
+        async with self._lock:
+            if rid not in self._racks:
+                raise NotFound(rid)
+            del self._racks[rid]
+            for nid, node in self._nodes.items():   # the units stay in the topology, without a place
+                if node.rack_id == rid:
+                    self._nodes[nid] = node.model_copy(update={"rack_id": None, "ru_start": None})
+            self._save()
+
     async def add_cable(self, cable: Cable) -> Cable:
         async with self._lock:
             if cable.link_id not in self._links:

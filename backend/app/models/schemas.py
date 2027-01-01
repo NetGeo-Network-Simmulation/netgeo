@@ -369,8 +369,8 @@ class NodeCreate(_Base):
     mode: NodeMode = NodeMode.sim
     x: float = 0.0
     y: float = 0.0
-    lat: float | None = None
-    lon: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lon: float | None = Field(None, ge=-180, le=180)
     radio: Radio | None = None
     interfaces: list[Interface] = Field(default_factory=list)
     site_id: str | None = None
@@ -392,8 +392,8 @@ class NodeUpdate(_Base):
     mode: NodeMode | None = None
     x: float | None = None
     y: float | None = None
-    lat: float | None = None
-    lon: float | None = None
+    lat: float | None = Field(None, ge=-90, le=90)
+    lon: float | None = Field(None, ge=-180, le=180)
     radio: Radio | None = None
     status: NodeStatus | None = None
     interfaces: list[Interface] | None = None
@@ -584,6 +584,18 @@ class RoomRow(_Base):
     turn: Literal[0, 180] = 0
 
 
+class RoomMount(_Base):
+    """A device of the topology that hangs on the ceiling or on a wall of the room: access points, ONTs, small routers. ``x``/``z`` in metres
+    from the middle of the room; ``turn`` is the way a wall faces (0: the back wall, looking at +z), ``up`` the height on that wall."""
+
+    id: str = Field(min_length=1, max_length=64)   # the node
+    on: Literal["ceiling", "wall"]
+    x: float = Field(ge=-30, le=30)
+    z: float = Field(ge=-30, le=30)
+    turn: Literal[0, 90, 180, 270] = 0
+    up: float = Field(1.5, ge=0.1, le=12)
+
+
 class SiteRoom(_Base):
     width_m: float = Field(ge=1.8, le=60)
     depth_m: float = Field(ge=1.8, le=60)
@@ -593,6 +605,7 @@ class SiteRoom(_Base):
     outage_min: float = Field(0, ge=0, le=100000)   # how far into that failure we look
     dark: list[str] = Field(default_factory=list, max_length=5000)   # nodes this room took down; set by the server
     items: list[RoomItem] = Field(default_factory=list, max_length=64)
+    mounts: list[RoomMount] = Field(default_factory=list, max_length=500)
     rows: list[RoomRow] = Field(default_factory=list, max_length=20)   # empty == one row in the middle
     floor_tile: str | None = Field(None, max_length=80)   # id in room_equipment.json "floor_tiles": the ones in front of the racks
     rev: int | None = Field(None, ge=0)   # counts saves; a save that names an older one is refused, so nobody overwrites another's work
@@ -651,7 +664,7 @@ class Site(_Base):
 # 8608548, 600x800x2000mm (rittal.com product page, V) — see the matching
 # RACK_SPECS['outdoor-nema'] entry in rack3d.ts, kept in lock-step here.
 RackEnclosureProfile = Literal[
-    "apc", "dell", "hpe", "vertiv", "eaton", "rittal", "cpi", "outdoor-nema"
+    "apc", "apc-wide", "apc-open4", "dell", "hpe", "vertiv", "vertiv-wide", "eaton", "rittal", "cpi", "outdoor-nema"
 ]
 RackPowerDomain = Literal["ac", "dc", "mixed"]
 
@@ -755,7 +768,7 @@ class RackCreate(_Base):
     project_id: str
     site_id: str | None = None
     name: Name
-    ru_height: int = 42
+    ru_height: int = Field(42, ge=4, le=60)   # wall boxes of 4U up to the tallest frames sold (58U)
     enclosure_profile: RackEnclosureProfile | None = None
     power_capacity_w: float | None = Field(None, gt=0)
     heat_capacity_w: float | None = Field(None, gt=0)
@@ -766,6 +779,8 @@ class RackCreate(_Base):
 class RackUpdate(_Base):
     """PATCH body — every field optional, only provided keys are applied."""
 
+    name: Name | None = None
+    ru_height: int | None = Field(None, ge=4, le=60)
     enclosure_profile: RackEnclosureProfile | None = None
     power_capacity_w: float | None = Field(None, gt=0)
     heat_capacity_w: float | None = Field(None, gt=0)
@@ -1248,10 +1263,10 @@ class LosCheckRequest(_Base):
     server fetch terrain from the elevation provider for the given coordinates.
     """
 
-    a_lat: float
-    a_lon: float
-    b_lat: float
-    b_lon: float
+    a_lat: float = Field(ge=-90, le=90)
+    a_lon: float = Field(ge=-180, le=180)
+    b_lat: float = Field(ge=-90, le=90)
+    b_lon: float = Field(ge=-180, le=180)
     frequency_ghz: float = 5.8
     tx_height_m: float = 10.0
     rx_height_m: float = 5.0

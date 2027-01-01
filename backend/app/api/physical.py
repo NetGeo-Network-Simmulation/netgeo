@@ -16,10 +16,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.api.deps import repo, translate_not_found
+from app.api.deps import check_same_project, repo, translate_not_found
 from app.api.device_types import device_index
 from app.api.modules import load_catalog
-from app.exceptions.base import ValidationError
+from app.exceptions.base import Conflict, ValidationError
 from app.models import (
     BreakerThrow,
     Cable,
@@ -54,6 +54,7 @@ router = APIRouter(tags=["physical"])
 # --- sites & racks (NG-PH-01) ----------------------------------------------
 @router.post("/sites", response_model=Site, status_code=201)
 async def create_site(body: SiteCreate, r: Annotated[MemoryRepository, Depends(repo)]):
+    await check_same_project(r, body.project_id)
     return await r.add_site(Site(id=new_id(), **body.model_dump()))
 
 
@@ -193,6 +194,7 @@ async def delete_site(
 
 @router.post("/racks", response_model=Rack, status_code=201)
 async def create_rack(body: RackCreate, r: Annotated[MemoryRepository, Depends(repo)]):
+    await check_same_project(r, body.project_id, site_id=body.site_id)
     return await r.add_rack(Rack(id=new_id(), **body.model_dump()))
 
 
@@ -204,9 +206,30 @@ async def update_rack(
         patch = body.model_dump(exclude_unset=True)
         if not patch:
             return await r.get_rack(rack_id)
+        if (height := patch.get("ru_height")) is not None:
+            rack = await r.get_rack(rack_id)
+            above = [n for n in (await r.topology(rack.project_id)).nodes
+                     if n.rack_id == rack_id and n.ru_start and n.ru_start + (n.ru_span or 1) - 1 > height]
+            if above:
+                raise ValidationError(f"{', '.join(sorted(n.name for n in above)[:3])} would stick out of a {height}U rack; move it down first",
+                                      code="rack_too_low")
         return await r.update_rack(rack_id, patch)
     except StoreNotFound as exc:
         raise translate_not_found(exc) from exc
+
+
+@router.delete("/racks/{rack_id}", status_code=200)
+async def delete_rack(rack_id: str, r: Annotated[MemoryRepository, Depends(repo)]) -> dict:
+    """Take a rack away. What stood in it stays in the topology, cabled as it was, and waits for another place."""
+    try:
+        rack = await r.get_rack(rack_id)
+        inside = [n.id for n in (await r.topology(rack.project_id)).nodes if n.rack_id == rack_id]
+        await r.delete_rack(rack_id)
+    except StoreNotFound as exc:
+        raise translate_not_found(exc) from exc
+    for nid in inside:
+        await notify.node_changed(r, await r.get_node(nid), {"rack_id", "ru_start"})
+    return {"deleted": rack_id, "unracked": len(inside)}
 
 
 @router.post("/racks/{rack_id}/separate-power", response_model=Rack)
@@ -285,8 +308,12 @@ async def create_cable(
     body: CableCreate, r: Annotated[MemoryRepository, Depends(repo)]
 ):
     try:
+        link = await r.get_link(body.link_id)  # NotFound -> 404 below
+        if link.project_id != body.project_id:
+            raise ValidationError("the link belongs to another project", code="other_project")
+        if any(c.link_id == link.id for c in (await r.topology(link.project_id)).cables):
+            raise Conflict("this link has a cable already")
         if body.wiring == "rollover":
-            link = await r.get_link(body.link_id)  # NotFound -> 404 below
             check_rollover(r, link.a_iface, link.b_iface)
         cable = await r.add_cable(Cable(id=new_id(), **body.model_dump()))
     except StoreNotFound as exc:  # unknown link_id

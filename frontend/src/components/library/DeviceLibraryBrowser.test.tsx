@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { devicePacksApi, deviceTypesApi, type DeviceType, type ModuleType } from '@/api/client';
-import { DeviceLibraryBrowser, devicePlacement, evidenceTier } from './DeviceLibraryBrowser';
+import { DeviceLibraryBrowser, devicePlacement, evidenceTier, whereItGoes } from './DeviceLibraryBrowser';
 
 vi.mock('./DevicePreview3D', () => ({ DevicePreview3D: ({ label }: { label: string }) => <div>Preview {label}</div> }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -53,6 +53,16 @@ describe('DeviceLibraryBrowser', () => {
     expect(devicePlacement(legacy)).toBe('indoor');
     expect(evidenceTier(legacy)).toBe('Core');
     expect(evidenceTier({ ...legacy, id: 'pack:thing' })).toBe('Mixed');
+  });
+
+  it('says in words where a unit is installed', () => {
+    const at = (form_factor: string, ru = 0, placement: DeviceType['placement'] = 'indoor') => whereItGoes({ ...legacy, placement, physical: { ru, form_factor } });
+    expect(at('1U-fixed', 1)).toBe('Goes in a rack, takes 1U');
+    expect(at('ceiling-or-wall-mount')).toBe('Goes on a ceiling or wall');
+    expect(at('pole-mount', 0, 'outdoor')).toBe('Goes outdoors, on a pole or a wall');
+    expect(at('desktop')).toBe('Stands on a desk, or on a shelf in a rack');
+    expect(at('0U-vertical')).toContain('rear post');
+    expect(whereItGoes(legacy)).toContain('topology only');
   });
 
   it('badges the typed evidence tier and lifecycle status', async () => {

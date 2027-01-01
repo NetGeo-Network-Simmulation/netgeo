@@ -604,6 +604,15 @@ class PostgresRepository:
     async def update_rack(self, rid: str, patch: dict) -> Rack:
         return await self._update_doc(Rack, rid, patch)
 
+    async def delete_rack(self, rid: str) -> None:
+        async with self._txn() as s:
+            row = await s.get(RackRow, rid)
+            if row is None:
+                raise NotFound(rid)
+            for node in (await s.execute(select(NodeRow).where(NodeRow.rack_id == rid))).scalars():
+                node.rack_id = node.ru_start = None
+            await s.delete(row)
+
     async def add_cable(self, cable: Cable) -> Cable:
         async with self._txn() as s:
             if await s.get(LinkRow, cable.link_id) is None:

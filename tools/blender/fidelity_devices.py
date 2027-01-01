@@ -392,7 +392,7 @@ def _ap_underside(m, sku, outline):
         else:
             fx.reset_pinhole(wall, x, port_z)
     wall.build()
-    return wall, port_z
+    return wall, port_z, dict(zip(points, [x for kind, x in row if kind == 'rj45']))  # where each jack of the spec came to lie
 
 
 def _ap_body(m, sku):
@@ -554,7 +554,7 @@ def _build_rollout(key, out):
     sku = {'hook_leds': True} | spec.SKUS[key]()
     m = fx.Model(sku['prefix'], sku)
     if 'ap_profile' in sku:
-        port_panel, port_z = _ap_body(m, sku)
+        port_panel, port_z, jack_x = _ap_body(m, sku)
         for item in sku.get('hooks', ()):  # anchors only: radios on the face, ports on the wall of the pocket at the back
             if item['plane'] == 'top':
                 m.empty(item['name'], item['x'], item['z'], sku['H'] / 2, **item['extras'], plane='top')
@@ -562,7 +562,7 @@ def _build_rollout(key, out):
                 m.led_quad(item['name'], port_panel, item['x'], port_z + 3.99, item['w'], item['h'], item['sw'],
                            plane='bottom', **item['extras'])
             else:
-                m.empty(item['name'], item['x'], port_panel.y, port_z, **item['extras'], plane='bottom')
+                m.empty(item['name'], jack_x.get(item['x'], item['x']), port_panel.y, port_z, **item['extras'], plane='bottom')
         objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
         fx.export(objs, out)
         return objs
