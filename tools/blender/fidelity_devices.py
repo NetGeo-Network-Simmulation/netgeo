@@ -9,6 +9,7 @@ re-drawings (trademark_pending).
 """
 import json
 import math
+from itertools import pairwise
 import os
 
 import bpy
@@ -326,13 +327,19 @@ def _card(m, front, x, z, w, h, items=(), sw='blank-plate', handle='psu-handle')
 
 
 def _ap_shell(m, sku, f0, r0):
-    """Chamfered-corner housing for APs / CPEs: the walls follow the front plate outline, so nothing overhangs."""
-    c, outer = sku['chamfer'], fx.rect_poly(0, 0, sku['W'], sku['H'], chamfer=sku['chamfer'])
-    for (x0, z0), (x1, z1) in zip(outer, outer[1:] + outer[:1]):
-        m.face('shell', [(x0, f0 + 2, z0), (x1, f0 + 2, z1), (x1, r0 - 2, z1), (x0, r0 - 2, z0)], (0, 0),
-               Vector((z1 - z0, 0, x0 - x1)))
-    return (fx.Panel(m, f0, -1, lambda x, y, z: spec.uv_front(sku, x, z), sku['W'], sku['H'], chamfer=c),
-            fx.Panel(m, r0, 1, lambda x, y, z: spec.uv_rear(sku, x, z), sku['W'], sku['H'], chamfer=c))
+    """Moulded housing for desktop units and radios: round corners and edges; the plates lie within the rounding, so nothing overhangs."""
+    edge = min(1.5, sku['chamfer'] * .3) if not sku.get('outdoor') else min(6.0, sku['chamfer'] * .3)
+    c = min(sku['chamfer'] * 1.35, sku['H'] / 2 - 1, sku['W'] / 2 - 1)
+
+    def ring(inset, y):
+        return [(x, y, z) for x, z in _rounded_rect(sku['W'] - 2 * inset, sku['H'] - 2 * inset, max(.5, c - inset))]
+    turn = [(edge * (1 - math.sin(math.radians(a))), edge * (1 - math.cos(math.radians(a)))) for a in (0, 22.5, 45, 67.5, 90)]
+    _loft(m, 'shell', [*(ring(i, r0 - d) for i, d in turn), *(ring(i, f0 + d) for i, d in reversed(turn))][::-1], (0, 0))
+    plates = (fx.Panel(m, f0, -1, lambda x, y, z: spec.uv_front(sku, x, z), sku['W'], sku['H'], chamfer=0),
+              fx.Panel(m, r0, 1, lambda x, y, z: spec.uv_rear(sku, x, z), sku['W'], sku['H'], chamfer=0))
+    for plate in plates:
+        plate.outer = _rounded_rect(sku['W'] - 2 * edge, sku['H'] - 2 * edge, max(.5, c - edge))
+    return plates
 
 
 def _top_lamp(m, name, x, y, z, palette):
@@ -355,18 +362,21 @@ def _ap_underside(m, sku, outline):
     xa, xb = row[0][1] - 12, row[-1][1] + 12
     depth, height = 20.0, min(15.0, sku['H'] - 11)
     y1 = min(0.0, sku.get('port_panel_y', r * .08) + depth / 2)
-    y0, z1, white = y1 - depth, -hz + height, spec.swatch_uv('ear-white')
-    pocket, r_out = [(xa, y0), (xb, y0), (xb, y1), (xa, y1)], r * .62
+    y0, z1, white = y1 - depth, -hz + height, spec.swatch_uv(sku.get('base_sw', 'ear-white'))
+    skin = 'detail' if 'base_sw' in sku else 'shell'
+    pocket = [(xa, y0), (xb, y0), (xb, y1), (xa, y1)]
+    r_out = max(r * .62, math.hypot(max(-xa, xb), y0) + 3)
     disc = fx.circle_poly(0, 0, r_out, 48)
-    keys = [fx.circle_poly(sx * r_out * .74, sy * r_out * .5, 4.5, 14) for sx in (-1, 1) for sy in (-1, 1)]
-    m.fill('shell', [outline, disc], -hz, -1, white, plane='z')
-    m.fill('shell', [disc, pocket], -hz + 3.0, -1, white, plane='z')
-    m.fill('detail', [fx.circle_poly(0, 0, r_out - 1.0, 48), pocket, *keys], -hz + 1.0, -1, 'ear-silver', plane='z')
+    keys = [fx.circle_poly(sx * r_out * .74, sy * r_out * .5, 4.5, 14) for sx in (-1, 1) for sy in (-1, 1)
+            if not (xa - 7 < sx * r_out * .74 < xb + 7 and y0 - 7 < sy * r_out * .5 < y1 + 7)]
+    m.fill(skin, [outline, disc], -hz, -1, white, plane='z')
+    m.fill(skin, [disc, pocket], -hz + 3.0, -1, white, plane='z')
+    m.fill('detail', [fx.circle_poly(0, 0, r_out - 1.0, 48), pocket, *keys], -hz + 1.0, -1, sku.get('base_sw', 'ear-silver'), plane='z')
     for (ax, ay), (bx, by) in zip(disc, disc[1:] + disc[:1]):
-        m.face('shell', [(ax, ay, -hz), (bx, by, -hz), (bx, by, -hz + 3), (ax, ay, -hz + 3)], white, Vector((-ax, -ay, 0)))
+        m.face(skin, [(ax, ay, -hz), (bx, by, -hz), (bx, by, -hz + 3), (ax, ay, -hz + 3)], white, Vector((-ax, -ay, 0)))
     for (ax, ay), (bx, by) in zip(pocket[1:], pocket[2:] + pocket[:1]):  # the ports' own wall closes the fourth side
-        m.face('shell', [(ax, ay, -hz + 1), (bx, by, -hz + 1), (bx, by, z1), (ax, ay, z1)], white, Vector((ay - by, bx - ax, 0)))
-    m.face('shell', [(x, y, z1) for x, y in pocket], white, Vector((0, 0, -1)))
+        m.face(skin, [(ax, ay, -hz + 1), (bx, by, -hz + 1), (bx, by, z1), (ax, ay, z1)], white, Vector((ay - by, bx - ax, 0)))
+    m.face(skin, [(x, y, z1) for x, y in pocket], white, Vector((0, 0, -1)))
     port_z = -hz + height / 2 + .5
     wall = fx.Panel(m, y0 + .6, 1, lambda x, y, z: white, xb - xa, height, chamfer=0)
     wall.outer, wall.name = fx.rect_poly((xa + xb) / 2, -hz + height / 2 + .5, xb - xa, height - 1), 'bottom'
@@ -383,6 +393,85 @@ def _ap_underside(m, sku, outline):
             fx.reset_pinhole(wall, x, port_z)
     wall.build()
     return wall, port_z
+
+
+def _ap_body(m, sku):
+    """Housing of a ceiling access point, turned or drawn from its profile: smooth skins between rings of one outline. `ap_profile`: skins of
+    (share of the outline, mm above the back), each from the back to the front; where two skins meet there is an edge. The last ring of the
+    last one is the flat crown with the face print. A name in `base_sw` colours the first skin."""
+    hz, w, l = sku['H'] / 2, sku['W'] / 2, sku['L'] / 2
+    if sku.get('round'):
+        outline = [(w * math.cos(math.tau * i / 96), l * math.sin(math.tau * i / 96)) for i in range(96)]
+    elif sku.get('squircle'):  # |x/a|^n + |y/b|^n = 1, sides that are never quite straight
+        e = 2 / sku['squircle']
+        outline = [(w * math.copysign(abs(c) ** e, c), l * math.copysign(abs(v) ** e, v))
+                   for c, v in ((math.cos(t), math.sin(t)) for t in (math.tau * (i + .5) / 96 for i in range(96)))]
+    else:
+        outline = _rounded_rect(sku['W'], sku['L'], sku.get('chamfer', 18), n=10)
+    skins = sku['ap_profile']
+    for k, skin in enumerate(skins):
+        mat, uv = ('detail', spec.swatch_uv(sku['base_sw'])) if k == 0 and 'base_sw' in sku else ('shell', (0, 0))
+        _loft(m, mat, [[(x * f, y * f, z - hz) for x, y in outline] for f, z in skin], uv)
+    top = [q for skin in skins for q in skin]
+
+    def share(x, y):
+        """How far out on the outline a point lies, 0 in the middle, 1 on the edge."""
+        return max((x * (by - ay) - y * (bx - ax)) / (ax * by - ay * bx) for (ax, ay), (bx, by) in zip(outline, outline[1:] + outline[:1]))
+
+    def height(f):
+        for (f1, z1), (f0, z0) in zip(reversed(top), reversed(top[:-1])):
+            if f1 <= f <= f0 and f0 > f1:
+                return z1 + (z0 - z1) * (f - f1) / (f0 - f1) - hz
+        return top[-1][1] - hz
+
+    crown, zc = top[-1][0], top[-1][1] - hz
+    flat = [(x * crown, y * crown) for x, y in outline]
+    if sku.get('no_mark'):
+        m.fill('face', [flat], zc, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+    else:
+        lx, ly, lw, lh = sku.get('round_logo', (0, 20, 70, 16))
+        hole = fx.rect_poly(lx, ly, lw, lh)
+        m.fill('face', [flat, hole], zc, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+        m.fill('face', [hole], zc - .05, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
+        m.part = 'logo'
+        m.face('logo', [(lx - lw / 2, ly - lh / 2, zc), (lx + lw / 2, ly - lh / 2, zc), (lx + lw / 2, ly + lh / 2, zc), (lx - lw / 2, ly + lh / 2, zc)],
+               lambda x, y, z: (((x - lx) / lw) + .5, (y - ly) / lh + .5), Vector((0, 0, 1)))
+        m.part = None
+    for f, wide, sw in sku.get('ap_rings', ()):  # light ring or groove that follows the dome: share of the outline, width, colour
+        n, g = 96, f - wide / w
+        for i in range(n):
+            t0, t1 = math.tau * i / n, math.tau * (i + 1) / n
+            m.quad(sw, [(w * q * math.cos(t), l * q * math.sin(t), height(q) + .2) for q, t in ((f, t0), (f, t1), (g, t1), (g, t0))], Vector((0, 0, 1)))
+    for count, f0, f1, wide, sw in sku.get('ap_slots', ()):  # openings between radial ribs
+        for i in range(count):
+            t = math.tau * (i + .5) / count
+            c, v = math.cos(t), math.sin(t)
+            m.quad(sw, [(w * f * c - q * v, l * f * v + q * c, height(f) + .15) for f, q in ((f0, -wide / 2), (f1, -wide / 2), (f1, wide / 2), (f0, wide / 2))], Vector((0, 0, 1)))
+    for x, y, wide, long, sw in sku.get('ap_marks', ()):  # light windows; a led colour is a lamp the app can switch
+        ends = [height(share(x, y + b * long / 2)) for b in (-1, 1)]
+        over = max(0.0, height(share(x, y)) - sum(ends) / 2) + .15  # a flat piece lies on the crest of the dome
+        pts = [(x + a * wide / 2, y + b * long / 2, ends[b > 0] + over) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        if sw.startswith('led'):
+            m.leds.append((pts, sw, Vector((0, 0, 1))))
+            m.empty('led_sys_status', x, y, height(share(x, y)) + .15, led_index=len(m.leds) - 1, palette=sw, plane='top')
+        else:
+            m.quad(sw, pts, Vector((0, 0, 1)))
+    back = skins[0][0][0]
+    return _ap_underside(m, sku, [(x * back, y * back) for x, y in outline])
+
+
+def _loft(m, mat, rings, uv):
+    """Smoothly shaded skin through rings of equally many points, counter-clockwise seen from above, from the back to the front."""
+    bm = m._bm(mat)
+    layer = bm.loops.layers.uv.active
+    verts = [[bm.verts.new(p) for p in ring] for ring in rings]
+    for low, high in pairwise(verts):
+        for i in range(len(low)):
+            j = (i + 1) % len(low)
+            f = bm.faces.new((low[i], low[j], high[j], high[i]))
+            f.smooth = True
+            for loop in f.loops:
+                loop[layer].uv = uv
 
 
 def _rear_parts(m, rear, sku):
@@ -464,78 +553,11 @@ def _build_rollout(key, out):
     """Build one R1 data-driven SKU with the same merged primitive library as the pilots."""
     sku = {'hook_leds': True} | spec.SKUS[key]()
     m = fx.Model(sku['prefix'], sku)
-    if sku.get('top_radome'):
-        rx, ry, hz = sku['W'] / 2, sku['L'] / 2, sku['H'] / 2
-        # RC4 round 2: rounded corners (arc, not one chamfer cut) and a 3 mm bevel into a slightly smaller radome top.
-        rad, bev = sku.get('chamfer', 18), 3.0
-        outline = _rounded_rect(sku['W'], sku['L'], rad)
-        top_ol = _rounded_rect(sku['W'] - 2 * bev, sku['L'] - 2 * bev, rad - bev)
-        logo_x, logo_y, logo_w, logo_h = sku.get('round_logo', (0, 20, 70, 16))
-        logo_hole = fx.rect_poly(logo_x, logo_y, logo_w, logo_h)
-        m.fill('face', [top_ol, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
-        m.fill('face', [logo_hole], hz - .05, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
-        for (x0, y0), (x1, y1) in zip(outline, outline[1:] + outline[:1]):
-            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, hz - bev), (x0, y0, hz - bev)],
-                   (0, 0), Vector((y1 - y0, x0 - x1, 0)))
-        for (a, b), (c, d) in zip(zip(outline, outline[1:] + outline[:1]), zip(top_ol, top_ol[1:] + top_ol[:1])):
-            m.face('shell', [(a[0], a[1], hz - bev), (b[0], b[1], hz - bev), (d[0], d[1], hz), (c[0], c[1], hz)],
-                   (0, 0), Vector((b[1] - a[1], a[0] - b[0], bev)))
-        if sku.get('top_led'):
-            lx, ly = sku['top_led']
-            m.box('jack-plastic', (lx, ly, hz + .1), (7, 7, .2), skip='-z')   # stays inside the 0.5 mm height tolerance
-            _top_lamp(m, 'status', lx, ly, hz + .3, 'led-green')
-        m.part = 'logo'
-        m.face('logo', [(logo_x - logo_w / 2, logo_y - logo_h / 2, hz),
-                        (logo_x + logo_w / 2, logo_y - logo_h / 2, hz),
-                        (logo_x + logo_w / 2, logo_y + logo_h / 2, hz),
-                        (logo_x - logo_w / 2, logo_y + logo_h / 2, hz)],
-               lambda x, y, z: (((x - logo_x) / logo_w) + .5, (y - logo_y) / logo_h + .5),
-               Vector((0, 0, 1)))
-        m.part = None
-        _ap_underside(m, sku, outline)
-        objs = m.finish(fx.make_materials(sku['prefix'], sku['skin']))
-        fx.export(objs, out)
-        return objs
-    if sku.get('round'):
-        rx, ry, hz = sku['W'] / 2, sku['L'] / 2, sku['H'] / 2
-        seg = 128  # 64 showed visible flat-shading bands on the side wall
-        ring = [(rx * math.cos(2 * math.pi * i / seg), ry * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
-        logo_x, logo_y, logo_w, logo_h = sku.get('round_logo', (0, 20, 70, 16))
-        logo_hole = fx.rect_poly(logo_x, logo_y, logo_w, logo_h)
-        # RC4 round 3: radome dome (cosine profile from the rim up to a flat crown that carries the face atlas and
-        # logo), an LED ring on the crown and a mounting plate under the base. The published height is the crown.
-        dome, crown = min(7.0, sku['H'] * .16), .56
-        zr = hz - dome
-        crown_ring = [(x * crown, y * crown) for x, y in ring]
-        m.fill('face', [crown_ring, logo_hole], hz, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
-        m.fill('face', [logo_hole], hz - .05, 1, lambda x, y, z: spec.uv_top(sku, x, y), plane='z')
-        steps = 5
-        for k in range(steps):
-            t0, t1 = k / steps, (k + 1) / steps
-            s0, s1 = 1 - (1 - crown) * t0, 1 - (1 - crown) * t1
-            z0, z1 = zr + dome * math.sin(t0 * math.pi / 2), zr + dome * math.sin(t1 * math.pi / 2)
-            for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
-                m.face('shell', [(x0 * s0, y0 * s0, z0), (x1 * s0, y1 * s0, z0), (x1 * s1, y1 * s1, z1), (x0 * s1, y0 * s1, z1)],
-                       (0, 0), Vector(((x0 + x1) * (1 - t0), (y0 + y1) * (1 - t0), rx * (t0 + .2))))
-        led_sw = sku.get('led_ring', 'led-blue')
-        r_led = min(rx, ry) * crown * .82
-        for i in range(48):
-            a0, a1 = 2 * math.pi * i / 48, 2 * math.pi * (i + 1) / 48
-            pts = [(r_led * math.cos(a0), r_led * math.sin(a0)), (r_led * math.cos(a1), r_led * math.sin(a1)),
-                   ((r_led - 2.4) * math.cos(a1), (r_led - 2.4) * math.sin(a1)), ((r_led - 2.4) * math.cos(a0), (r_led - 2.4) * math.sin(a0))]
-            m.quad(led_sw, [(x, y, hz + .05) for x, y in pts], Vector((0, 0, 1)))
-        port_panel, port_z = _ap_underside(m, sku, ring)
-        for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
-            m.face('shell', [(x0, y0, -hz), (x1, y1, -hz), (x1, y1, zr), (x0, y0, zr)],
-                   (0, 0), Vector((x0 + x1, y0 + y1, 0)))
-        m.part = 'logo'
-        m.face('logo', [(logo_x - logo_w / 2, logo_y - logo_h / 2, hz), (logo_x + logo_w / 2, logo_y - logo_h / 2, hz),
-                        (logo_x + logo_w / 2, logo_y + logo_h / 2, hz), (logo_x - logo_w / 2, logo_y + logo_h / 2, hz)],
-               lambda x, y, z: (((x - logo_x) / logo_w) + .5, (y - logo_y) / logo_h + .5), Vector((0, 0, 1)))
-        m.part = None
-        for item in sku.get('hooks', ()):  # round APs: anchors only (top = radios/ring, ports = underside pocket wall)
+    if 'ap_profile' in sku:
+        port_panel, port_z = _ap_body(m, sku)
+        for item in sku.get('hooks', ()):  # anchors only: radios on the face, ports on the wall of the pocket at the back
             if item['plane'] == 'top':
-                m.empty(item['name'], item['x'], item['z'], hz, **item['extras'], plane='top')
+                m.empty(item['name'], item['x'], item['z'], sku['H'] / 2, **item['extras'], plane='top')
             elif item['t'] == 'led':
                 m.led_quad(item['name'], port_panel, item['x'], port_z + 3.99, item['w'], item['h'], item['sw'],
                            plane='bottom', **item['extras'])
@@ -598,15 +620,19 @@ def _build_rollout(key, out):
         # weatherproof glands and recessed RF connectors; cooling fins flank the rear mount.
         conn = [z for pts in sku.get('ports', {}).values() for _, z in pts] + [z for _, z in sku.get('coax', ())]
         z_lo = max(-sku['H'] * .45, max(conn) + 14) if conn else -sku['H'] * .45
-        z_hi = sku['H'] * .45
+        z_hi = min(sku['H'] * .45, sku['H'] / 2 - min(18, sku['H'] * .12) - 5)  # clear of the lettering above it
         if sku.get('front_fins'):  # die-cast heat-sink face: vertical fins over the whole band above the connectors
             n_f = int(sku['W'] * .88 // 10)
             for i in range(n_f):
                 x = -sku['W'] * .44 + 5 + i * 10
                 m.box('ear-silver', (x, f0 - 2.75, (z_lo + z_hi) / 2), (2.2, 5.5, z_hi - z_lo), skip='+y')
         else:
-            m.box('ear-white', (0, f0 - 3, (z_lo + z_hi) / 2), (sku['W'] * .92, 6, z_hi - z_lo), skip='-y')
-            m.box('ear-edge', (0, f0 - 6, (z_lo + z_hi) / 2), (sku['W'] * .84, .8, (z_hi - z_lo) * .91), skip='-y')
+            # the antenna cover: a moulded hood with round corners that bulges a little
+            rw, rh, zc, white = sku['W'] * .93, z_hi - z_lo, (z_lo + z_hi) / 2, spec.swatch_uv('ear-white')
+            hood = [(0, 0), (.3, 2.6), (1.2, 4.4), (3.0, 5.5), (min(rw, rh) * .12, 6.1), (min(rw, rh) * .30, 6.4)]
+            rings = [[(x, f0 - d, zc + z) for x, z in _rounded_rect(rw - 2 * i, rh - 2 * i, max(1.0, sku['chamfer'] - i))] for i, d in hood]
+            _loft(m, 'detail', rings[::-1], white)
+            m.face('detail', rings[-1], white, Vector((0, -1, 0)))
         for kind_pts in sku.get('ports', {}).values():
             for x, z in kind_pts:
                 _gland(m, x, f0, z, -1)
@@ -635,9 +661,7 @@ def _build_rollout(key, out):
             gx, gz = sku['W'] * .36, -sku['H'] * .34
             m.frustum('nickel', 'screw', gx, r0 + 7.8, gz, 6, 4, 2.0, 1, n=16)
             m.box('contact-gold', (gx - 18, r0 + 6.5, gz), (36, 2, 4), skip='-y')
-        # Radome seams and a weather boot around each copper data connector.
-        for x in (-sku['W'] * .28, -sku['W'] * .14, 0, sku['W'] * .14, sku['W'] * .28):
-            m.box('ear-edge', (x, f0 - .7, 0), (1.1, 1.2, sku['H'] * .72), skip='-y')
+        # A weather boot around each copper data connector.
         for x, z in sku.get('coax', ()):
             _rf_connector(m, front, x, z, 5.5)
     anchors = []

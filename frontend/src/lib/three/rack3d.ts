@@ -2271,7 +2271,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
       // (2 mm plate, 12 mm front lip, ears on the mounting holes), so the device's own bottom sits on the plate.
       const bodyH = visualChassis ? new THREE.Box3().setFromObject(visualChassis.updateMatrixWorld(true) ?? visualChassis).getSize(new THREE.Vector3()).y : h;
       const plate = 0.002, shelfD = Math.min(0.35, rack.d - 0.25), fz = rack.d / 2 - 0.088;
-      devY = unitLo + plate + Math.min(bodyH, h) / 2;
+      devY = unitLo + plate + bodyH / 2; // a taller one rises into the next unit, it never sinks through its shelf
       const y0 = unitLo - devY, innerW = MOUNT_W - 0.03;
       const shelf = mergeParts('desk-shelf', mats.tray, [
         boxGeo(innerW, plate, shelfD, 0, y0 + plate / 2, fz - shelfD / 2),

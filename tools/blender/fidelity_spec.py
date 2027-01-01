@@ -888,6 +888,20 @@ def hex_rb750():
     return _hooked(sku, h)
 
 
+def _dome(height, edge, crown=.30, full=.75, back=.93, power=2, steps=14):
+    """Profile of a ceiling access point (`ap_profile`): a shallow base that widens up to the seam `edge` mm above the back, and a dome from there.
+    `full`: 1 is a quarter ellipse, 0 a parabola; `power`: above 2 the top is flatter and the shoulder rounder."""
+    def drop(f):
+        return full * (1 - math.sqrt(1 - f ** power)) + (1 - full) * f ** power
+    span = drop(crown)
+    dome = []
+    for i in range(steps + 1):
+        f = math.sin(math.pi / 2 * (1 - i / steps))  # close together at the edge, where it turns
+        f = crown + (1 - crown) * f
+        dome.append((f, height - (height - edge) * (drop(f) - span) / (1 - span)))
+    return [[(back, 0), (back + (1 - back) * .35, 1.2), (.992, edge - .6)], [(.992, edge - .6), (.992, edge)], [(1, edge), *dome[1:], (crown - .01, height)]]
+
+
 def _ap(prefix, skin, W, H, L, model, ports, brand, extras=(), notes=(), chamfer=12.0, vents=()):
     sku = _rack(prefix, skin, W, H, L, model, [('rj45', ports, 0)] if ports else [], brand=brand, extras=extras, notes=notes)
     sku['front'] += list(vents)
@@ -901,7 +915,9 @@ def c9166():
     # left of the body centre and 7 mm below it, the console right of it, the reset pinhole left.
     brand = {'logo': (-100, 12.0, 6.5), 'title': (-100, 1.0, 3.6, 'l'), 'line': None}
     return _ap('c9166', 'cisco-ap', 241.3, 56.9, 241.3, 'Catalyst 9166', [(-9.4, -7.0)], brand, chamfer=26.0) | {
-        'top_radome': True, 'top_led': (0, -88), 'top': [],  # smooth white housing, one status LED on the face (V, hardware features)
+        # data sheet picture: sides that are never straight, the seam a third up, a slit for the status LED between the mark and the front edge
+        'squircle': 4.0, 'ap_profile': _dome(56.9, 19, crown=.45, full=.9, back=.90, power=5), 'ap_marks': [(0, -62, 3, 10, 'led-green')],
+        'round_logo': (0, 8, 60, 30), 'top': [],
         'port_panel_y': -7.0, 'underside': (('reset', -32.0), ('console', 13.0), ('dc', 28.5))}  # where the DC jack lies in the row is UNVERIFIED
 
 
@@ -913,7 +929,11 @@ def cap_ax():
     # measured perspective foreshortening.
     sku = _ap('cap-ax', 'mikrotik', 228, 48, 228, 'cAP ax', [(-8.8, -10), (9.4, -10)],
               {'logo': (-35, 20, 6), 'title': (-35, 20, 1, 'l'), 'line': None}) | {
-                  'round': True, 'port_panel_y': -42.2}
+                  # product pictures 2247/2248: a rim round a bowl, about 42 openings between ribs (counted), a flat disc of 3/4 of the width in the
+                  # middle with a ring of 19 mm and no lettering; 2249: reset and DC right of the sockets. How deep the disc lies is UNVERIFIED.
+                  'round': True, 'port_panel_y': -42.2, 'no_mark': True, 'top': [], 'underside': ('reset', 'dc'),
+                  'ap_profile': [[(.94, 0), (.955, 2), (.985, 16), (1, 34), (1, 44), (.997, 46.6), (.985, 48), (.970, 47.6)], [(.970, 47.6), (.86, 42.5), (.765, 39)], [(.765, 39), (.755, 39)]],
+                  'ap_slots': [(42, .955, .80, 3.0, 'cavity')], 'ap_rings': [(.083, 1.1, 'ear-edge')]}
     h = Hooks()
     h.port('top', 'radio', 'wifi', 1, 0, 0, 'radio-2g4', virtual=True)
     h.port('top', 'radio', 'wifi', 2, 0, 0, 'radio-5g', virtual=True)
@@ -927,7 +947,7 @@ def ltap():
     # (scale_factor=0.10925 mm/px), placing ETH1 15.8 mm left of centre and
     # 7.3 mm below the front-face centre. LTE/WLAN are internal radios, not
     # external connectors, so their anchors are explicitly virtual.
-    brand = {'logo': (26, 9.0, 6.0), 'title': (26, -3.5, 3.2, 'l'), 'line': (26, -8.5, 77)}
+    brand = {'logo': (26, 9.0, 6.0), 'title': (32, -3.5, 3.2, 'l'), 'line': (32, -8.5, 77)}
     extras = [('usb', -38.0, -7.3, 'USB', -14.0),
               ('sim', 21.5, 3.0, '', 0), ('sim', 21.5, -1.0, '', 0), ('sim', 21.5, -5.0, '', 0),
               ('reset', -48.5, -4.0, '', 0),
@@ -1538,15 +1558,16 @@ def aruba_2930f():
         'rear_parts': [('iec', 170, 0)]}
 
 
-def _unifi_ap(prefix, W, H, model):
+def _unifi_ap(prefix, W, H, model, edge, ring):
     # Ceiling disc, diameter x height from techspecs; one RJ-45 uplink on the rim, mark in the centre of the face.
     brand = {'logo': (-17, 0, 8.0), 'title': (0, 0, 1, 'l'), 'line': None}
     return _ap(prefix, 'ubiquiti-ap', W, H, W, model, [(0, 0)], brand) | {
-        'round': True, 'round_logo': (0, 0, 46, 11), 'top': [('ring', 0, 0, W * .17, .5, 'ink_dim')]}
+        # side view on the tech specs page: the seam 8.2 of 35 mm (U6 Pro) and 13.6 of 46 mm (U7 Pro) above the back; front view: light ring 0.42 / 0.39 of the width
+        'round': True, 'round_logo': (0, 0, 46, 11), 'top': [], 'ap_profile': _dome(H, edge), 'ap_rings': [(ring, 2.2, 'led-blue')], 'underside': ('reset',)}
 
 
 def ubiquiti_u6_pro():
-    return _unifi_ap('ubiquiti-u6-pro', 197, 35, 'U6 Pro')
+    return _unifi_ap('ubiquiti-u6-pro', 197, 35, 'U6 Pro', 8.2, .42)
 
 
 def ubiquiti_u7_pro():
@@ -1557,7 +1578,7 @@ def ubiquiti_u7_pro():
         h.port('top', 'radio', 'wifi', i + 1, (i - 1) * 40, 0, name)
     h.port('rim', 'rj45', 'eth', 4, 0, 0, 'eth0', role='uplink')
     h.led('top', 'led_sys_status', 0, 0, kind='ring', colors=['white', 'blue'])
-    return _unifi_ap('ubiquiti-u7-pro', 206, 46, 'U7 Pro') | {'hooks': h.items}
+    return _unifi_ap('ubiquiti-u7-pro', 206, 46, 'U7 Pro', 13.6, .39) | {'hooks': h.items}
 
 
 SFF = (13.6, 70.0)      # face of a 2.5-inch drive carrier on edge: 24 of them fill a 2U front
@@ -1898,15 +1919,16 @@ def ruckus_icx8200():
 
 
 def ruckus_r770():
-    # Ceiling AP, 233 x 233 x 59 mm (datasheet). Ports sit on the housing's front wall: 100M-10G PoE uplink and a 1G port, status LED, reset.
-    brand = {'logo': (-100, 10.0, 5.6), 'title': (-100, -2.5, 3.4, 'l'), 'line': (-100, -8.0, -66)}
-    extras = [('led-green', 96, 12, 'STATUS', 5.0), ('reset', 96, -12, 'RST', -17.0)]
-    notes = [('text', 38, 5.2, 'PoE 10G', 1.4, 'c', 'ink_dim'), ('text', 62, 5.2, '1G', 1.4, 'c', 'ink_dim')]
-    # S4 hooks (preview): the datasheet photo shows two RJ-45 + DC jack + USB on the rim but does not say which RJ-45 is the 10G PoE port, so eth0/eth1 order is unconfirmed.
-    h = Hooks().port('front', 'rj45', 'eth', 1, 38, -4, 'eth0', 'rj45', role='uplink').port('front', 'rj45', 'eth', 2, 62, -4, 'eth1', 'rj45')
-    h.led('front', 'led_sys_status', 96, 12, w=5.0, h=5.0)
-    h.btn('front', 'btn_reset', 96, -12, action='reset')
-    return _ap('ruckus-r770', 'ruckus-ap', 233, 59, 233, 'R770', [(38, -4), (62, -4)], brand, extras, notes, chamfer=14.0) | {'hooks': h.items, 'hook_leds': True}
+    # Ceiling AP, 233 x 233 x 59 mm (datasheet). Product pictures on ruckusnetworks.com: a white cover with a flat top and a steep side on a dark base
+    # that narrows to the back, the status light in a window at the front edge of the top, the sockets in a row at one edge of the back.
+    # Which RJ-45 is the 10G PoE port, and where DC and USB lie in the row, is UNVERIFIED.
+    brand = {'logo': (0, 0, 8.0), 'title': (0, 0, 1, 'l'), 'line': None}
+    h = Hooks().port('bottom', 'rj45', 'eth', 1, -10, 0, 'eth0', 'rj45', role='uplink').port('bottom', 'rj45', 'eth', 2, 10, 0, 'eth1', 'rj45')
+    return _ap('ruckus-r770', 'ruckus-ap', 233, 59, 233, 'R770', [(-10, 0), (10, 0)], brand) | {
+        'squircle': 4.6, 'base_sw': 'blank-plate', 'port_panel_y': -56.0, 'underside': ('usb', 'dc'), 'round_logo': (0, 10, 78, 18), 'top': [],
+        'ap_profile': [[(.82, 0), (.90, 6), (.94, 14)], [(.965, 14), (.985, 15), (1, 22), (.995, 44), (.985, 48), (.962, 51)],
+                       [(.962, 51), (.90, 53.5), (.78, 56.2), (.62, 58.2), (.48, 59), (.46, 59)]],
+        'ap_marks': [(0, -107, 20, 5.0, 'jack-plastic'), (0, -107, 8, 1.8, 'led-green')], 'hooks': h.items}
 
 
 
@@ -2315,7 +2337,9 @@ def mimosa_b6x():
 def cambium_xv3():
     brand = {'logo': (-92, 8, 5.2), 'title': (-92, -3.5, 2.5, 'l'), 'line': None}
     return _ap('cambium-xv3', 'cambium', 235, 42, 235, 'XV3-8', [(-12, 0), (12, 0)], brand,
-               [('usb', 35, 0, 'USB 3', 8)], chamfer=28) | {'top_radome': True, 'top_led': (70, -70), 'underside': ('dc', 'usb')}
+               [('usb', 35, 0, 'USB 3', 8)], chamfer=52) | {  # product picture: corners of about 52 mm, the light bar 30 mm from the far edge, the round mark in the middle
+                   'ap_profile': _dome(42, 13, crown=.45, full=.9, back=.90, power=5), 'ap_marks': [(0, 87, 1.6, 26, 'led-blue')],
+                   'round_logo': (0, 0, 60, 14), 'top': [], 'underside': ('dc', 'usb')}
 
 
 # ---------------------------------------------------------------------------
@@ -2337,7 +2361,7 @@ def _r5b_round_ap(prefix, skin, diameter, height, model, port_count):
     return _ap(prefix, skin, diameter, height, diameter, model,
                _grid(port_count, -(port_count - 1) * 10, pitch=20, rows=1), brand) | {
         'round': True, 'round_logo': (0, 0, diameter * .34, max(10, diameter * .07)),
-        'top': [('ring', 0, 0, diameter * .35, .45, 'ink_dim')],
+        'top': [], 'ap_profile': _dome(height, height * .25), 'ap_rings': [(.42, 2.2, 'led-blue')],
     }
 
 
@@ -2345,7 +2369,9 @@ def _r5b_square_ap(prefix, skin, width, height, model, port_count, chamfer=24):
     brand = {'logo': (-width * .25, 0, min(8, width * .035)), 'title': (0, 0, 1, 'l'), 'line': None}
     return _ap(prefix, skin, width, height, width, model,
                _grid(port_count, -(port_count - 1) * 10, pitch=20, rows=1), brand,
-               chamfer=chamfer) | {'top_radome': True, 'top_led': (width * .30, -width * .30)}
+               chamfer=max(chamfer, width * .2)) | {  # no side view at hand: dome and corners are authored after the family (UNVERIFIED)
+        'ap_profile': _dome(height, height * .3, crown=.45, full=.9, back=.90, power=5), 'ap_marks': [(0, -width * .36, 4, 4, 'led-green')],
+        'round_logo': (0, 0, width * .3, width * .1), 'top': []}
 
 
 def fiberhome_an5506():
@@ -2574,8 +2600,8 @@ def airspan_airstrand2200():
 
 def samsung_mt6402():
     return _outdoor('samsung-mt6402', 'samsung', 410, 866, 102.9, 'MMU MT6402-48A',
-                    [('sfp', _grid(6, -54, pitch=22, rows=2, z=-380), 1)],
-                    [(-125, -380), (-95, -380), (95, -380), (125, -380)])
+                    [('sfp', _grid(6, -55, pitch=22, rows=1, z=-400), 1)],  # six fronthaul ports in one row at the lower end (two rows put three of them at the top)
+                    [(-140, -400), (-110, -400), (110, -400), (140, -400)])
 
 
 def mavenir_mr44ea():
@@ -2601,12 +2627,15 @@ def comba_cws4240():
 
 
 # `underside`: sockets the maker's sheet lists besides the RJ45s; which way they lie is UNVERIFIED
-def grandstream_gwn7660(): return _r5b_round_ap('grandstream-gwn7660', 'grandstream', 180.4, 40.8, 'GWN7660', 2) | {'underside': ('reset',)}
+def grandstream_gwn7660(): return _r5b_round_ap('grandstream-gwn7660', 'grandstream', 180.4, 40.8, 'GWN7660', 2) | {  # product pictures: a straight cone from the seam to a flat front of 2/3 of the width, a round plate in a groove with three lights
+    'underside': ('reset',), 'ap_profile': [[(.86, 0), (.965, 15.5), (.985, 17)], [(1, 17.6), (1, 19.4), (.985, 21.5), (.69, 39.2), (.66, 40.6), (.63, 40.8), (.62, 40.8)]],
+    'ap_rings': [(.555, 1.4, 'ear-edge')], 'ap_marks': [(49.3 * math.cos(math.radians(a)), 49.3 * math.sin(math.radians(a)), 4, 4, 'led-blue') for a in (90,)]}
 def engenius_ecw230(): return _r5b_square_ap('engenius-ecw230', 'engenius', 205, 33.2, 'ECW230', 1) | {'underside': ('dc', 'reset')}
 def araknis_an520(): return _r5b_round_ap('araknis-an520', 'araknis', 186.1, 39.5, 'AN-520-AP-I', 2) | {'underside': ('dc',)}
 def hikvision_3wap622(): return _r5b_square_ap('hikvision-3wap622', 'hikvision', 220, 39, 'DS-3WAP622E-SI', 1) | {'underside': ('dc',)}
 def peplink_ap_one_ax(): return _r5b_square_ap('peplink-ap-one-ax', 'peplink', 205, 32, 'AP One AX', 1) | {'underside': ('dc',)}
-def tenda_i27(): return _r5b_round_ap('tenda-i27', 'tenda', 176, 43.5, 'i27', 1) | {'underside': ('reset',)}
+def tenda_i27(): return _r5b_round_ap('tenda-i27', 'tenda', 176, 43.5, 'i27', 1) | {  # side view with sizes on the product page: seam 11 of 43.5 mm up, flat front of 0.31 of the width, light ring 0.40
+    'underside': ('reset',), 'ap_profile': _dome(43.5, 11, full=.35), 'ap_rings': [(.40, 2.4, 'led-blue')]}
 
 
 

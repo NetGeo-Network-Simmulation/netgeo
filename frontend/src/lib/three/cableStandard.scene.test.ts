@@ -135,3 +135,11 @@ describe('runs along the side of the rack', () => {
     disposeScene(built);
   }, 30_000);
 });
+
+it('a desk unit taller than its space stands on its shelf, not through it', async () => {
+  const opts = { racks: [bay('A', [dev('ap', 9, 1, 'switch', { chassisAsset: 'chassis-ruckus-r770', rackMounted: false, powerInlets: [] })], 'ac')], links: [] } as unknown as BuildOptions;
+  await Promise.all([loadAssetFamilies(assetFamiliesForScene(opts), read), loadBrandAssets(['chassis-ruckus-r770'] as never, read)]);
+  const built = buildScene(opts), shelf = built.root.getObjectByName('desk-shelf')!, plate = new THREE.Box3().setFromObject(shelf).min.y;
+  expect(built.registry.devices.ap!.group.getWorldPosition(new THREE.Vector3()).y - 0.059 / 2).toBeCloseTo(plate + 0.002, 3);
+  disposeScene(built);
+});

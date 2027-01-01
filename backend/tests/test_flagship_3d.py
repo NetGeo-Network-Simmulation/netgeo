@@ -53,7 +53,7 @@ FLAGSHIP = {
     # Batch 3 (25 Nov): MikroTik non-flagship SKUs verified on their own official panel images.
     "routers:mikrotik-e50ug": ("mikrotik/e50ug.glb", {"reset", "mode"}, 0),
     "cell-site:mikrotik-ltap-lte7-fwa": ("mikrotik/ltap-lte7-kit.glb", {"reset"}, 0),
-    "wireless-ap:mikrotik-cap-ax-wifi6": ("mikrotik/cap-ax.glb", set(), 0),
+    "wireless-ap:mikrotik-cap-ax-wifi6": ("mikrotik/cap-ax.glb", {"reset"}, 0),
     # Batch 4 (26 Nov): Cisco and Huawei panels measured on official product images.
     "switches:cisco-c9500-distribution": ("cisco/c9500-32c.glb", set(), 0),
     "switches:cisco-n9k-c93180yc-fx3-leaf": ("cisco/n93180yc-fx3.glb", set(), 0),
