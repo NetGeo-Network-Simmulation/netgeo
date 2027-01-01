@@ -16,7 +16,7 @@ import type { Cable, CableMedia, LinkModel, NodeKind, NodeModel, PowerFeed, Rack
 import type { DeviceType as CatalogEntry, InletType, ModuleType } from '@/api/client';
 import { frontPortList, IFACE_PORT } from '@/components/rack/portList';
 import { resolveDeviceType, type PortType as CatalogPortType } from '@/components/rack/deviceTypes';
-import { chassisFamilyForDeviceSlug } from './bootAssets';
+import { chassisFamilyForDeviceSlug, chassisFamilyForType, type ChassisFamily } from './bootAssets';
 import { emptyModuleFor, moduleAnchor } from './moduleAssets';
 import { DEFAULT_OUTLET_STANDARD } from './rackHardware';
 import {
@@ -28,6 +28,7 @@ import {
   type DeviceDef,
   type DeviceKind,
   type LinkDef,
+  type MountedDevice,
   type PortType,
   type PowerInletDef,
   type RackPowerDomain,
@@ -369,6 +370,11 @@ export function adaptTopology(
   const ordinalsByIface = new Map<string, number>();
   const devIdToKey = new Map<string, string>();
   const ifaceByDevPort = new Map<string, string>();
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+  const mounted = (topology.sites ?? []).filter((s) => shown.some((r) => r.site_id === s.id)).flatMap((s) => s.room?.mounts ?? []).flatMap((m): MountedDevice[] => {
+    const n = nodeById.get(m.id), type = n?.device_type_id ? deviceTypesById?.get(n.device_type_id) : undefined;
+    return n && !n.rack_id ? [{ id: n.id, name: n.name, chassisAsset: (type && chassisFamilyForType(type)) as ChassisFamily | undefined }] : [];
+  });
   for (const rack of shown) {
     const { devices, ordinals, ifaceByDevPort: devPorts } =
       adaptRackDevices(rack, nodes, deviceTypesById, modulesById, powerFeeds);
@@ -429,6 +435,7 @@ export function adaptTopology(
     const far = aIn ? bNode : aNode;
     if (aIn !== bIn && far.kind === 'cloud') links[links.length - 1]!.outside = far.name;
   }
+  // what hangs on the ceiling or a wall of a room is fed by the fixed cabling of the building: drawn without a cable record too
   // A cloud is the provider's side: nothing stands in the room for it, its line leaves through the wall. It is drawn without
   // a cable record as well, because no patch cord is ever planned to it.
   const drawn = new Set((topology.cables ?? []).map((c) => c.link_id));
@@ -436,17 +443,29 @@ export function adaptTopology(
     const ends = [nodeByIface.get(link.a_iface), nodeByIface.get(link.b_iface)];
     const near = ends.findIndex((n) => n && devIdToKey.has(n.id)), far = ends[1 - near];
     const ordinal = near < 0 ? undefined : ordinalsByIface.get(near ? link.b_iface : link.a_iface);
-    if (drawn.has(link.id) || far?.kind !== 'cloud' || ordinal === undefined || devIdToKey.has(far.id)) continue;
-    const here: [string, number] = [ends[near]!.id, ordinal], there: [string, number] = [far.id, 0];
+    const hangs = !!far && mounted.some((m) => m.id === far.id);
+    if (drawn.has(link.id) || (far?.kind !== 'cloud' && !hangs) || link.type === 'wireless' || ordinal === undefined || devIdToKey.has(far.id)) continue;
+    const here: [string, number] = [ends[near]!.id, ordinal], there: [string, number] = [far!.id, 0];
     links.push({ a: near ? there : here, b: near ? here : there, m: link.type === 'fiber' && ends[near]!.interfaces?.find((i) => i.id === (near ? link.b_iface : link.a_iface))?.type !== 'eth' ? 'os2' : 'cat6a', // an RJ45 jack never shows a fibre plug
-      live: !DEAD_LINK_STATUS.has(link.status ?? 'up'), outside: far.name });
+      live: !DEAD_LINK_STATUS.has(link.status ?? 'up'), outside: hangs ? undefined : far!.name });
     cableIds.push('');
   }
 
-  return { racks: bays, links, ifaceByDevPort, cableIds };
+  return { racks: bays, links, ifaceByDevPort, cableIds, mounted };
 }
 
 export const ENCLOSURE_KEYS = Object.keys(RACK_SPECS);
+
+/** The kinds of rack, as somebody chooses one. */
+export const ENCLOSURE_GROUPS: { label: string; hint: string; keys: string[] }[] = [
+  { label: 'Closed cabinet, 600 mm', hint: 'Doors and a lock; the usual server rack', keys: ENCLOSURE_KEYS.filter((k) => RACK_SPECS[k]!.door && !RACK_SPECS[k]!.outer && k !== 'outdoor-nema') },
+  { label: 'Wide cabinet', hint: 'Room for thick bundles beside the units', keys: ENCLOSURE_KEYS.filter((k) => RACK_SPECS[k]!.outer) },
+  { label: 'Open frame', hint: 'No doors or panels: cheaper, cooler, easy to reach; for a locked room', keys: ENCLOSURE_KEYS.filter((k) => RACK_SPECS[k]!.post) },
+  { label: 'Outdoor cabinet', hint: 'Weatherproof', keys: ['outdoor-nema'] },
+];
+/** Width x depth of a kind of rack, in millimetres. */
+export const enclosureSize = (key: string) => { const s = RACK_SPECS[key]!; return `${s.post ? s.post * 2 : s.outer ?? s.w} x ${s.post ? 747 : s.d} mm`; };
+export const enclosureName = (key: string) => RACK_SPECS[key]!.label.replace(/ \d+U.*| \(.*\)/, '');
 
 /**
  * NG-PH3D P3 §5: `Cable.length_m` is only ever set once, at creation

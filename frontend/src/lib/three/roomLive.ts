@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import type { SiteCooling } from '@/api/client';
-import { baseY, itemModel, modelId, type RoomItem, type RoomKind, type SiteRoom } from './roomPlan';
+import { baseY, itemModel, modelId, type RoomItem, type RoomKind, type RoomMount, type SiteRoom } from './roomPlan';
 
 /** What decides how the room is built. Switches, setpoints and ratings are not in it: they only change what the screens say. */
 export const roomShapeKey = (room: SiteRoom | null) =>
-  room ? JSON.stringify([room.width_m, room.depth_m, room.height_m, room.walls, room.items.map((i) => [i.id, i.kind, modelId(i), i.x, i.z, i.turn]), room.rows ?? [], room.floor_tile ?? '']) : '';
+  room ? JSON.stringify([room.width_m, room.depth_m, room.height_m, room.walls, room.items.map((i) => [i.id, i.kind, modelId(i), i.x, i.z, i.turn]), room.mounts ?? [], room.rows ?? [], room.floor_tile ?? '']) : '';
 
 /** Where each model shows its state: x and height of the display's middle, its size and how far it stands off the front, metres. */
 const SCREEN: Record<string, { x: number; y: number; w: number; h: number; out: number }> = {
@@ -104,6 +104,11 @@ export function roomScreens(items: readonly RoomItem[]): RoomScreens | null {
 }
 
 /** Camera pose straight in front of one item, a little from the side and above, with whatever stands before it cut away. */
+/** The camera in front of a device that hangs in the room: from below for the ceiling, from inside the room for a wall. */
+export function mountView(room: SiteRoom, m: RoomMount, aspect: number): { az: number; elev: number; span: number; cx: number; cy: number; cz: number; clear: number } {
+  const up = m.on === 'ceiling';
+  return { az: up ? (38 * Math.PI) / 180 : ((m.turn + 20) * Math.PI) / 180, elev: ((up ? -35 : 10) * Math.PI) / 180, span: Math.max(0.4, 0.5 / aspect), cx: m.x, cy: up ? room.height_m : m.up, cz: m.z, clear: 1.2 };
+}
 export function itemPose(item: RoomItem, aspect: number): { az: number; elev: number; span: number; cx: number; cy: number; cz: number; clear: number } {
   const s = itemModel(item), az = ((item.turn + 9) * Math.PI) / 180;
   return { az, elev: (6 * Math.PI) / 180, span: Math.max(s.h / 2 + 0.22, (s.w / 2 + 0.75) / aspect), cx: item.x, cy: s.h / 2 - 0.05 + baseY(item), cz: item.z, clear: Math.max(s.d / 2 + 0.2, 0.72) };

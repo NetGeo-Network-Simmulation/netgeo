@@ -27,7 +27,7 @@ beforeAll(async () => {
   }
   vi.spyOn(devicePacksApi, 'list').mockResolvedValue(manifests as never);
   invalidatePackAssetRegistry();
-  await loadRackAssets(['apc'], read);
+  await loadRackAssets(['apc', 'apc-wide', 'apc-open4'], read);
 }, 60_000);
 
 /** The real scene of these racks, and what is wrong with its cables. */
@@ -143,3 +143,28 @@ it('a desk unit taller than its space stands on its shelf, not through it', asyn
   expect(built.registry.devices.ap!.group.getWorldPosition(new THREE.Vector3()).y - 0.059 / 2).toBeCloseTo(plate + 0.002, 3);
   disposeScene(built);
 });
+
+describe('other kinds of rack', () => {
+  const links = [...[0, 1, 5, 11, 12, 17, 23, 30, 38, 46].map((k, i) => patch(k, 'sw2', k, i === 7 ? 'os2' : 'cat6a')), ...[2, 3, 20].map((k, i) => patch(k, 'srv', i))] as unknown as BuildOptions['links'];
+  it.each(['apc-wide', 'apc-open4'])('%s is cabled by the standard', async (enclosure) => {
+    expect(await faults({ racks: [{ ...bay('A', net.filter((d) => !/^dc/.test(d.id)), 'ac'), enclosure }], links })).toEqual([]);
+  }, 60_000);
+});
+
+it('an access point on the ceiling faces down, one on a wall faces into the room, and both get their cable from the rack', async () => {
+  const mounts = [{ id: 'up', on: 'ceiling', x: 1.5, z: 1.2, turn: 0, up: 2.7 }, { id: 'side', on: 'wall', x: -3, z: 0.5, turn: 90, up: 1.5 }] as const;
+  const opts = { racks: [bay('A', [dev('sw', 20, 1, 'switch', { ports: 24, ptype: 'rj45', powerInlets: [] })], 'ac')], floor: true, room: { width_m: 6, depth_m: 4.8, height_m: 2.7, walls: true, items: [], mounts },
+    mounted: mounts.map((m) => ({ id: m.id, name: m.id, chassisAsset: 'chassis-ruckus-r770' })), links: [patch(3, 'up', 0), patch(20, 'side', 0)] } as unknown as BuildOptions;
+  await Promise.all([loadAssetFamilies(assetFamiliesForScene(opts), read), loadBrandAssets(['chassis-ruckus-r770'] as never, read)]);
+  const built = buildScene(opts), face = (id: string) => { const o = built.root.getObjectByName(`room-mount-${id}`)!; return { y: new THREE.Vector3(0, 1, 0).applyQuaternion(o.quaternion).round().toArray().map((v) => v + 0), box: new THREE.Box3().setFromObject(o) }; };
+  expect(face('up').y).toEqual([0, -1, 0]);
+  expect(face('up').box.max.y).toBeCloseTo(2.7, 2);
+  expect(face('side').y).toEqual([1, 0, 0]);
+  expect(face('side').box.min.x).toBeCloseTo(-3, 2);
+  const ends = built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr')).map((c) => [c.curve.getPointAt(0), c.curve.getPointAt(1)].sort((a, b) => Math.hypot(b.x, b.z) - Math.hypot(a.x, a.z))[0]!);
+  expect(ends).toHaveLength(2);
+  expect(ends[0]!.distanceTo(new THREE.Vector3(1.5, 2.7, 1.2))).toBeLessThan(0.02);
+  expect(Math.abs(ends[1]!.x + 3)).toBeLessThan(0.03);
+  expect(Math.abs(ends[1]!.y - 1.6)).toBeLessThan(0.05);
+  disposeScene(built);
+}, 30_000);

@@ -59,7 +59,58 @@ RACKS = {
         perf=.85, perf_shape='hex', sides=False, casters=False, channels=False, rod=True,
         roof='strips',
     ),
+    'apc-wide': dict(
+        out='racks/apc-netshelter-sx-ar3150.glb', u=42, w=750.0, d=1070.0, h=1991.0, lane=600.0,
+        # V: AR3150 data sheet (mouser.com copy): 1991.4 x 750 x 1070 mm, black, casters, feet, sides; doors and roof as AR3100.
+        main=(26, 26, 28), dark=(58, 60, 64), main_rough=.55, main_metal=.35,
+        perf=.69, perf_shape='hex', sides=True, casters=True, channels=True, rod=False, roof='apc',
+    ),
+    'vertiv': dict(
+        out='racks/vertiv-vr3100.glb', u=42, w=600.0, d=1100.0, h=2000.0,
+        # V: VR rack selection guide SL-11367: 600 x 1100 x 2000 mm, RAL 7021, single front and split rear doors 77 % perforated, casters + feet, split sides.
+        main=(40, 42, 45), dark=(24, 25, 27), main_rough=.6, main_metal=.3,
+        perf=.77, perf_shape='hex', sides='split', casters=True, channels=True, rod=False, roof='apc',
+    ),
+    'vertiv-wide': dict(
+        out='racks/vertiv-vr3350.glb', u=42, w=800.0, d=1200.0, h=2000.0, lane=600.0,
+        # V: VR3350 submittal drawing: 42U x 800 x 1200 mm, two lift-off panels a side; the rest as VR3100.
+        main=(40, 42, 45), dark=(24, 25, 27), main_rough=.6, main_metal=.3,
+        perf=.77, perf_shape='hex', sides='split', casters=True, channels=True, rod=False, roof='apc',
+    ),
+    'cpi': dict(
+        out='racks/cpi-zetaframe-za12-a1000-71.glb', u=42, w=600.0, d=1000.0, h=2017.0,
+        # V: chatsworth.com ZA12-A1000-71 and the service parts cut sheet: 2017 x 600 x 1000 mm, black, no sides, single front and double rear door,
+        # 78 % perforated, casters + feet, top panel with sealed openings (their place is authored).
+        main=(28, 28, 30), dark=(54, 55, 58), main_rough=.55, main_metal=.35,
+        perf=.78, perf_shape='hex', sides=False, casters=True, channels=True, rod=False, roof='apc',
+    ),
+    'eaton': dict(
+        out='racks/eaton-re-42u-600-1000.glb', u=42, w=600.0, d=1000.0, h=2000.0,
+        # V: RE Series sheet: split sides with latches, doors front and rear. Share of the perforation UNVERIFIED (0.77 is the RS Series).
+        main=(30, 30, 32), dark=(56, 57, 60), main_rough=.55, main_metal=.35,
+        perf=.77, perf_shape='hex', sides='split', casters=True, channels=True, rod=False, roof='apc',
+    ),
+    'hpe': dict(
+        out='racks/hpe-g2-enterprise-p9k37a.glb', u=42, w=600.0, d=1075.0, h=2015.0,
+        # V: QuickSpecs a00002907enw: 42U 600 x 1075 mm (P9K37A). Perforation, sides and openings UNVERIFIED, drawn after the other cabinets.
+        main=(44, 45, 48), dark=(26, 27, 29), main_rough=.55, main_metal=.35,
+        perf=.70, perf_shape='hex', sides=True, casters=True, channels=True, rod=False, roof='apc',
+    ),
+    'dell': dict(
+        out='racks/dell-4210.glb', u=42, w=600.0, d=1200.0, h=2010.0,
+        # Envelope as in RACK_SPECS; perforation, sides and openings UNVERIFIED.
+        main=(30, 31, 33), dark=(56, 57, 60), main_rough=.55, main_metal=.35,
+        perf=.70, perf_shape='hex', sides=True, casters=True, channels=True, rod=False, roof='apc',
+    ),
+    'apc-open4': dict(
+        out='racks/apc-open-frame-ar203a.glb', u=44, w=600.0, d=1000.0, h=2130.0, open=True, lane=711.0,
+        # V: AR203A page and data sheet: 44U, 2130 x 600 x 747 mm, black, square holes, 907 kg. Picture: four posts with a broad face that carries the
+        # holes near its inner edge, cross bars front and back at top and bottom, lighter bars along the sides. `d` is the floor the app keeps for it:
+        # the 747 mm frame, 93 mm for cables in front and 160 mm for the power strips behind. The side plates for cables are authored.
+        main=(24, 24, 26), dark=(54, 55, 58), main_rough=.5, main_metal=.4,
+    ),
 }
+RAIL_ROWS = 52             # the rail texture numbers this many units; a rack shows the lower part of it
 
 
 # --------------------------------------------------------------------------- textures / materials
@@ -85,11 +136,10 @@ def _image(name, w, h, pixels):
     return img
 
 
-def rail_image(u):
+def rail_image(u=RAIL_ROWS, zinc=(.69, .71, .72, 1.0), ink=(.06, .06, .07, 1.0)):
     """Zinc flange, square EIA holes (alpha 0), a 7 mm tall number beside the middle hole of every U (1 = bottom)."""
     s = PX_U / RU
     w, h = RAIL_W_PX, PX_U * u
-    zinc, ink = (.69, .71, .72, 1.0), (.06, .06, .07, 1.0)
     hole_rows = set()
     for o in HOLE_OFFS:
         c = o * s
@@ -270,7 +320,10 @@ def _empty(name, loc, **extras):
 # --------------------------------------------------------------------------- the rack
 def build(key, out):
     s = RACKS[key]
+    if s.get('open'):
+        return build_open(key, out)
     w, d, h, u = s['w'], s['d'], s['h'], s['u']
+    cw = s.get('lane', w)                        # cables, power strips and roof openings keep the places of a 600 mm cabinet
     fx.release()
     pivots_obj.clear()
     P = Parts()
@@ -300,7 +353,7 @@ def build(key, out):
         for face_y, want, flip in ((ry - 1.0, (0, -1, 0), False), (ry + 1.0, (0, 1, 0), True)):
             P.quad('shell', 'rail', [(x0, face_y, z0), (x1, face_y, z0), (x1, face_y, z1), (x0, face_y, z1)], want,
                    lambda v, x0=x0, z0=z0, flip=flip: ((1 - (v.x - x0) / FLANGE_W) if flip else (v.x - x0) / FLANGE_W,
-                                                       (v.z - z0) / rail_h))
+                                                       (v.z - z0) / (RAIL_ROWS * RU)))
         web_x = cx + sx * (FLANGE_W / 2 - 1.0)
         P.box('shell', 'rail', (web_x, ry + web_dir * 11.0, (z0 + z1) / 2), (2.0, 20.0, rail_h))
         for zz in (z0 - 17.0, z1 + 17.0):
@@ -312,14 +365,18 @@ def build(key, out):
     chan_y = door_in - post_d - 20.0
     for sx in (-1, 1):
         if s['channels']:
-            P.box('shell', 'dark', (sx * (fw - 30.0), chan_y, RAIL_Z0 + rail_h / 2), (40.0, 40.0, rail_h), bevel=2.5)
+            P.box('shell', 'dark', (sx * (fw - w / 2 + cw / 2 - 30.0), chan_y, RAIL_Z0 + rail_h / 2), (40.0, 40.0, rail_h), bevel=2.5)
+        if cw < w:                               # what carries the channel and the cable manager in a wide cabinet
+            for zz in (200.0, h / 2, h - 200.0):
+                for y0 in (chan_y, -(d / 2 - 150.0)):
+                    P.box('shell', 'dark', (sx * (cw / 2 - 10 + fw - post_w) / 2, y0, zz), (fw - post_w - cw / 2 + 10, 3.0, 40.0), bevel=.6)
 
     # roof with real cable openings + brush halves that leave an 18 mm cable gap
     holes = []
     if s['roof'] == 'apc':
         # Rear-corner brush entries. Slot zero is the aperture rack3d.ts routes
         # every top-exit cable through; Blender -Y is the runtime +Z front.
-        slots = [(w / 2 - 160, d / 2 - 200, 240, 130), (-(w / 2 - 160), d / 2 - 200, 240, 130)]
+        slots = [(cw / 2 - 160, d / 2 - 200, 240, 130), (-(cw / 2 - 160), d / 2 - 200, 240, 130)]
         holes = slots
     else:  # 'strips': side cable entry via brush strips across the entire depth
         holes = [(sx * (w / 2 - 130), 0, 210, 2 * door_in - 120) for sx in (-1, 1)]
@@ -349,7 +406,9 @@ def build(key, out):
     # side panels (V: removable, locking); Rittal ships without side panels. Latch hardware stays inside the w envelope.
     if s['sides']:
         for sx in (-1, 1):
-            P.box('shell', 'main', (sx * (w / 2 - 4.4), 0, h / 2), (7.2, 2 * door_in - 8, h - 70), bevel=2, segs=2)
+            halves = ((h / 4 + 16.75, h / 2 - 36.5), (h * 3 / 4 - 16.75, h / 2 - 36.5)) if s['sides'] == 'split' else ((h / 2, h - 70),)
+            for zc, tall in halves:
+                P.box('shell', 'main', (sx * (w / 2 - 4.4), 0, zc), (7.2, 2 * door_in - 8, tall), bevel=2, segs=2)
             ly = -door_in + 45
             P.box('shell', 'dark', (sx * (w / 2 - 1.5), ly, h / 2 + 150), (3.0, 30, 78), bevel=1.2)      # lock escutcheon
             P.cyl('shell', 'dark', (sx * (w / 2 - 1.5), ly, h / 2 + 168), 8, 3, axis='x')               # key cylinder
@@ -424,7 +483,7 @@ def build(key, out):
     mats = {
         'main': _material(f'{key}-main', s['main'], s['main_rough'], s['main_metal']),
         'dark': _material(f'{key}-dark', s['dark'], .55, .45),
-        'rail': _material(f'{key}-rail', (176, 180, 184), .45, .55, image=rail_image(u), double=False),
+        'rail': _material(f'{key}-rail', (176, 180, 184), .45, .55, image=rail_image(), double=False),
         'door': _material(f'{key}-door', s['main'], .55, .35, image=perf, double=True, cutoff=0.1),
     }
     for g in pivots:
@@ -437,11 +496,61 @@ def build(key, out):
                            ru_centers_mm=[round(c, 3) for c in centres], hole_pitch_mm=[15.875, 15.875, 12.7],
                            hole_mm=HOLE_SQ, front=name.startswith('rail_f')))
     for sx, tag in ((-1, 'l'), (1, 'r')):
-        objs.append(_empty(f'pdu_mount_{tag}', (sx * (fw - 30.0), chan_y, RAIL_Z0 + rail_h / 2), height_mm=rail_h,
+        objs.append(_empty(f'pdu_mount_{tag}', (sx * (fw - w / 2 + cw / 2 - 30.0), chan_y, RAIL_Z0 + rail_h / 2), height_mm=rail_h,
                            has_channel=bool(s['channels'])))
     for i, (cx, cy, ww, dd) in enumerate(holes):
         objs.append(_empty(f'roof_entry_{i}', (cx, cy, h), w_mm=ww, d_mm=dd))
     _export(objs, os.path.join(out) if os.path.isabs(out) else out)
+
+
+def build_open(key, out):
+    """Four-post open frame: posts, cross bars and side bars, rails on the same planes as in a cabinet, no doors and no panels."""
+    s = RACKS[key]
+    w, d, h, u, lane = s['w'], s['d'], s['h'], s['u'], s['lane']
+    fx.release()
+    pivots_obj.clear()
+    P, rail_h = Parts(), u * RU
+    front, rear = -(d / 2 - FRONT_RAIL_OFF), d / 2 - REAR_RAIL_OFF   # the faces units are screwed to
+    x_in, x_out, deep = HOLE_X - FLANGE_W / 2, w / 2, 48.0
+    rails = {}
+    for name, sx, ry, back in (('rail_fl', -1, front, 1), ('rail_fr', 1, front, 1), ('rail_rl', -1, rear, -1), ('rail_rr', 1, rear, -1)):
+        cx = sx * HOLE_X
+        x0, x1 = cx - FLANGE_W / 2, cx + FLANGE_W / 2
+        for face_y, want, flip in ((ry - back * 1.0, (0, -back, 0), False), (ry + back * 1.0, (0, back, 0), True)):
+            P.quad('shell', 'rail', [(x0, face_y, RAIL_Z0), (x1, face_y, RAIL_Z0), (x1, face_y, RAIL_Z0 + rail_h), (x0, face_y, RAIL_Z0 + rail_h)], want,
+                   lambda v, x0=x0, flip=flip != (back < 0): ((1 - (v.x - x0) / FLANGE_W) if flip else (v.x - x0) / FLANGE_W, (v.z - RAIL_Z0) / (RAIL_ROWS * RU)))
+        # the folded post: a broad face beside the holes, its outer side, and a lip at the back
+        x_mid = HOLE_X + FLANGE_W / 2
+        P.box('shell', 'main', (sx * (x_mid + x_out) / 2, ry + back * 1.25, h / 2), (x_out - x_mid, 2.5, h), bevel=.6)
+        P.box('shell', 'main', (sx * (x_out - 1.25), ry + back * deep / 2, h / 2), (2.5, deep, h), bevel=.6)
+        P.box('shell', 'main', (sx * (x_out - 9), ry + back * (deep - 1.25), h / 2), (18, 2.5, h), bevel=.6)
+        for z0, z1 in ((0, RAIL_Z0), (RAIL_Z0 + rail_h, h)):             # above and below the holes the face is whole
+            P.box('shell', 'main', (cx, ry + back * 1.25, (z0 + z1) / 2), (FLANGE_W, 2.5, z1 - z0))
+        for zz in (26.0, h - 26.0):                                       # bolts of the cross bars
+            for bx in (x_out - 18, x_out - 42):
+                P.cyl('shell', 'dark', (sx * bx, ry - back * 1.6, zz), 5.5, 3.2, axis='y', n=6)
+        rails[name] = (cx, ry)
+    for ry, back in ((front, 1), (rear, -1)):
+        for zz, tall in ((RAIL_Z0 / 2 - 2, RAIL_Z0 - 6), (h - 47, 92)):   # cross bars, folded to an angle
+            P.box('shell', 'main', (0, ry + back * 1.25, zz), (2 * x_in + 2, 2.5, tall), bevel=.6)
+            P.box('shell', 'main', (0, ry + back * 20, zz + (tall / 2 - 1.25) * (1 if zz > h / 2 else -1)), (2 * x_in + 2, 38, 2.5), bevel=.6)
+    for sx in (-1, 1):
+        for zz in (36.0, h - 42.0):                                       # side bars between the posts
+            P.box('shell', 'main', (sx * (x_out - 4), (front + rear) / 2, zz), (2.5, rear - front - 2 * deep + 12, 64), bevel=.6)
+            P.box('shell', 'main', (sx * (x_out - 16), (front + rear) / 2, zz + (31 if zz > h / 2 else -31)), (24, rear - front - 2 * deep + 12, 2.5), bevel=.6)
+        # cable manager at the side of the front post: back plate with the trough the app draws in front of it, held at four heights
+        P.box('shell', 'main', (sx * (x_out + lane / 2 - 12) / 2, front + 127, RAIL_Z0 + rail_h / 2), (lane / 2 - 12 - x_out, 2.0, rail_h - 90), bevel=.5)
+        for k in range(4):
+            zz = 160 + k * (h - 320) / 3
+            P.box('shell', 'dark', (sx * (x_out - 2), front + 87, zz), (3.0, 82, 26), bevel=.8)
+            P.box('shell', 'dark', (sx * (lane / 2 - 78), rear + 17, zz), (60, 34, 4), bevel=.8)   # arm of the power strip
+    mats = {'main': _material(f'{key}-main', s['main'], s['main_rough'], s['main_metal']), 'dark': _material(f'{key}-dark', s['dark'], .55, .45),
+            'rail': _material(f'{key}-rail', s['main'], s['main_rough'], s['main_metal'], image=rail_image(zinc=(*(c / 255 for c in s['main']), 1.0), ink=(.75, .76, .77, 1.0)))}
+    objs = P.finish(mats, {})
+    for name, (cx, ry) in rails.items():
+        objs.append(_empty(name, (cx, ry, RAIL_Z0), ru_count=u, ru_pitch_mm=RU, ru_centers_mm=[round(RAIL_Z0 + (k - .5) * RU, 3) for k in range(1, u + 1)],
+                           hole_pitch_mm=[15.875, 15.875, 12.7], hole_mm=HOLE_SQ, front=name.startswith('rail_f')))
+    _export(objs, out)
 
 
 def _export(objs, path):

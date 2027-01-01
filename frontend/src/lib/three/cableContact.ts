@@ -19,6 +19,8 @@ export interface SolidCable {
   /** Already final: others give way to it. */
   fixed?: boolean;
   /** A closed coil: no plug ends to hold. */
+  /** A patch cord, which the standard lets bend to 0.7 of its radius where it touches another (cableStandard.ts). */
+  soft?: boolean;
   coil?: boolean;
 }
 /** The box a point of a cable may be moved about in: [x0, y0, z0, x1, y1, z1]; null = nothing solid near it. */
@@ -101,7 +103,7 @@ function unbend(c: Chain, u: Float64Array, rounds: number): boolean {
 /** Returns the curves in the same order, new ones where a cable had to give way. */
 export function solidCables(cables: readonly SolidCable[], passes = 120, limit?: Limit): THREE.Curve<THREE.Vector3>[] {
   // a scene is rebuilt whenever a model arrives or a device is renamed: cables that did not move keep the answer they had
-  const id = passes + '|' + cables.map((c) => [c.radiusM, c.minBendM, c.holdM, c.fixed, c.coil, ...Array.from({ length: 17 }, (_, i) => c.curve.getPoint(i / 16).toArray().map((v) => v.toFixed(5)))].join()).join('|');
+  const id = passes + '|' + cables.map((c) => [c.radiusM, c.minBendM, c.holdM, c.fixed, c.coil, c.soft, ...Array.from({ length: 17 }, (_, i) => c.curve.getPoint(i / 16).toArray().map((v) => v.toFixed(5)))].join()).join('|');
   const known = answers.get(id);
   if (known) return known;
   const answer = partCables(cables, passes, limit);
@@ -136,14 +138,22 @@ function partCables(cables: readonly SolidCable[], passes: number, limit?: Limit
   const cell = 2 * Math.max(...chains.map((c) => c.r)) + STEP + 0.003;
   let pairs: number[] = [];
   const a2 = (x: Float64Array, i: number, y: Float64Array, j: number) => ((x[i]! + x[i + 3]! - y[j]! - y[j + 3]!) / 2) ** 2 + ((x[i + 1]! + x[i + 4]! - y[j + 1]! - y[j + 4]!) / 2) ** 2 + ((x[i + 2]! + x[i + 5]! - y[j + 2]! - y[j + 5]!) / 2) ** 2;
+  // the list of neighbours reaches 5 mm further than they touch, so it holds until some cable has moved nearly half of that
+  const seen = chains.map((c) => new Float64Array(c.x.length));
+  const moved = () => chains.some((c, k) => { if (c.fixed) return false; const s = seen[k]!; for (let i = 0; i < s.length; i += 3) if ((c.x[i]! - s[i]!) ** 2 + (c.x[i + 1]! - s[i + 1]!) ** 2 + (c.x[i + 2]! - s[i + 2]!) ** 2 > 0.0023 ** 2) return true; return false; });
+  const size = 1 << Math.ceil(Math.log2(Math.max(64, total * 2))), head = new Int32Array(size), tail = new Int32Array(size), next = new Int32Array(total), at3 = new Int32Array(total * 3);
+  const bucket = (i: number, j: number, k: number) => (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791)) & (size - 1);
   const near = () => {
+    chains.forEach((c, k) => seen[k]!.set(c.x));
     pairs = [];
-    const grid = new Map<number, number[]>(), key = (i: number, j: number, k: number) => (i + 5000) * 1e8 + (j + 5000) * 1e4 + (k + 5000);
+    // a hash table in flat arrays: every bucket is a chain of capsules in the order they came
+    head.fill(-1);
     for (let g = 0; g < total; g++) {
       const c = chains[owner[g]!]!, i = (g - first[owner[g]!]!) * 3;
-      const cx = Math.floor((c.x[i]! + c.x[i + 3]!) / 2 / cell), cy = Math.floor((c.x[i + 1]! + c.x[i + 4]!) / 2 / cell), cz = Math.floor((c.x[i + 2]! + c.x[i + 5]!) / 2 / cell);
+      const cx = at3[g * 3] = Math.floor((c.x[i]! + c.x[i + 3]!) / 2 / cell), cy = at3[g * 3 + 1] = Math.floor((c.x[i + 1]! + c.x[i + 4]!) / 2 / cell), cz = at3[g * 3 + 2] = Math.floor((c.x[i + 2]! + c.x[i + 5]!) / 2 / cell);
       for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
-        for (const h of grid.get(key(cx + dx, cy + dy, cz + dz)) ?? []) {
+        for (let h = head[bucket(cx + dx, cy + dy, cz + dz)]!; h >= 0; h = next[h]!) {
+          if (at3[h * 3] !== cx + dx || at3[h * 3 + 1] !== cy + dy || at3[h * 3 + 2] !== cz + dz) continue;
           const o = chains[owner[h]!]!;
           if (o.fixed && c.fixed) continue;
           if (o === c && (c.coil || g - h < 14)) continue; // neighbours along one cable always touch; a coil is wound without overlap
@@ -151,14 +161,16 @@ function partCables(cables: readonly SolidCable[], passes: number, limit?: Limit
           if (far < (Math.hypot(c.r + o.r, STEP) + 0.005) ** 2) pairs.push(h, g);
         }
       }
-      const own = key(cx, cy, cz), list = grid.get(own);
-      if (list) list.push(g); else grid.set(own, [g]);
+      const own = bucket(cx, cy, cz);
+      next[g] = -1;
+      if (head[own]! < 0) head[own] = g; else next[tail[own]!] = g;
+      tail[own] = g;
     }
   };
   const at = { s: 0, t: 0 }, u = new Float64Array((Math.max(...chains.map((c) => c.n)) + 1) * 3);
   let walled = chains.some((c) => c.walls);
   for (let pass = 0; pass < passes; pass++) {
-    if (pass % 6 === 0) near();
+    if (!pass || (pass % 3 === 0 && moved())) near();
     let worst = 0;
     for (let q = 0; q < pairs.length; q += 2) {
       const ka = owner[pairs[q]!]!, kb = owner[pairs[q + 1]!]!, a = chains[ka]!, b = chains[kb]!, i = pairs[q]! - first[ka]!, j = pairs[q + 1]! - first[kb]!, p = i * 3, v = j * 3;
@@ -196,6 +208,7 @@ function partCables(cables: readonly SolidCable[], passes: number, limit?: Limit
   return chains.map((c, k) => {
     if (!c.moved || c.fixed) return same[k]!;
     if (c.bend >= 0.03 && unbend(c, u, 60) && unbend(c, u, 1)) for (let i = 0; i < c.x.length; i++) c.x[i] = c.from[i]! + (c.x[i]! - c.from[i]!) * 0.5; // twinax and mains cords: the bend limit has the last word, soft patch cords just give way
+    if (cables[k]!.soft && c.bend && c.bend < 0.03) { const least = c.bend; c.bend = least * 0.7; for (let k = 0; k < 4 && unbend(c, u, 15); k++); c.bend = least; } // a soft cord gives way where it touches, but not below what it can take
     let far = 0;
     for (let i = 0; i < (c.n + 1) * 3; i++) { u[i] = c.x[i]! - c.from[i]!; far = Math.max(far, Math.abs(u[i]!)); }
     if (far < 1e-4) return same[k]!;

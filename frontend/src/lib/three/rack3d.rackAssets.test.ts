@@ -23,7 +23,10 @@ const scene = () => ({
 });
 
 // Vendor outer envelopes (mm): APC AR3100 1991x600x1070; Rittal TS IT 5508.110 H1 1998.5 / 597 / T1 1024 (ledger research/rack-real-models-2026-10-31.md)
-const V = { apc: [600, 1991, 1070], rittal: [597, 1998.5, 1024] } as const;
+const V = {
+  apc: [600, 1991, 1070], rittal: [597, 1998.5, 1024], 'apc-wide': [750, 1991, 1070], vertiv: [600, 2000, 1100], 'vertiv-wide': [800, 2000, 1200],
+  cpi: [600, 2017, 1000], eaton: [600, 2000, 1000], hpe: [600, 2015, 1075], dell: [600, 2010, 1200],
+} as const;
 
 describe('rack GLB shells', () => {
   it('device placement is identical with and without the GLB shell', async () => {
@@ -41,7 +44,7 @@ describe('rack GLB shells', () => {
     disposeScene(built);
   });
 
-  for (const key of ['apc', 'rittal'] as const) {
+  for (const key of Object.keys(V) as (keyof typeof V)[]) {
     describe(key, () => {
       it('body envelope matches the vendor dimensions within 1 mm', async () => {
         await loadRackAssets([key], nodeFetch);
@@ -57,7 +60,7 @@ describe('rack GLB shells', () => {
         expect(Math.abs(size[1]! - h)).toBeLessThanOrEqual(1);
         expect(Math.abs(size[2]! - d)).toBeLessThanOrEqual(1);
         expect(Math.abs(box.min.y)).toBeLessThanOrEqual(0.001);
-        expect(RACK_SPECS[key]).toMatchObject({ w, h, d });
+        expect([RACK_SPECS[key]!.outer ?? RACK_SPECS[key]!.w, RACK_SPECS[key]!.h, RACK_SPECS[key]!.d]).toEqual([w, h, d]);
       });
 
       it('exposes the named interaction nodes, rails on the runtime EIA planes', async () => {
@@ -97,7 +100,7 @@ describe('rack GLB shells', () => {
 
   it('perforated doors use alpha-to-coverage, so they read the same open mesh at every zoom (RC4 F13)', async () => {
     await loadRackAssets(Object.keys(RACK_ASSET_URLS), nodeFetch);
-    for (const key of Object.keys(RACK_ASSET_URLS)) {
+    for (const key of Object.keys(V)) {
       const doors: THREE.MeshStandardMaterial[] = [];
       getRackAsset(key)!.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
@@ -147,11 +150,27 @@ describe('rack GLB shells', () => {
     disposeScene(built);
   });
 
-  it('a rack with another U count keeps the procedural shell (no model for that SKU)', async () => {
-    await loadRackAssets(['apc'], nodeFetch);
-    const built = buildScene({ racks: [{ key: 'A', enclosure: 'apc', ruHeight: 24, devices: [] }], links: [] });
-    expect(built.root.getObjectByName('rack-shell-apc')).toBeUndefined();
-    expect(built.root.getObjectByName('rack-frame-merged')).toBeDefined();
+  it.each([['apc', 12], ['apc', 24], ['apc', 48], ['rittal', 24], ['apc-open4', 20]] as const)('a %s rack of %i units is the same model cut to length', async (key, ru) => {
+    await loadRackAssets([key], nodeFetch);
+    const own = getRackAsset(key)!, cut = getRackAsset(key, ru)!, grow = (ru - RACK_SPECS[key]!.u) * U;
+    const boxOf = (g: THREE.Object3D, name?: RegExp) => { const b = new THREE.Box3(); g.updateMatrixWorld(true); g.traverse((o) => { if (o instanceof THREE.Mesh && !/^(casters|feet)__/.test(o.name) && (!name || name.test(o.name))) b.expandByObject(o); }); return b; };
+    const a = boxOf(own), b = boxOf(cut);
+    expect(Math.abs(b.max.y - a.max.y - grow)).toBeLessThan(0.0015); // the boxes of the packed model are a millimetre loose
+    for (const axis of ['x', 'z'] as const) { expect(Math.abs(b.max[axis] - a.max[axis])).toBeLessThan(0.0015); expect(Math.abs(b.min[axis] - a.min[axis])).toBeLessThan(0.0015); }
+    expect(cut.getObjectByName('rail_fl')!.userData.ru_centers_mm).toHaveLength(ru);
+    // the numbers on the rail stay with their units: the texture runs on at the same pace
+    const pace = (g: THREE.Object3D) => { let top = 0, v = 1; g.traverse((o) => { if (!(o instanceof THREE.Mesh) || !/__rail$/.test(o.name)) return; const uv = o.geometry.getAttribute('uv'); for (let i = 0; i < uv.count; i++) if (Math.abs(uv.getY(i) - 0.5) > 1e-3) v = Math.min(v, uv.getY(i)); /* 0.5: plain sides */ top = new THREE.Box3().setFromObject(o).max.y; }); return (1 - v) / (top - 0.055); };
+    expect(pace(cut)).toBeCloseTo(pace(own), 2);
+    if (key !== 'apc-open4') { // every door fits its own frame
+      const door = boxOf(cut, /^door_front__/), was = boxOf(own, /^door_front__/);
+      expect(Math.abs(door.min.y - was.min.y)).toBeLessThan(0.0015);
+      expect(Math.abs(door.max.y - was.max.y - grow)).toBeLessThan(0.0015);
+    }
+  });
+
+  it('wide cabinets stand as far apart as they are wide', async () => {
+    const built = buildScene({ racks: [{ key: 'A', enclosure: 'apc-wide', devices: [] }, { key: 'B', enclosure: 'vertiv-wide', devices: [] }], links: [] });
+    expect(built.registry.racks.B!.x - built.registry.racks.A!.x).toBeCloseTo(0.375 + 0.1 + 0.4, 5);
     disposeScene(built);
   });
 });

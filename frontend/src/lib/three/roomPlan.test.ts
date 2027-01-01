@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { ROOM_MODELS, defaultRoom, draggedTo, footprint, freeSpot, itemProblem, type RoomItem, type RoomKind, type SiteRoom } from './roomPlan';
+import { ROOM_MODELS, defaultRoom, draggedTo, footprint, freeSpot, itemProblem, type RoomItem, type RoomKind, type SiteRoom, freeMount, mountProblem, onSurface, type RoomMount } from './roomPlan';
 
 const row = { w: 1.2, d: 1.07 };
 const fill = (kinds: RoomKind[]): SiteRoom => kinds.reduce((room, kind, k) => {
@@ -49,5 +49,26 @@ describe('room plan', () => {
   });
   it('drags on the 0.05 m grid', () => {
     expect(draggedTo({ x: 1.456, z: -0.5 }, 0, 0.12)).toEqual({ x: 1.45, z: -0.4 });
+  });
+});
+
+describe('devices on the ceiling and the walls', () => {
+  const room = { ...defaultRoom({ w: 0.6, d: 1.07 }), width_m: 6, depth_m: 4.8 };
+  it('spreads them over the ceiling: one in the middle, the next ones away from it', () => {
+    const mounts: RoomMount[] = [];
+    for (const id of ['a', 'b', 'c', 'd']) mounts.push(freeMount({ ...room, mounts }, id, 'ceiling')!);
+    expect([mounts[0]!.x, mounts[0]!.z].every((v) => Math.abs(v) < 0.31)).toBe(true);
+    for (const [i, m] of mounts.entries()) for (const o of mounts.slice(i + 1)) expect(Math.hypot(m.x - o.x, m.z - o.z)).toBeGreaterThan(1.4);
+    expect(mounts.every((m) => mountProblem({ ...room, mounts }, m) === null)).toBe(true);
+  });
+  it('keeps a device on its wall, whichever way it is dragged', () => {
+    const m = onSurface(room, { id: 'a', on: 'wall', x: 9, z: 1.23, turn: 270, up: 9 });
+    expect(m).toMatchObject({ x: 3, z: 1.25, up: 2.4 });
+    expect(onSurface(room, { ...m, on: 'ceiling', x: -9 }).x).toBe(-2.7);
+  });
+  it('says when two hang on top of each other', () => {
+    const a: RoomMount = { id: 'a', on: 'ceiling', x: 0, z: 0, turn: 0, up: 2.7 }, b = { ...a, id: 'b', x: 0.2 };
+    expect(mountProblem({ ...room, mounts: [a, b] }, a)).toContain('too close');
+    expect(mountProblem({ ...room, mounts: [a, { ...b, on: 'wall' as const }] }, a)).toBeNull();
   });
 });

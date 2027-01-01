@@ -11,23 +11,23 @@ const read = async (u: string) => { const b = await readFile(path.resolve(__dirn
 const MANAGER = 'chassis-panduit-wmpfse', SWITCH = 'chassis-cisco-c9300-48p-nm8x', CELL = 0.02;
 
 /** Every triangle of the real cabinet and cable managers against every point of every data cable. */
-it('no data cable goes through a post, a rail, a ring or the fingers of a cable manager', async () => {
+it.each(['apc', 'apc-wide', 'vertiv-wide', 'apc-open4'])('%s: no data cable goes through a post, a rail, a ring or the fingers of a cable manager', async (enclosure) => {
   const pack = JSON.parse(await readFile(path.resolve(__dirname, '../../../../network/devices/packs/switches/manifest.json'), 'utf8'));
   vi.spyOn(devicePacksApi, 'list').mockResolvedValue([{ ...pack, enabled: true }]);
   invalidatePackAssetRegistry();
-  await loadRackAssets(['apc'], read);
+  await loadRackAssets([enclosure], read);
   await loadBrandAssets([MANAGER, SWITCH] as never, read);
   expect(getVisualChassis(SWITCH as never)).toBeDefined(); // with its real sockets, not the generic layout
   const dev = (id: string, u: number, kind: DeviceDef['kind'], ports: number, chassisAsset?: string) => ({ id, u, h: 1, kind, brand: 'T', model: 'T', accent: 0, chassis: 0, ports, ptype: 'rj45', chassisAsset }) as DeviceDef;
   const built = buildScene({
-    racks: [{ key: 'A', enclosure: 'apc', devices: [dev('m1', 39, 'duct', 0, MANAGER), dev('sw', 38, 'switch', 48, SWITCH), dev('m2', 36, 'duct', 0, MANAGER)] }, { key: 'B', enclosure: 'apc', devices: [dev('far', 20, 'switch', 48)] }],
+    racks: [{ key: 'A', enclosure, devices: [dev('m1', 39, 'duct', 0, MANAGER), dev('sw', 38, 'switch', 48, SWITCH), dev('m2', 36, 'duct', 0, MANAGER)] }, { key: 'B', enclosure, devices: [dev('far', 20, 'switch', 48)] }],
     links: [...Array.from({ length: 12 }, (_, k) => k), 12, 17, 23, 30, 38, 46, 47].map((k, i) => ({ a: ['sw', k], b: ['far', i], m: i === 7 ? 'os2' : 'cat6a', live: false })),
   } as BuildOptions);
   built.root.updateMatrixWorld(true);
   const rack = built.registry.racks.A!, grid = new Map<string, { p: THREE.Vector3; r: number; name: string }[]>(), at = (v: number) => Math.floor(v / CELL);
   for (const c of built.registry.cables.filter((q) => q.routePoints)) {
     for (const p of c.curve.getSpacedPoints(Math.ceil(c.length / 0.004))) {
-      if (Math.abs(p.x - rack.x) > 0.35) continue;
+      if (Math.abs(p.x - rack.x) > 0.42) continue;
       const k = `${at(p.x)},${at(p.y)},${at(p.z)}`;
       grid.set(k, [...(grid.get(k) ?? []), { p, r: c.radiusM, name: c.meta.name }]);
     }
@@ -51,7 +51,7 @@ it('no data cable goes through a post, a rail, a ring or the fingers of a cable 
     }
   });
   // each of them climbs on the side its port is on, through the opening in the roof there
-  const sides = built.registry.cables.filter((q) => q.routePoints).map((c) => Math.sign(c.curve.getSpacedPoints(400).find((p) => p.y > rack.h && Math.abs(p.x - rack.x) < rack.w / 2)!.x - rack.x));
+  const sides = built.registry.cables.filter((q) => q.routePoints).map((c) => Math.sign(c.curve.getSpacedPoints(400).find((p) => p.y > rack.h && Math.abs(p.x - rack.x) < rack.w / 2 + 0.02)!.x - rack.x));
   const ports = built.registry.cables.filter((q) => q.routePoints).map((c) => c.curve.getPointAt(0).x - rack.x);
   expect(sides.filter((s, i) => Math.abs(ports[i]!) > 0.06 && s !== Math.sign(ports[i]!))).toEqual([]);
   expect(new Set(sides).size).toBe(2);

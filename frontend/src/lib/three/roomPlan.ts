@@ -3,7 +3,9 @@ export type RoomKind = 'cooler' | 'inrow' | 'ups' | 'battery' | 'genset' | 'ats'
 export interface RoomItem { id: string; kind: RoomKind; x: number; z: number; turn: 0 | 90 | 180 | 270;
 /** Id in network/devices/room_equipment.json; absent = the default of its kind. */ model?: string | null;
   capacity_w?: number | null; on?: boolean; setpoint_c?: number }
-export interface SiteRoom { width_m: number; depth_m: number; height_m: number; walls: boolean; mains?: boolean; /** Minutes into the power cut being played out. */ outage_min?: number; dark?: string[]; items: RoomItem[]; rows?: RoomRow[]; /** Id of the perforated tile in front of the racks. */ floor_tile?: string | null; /** Counts saves: the server refuses one that is based on an older room. */ rev?: number | null }
+/** A device of the topology on the ceiling or on a wall. `turn`: the way that wall faces; `up`: height on it. */
+export interface RoomMount { id: string; on: 'ceiling' | 'wall'; x: number; z: number; turn: 0 | 90 | 180 | 270; up: number }
+export interface SiteRoom { width_m: number; depth_m: number; height_m: number; walls: boolean; mains?: boolean; /** Minutes into the power cut being played out. */ outage_min?: number; dark?: string[]; mounts?: RoomMount[]; items: RoomItem[]; rows?: RoomRow[]; /** Id of the perforated tile in front of the racks. */ floor_tile?: string | null; /** Counts saves: the server refuses one that is based on an older room. */ rev?: number | null }
 /** Racks side by side, their middle at `z`; turn 0 faces +z, 180 faces -z. */
 export interface RoomRow { id: string; z: number; turn: 0 | 180 }
 /** Footprint of a row; without z it is the one in the middle. d = 0: nothing stands in it yet. */
@@ -132,4 +134,37 @@ export function freeSpot(room: SiteRoom, kind: RoomKind, row: Rows): Pick<RoomIt
   side(1);
   const spot = tries.find((t) => !itemProblem(room, { id: '', kind, ...t }, row));
   return spot ? { x: +spot.x.toFixed(2), z: +spot.z.toFixed(2), turn: spot.turn } : null;
+}
+
+/* ─── Devices on the ceiling and the walls ───────────────────────────── */
+/** Least distance between two devices on the same surface, metres: wider than any access point in the catalogue. */
+const MOUNT_GAP = 0.4;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const near = (v: number, most: number) => +clamp(Math.round(v / 0.05) * 0.05, -most, most).toFixed(2);
+/** The same mount held to its surface: on a wall it slides along that wall only. */
+export function onSurface(room: SiteRoom, m: RoomMount): RoomMount {
+  const w = room.width_m / 2, d = room.depth_m / 2;
+  if (m.on === 'ceiling') return { ...m, x: near(m.x, w - 0.3), z: near(m.z, d - 0.3) };
+  const up = +clamp(m.up, 0.3, room.height_m - 0.3).toFixed(2);
+  return m.turn % 180 ? { ...m, up, x: +(m.turn === 90 ? -w : w).toFixed(2), z: near(m.z, d - 0.3) } : { ...m, up, z: +(m.turn === 0 ? -d : d).toFixed(2), x: near(m.x, w - 0.3) };
+}
+const apart = (a: RoomMount, b: RoomMount) => Math.hypot(a.x - b.x, a.z - b.z, a.on === 'wall' && b.on === 'wall' ? a.up - b.up : 0);
+export function mountProblem(room: SiteRoom, m: RoomMount): string | null {
+  if (m.on === 'wall' && room.items.some((i) => itemModel(i).up && Math.hypot(i.x - m.x, i.z - m.z) < itemModel(i).w / 2 + 0.15)) return 'hangs in front of the transfer switch';
+  const other = (room.mounts ?? []).find((o) => o.id !== m.id && o.on === m.on && (m.on === 'ceiling' || o.turn === m.turn) && apart(o, m) < MOUNT_GAP);
+  return other ? 'is too close to another device there' : null;
+}
+/** Where the next device goes: on the ceiling as far as possible from the others and from the walls, so several spread evenly; on a wall the first free place. */
+export function freeMount(room: SiteRoom, id: string, on: RoomMount['on']): RoomMount | null {
+  const w = room.width_m / 2, d = room.depth_m / 2, mounts = (room.mounts ?? []).filter((m) => m.id !== id), tries: { m: RoomMount; score: number }[] = [];
+  if (on === 'ceiling') {
+    for (let x = -w + 0.3; x <= w - 0.3 + 1e-6; x += 0.3) for (let z = -d + 0.3; z <= d - 0.3 + 1e-6; z += 0.3) {
+      const m = onSurface(room, { id, on, x, z, turn: 0, up: room.height_m });
+      // a wall counts as half a neighbour: one device lands in the middle, two at the quarters
+      tries.push({ m, score: Math.min(2 * (w - Math.abs(x)), 2 * (d - Math.abs(z)), ...mounts.filter((o) => o.on === on).map((o) => apart(o, m))) - Math.hypot(x, z) * 1e-3 });
+    }
+  } else for (const turn of [90, 270, 0, 180] as const) for (let k = -(turn % 180 ? d : w) + 0.5; k <= (turn % 180 ? d : w) - 0.5; k += 0.5) {
+    tries.push({ m: onSurface(room, { id, on, x: k, z: k, turn, up: 1.5 }), score: -tries.length });
+  }
+  return tries.filter((t) => !mountProblem(room, t.m)).sort((a, b) => b.score - a.score)[0]?.m ?? null;
 }
