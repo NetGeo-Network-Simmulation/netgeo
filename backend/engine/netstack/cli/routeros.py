@@ -632,7 +632,8 @@ def _sync_ospf(s: CliSession) -> None:
         if a.get("name") and a.get("area-id"):
             areas[a["name"]] = _area_num(a["area-id"])
     joined: dict[str, int] = {}
-    cfg: dict = {"iface": {}, "passive": set()}
+    cfg: dict = {"iface": {}, "passive": set(), "stub": {areas[a["name"]]: ("no-summaries" in a and a["no-summaries"] != "no", int(a.get("default-cost", "1")))
+                                                    for a in on("area") if a.get("type") == "stub" and a.get("name") in areas}}
     secs = lambda text: float(sum(int(n) * {"h": 3600, "m": 60}.get(u, 1) for n, u in re.findall(r"(\d+)([hms]?)", text)))
     for t in templates:
         own = {k: secs(t[f]) for k, f in (("h", "hello-interval"), ("d", "dead-interval")) if t.get(f)}

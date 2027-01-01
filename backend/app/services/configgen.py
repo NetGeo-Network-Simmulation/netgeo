@@ -319,6 +319,12 @@ _J2_EXPR = re.compile(r"\{\{.*?\}\}")
 _ARG = "\x01"
 
 
+# Statements the simulation runs that the template never renders: they are typed, then kept in the stored text.
+_TYPED_SHAPES = {"frr": [("router ospf", text) for text in (
+    f"area {_ARG} stub", f"area {_ARG} stub no-summary", f"area {_ARG} default-cost {_ARG}", f"area {_ARG} range {_ARG}",
+    f"redistribute {_ARG}", "default-information originate", "default-information originate always")]}
+
+
 @cache
 def console_shapes(vendor: str) -> tuple[Shape, ...]:
     """The statements a template can emit, as console grammar (Slice 3.2).
@@ -348,6 +354,8 @@ def console_shapes(vendor: str) -> tuple[Shape, ...]:
         lit = len(text.replace(_ARG, "").replace(" ", ""))
         header = n + 1 < len(rows) and rows[n + 1][0] > indent
         shapes.append(Shape(indent, rx(text), header, lit, rx(parent) if parent else ""))
+    for parent, text in _TYPED_SHAPES.get(vendor, ()):
+        shapes.append(Shape(1, rx(text), False, len(text.replace(_ARG, "").replace(" ", "")), rx(parent)))
     return tuple(dict.fromkeys(shapes))
 
 

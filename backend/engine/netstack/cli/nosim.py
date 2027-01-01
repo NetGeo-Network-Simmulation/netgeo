@@ -19,10 +19,10 @@ _MTU6 = "`ipv6 mtu` is not simulated; `mtu` / `ip mtu` bound the link for IPv4 a
 _DISCARD = "a static discard/reject route only serves as a BGP origin; it is not installed in the forwarding table and drops no traffic"
 _QOS = "QoS class-maps and policy-maps are not simulated; no traffic is classified, shaped or policed"
 _SPEED = "interface speed/duplex do not change the simulated link, which always runs at its native rate and never mismatches"
-_OSPF_OPT = "this OSPF option is not simulated; areas behave as normal areas, distances and reference bandwidth keep their defaults"
+_OSPF_OPT = "this OSPF option is not simulated; an NSSA behaves as a normal area, distances and reference bandwidth keep their defaults"
 _REDIST_MAP = "redistribution filters are not simulated; with a route-map or policy that selects routes nothing is redistributed"
 _CISCO = [
-    (r"(area \S+ (stub|nssa|range|virtual-link)|auto-cost|distance)\b", _OSPF_OPT),
+    (r"(area \S+ (nssa|virtual-link)|auto-cost|distance)\b", _OSPF_OPT),
     (r"redistribute \S+ .*route-map\b", _REDIST_MAP),
     (r"(speed (10|100|1000|10000|nonegotiate|forced \S+)|duplex (half|full))$", _SPEED),
     (r"(ipv6 router ospf|router ospfv3|ipv6 ospf \S+ area|ospfv3 \S+ ipv6 area)\b", _OSPF3),
@@ -38,7 +38,7 @@ _RULES: dict[str, list[tuple[str, str]]] = {
     "nxos": [*_CISCO, _CISCO_GRE],
     "iosxr": [*_CISCO, _CISCO_GRE, (r"(router isis|ip router isis)\b", _ISIS)],
     "frr": [(r"(router ospf6|ipv6 ospf6)\b", _OSPF3), (r"address-family ipv6\b", _BGP6), (r"(router isis|ip router isis)\b", _ISIS)],
-    "junos": [(r"set protocols ospf export\b", _REDIST_MAP), (r"set protocols ospf (area \S+ (stub|nssa|area-range)|reference-bandwidth)\b", _OSPF_OPT),
+    "junos": [(r"set protocols ospf export\b", _REDIST_MAP), (r"set protocols ospf (area \S+ (nssa|virtual-link)|reference-bandwidth)\b", _OSPF_OPT),
               (r"set routing-options (rib \S+ )?static route \S+ (discard|reject)\b", _DISCARD), (r"set protocols ospf3\b", _OSPF3), (r"set protocols bgp .*family inet6\b", _BGP6),
               (r"set interfaces (gr|ip)-\S+", _GRE), 
               (r"set policy-options policy-statement .* from (?!protocol|route-filter|prefix-list|community)\S+", _POL),

@@ -63,8 +63,9 @@ def _all_routes(lines: list[str], w: list[str]) -> bool:
 def parse_ospf(lines: list[str]) -> dict | None:
     """``{"router_id", "nets": [(IPv4Network, area)], "hello", "dead", "iface_timers"}`` or None without ``router ospf``."""
     out: dict = {"router_id": None, "nets": [], "hello": None, "dead": None, "passive": set(), "active": set(), "default": None,
-                 "iface": {}, "area_auth": {}, "ifaces": {}, "redistribute": {}}
+                 "iface": {}, "area_auth": {}, "ifaces": {}, "redistribute": {}, "stub": {}, "ranges": {}}
     on, ctx = False, ""
+    default_cost: dict[int, int] = {}
     for raw in lines:
         st = raw.strip()
         if not st or st.startswith("!"):
@@ -88,6 +89,12 @@ def parse_ospf(lines: list[str]) -> dict | None:
                     out["active"].add(w[-1])
                 elif w[0] == "area" and len(w) >= 3 and w[2] == "authentication":
                     out["area_auth"][_area(w[1])] = "md5" if w[3:4] == ["message-digest"] else "text"
+                elif w[0] == "area" and w[2:3] == ["stub"]:
+                    out["stub"][_area(w[1])] = (w[3:4] == ["no-summary"], 1)
+                elif w[0] == "area" and w[2:3] == ["default-cost"]:
+                    default_cost[_area(w[1])] = int(w[3])
+                elif w[0] == "area" and w[2:3] == ["range"] and len(w) > 3:
+                    out["ranges"].setdefault(_area(w[1]), []).append(IPv4Network(w[3] if "/" in w[3] else f"{w[3]}/{w[4]}", strict=False))
                 elif w[0] == "redistribute" and len(w) >= 2 and _all_routes(lines, w):
                     for src in _REDIST.get(w[1], ()):
                         out["redistribute"][src] = {"metric": int(w[w.index("metric") + 1]) if "metric" in w[:-1] else 1 if w[1] == "bgp" else 20,
@@ -113,6 +120,7 @@ def parse_ospf(lines: list[str]) -> dict | None:
                     d["key"] = w[-1]
         except ValueError:
             continue  # a statement the console accepted but that is not an address: no sim effect
+    out["stub"] = {a: (closed, default_cost.get(a, cost)) for a, (closed, cost) in out["stub"].items()}
     return out if on else None
 
 
@@ -153,6 +161,8 @@ def as_ios(nos: str, lines: list[str]) -> list[str]:
             out.append(f" passive-interface {'default' if w[1] == 'all' else w[1]}")
         elif top.startswith("router ospf") and nos == "vrp" and w[:2] == ["undo", "silent-interface"] and len(w) == 3:
             out.append(f" no passive-interface {w[2]}")
+        elif top.startswith("router ospf") and area and nos in ("iosxr", "vrp") and w[0] in ("stub", "default-cost", "range", "abr-summary"):
+            out.append(f" area {area} {st.replace('abr-summary', 'range')}")
         elif area and nos == "vrp" and w[0] == "network" and len(w) == 3:
             out.append(f" network {w[1]} {w[2]} area {area}")
         elif top.startswith("interface ") and w[:3] == ["ip", "router", "ospf"] and w[4:5] == ["area"] and len(w) == 6:
@@ -204,13 +214,18 @@ def live_junos(lines: list[str]) -> list[str]:
 def parse_junos(lines: list[str]) -> dict | None:
     """Same shape as :func:`parse_ospf` from committed ``set protocols ospf area A interface IF [hello-interval|dead-interval N]``
     lines (``nets`` is empty, ``ifaces`` maps port -> area)."""
-    out: dict = {"router_id": None, "nets": [], "ifaces": {}, "hello": None, "dead": None, "passive": set(), "iface": {}, "redistribute": {}}
+    out: dict = {"router_id": None, "nets": [], "ifaces": {}, "hello": None, "dead": None, "passive": set(), "iface": {}, "redistribute": {}, "stub": {}, "ranges": {}}
     on, export = False, set()
     for raw in lines:
         w = raw.split()
         try:
             if w[:3] == ["set", "routing-options", "router-id"]:
                 out["router_id"] = w[3]
+            elif w[:4] == ["set", "protocols", "ospf", "area"] and w[5:6] == ["stub"]:  # Junos gives no default without default-metric
+                closed, cost = out["stub"].get(_area(w[4]), (False, None))
+                out["stub"][_area(w[4])] = (closed or "no-summaries" in w, int(w[w.index("default-metric") + 1]) if "default-metric" in w[:-1] else cost)
+            elif w[:4] == ["set", "protocols", "ospf", "area"] and w[5:6] == ["area-range"] and len(w) > 6:
+                out["ranges"].setdefault(_area(w[4]), []).append(IPv4Network(w[6], strict=False))
             elif w[:4] == ["set", "protocols", "ospf", "export"]:
                 export.update(x.strip("[]") for x in w[4:] if x.strip("[]"))
             elif w[:4] == ["set", "protocols", "ospf", "area"] and w[5:6] == ["interface"] and len(w) >= 7:
@@ -1690,6 +1705,7 @@ def apply_ospf_iface(net, proc, cfg: dict) -> None:
             want["auth"][port] = "text:" + d.get("key", "")
     passive = names if "default" in cfg["passive"] else cfg["passive"] & names
     proc.passive = passive - cfg.get("active", set())
+    proc.set_areas(net, cfg.get("stub", {}), cfg.get("ranges", {}))
     cost_changed = want["costs"] != proc.costs
     for k, v in want.items():
         setattr(proc, k, v)

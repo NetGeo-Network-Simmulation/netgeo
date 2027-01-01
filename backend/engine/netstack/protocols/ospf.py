@@ -63,7 +63,7 @@ LSA P-1c):
   ``originate_extended_prefix_lsa`` are called *by* SrProcess, not
   spontaneously.
 
-Not modelled (documented): NSSA/stub area types and Type-7 (NSSA External)
+Not modelled (documented): NSSA areas and Type-7 (NSSA External)
 LSAs -- not to be confused with *opaque type* 7 above, a same-numbered but
 unrelated field, see ``OpaqueLsa``'s docstring -- LSA aging/refresh, virtual
 links, cryptographic authentication (a Hello carries the configured type/key and a mismatch drops it, so the
@@ -72,7 +72,7 @@ adjacency behaves right without a digest), OSPFv3, ExStart/Exchange/Loading (LSA
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from ipaddress import IPv4Address, IPv4Network
 from typing import TYPE_CHECKING
 
@@ -117,6 +117,7 @@ class OspfHello:
     bdr: str = ""  # router-id the sender believes is BDR ("" = none yet)
     network_mask: int | None = None   # sending iface prefix length (RFC 2328 §A.3.2)
     mtu: int | None = None   # sender's interface MTU; real OSPF carries it in the DBD (§A.3.3), the sim has no DBD
+    stub: bool = False   # the area takes no external routes (the E-bit clear, RFC 2328 §A.2): both ends must agree
     auth: str | None = None   # "md5:<key-id>:<key>" / "text:<key>"; the sim compares it instead of computing a digest
 
     @property
@@ -365,6 +366,8 @@ class OspfProcess:
         self.iface_dead: dict[str, float] = {}
         self.costs: dict[str, int] = {}
         self.auth: dict[str, str] = {}
+        self.stub: dict[int, tuple[bool, int | None]] = {}  # stub area -> (no-summary, cost of the default its ABR gives; None: none)
+        self.ranges: dict[int, list[IPv4Network]] = {}  # area -> prefixes its ABR announces instead of their parts
         self.passive: set[str] = set()  # advertised, but no Hellos out and no adjacency on it
         self._last_hello: dict[str, float] = {}
         self.areas = {k: int(v) for k, v in (areas or {}).items()}  # iface -> area
@@ -472,6 +475,10 @@ class OspfProcess:
         its old LSAs ignore ours as older (RFC 2328 §13.4 solves this by flooding our LSA back; the sim carries the number)."""
         old.stop()
         self._seq = old._seq
+        # What the old one announced is announced again or withdrawn: -1 differs from every real metric. Dropping it left
+        # peers with routes nobody announces (LSAs do not age here).
+        for mine in ("_my_summaries", "_my_externals", "_my_asbr_summaries"):
+            setattr(self, mine, {k: replace(lsa, metric=-1) for k, lsa in getattr(old, mine).items() if lsa.metric < LS_INFINITY})
 
     def stop(self) -> None:
         self._stopped = True
@@ -694,6 +701,7 @@ class OspfProcess:
                             network_mask=iface.ip.network.prefixlen,
                             mtu=_iface_mtu(iface),
                             auth=self.auth.get(iface.name),
+                            stub=area in self.stub,
                         ),
                     ),
                 ),
@@ -723,6 +731,9 @@ class OspfProcess:
         # broadcast/NBMA (not point-to-point) the Network Mask too, else drop.
         if hello.auth != self.auth.get(iface.name):  # RFC 2328 §D.3: authentication type/key mismatch drops the packet
             net.record_drop("ospf_auth_mismatch")
+            return
+        if hello.stub != (area in self.stub):  # RFC 2328 §10.5: the ExternalRoutingCapability must match
+            net.record_drop("ospf_stub_mismatch")
             return
         if (hello.hello_interval != self.hello_for(iface.name) or hello.dead_interval != self.dead_for(iface.name)
                 or (iface.name in self._iface_dr and hello.network_mask is not None and iface.ip is not None
@@ -913,6 +924,8 @@ class OspfProcess:
         re-originated per area — the same LSA instance just has to reach
         every area's LSDB so ABRs relay it on unchanged (RFC 2328 §12.4.3-4)."""
         for area in self.my_areas():
+            if area in self.stub:
+                continue
             db = self._area_db(area)
             current = db.get(lsa.key)
             if current is not None and current.seq >= lsa.seq:
@@ -970,12 +983,12 @@ class OspfProcess:
         inter-area prefixes do. Without a Type-4 in an area, a Type-5
         arriving there has no path to compute to the ASBR that originated
         it, so the external route can't install (§16.3)."""
-        if not self.is_abr:
+        if not self.is_abr and not self._my_asbr_summaries:
             return
         wanted: dict[tuple[int, str], int] = {}   # (into_area, asbr_id) -> metric
         backbone_asbrs: dict[str, int] = dict(asbr_cost_by_area.get(BACKBONE, {}))
 
-        for area in self.my_areas():
+        for area in self.my_areas() if self.is_abr else ():
             if area == BACKBONE:
                 for leaf in self.my_areas():
                     if leaf == BACKBONE:
@@ -984,8 +997,12 @@ class OspfProcess:
                         cur = wanted.get((BACKBONE, asbr))
                         if cur is None or cost < cur:
                             wanted[(BACKBONE, asbr)] = cost
-            else:
-                for asbr, cost in backbone_asbrs.items():
+            elif area not in self.stub:
+                known = dict(backbone_asbrs)
+                for leaf in self.my_areas():
+                    if leaf not in (BACKBONE, area):
+                        known |= {k: min(c, known.get(k, c)) for k, c in asbr_cost_by_area.get(leaf, {}).items()}
+                for asbr, cost in known.items():
                     if asbr in asbr_native_by_area.get(area, {}):
                         continue  # already directly known there
                     wanted[(area, asbr)] = cost
@@ -1109,6 +1126,8 @@ class OspfProcess:
         )
         changed = False
         for lsa in lsu.lsas:
+            if area in self.stub and isinstance(lsa, (AsExternalLsa, AsbrSummaryLsa)):
+                continue
             current = db.get(lsa.key)
             if current is None or lsa.seq > current.seq:
                 db[lsa.key] = lsa
@@ -1348,11 +1367,42 @@ class OspfProcess:
                 )
             )
 
-        if self.is_abr:
+        if self.is_abr or self._my_summaries:
             self._originate_summaries(net, desired, intra_by_area)
         self._originate_asbr_summaries(net, asbr_cost_by_area, asbr_native_by_area)
 
     # ----- ABR summarization (type-3) ---------------------------------------------
+    def _ranged(self, area: int, prefixes: dict[str, int]) -> dict[str, int]:
+        """``area A range P``: the parts of P are announced as P alone, at the largest of their costs (RFC 2328 §12.4.3)."""
+        out: dict[str, int] = {}
+        for prefix, metric in prefixes.items():
+            own = next((r for r in self.ranges.get(area, ()) if IPv4Network(prefix).subnet_of(r)), None)
+            key = str(own) if own is not None else prefix
+            out[key] = max(metric, out.get(key, 0))
+        return out
+
+    def set_areas(self, net: Network, stub: dict[int, tuple[bool, int | None]], ranges: dict[int, list[IPv4Network]]) -> None:
+        """Stub areas and area ranges of the live process. An area that turns stub (or back) starts its adjacencies again."""
+        stub = {a: v for a, v in stub.items() if a != BACKBONE}  # the backbone carries externals by definition
+        if (stub, ranges) == (self.stub, self.ranges):
+            return
+        turned = self.stub.keys() ^ stub.keys()
+        self.stub, self.ranges = stub, ranges
+        for area in turned:
+            for key in [k for k in self.neighbors if k[1] == area]:
+                del self.neighbors[key]
+            db = self._area_db(area)
+            for key in [k for k, lsa in db.items() if isinstance(lsa, (AsExternalLsa, AsbrSummaryLsa))]:
+                del db[key]
+            for key in [k for k in self._my_asbr_summaries if k[0] == area]:
+                del self._my_asbr_summaries[key]
+        if self._started and not self._stopped:
+            for lsa in {k: v for db in self.lsdb.values() for k, v in db.items() if isinstance(v, AsExternalLsa)}.values():
+                self._install_everywhere(net, lsa)  # an area that is no stub any more gets them back
+            for area in self.my_areas():
+                self._originate_lsa(net, area)
+            self._schedule_spf(net)
+
     def _originate_summaries(
         self,
         net: Network,
@@ -1370,18 +1420,28 @@ class OspfProcess:
             if rank == 1:
                 backbone_prefixes.setdefault(str(prefix), metric)
 
-        for area in self.my_areas():
+        for area in self.my_areas() if self.is_abr else ():
             if area == BACKBONE:
                 # Leaf intra prefixes go into the backbone.
                 for leaf in self.my_areas():
                     if leaf == BACKBONE:
                         continue
-                    for prefix, metric in intra_by_area.get(leaf, {}).items():
+                    for prefix, metric in self._ranged(leaf, intra_by_area.get(leaf, {})).items():
                         cur = wanted.get((BACKBONE, prefix))
                         if cur is None or metric < cur:
                             wanted[(BACKBONE, prefix)] = metric
             else:
-                for prefix, metric in backbone_prefixes.items():
+                no_summary, cost = self.stub.get(area, (False, None))
+                if cost is not None:  # what the stub area is not told about is behind its ABR
+                    wanted[(area, "0.0.0.0/0")] = cost
+                if no_summary:
+                    continue
+                known = dict(backbone_prefixes)
+                for leaf in self.my_areas():  # another leaf area of this same router: its networks come from here, not over the backbone
+                    if leaf not in (BACKBONE, area):
+                        for prefix, metric in self._ranged(leaf, intra_by_area.get(leaf, {})).items():
+                            known[prefix] = min(metric, known.get(prefix, metric))
+                for prefix, metric in known.items():
                     if prefix in intra_by_area.get(area, {}):
                         continue  # already intra there
                     wanted[(area, prefix)] = metric

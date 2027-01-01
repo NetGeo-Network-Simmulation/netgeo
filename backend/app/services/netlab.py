@@ -810,7 +810,7 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
         if getattr(lab.net.find_device(n.id), "console_text", None):
             lab.session_for(n.id)  # FortiOS/PAN-OS/VyOS replay their stored text into the sim at session start (N-54)
             continue
-        if nos not in ("ios", "eos", "nxos", "junos", "routeros", "vrp") or not (n.intent or {}).get("console_config"):
+        if nos not in ("ios", "eos", "nxos", "junos", "routeros", "vrp", "frr", "iosxr") or not (n.intent or {}).get("console_config"):
             continue
         s = lab.session_for(n.id)
         if s is None or s.runcfg is None:
@@ -841,7 +841,9 @@ def _replay_console_filters(lab: Lab, topo: Topology) -> None:
             from engine.netstack.cli import cfgsim
 
             cfgsim._sync_stp(s)  # per-port STP cost / port-priority / BPDU guard (N-41)
-        if nos in ("ios", "eos", "nxos", "vrp"):
+        if nos in ("ios", "eos", "nxos", "vrp", "frr", "iosxr"):
+            from engine.netstack.cli import cfgsim
+
             cfgsim.replay_ospf_iface(s)  # per-interface OSPF hello/dead/cost/auth (N-65), default-information
         if nos in ("ios", "eos"):
             cfgsim._sync_gre(s)  # GRE source/destination live only in the console text

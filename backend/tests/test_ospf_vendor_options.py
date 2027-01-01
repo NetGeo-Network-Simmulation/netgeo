@@ -93,3 +93,106 @@ def test_ios_neighbor_table_names_the_role_and_the_time_left():
     lan.run(120)
     roles = [re.findall(r"(?:FULL|2WAY)/(\w+)", lan.cli(f"R{n}", "show ip ospf neighbor")) for n in (1, 2, 3)]
     assert sorted(map(sorted, roles)) == [["BDR", "DR"], ["BDR", "DROTHER"], ["DR", "DROTHER"]]
+
+
+# the ABR's lines for area 1: {S} = its stub statement(s), {R} = a range over its networks
+ABR = {
+    "ios": (["enable", "configure terminal", "interface {0}", "ip address 10.0.0.1 255.255.255.0", "no shutdown", "interface {1}", "ip address 10.1.0.1 255.255.255.0",
+             "no shutdown", "exit", "router ospf 1", "network 10.0.0.0 0.0.0.255 area 0", "network 10.1.0.0 0.0.255.255 area 1", "end"],
+            {"stub": ["enable", "configure terminal", "router ospf 1", "area 1 stub", "end"],
+             "closed": ["enable", "configure terminal", "router ospf 1", "area 1 stub no-summary", "end"],
+             "range": ["enable", "configure terminal", "router ospf 1", "area 1 range 10.1.0.0 255.255.0.0", "end"]}),
+    "frr": (["configure terminal", "interface {0}", "ip address 10.0.0.1/24", "interface {1}", "ip address 10.1.0.1/24", "exit",
+             "router ospf", "network 10.0.0.0/24 area 0", "network 10.1.0.0/16 area 1", "end"],
+            {"stub": ["configure terminal", "router ospf", "area 1 stub", "end"], "closed": ["configure terminal", "router ospf", "area 1 stub no-summary", "end"],
+             "range": ["configure terminal", "router ospf", "area 1 range 10.1.0.0/16", "end"]}),
+    "iosxr": (["configure", "interface {0}", "ipv4 address 10.0.0.1 255.255.255.0", "no shutdown", "interface {1}", "ipv4 address 10.1.0.1 255.255.255.0", "no shutdown",
+               "router ospf 1", "area 0", "interface {0}", "exit", "exit", "area 1", "interface {1}", "commit", "end"],
+              {"stub": ["configure", "router ospf 1", "area 1", "stub", "commit", "end"], "closed": ["configure", "router ospf 1", "area 1", "stub no-summary", "commit", "end"],
+               "range": ["configure", "router ospf 1", "area 1", "range 10.1.0.0/16", "commit", "end"]}),
+    "vrp": (["system-view", "interface {0}", "ip address 10.0.0.1 24", "quit", "interface {1}", "ip address 10.1.0.1 24", "quit",
+             "ospf 1", "area 0", "network 10.0.0.0 0.0.0.255", "quit", "area 1", "network 10.1.0.0 0.0.255.255", "return"],
+            {"stub": ["system-view", "ospf 1", "area 1", "stub", "return"], "closed": ["system-view", "ospf 1", "area 1", "stub no-summary", "return"],
+             "range": ["system-view", "ospf 1", "area 1", "abr-summary 10.1.0.0 255.255.0.0", "return"]}),
+    "junos": (["configure", "set interfaces {0} unit 0 family inet address 10.0.0.1/24", "set interfaces {1} unit 0 family inet address 10.1.0.1/24",
+               "set protocols ospf area 0 interface {0}.0", "set protocols ospf area 1 interface {1}.0", "commit and-quit"],
+              {"stub": ["configure", "set protocols ospf area 1 stub default-metric 1", "commit and-quit"],
+               "closed": ["configure", "set protocols ospf area 1 stub no-summaries", "set protocols ospf area 1 stub default-metric 1", "commit and-quit"],
+               "range": ["configure", "set protocols ospf area 1 area-range 10.1.0.0/16", "commit and-quit"]}),
+    "routeros": (["/ip address add address=10.0.0.1/24 interface={0}", "/ip address add address=10.1.0.1/24 interface={1}", "/routing ospf instance add name=o router-id=9.9.9.9",
+                  "/routing ospf area add name=b instance=o area-id=0.0.0.0", "/routing ospf area add name=one instance=o area-id=0.0.0.1",
+                  "/routing ospf interface-template add area=b interfaces={0}", "/routing ospf interface-template add area=one interfaces={1}"],
+                 {"stub": ["/routing ospf area set [find name=one] type=stub"], "closed": ["/routing ospf area set [find name=one] type=stub no-summaries=yes"]}),
+}
+
+
+class Areas(Lab):
+    """R0 (IOS, area 0, redistributes 172.31.0.0/16 and has 10.0.9.0/24) -- ABR (``nos``) -- R1 (IOS, area 1, 10.1.1.0/24 and 10.1.2.0/24)."""
+
+    def __init__(self, nos):
+        super().__init__()
+        base, self.more = ABR[nos]
+        self.n["ABR"] = self.h.post("/api/nodes", json={"project_id": self.pid, "name": "ABR", "kind": "router", "nos": nos, "seed_ports": True}).json()
+        p = [i["name"] for i in self.n["ABR"]["interfaces"]][:2]
+        self.node("R0", "ios")
+        self.node("R1", "ios")
+        self.link("ABR", p[0], "R0", port("ios", 0))
+        self.link("ABR", p[1], "R1", port("ios", 0))
+        self.cli("ABR", *(x.replace("{0}", p[0]).replace("{1}", p[1]) for x in base))
+        self.cli("R0", "enable", "configure terminal", f"interface {port('ios', 0)}", "ip address 10.0.0.2 255.255.255.0", "no shutdown",
+                 "interface Loopback9", "ip address 10.0.9.1 255.255.255.0", "exit", "ip route 172.31.0.0 255.255.0.0 10.0.9.2",
+                 "router ospf 1", "network 10.0.0.0 0.0.255.255 area 0", "redistribute static subnets", "end")
+        self.cli("R1", "enable", "configure terminal", f"interface {port('ios', 0)}", "ip address 10.1.0.2 255.255.255.0", "no shutdown",
+                 "interface Loopback1", "ip address 10.1.1.1 255.255.255.0", "interface Loopback2", "ip address 10.1.2.1 255.255.255.0", "exit",
+                 "router ospf 1", "network 10.1.0.0 0.0.255.255 area 1", "end")
+        self.run(80)
+
+    def ospf(self, name):
+        """What OSPF installed, without the two transit networks; a loopback may be announced as a host route."""
+        found = {str(r.prefix) for r in self.dev(name).routes if r.source == "ospf"} - {"10.0.0.0/24", "10.1.0.0/24"}
+        return {re.sub(r"\.1/32$", ".0/24", x) for x in found}
+
+
+@pytest.mark.parametrize("nos", ABR)
+def test_stub_totally_stub_and_range(nos):
+    lab = Areas(nos)
+    assert lab.ospf("R1") == {"10.0.9.0/24", "172.31.0.0/16"}
+    lab.cli("ABR", *lab.more["stub"])
+    lab.run(80)
+    assert lab.ospf("R1") == set()  # only one end is stub: no adjacency (RFC 2328 10.5)
+    lab.cli("R1", "enable", "configure terminal", "router ospf 1", "area 1 stub", "end")
+    lab.run(80)
+    assert lab.ospf("R1") == {"10.0.9.0/24", "0.0.0.0/0"}
+    lab.cli("ABR", *lab.more["closed"])
+    lab.run(80)
+    assert lab.ospf("R1") == {"0.0.0.0/0"}
+    lab.rebuild()
+    lab.run(80)
+    assert lab.ospf("R1") == {"0.0.0.0/0"}
+    assert lab.ospf("R0") == {"10.1.1.0/24", "10.1.2.0/24"}
+    if "range" in lab.more:
+        lab.cli("ABR", *lab.more["range"])
+        lab.run(80)
+        assert lab.ospf("R0") == {"10.1.0.0/16"}
+
+
+def test_an_abr_tells_one_leaf_area_about_another():
+    lab = Areas("ios")
+    lab.node("R2", "ios")
+    lab.link("ABR", [i["name"] for i in lab.n["ABR"]["interfaces"]][2], "R2", port("ios", 0))
+    third = [i["name"] for i in lab.n["ABR"]["interfaces"]][2]
+    lab.cli("ABR", "enable", "configure terminal", f"interface {third}", "ip address 10.2.0.1 255.255.255.0", "no shutdown", "exit",
+            "router ospf 1", "network 10.2.0.0 0.0.0.255 area 2", "end")
+    lab.cli("R2", "enable", "configure terminal", f"interface {port('ios', 0)}", "ip address 10.2.0.2 255.255.255.0", "no shutdown", "exit",
+            "router ospf 1", "network 10.2.0.0 0.0.0.255 area 2", "end")
+    lab.run(100)
+    assert {"10.1.1.0/24", "10.1.2.0/24", "10.0.9.0/24", "172.31.0.0/16"} <= lab.ospf("R2")
+
+
+def test_a_changed_process_takes_back_what_the_old_one_announced():
+    """Taking an area off its ABR starts a new process; the neighbour kept the old summaries for good."""
+    lab = Areas("ios")
+    assert lab.ospf("R0") == {"10.1.1.0/24", "10.1.2.0/24"}
+    lab.cli("ABR", "enable", "configure terminal", "router ospf 1", "no network 10.1.0.0 0.0.255.255 area 1", "end")
+    lab.run(80)
+    assert {str(r.prefix) for r in lab.dev("R0").routes if r.source == "ospf"} == set()
