@@ -1885,6 +1885,38 @@ def build_room_assets():
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     _room_export([paint_vc(pipe, (0.30, 0.31, 0.32))], 'wall-conduit')
 
+    # cable hook above a ceiling, after the Panduit J-Pro JP2W: 50.8 mm bundle, 45.7 mm wide, 119.4 mm high, 88.9 mm across; the
+    # cable lies along x with its underside at the origin. Edges flare out so no cable bends over one; a strap closes the top.
+    clear_scene()
+    r, half = 0.0254, 0.02285
+    line = [(-r, 0.078), (-r, 0.052)] + [(-r * math.cos(a), r - r * math.sin(a)) for a in (math.radians(k * 12) for k in range(0, 16))] + [(r, 0.040), (r + 0.004, 0.048)]
+    out = [(0, 0)] * len(line)
+    for k in range(len(line)):
+        (y0, z0), (y1, z1) = line[max(0, k - 1)], line[min(len(line) - 1, k + 1)]
+        run = math.hypot(y1 - y0, z1 - z0)
+        out[k] = ((z1 - z0) / run, -(y1 - y0) / run)
+    xs = (-1, -0.85, -0.6, 0, 0.6, 0.85, 1)
+    flare = {1: 0.0055, 0.85: 0.0022, 0.6: 0.0, 0: 0.0}
+    sheets = []
+    for name, lift in (('cradle', 0.0), ('cradle-under', 0.003)):
+        verts = [(x * half, y + sign * ny * (flare[abs(x)] + lift), z + sign * nz * (flare[abs(x)] + lift)) for (y, z), (ny, nz) in zip(line, out) for x in xs for sign in (-1,)]
+        n = len(xs)
+        faces = [(k * n + j, k * n + j + 1, (k + 1) * n + j + 1, (k + 1) * n + j) for k in range(len(line) - 1) for j in range(n - 1)]
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(verts, [], faces if lift else [f[::-1] for f in faces])
+        sheet = bpy.data.objects.new(name, mesh)
+        bpy.context.collection.objects.link(sheet)
+        sheets.append(paint_vc(sheet, (0.045, 0.045, 0.05)))
+    black, zinc = (0.045, 0.045, 0.05), (0.62, 0.64, 0.66)
+    parts = sheets + [bevelled('back', (0.030, 0.005, 0.060), (0, -r - 0.0045, 0.078), black, 0.001), bevelled('spine', (0.006, 0.005, 0.040), (0, -r - 0.0045, 0.030), black, 0.001)]
+    parts += [bevelled('latch', (0.014, 2 * r + 0.012, 0.0022), (0, 0.001, 0.049), (0.10, 0.10, 0.11), 0.0006), bevelled('latch-tab', (0.014, 0.0022, 0.016), (0, r + 0.0075, 0.043), (0.10, 0.10, 0.11), 0.0006)]
+    parts += [bevelled('clip', (0.026, 0.0025, 0.050), (0, -r - 0.0085, 0.092), zinc, 0.0006), bevelled('clip-top', (0.026, 0.022, 0.0025), (0, -r + 0.0015, 0.117), zinc, 0.0006)]
+    for z, radius, depth, sides in ((0.267, 0.0032, 0.30, 12), (0.1215, 0.0062, 0.005, 6), (0.1125, 0.0062, 0.005, 6)):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=sides, radius=radius, depth=depth, location=(0, -r + 0.004, z))
+        bpy.ops.object.transform_apply(location=True)
+        parts.append(paint_vc(bpy.context.object, zinc))
+    _room_export(parts, 'j-hook')
+
 
 # ─── Tower structures (Slice 7, tower-structure-taxonomy.md memory) ────────
 # NORMALIZED unit height (1.0) for every structure below — the taxonomy

@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import * as THREE from 'three';
 import { assetFamiliesForScene, buildScene, disposeScene, type BuildOptions, type DeviceDef, type PowerInletDef, type RackBay } from './rack3d';
+import { deepestOverlap, type SolidCable } from './cableContact';
 import { ROUTE, cableFaults, routeOf } from './cableStandard';
 import { adaptTopology } from './plantAdapter';
 import { invalidatePackAssetRegistry, loadAssetFamilies, loadBrandAssets } from './bootAssets';
@@ -150,6 +151,37 @@ describe('other kinds of rack', () => {
     expect(await faults({ racks: [{ ...bay('A', net.filter((d) => !/^dc/.test(d.id)), 'ac'), enclosure }], links })).toEqual([]);
   }, 60_000);
 });
+
+it('cables to the ceiling climb a ladder, run clear above the ceiling in hooks and keep a loop, from one row of racks or two', async () => {
+  const mounts = [[-3, -2], [3, -2], [-3, 2.2], [3, 2.2]].map(([x, z], i) => ({ id: `ap${i}`, on: 'ceiling', x, z, turn: 0, up: 3 }));
+  const sw = (id: string) => dev(id, 20, 1, 'switch', { ports: 24, ptype: 'rj45', powerInlets: [] });
+  for (const rows of [undefined, [{ id: 'r0', z: 1, turn: 0 }, { id: 'r1', z: -1, turn: 180 }]]) {
+    const racks = [bay('A', [sw('sw')], 'ac'), bay('B', [sw('sw2')], 'ac')].map((b, i) => (rows ? { ...b, row: `r${i}` } : b));
+    const links = mounts.map((m, i) => ({ ...patch(3 + i, m.id, 0), a: [i % 2 ? 'sw2' : 'sw', 3 + i] }));
+    const opts = { racks, floor: true, room: { width_m: 9, depth_m: 7, height_m: 3, walls: true, items: [], mounts, ...(rows && { rows }) },
+      mounted: mounts.map((m) => ({ id: m.id, name: m.id, chassisAsset: 'chassis-ruckus-r770' })), links } as unknown as BuildOptions;
+    await Promise.all([loadAssetFamilies(assetFamiliesForScene(opts), read), loadBrandAssets(['chassis-ruckus-r770'] as never, read)]);
+    const built = buildScene(opts), cables = built.registry.cables.filter((c) => !c.mediaKey.startsWith('pwr'));
+    expect(cables).toHaveLength(4);
+    expect(built.root.getObjectByName('ceiling-hooks')).toBeTruthy();
+    const laid: SolidCable[] = [];
+    for (const [i, c] of cables.entries()) {
+      c.mesh.updateWorldMatrix(true, false);
+      const pts = c.curve.getSpacedPoints(Math.ceil(c.curve.getLength() / 0.01)).map((p) => p.applyMatrix4(c.mesh.matrixWorld)), m = mounts[i]!;
+      laid.push({ curve: new THREE.CatmullRomCurve3(pts), radiusM: 0.0037 });
+      expect(cableFaults({ curve: c.curve, mediaKey: c.mediaKey, minBendM: 0.029 }).filter((f) => f.rule === 'bend')).toEqual([]);
+      const end = pts[pts.length - 1]!;
+      expect(Math.hypot(end.x - m.x!, end.z - m.z!), m.id).toBeLessThan(0.02);
+      expect(end.y).toBeCloseTo(3, 1);
+      // wherever it runs level above the ceiling it is clear of it, but for the last half metre
+      const level = pts.filter((p, k) => p.y > 3 && k && Math.abs(p.y - pts[k - 1]!.y) < 0.002 && Math.hypot(p.x - m.x!, p.z - m.z!) > 0.5);
+      expect(Math.min(...level.map((p) => p.y))).toBeGreaterThan(3.145);
+      expect(level.length * 0.01).toBeGreaterThan(2);
+    }
+    expect(deepestOverlap(laid).depth).toBeLessThan(0.0015);
+    disposeScene(built);
+  }
+}, 40_000);
 
 it('an access point on the ceiling faces down, one on a wall faces into the room, and both get their cable from the rack', async () => {
   const mounts = [{ id: 'up', on: 'ceiling', x: 1.5, z: 1.2, turn: 0, up: 2.7 }, { id: 'side', on: 'wall', x: -3, z: 0.5, turn: 90, up: 1.5 }] as const;
