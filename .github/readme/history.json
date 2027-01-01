@@ -217,12 +217,12 @@
    "tests": 2551
   },
   {
-   "date": "2026-12-30",
-   "sha": "b627e6e00a5a",
+   "date": "2027-01-01",
+   "sha": "fa0a48f58224",
    "devices": 172,
    "modules": 267,
    "glb_files": 567,
-   "tests": 2577
+   "tests": 2590
   }
  ]
 }
