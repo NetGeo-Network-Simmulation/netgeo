@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import * as THREE from 'three';
 import { assetFamiliesForScene, buildScene, disposeScene, type BuildOptions, type DeviceDef, type PowerInletDef, type RackBay } from './rack3d';
 import { ROUTE, cableFaults, routeOf } from './cableStandard';
 import { adaptTopology } from './plantAdapter';
@@ -97,4 +98,40 @@ describe('every way of feeding a rack', () => {
       links: [...[0, 1, 5, 11, 12, 17, 23, 30, 38, 46].map((k, i) => patch(k, 'sw2', k, i === 7 ? 'os2' : 'cat6a')), ...[2, 3, 20].map((k, i) => patch(k, 'srv', i)), ...[7, 8].map((k) => patch(k, 'sw2', k, 'cat6a', { dressing: 'loose' }))] as BuildOptions['links'] }],
     ...([NETSURE, DELTA] as const).flatMap((r) => [true, false].flatMap((unit) => [30, 40, 5].map((u): [string, Partial<BuildOptions>] => [`${r}, ${unit ? 'with' : 'without'} a distribution unit, load in unit ${u}`, { racks: [bay('P', plant(r, unit, u), 'dc')] }]))),
   ])('%s', async (_, input) => { expect(await faults(input)).toEqual([]); }, 30_000);
+});
+
+describe('runs along the side of the rack', () => {
+  it('to the back of a unit are tied to the side all the way', async () => {
+    const opts = { racks: [bay('A', net, 'ac')], links: [2, 3, 20].map((k, i) => patch(k, 'srv', i)) } as unknown as BuildOptions;
+    await Promise.all([loadAssetFamilies(assetFamiliesForScene(opts), read), loadBrandAssets(net.flatMap((d) => d.chassisAsset ?? []), read)]);
+    const built = buildScene(opts), rack = built.registry.racks.A!, ties: THREE.Vector3[] = [], at = new THREE.Matrix4();
+    built.root.traverse((o) => { if (o.name === 'cable-straps-instanced') for (let i = 0; i < (o as THREE.InstancedMesh).count; i++) { (o as THREE.InstancedMesh).getMatrixAt(i, at); ties.push(new THREE.Vector3().setFromMatrixPosition(at)); } });
+    for (const c of built.registry.cables.filter((q) => !q.mediaKey.startsWith('pwr'))) {
+      const zs = c.curve.getSpacedPoints(Math.round(c.length / 0.005)).filter((q) => Math.abs(q.x - rack.x) > 0.2475 && ties.some((t) => t.distanceTo(q) < 0.035)).map((q) => q.z);
+      expect(Math.max(...zs) - Math.min(...zs), c.meta.name).toBeGreaterThan(0.35);
+    }
+    disposeScene(built);
+  }, 30_000);
+  const unit = (id: string, u: number): DeviceDef => dev(id, u, 1, 'switch', { chassisAsset: 'chassis-mikrotik-crs326-24s-2q', ports: 24, ptype: 'sfp28', powerInlets: [] });
+  it.each([12, 42])('are tied to the post and slope into the manager, %i units', async (ru) => {
+    const up = ru - 12, opts = { racks: [{ ...bay('A', [unit('sw', up + 8), dev('mid', up + 6, 1, 'switch', { powerInlets: [] }), unit('sw2', up + 4), unit('low', 1)], 'ac'), ruHeight: ru }],
+      links: [patch(8, 'sw2', 8, 'om4'), patch(9, 'sw2', 9, 'os2'), patch(0, 'low', 0, 'os2'), patch(3, 'low', 3, 'cat6a')] } as unknown as BuildOptions;
+    await Promise.all([loadAssetFamilies(assetFamiliesForScene(opts), read), loadBrandAssets(['chassis-mikrotik-crs326-24s-2q'] as never, read)]);
+    const built = buildScene(opts), rack = built.registry.racks.A!, ties: THREE.Vector3[] = [], at = new THREE.Matrix4();
+    built.root.traverse((o) => { if (o.name === 'cable-straps-instanced') for (let i = 0; i < (o as THREE.InstancedMesh).count; i++) { (o as THREE.InstancedMesh).getMatrixAt(i, at); ties.push(new THREE.Vector3().setFromMatrixPosition(at)); } });
+    expect(built.registry.cables).toHaveLength(4);
+    for (const c of built.registry.cables) {
+      const p = c.curve.getSpacedPoints(Math.round(c.length / 0.005)), beside = p.filter((q) => Math.abs(q.x - rack.x) > 0.2475);
+      const upright = beside.filter((q, i) => { const o = beside[i + 1]; return o && Math.abs(o.y - q.y) > 3 * Math.hypot(o.x - q.x, o.z - q.z); });
+      expect(upright.length, c.meta.name).toBeGreaterThan(3);
+      const ys = upright.map((q) => q.y).sort((a, b) => a - b), held = ties.filter((t) => upright.some((q) => q.distanceTo(t) < 0.035)).map((t) => t.y).sort((a, b) => a - b), marks = [ys[0]!, ...held, ys.at(-1)!];
+      expect(held.length, c.meta.name).toBeGreaterThan(0);
+      for (let i = 1; i < marks.length; i++) expect(marks[i]! - marks[i - 1]!, `${c.meta.name} hangs free from ${marks[i - 1]}`).toBeLessThan(0.36);
+      // it never goes level to the back of the manager to turn a corner there
+      let level = 0;
+      for (const [i, q] of beside.entries()) { const o = beside[i + 1]; if (o && Math.abs(o.z - q.z) > 0.0045 && Math.abs(o.y - q.y) < 0.00025) level += 0.005; }
+      expect(level, c.meta.name).toBeLessThan(0.05);
+    }
+    disposeScene(built);
+  }, 30_000);
 });
