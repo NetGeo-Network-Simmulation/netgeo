@@ -44,7 +44,7 @@
         "glb": "/3d/modules/xcvr-sfp-lc.glb"
       },
       "modules:S+85DLC03D": {
-        "glb": "/3d/modules/xcvr-sfp-lc.glb"
+        "glb": "/3d/modules/xcvr-sfp-lc-mm.glb"
       },
       "modules:S+RJ10": {
         "glb": "/3d/modules/mikrotik-splusrj10.glb"
@@ -53,7 +53,7 @@
         "glb": "/3d/modules/xcvr-sfp-lc.glb"
       },
       "modules:S-85DLC05D": {
-        "glb": "/3d/modules/xcvr-sfp-lc.glb"
+        "glb": "/3d/modules/xcvr-sfp-lc-mm.glb"
       },
       "modules:UP1302C-12": {
         "glb": "/3d/modules/up1302c-12.glb"

@@ -393,7 +393,7 @@ describe('pack module assets (server lookup)', () => {
 
 describe('VB-4 transceiver and power-module assets', () => {
   it('maps every PN of a form factor to one MSA-outline GLB', () => {
-    expect(MODULE_ASSET_URLS['GLC-SX-MMD']).toBe('/3d/modules/xcvr-sfp-lc.glb');
+    expect(MODULE_ASSET_URLS['GLC-SX-MMD']).toBe('/3d/modules/xcvr-sfp-lc-mm.glb'); // 850 nm: beige bail
     expect(MODULE_ASSET_URLS['SFP-10G-SR-S']).toBe(MODULE_ASSET_URLS['GLC-SX-MMD']);
     expect(MODULE_ASSET_URLS['SFP-25G-SR-S']).toBe(MODULE_ASSET_URLS['GLC-SX-MMD']);
     expect(MODULE_ASSET_URLS['SFP-H10GB-CU1M']).toBe('/3d/modules/xcvr-sfp-dac.glb');

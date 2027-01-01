@@ -3439,28 +3439,6 @@ MODULE_BUILDERS.update({
     'xn-fan-003-r': ('extreme-slx-fan', {'label': 'XN-FAN-003-R', 'width': 40.1, 'height': 40.1, 'depth': 139.9,
                                          'airflow': 'back-to-front'}),
 })
-def _xcvr_module(out, family, iface):
-    """Pluggable transceiver / DAC / AOC outline per its MSA. Origin = cage positive stop (the bezel plane), -Y is the
-    exposed front, +Y runs into the cage. Dimensions are the standard's own; the interface cues are UNVERIFIED.
-
-    sfp  SFF-8432 Rev 5.2a Table 4-3: E module width 13.55, S module height 8.55, T positive stop to rear 47.50,
-         A length outside the cage 10.00 (recommended maximum). SFP, SFP+ and SFP28 share this outline.
-    qsfp SFF-8661 Rev 2.5 Fig 5-1: width 18.35 REF, height 13.5 REF, 20 MAX outside the cage, 52.4 REF behind the
-         hard stop. QSFP+, QSFP28 and QSFP-DD-compatible 4x modules share it.
-    """
-    w, h, front, rear = {'sfp': (13.55, 8.55, 10.0, 47.5), 'qsfp': (18.35, 13.5, 20.0, 52.4)}[family]
-    m = fx.Model(f'xcvr-{family}-{iface}', spec.c9300())
-    if iface == 'dac':  # cable head: metal shell behind the stop, rubber overmould over the exposed length
-        m.box('transceiver', (0, rear / 2, 0), (w, rear, h))
-        m.box('rubber', (0, -front / 2, 0), (w, front, h), skip='+y')
-    else:
-        cue = .2  # cues stand this far proud of the face so the exported length is exactly front + rear
-        m.box('transceiver', (0, (rear - front + cue) / 2, 0), (w, front + rear - cue, h))
-        y0 = -front + cue / 2
-        for sx in ((-1, 1) if iface == 'lc' else (0,)):
-            m.box('bore', (sx * w * .23, y0, h * .08), (w * (.26 if iface == 'lc' else .62), cue, h * (.36 if iface == 'lc' else .30)))
-        m.box('pull-blue', (0, y0, -h * .34), (w * .6, cue, h * .16))
-    fx.export(m.finish(fx.make_materials('c9300', 'cisco')), out)
 
 
 def _mikrotik_splusrj10(out):
@@ -3500,11 +3478,6 @@ def _mikrotik_splusrj10(out):
 
 
 MODULE_BUILDERS.update({
-    'xcvr-sfp-lc': ('xcvr', {'family': 'sfp', 'iface': 'lc'}),
-    'xcvr-sfp-dac': ('xcvr', {'family': 'sfp', 'iface': 'dac'}),
-    'xcvr-qsfp-lc': ('xcvr', {'family': 'qsfp', 'iface': 'lc'}),
-    'xcvr-qsfp-mpo': ('xcvr', {'family': 'qsfp', 'iface': 'mpo'}),
-    'xcvr-qsfp-dac': ('xcvr', {'family': 'qsfp', 'iface': 'dac'}),
     'mikrotik-splusrj10': ('mikrotik-splusrj10', {}),
 })
 
@@ -3649,7 +3622,6 @@ _MODULE_FUNCS = {
     'zte-9900-psu': _zte_9900_psu,
     'zte-9900-fan': _zte_9900_fan,
     'ocp-nic-sff': _ocp_nic_sff,
-    'xcvr': _xcvr_module,
     'mikrotik-splusrj10': _mikrotik_splusrj10,
     'cisco-stack-cable': _cisco_stack_cable,
     'juniper-ex4400-em': _juniper_ex4400_em,

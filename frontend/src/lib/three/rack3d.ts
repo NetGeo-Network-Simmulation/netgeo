@@ -24,7 +24,7 @@ import { coilCurve, coilSpec, coilThickness, splitSides, lengthFor, stockFor, ty
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import BAYS from './bays.json';
 import { getBootGeometry, getVisualChassis, type AssetFamily, type BootFamily, type CageFamily, type ChassisFamily, type MainsFamily, type RoomFamily, type StructureFamily, type TerminalFamily } from './bootAssets';
-import { emptyModuleFor, getModuleAsset, moduleAnchor, moduleSocket } from './moduleAssets';
+import { emptyModuleFor, getModuleAsset, moduleAnchor, moduleAssetUrl, moduleSocket } from './moduleAssets';
 import { getRackAsset } from './rackAssets';
 import { DeviceInstancer, LARGE_SCENE, type LodView } from './deviceInstancing';
 import {
@@ -342,6 +342,8 @@ export interface DeviceDef {
   hasLcd?: boolean;
   /** Rear FRUs resolved from node state/default slots; mounted at named GLB anchors. */
   moduleMounts?: { slotId: string; part: string }[];
+  /** Optics plugged into this device's cages, by port ordinal. One with a cable is drawn as that cable's end. */
+  optics?: { port: number; part: string }[];
   /** Rear power inlet: C14 (10 A, default) or C20 (16 A, takes a C19 cord). */
   powerInlet?: 'c14' | 'c20';
   /** Actual installed/default PSU inlets. Empty means a modular chassis with
@@ -365,6 +367,15 @@ export interface LinkDef {
   cross?: { x: number; z: number; up: number; /** Out through the wall; otherwise it meets its other half there. */ through: boolean; /** Metres already drawn in the other row. */ before?: number };
 }
 
+/** The optic of a fibre end: its bail is beige on multimode and blue on single mode (SFF-8679 section 6.2). */
+const opticFor = (family: BootFamily, media: string): BootFamily => (family === 'sfp-lc' && media.startsWith('om') ? 'sfp-lc-mm' : family);
+
+/** What an optic without a cable looks like in its cage; undefined for a DAC or AOC (that is a cable) and for an unknown part. */
+export function opticFamily(part: string): BootFamily | undefined {
+  const model = /(?:xcvr-|mikrotik-)([\w-]+)\.glb$/.exec(moduleAssetUrl(part) ?? '')?.[1];
+  return ({ 'sfp-lc': 'sfp-lc', 'sfp-lc-mm': 'sfp-lc-mm', 'qsfp-lc': 'qsfp-lc', 'qsfp-mpo': 'qsfp-mpo-open', splusrj10: 'sfp-rj45' } as Record<string, BootFamily>)[model ?? ''];
+}
+
 function connectorFamilyForEndpoint(
   mediaKey: string, portType?: PortType, endpoint?: LinkEndpointOptic,
 ): BootFamily | undefined {
@@ -376,8 +387,9 @@ function connectorFamilyForEndpoint(
   }
   if (['cat6a', 'cat6a_xc', 'cat6a_oob'].includes(mediaKey)) return 'rj45';
   if (mediaKey === 'dac' || mediaKey === 'aoc') return portType === 'qsfp28' ? 'qsfp-dac' : 'sfp-dac';
-  if (mediaKey === 'mpo') return 'mpo';
-  if (['os2', 'os2apc', 'om3', 'om4', 'om5'].includes(mediaKey)) return 'lc';
+  if (mediaKey === 'mpo') return portType === 'qsfp28' ? 'qsfp-mpo' : 'mpo';
+  // a fibre in an SFP or QSFP cage always ends in an optic, planned or not
+  if (['os2', 'os2apc', 'om3', 'om4', 'om5'].includes(mediaKey)) return portType === 'sfp28' ? 'sfp-lc' : portType === 'qsfp28' ? 'qsfp-lc' : 'lc';
   return undefined;
 }
 
@@ -385,11 +397,12 @@ function connectorFamilyForEndpoint(
  *  body in front of it, `boot` = strain relief that bends with the cable (radii in cable radii). */
 interface PlugFit { seat: number; free: number; boot: { length: number; r0: number; r1: number; ribbed?: boolean }; spread?: number }
 const LC_BOOT = { length: 0.022, r0: 2.3, r1: 1.25, ribbed: true }; // per leg
-const PLUG_FIT: Record<Exclude<BootFamily, 'rj45-hood' | 'qsfp-pull-loop' | 'iec-c13' | 'iec-c19'>, PlugFit> = {
+const PLUG_FIT: Record<Exclude<BootFamily, 'rj45-hood' | 'qsfp-pull-loop' | 'qsfp-mpo-open' | 'iec-c13' | 'iec-c19'>, PlugFit> = {
   rj45: { seat: 0.0125, free: 0.0098, boot: { length: 0.019, r0: 1.75, r1: 1.18, ribbed: true } },
   lc: { seat: 0.012, free: 0.0185, boot: LC_BOOT, spread: 0.003125 },
   mpo: { seat: 0.01, free: 0.02, boot: { length: 0.02, r0: 1.7, r1: 1.15, ribbed: true } },
   'sfp-lc': { seat: 0, free: 0.0275, boot: LC_BOOT, spread: 0.003125 },
+  'sfp-lc-mm': { seat: 0, free: 0.0275, boot: LC_BOOT, spread: 0.003125 },
   'sfp-dac': { seat: 0, free: 0.0098, boot: { length: 0.015, r0: 1.5, r1: 1.12, ribbed: true } },
   'sfp-rj45': { seat: 0, free: 0.0325, boot: { length: 0.019, r0: 1.75, r1: 1.18, ribbed: true } },
   'qsfp-dac': { seat: 0, free: 0.0133, boot: { length: 0.018, r0: 1.6, r1: 1.12, ribbed: true } },
@@ -1554,6 +1567,11 @@ export function assetFamiliesForScene(
     for (const device of rack.devices) {
       devices.set(device.id, device);
       if (device.chassisAsset && DC_TERMINALS[device.chassisAsset]?.role === 'battery') result.add('plug-battery');
+      for (const { part } of device.optics ?? []) {
+        const family = opticFamily(part);
+        if (family) result.add(family);
+        if (family?.startsWith('qsfp-')) result.add('qsfp-pull-loop');
+      }
       for (const inlet of powerInletsForDevice(device)) if (inlet.domain === 'ac') result.add(takesC19(inlet.inletType) ? 'iec-c19' : 'iec-c13');
       for (const group of portGroupsOf(device)) {
         if (group.type === 'sfp28') result.add('cage-sfp');
@@ -1584,7 +1602,7 @@ export function assetFamiliesForScene(
   for (const link of opts.links) {
     ([link.a, link.b] as const).forEach((endpoint, index) => {
       const family = connectorFamilyForEndpoint(link.m, typeAt(endpoint), link.endpoints?.[index]);
-      if (family && family !== 'mpo') result.add(family);
+      if (family && family !== 'mpo') result.add(opticFor(family, link.m));
       if (family === 'rj45' || family === 'sfp-rj45') { result.add('rj45'); result.add('rj45-hood'); }
       if (family === 'sfp-lc' || family === 'qsfp-lc') result.add('lc');
       if (family?.startsWith('qsfp-')) result.add('qsfp-pull-loop');
@@ -1707,7 +1725,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   const bootInstances: Record<BootFamily, {
     pos: THREE.Vector3; quat: THREE.Quaternion; color: THREE.Color; scale?: THREE.Vector3;
   }[]> = {
-    rj45: [], lc: [], mpo: [], 'sfp-lc': [], 'sfp-dac': [], 'sfp-rj45': [],
+    rj45: [], lc: [], mpo: [], 'sfp-lc': [], 'sfp-lc-mm': [], 'qsfp-mpo-open': [], 'sfp-dac': [], 'sfp-rj45': [],
     'qsfp-dac': [], 'qsfp-lc': [], 'qsfp-mpo': [],
     'rj45-hood': [], 'qsfp-pull-loop': [], 'iec-c13': [], 'iec-c19': [],
   };
@@ -3550,7 +3568,7 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
         });
         const white = new THREE.Color(0xffffff);
         // a module head keeps its own metal and plastic colours with a hint of the vendor's; the plug in it takes the cable's
-        put(fam, 0, fam === 'lc' ? pair.bt.color.clone() : fam === 'rj45' ? white
+        put(opticFor(fam, mediaKey), 0, fam === 'lc' ? pair.bt.color.clone() : fam === 'rj45' ? white
           : white.clone().lerp(connectorVariantColor(endpoints?.[endIndex]?.vendor, white), 0.35));
         if (fam === 'rj45') put('rj45-hood', 0, pair.bt.color.clone());
         if (fam === 'sfp-rj45') { put('rj45', -0.0102, white); put('rj45-hood', -0.0102, pair.bt.color.clone()); }
@@ -4959,6 +4977,17 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     root.add(im);
   }
 
+  // An installed optic is there whether or not something is plugged into it (it used to show only together with its cable).
+  const cabledPorts = new Set(opts.links.flatMap((l) => [l.a, l.b].map(([dev, port]) => `${dev}:${port}`)));
+  for (const def of opts.racks.flatMap((r) => r.devices)) for (const { port, part } of def.optics ?? []) {
+    const family = opticFamily(part), at = worldPort(def.id, port);
+    if (!family || !at || cabledPorts.has(`${def.id}:${port}`)) continue;
+    const inward = new THREE.Vector3(0, 0, -1).applyQuaternion(registry.devices[def.id]!.group.getWorldQuaternion(new THREE.Quaternion()));
+    const it = { pos: at, quat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), inward), color: new THREE.Color(0xffffff) };
+    bootInstances[family].push(it);
+    if (family.startsWith('qsfp-')) bootInstances['qsfp-pull-loop'].push(it);
+  }
+
   // NG-PH3D 3a: flush the queued rj45/lc boot instances — one InstancedMesh
   // draw call per family instead of the several per-cable-end meshes the
   // procedural fallback above builds. White base + per-instance colour
@@ -4966,8 +4995,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   // TIA-598-C) without a material per media.
   const ONE = new THREE.Vector3(1, 1, 1);
   for (const fam of [
-    'rj45', 'lc', 'mpo', 'sfp-lc', 'sfp-dac', 'sfp-rj45',
-    'qsfp-dac', 'qsfp-lc', 'qsfp-mpo', 'rj45-hood', 'qsfp-pull-loop',
+    'rj45', 'lc', 'mpo', 'sfp-lc', 'sfp-lc-mm', 'sfp-dac', 'sfp-rj45',
+    'qsfp-dac', 'qsfp-lc', 'qsfp-mpo', 'qsfp-mpo-open', 'rj45-hood', 'qsfp-pull-loop',
   ] as BootFamily[]) {
     const list = bootInstances[fam];
     if (!list.length) continue;

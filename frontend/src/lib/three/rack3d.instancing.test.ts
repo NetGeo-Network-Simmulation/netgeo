@@ -63,7 +63,7 @@ function countMeshes(root: THREE.Object3D) {
 describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
   it('requests only the connector/cage families present in the scene', () => {
     const families = assetFamiliesForScene(sceneOpts());
-    expect(families).toEqual(new Set(['cage-sfp', 'jack-rj45', 'jack-lc', 'rj45', 'rj45-hood', 'lc', 'sfp-lc', 'iec-c13', 'outlet-iec-c13', 'outlet-iec-c19']));
+    expect(families).toEqual(new Set(['cage-sfp', 'jack-rj45', 'jack-lc', 'rj45', 'rj45-hood', 'lc', 'sfp-lc-mm', 'iec-c13', 'outlet-iec-c13', 'outlet-iec-c19']));
     expect(families.has('tower-monopole')).toBe(false);
     expect(families.has('qsfp-dac')).toBe(false);
   });
@@ -83,7 +83,7 @@ describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
     const afterCount = countMeshes(after.root);
     expect(afterCount.names).toContain('boot-instanced-rj45');
     expect(afterCount.names).toContain('boot-instanced-lc');
-    expect(afterCount.names).toContain('boot-instanced-sfp-lc');
+    expect(afterCount.names).toContain('boot-instanced-sfp-lc-mm'); // om3: the beige bail of an 850 nm optic
     expect(afterCount.names).not.toContain('rj45-plug');
     expect(afterCount.names).not.toContain('lc-connector');
     // Power remains on its explicit IEC fallback, never an LC connector.
@@ -217,7 +217,7 @@ describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
     } finally { disposeScene(built); }
   });
 
-  it('keeps legacy optics generic instead of inferring module vendor/family from the device', async () => {
+  it('puts a neutral optic on a fibre in a cage when none is planned, never one of the vendor of the device', async () => {
     const built = buildScene({
       racks: [{ key: 'A', enclosure: 'apc', devices: [
         { ...dev('cisco', 1, 1, 'switch', 1, 'qsfp28'), brand: 'Cisco' },
@@ -230,12 +230,29 @@ describe('rj45/lc boot instancing (NG-PH3D 3a)', () => {
       ],
     });
     try {
-      expect(built.root.getObjectByName('boot-instanced-qsfp-lc')).toBeUndefined();
-      expect(built.root.getObjectByName('boot-instanced-qsfp-mpo')).toBeUndefined();
+      const optics = built.root.getObjectByName('boot-instanced-qsfp-lc') as THREE.InstancedMesh;
+      expect(optics.count).toBe(2);
+      const tint = new THREE.Color();
+      for (const i of [0, 1]) { optics.getColorAt(i, tint); expect([tint.g, tint.b]).toEqual([tint.r, tint.r]); } // a grey, no brand colour
+      expect((built.root.getObjectByName('boot-instanced-qsfp-mpo') as THREE.InstancedMesh).count).toBe(1);
       expect((built.root.getObjectByName('boot-instanced-lc') as THREE.InstancedMesh).count).toBe(2);
       const genericMpo: THREE.Object3D[] = [];
       built.root.traverse((o) => { if (o.name === 'mpo-connector-generic') genericMpo.push(o); });
-      expect(genericMpo).toHaveLength(2);
+      expect(genericMpo).toHaveLength(1); // the patch panel end: an adapter, no cage
+    } finally { disposeScene(built); }
+  });
+
+  it('shows an installed optic in its cage before anything is plugged into it, and once when a cable is', () => {
+    const optics = [{ port: 0, part: 'SFP-10G-SR-S' }, { port: 1, part: 'SFP-10G-LR-S' }, { port: 2, part: 'SFP-10G-SR-S' }, { port: 3, part: 'SFP-H10GB-CU1M' }];
+    const racks = [{ key: 'A', enclosure: 'apc' as const, devices: [{ ...dev('sw', 1, 1, 'switch', 8, 'sfp28'), optics }, dev('odf', 5, 1, 'odf', 1, 'lc')] }];
+    expect([...assetFamiliesForScene({ racks, links: [] })]).toEqual(expect.arrayContaining(['sfp-lc', 'sfp-lc-mm']));
+    const built = buildScene({ racks, links: [link(['sw', 2], ['odf', 0], 'om4')] });
+    try {
+      const mm = built.root.getObjectByName('boot-instanced-sfp-lc-mm') as THREE.InstancedMesh;
+      expect(mm.count).toBe(2);
+      expect((built.root.getObjectByName('boot-instanced-sfp-lc') as THREE.InstancedMesh).count).toBe(1);
+      const at = new THREE.Matrix4(), axis = new THREE.Vector3();
+      for (let i = 0; i < 2; i++) { mm.getMatrixAt(i, at); axis.setFromMatrixColumn(at, 1); expect(axis.z).toBeLessThan(-0.95); } // into the switch
     } finally { disposeScene(built); }
   });
 });

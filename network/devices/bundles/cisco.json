@@ -104,7 +104,7 @@
         "glb": "/3d/modules/xcvr-sfp-lc.glb"
       },
       "modules:GLC-SX-MMD": {
-        "glb": "/3d/modules/xcvr-sfp-lc.glb"
+        "glb": "/3d/modules/xcvr-sfp-lc-mm.glb"
       },
       "modules:NIM-2T": {
         "glb": "/3d/modules/nim-2t.glb"
@@ -164,10 +164,10 @@
         "glb": "/3d/modules/xcvr-sfp-lc.glb"
       },
       "modules:SFP-10G-SR-S": {
-        "glb": "/3d/modules/xcvr-sfp-lc.glb"
+        "glb": "/3d/modules/xcvr-sfp-lc-mm.glb"
       },
       "modules:SFP-25G-SR-S": {
-        "glb": "/3d/modules/xcvr-sfp-lc.glb"
+        "glb": "/3d/modules/xcvr-sfp-lc-mm.glb"
       },
       "modules:SFP-H10GB-CU1M": {
         "glb": "/3d/modules/xcvr-sfp-dac.glb"

@@ -440,26 +440,101 @@ def build_lc():
 ZINC, DARK = (0.50, 0.51, 0.53), (0.03, 0.03, 0.035)
 
 
-def sfp_module_parts(front, bail_rgb=None):
-    """Die-cast SFP shell: body in the cage, slightly narrower nose in front of the stop, optional coloured bail latch."""
-    parts = [bevelled('sfp-shell', (0.01355, 0.00855, 0.0475), (0, 0, 0.02375), ZINC, 0.0004, 1),
-             bevelled('sfp-nose', (0.0132, 0.0083, front), (0, 0, -front / 2), ZINC, 0.0007),
-             bevelled('sfp-seam', (0.01345, 0.0003, front * 0.8), (0, -0.0020, -front * 0.45), DARK, 0)]
-    if bail_rgb:
-        for side in (-1, 1):
-            parts.append(bevelled('sfp-bail-arm', (0.0009, 0.0012, 0.0075), (side * 0.0063, 0.0036, -front + 0.0030), bail_rgb, 0.0003, 1))
-        parts.append(bevelled('sfp-bail-grip', (0.0132, 0.0014, 0.0022), (0, 0.0036, -front - 0.0008), bail_rgb, 0.0005, 1))
+# The exposed part of a module says its wavelength: SFF-8679 Rev 1.7 section 6.2 (QSFP) names beige for 850 nm, blue for 1310 nm
+# and white for 1550 nm; SFP bails are drawn by the same rule.
+BEIGE_850, BLUE_1310 = (0.60, 0.47, 0.27), (0.02, 0.13, 0.55)
+GOLD_PAD, SPRING, LABEL = (0.62, 0.36, 0.05), (0.62, 0.62, 0.63), (0.62, 0.62, 0.60)
+
+
+def lc_receptacle_nose(w, h, front, rgb, y=0.0):
+    """Nose of an optical module around two open LC receptacles, 6.25 mm apart: a frame with lined bores and the ceramic sleeve at
+    their back, so an empty module shows real holes and a plug has something to go into."""
+    ow, oh, lining = 0.0049, 0.0056, 0.00018
+    inner = 0.003125 - ow / 2                       # half the septum between the bores
+    outer = 0.003125 + ow / 2
+    z = -front / 2
+    parts = [bevelled('nose-septum', (inner * 2, oh, front), (0, y, z), rgb, 0)]
+    for side in (-1, 1):
+        x = side * 0.003125
+        parts += [bevelled('nose-cheek', (w / 2 - outer, h, front), (side * (w / 2 + outer) / 2, 0, z), rgb, 0.0004, 2),
+                  bevelled('nose-lip', (outer * 2, h / 2 - oh / 2 - side * y, front), (0, side * (h / 2 + oh / 2 + side * y) / 2, z), rgb, 0.0003, 1),
+                  bevelled('lc-bore-back', (ow, oh, 0.0004), (x, y, -0.0004), DARK, 0),
+                  lathe('lc-sleeve', [(-0.0006, 0.00125), (-0.0048, 0.00125), (-0.0048, 0.00066), (-0.0020, 0.00066)], (0.80, 0.80, 0.76), x=x, y=y, sides=12)]
+        for sx in (-1, 1):
+            parts.append(bevelled('lc-bore-side', (lining, oh, front - 0.0003), (x + sx * (ow - lining) / 2, y, z + 0.0002), DARK, 0))
+            parts.append(bevelled('lc-bore-floor', (ow, lining, front - 0.0003), (x, y + sx * (oh - lining) / 2, z + 0.0002), DARK, 0))
     return parts
 
 
-def build_sfp_lc():
+def module_body_parts(w, h, rear, fingers, label):
+    """What the cage hides until the module is pulled out: grounding fingers behind the stop, the cover's seam, the label
+    underneath and the gold contacts of the board edge."""
+    parts = []
+    for side in (-1, 1):
+        for i in range(fingers):
+            x = (i - (fingers - 1) / 2) * w * 0.8 / (fingers - 1)
+            parts.append(sloped_bar('emi-finger', (w * 0.5 / fingers, 0.0002, 0.0070), (x, side * (h / 2 + 0.00004), 0.0058), side * -1.2, SPRING, 0))
+        parts.append(bevelled('cover-seam', (0.00006, 0.0002, rear * 0.72), (side * w / 2, -h * 0.18, rear * 0.58), DARK, 0))
+    parts.append(bevelled('module-label', (w * 0.78, 0.00008, label), (0, h / 2, rear * 0.52), LABEL, 0))
+    parts.append(bevelled('label-code', (w * 0.36, 0.0001, label * 0.30), (-w * 0.15, h / 2, rear * 0.42), DARK, 0))
+    parts.append(bevelled('edge-slot', (w * 0.82, h * 0.42, 0.0001), (0, 0.0002, rear - 0.00003), DARK, 0))
+    for i in range(10):
+        parts.append(bevelled('edge-pad', (0.0005, 0.0002, 0.00015), ((i - 4.5) * 0.0008, -0.0006, rear - 0.00004), GOLD_PAD, 0))
+    return parts
+
+
+def sfp_module_parts(front, bail_rgb):
+    """Die-cast SFP optic: body in the cage, slightly narrower nose with its two LC receptacles, coloured bail latch."""
+    parts = [bevelled('sfp-shell', (0.01355, 0.00855, 0.0475), (0, 0, 0.02375), ZINC, 0.0004, 2),
+             *lc_receptacle_nose(0.0132, 0.0083, front, ZINC, -0.0004), *module_body_parts(0.01355, 0.00855, 0.0475, 5, 0.024)]
+    for side in (-1, 1):
+        parts.append(bevelled('sfp-bail-arm', (0.0009, 0.0012, 0.0075), (side * 0.0063, 0.0036, -front + 0.0030), bail_rgb, 0.0003, 2))
+        parts.append(lathe('sfp-bail-pivot', [(-front + 0.0060, 0.0009), (-front + 0.0066, 0.0009)], ZINC, x=side * 0.00585, y=0.0034, sides=10))
+    parts.append(bevelled('sfp-bail-grip', (0.0132, 0.0014, 0.0022), (0, 0.0036, -front - 0.0008), bail_rgb, 0.0005, 3))
+    return parts
+
+
+def export_module(parts, stem):
+    """The same optic as a hot-swap module: front towards -Y and label down, the frame of every module GLB."""
+    obj = join(parts, stem)
+    add_material(obj, stem, WHITE)
+    obj.rotation_euler = (math.radians(-90), 0, 0)
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(rotation=True)
+    export_glb(obj, f'modules/{stem}.glb')
+
+
+def build_sfp_optic(rgb, connector, module):
+    """Representative optic: 9 mm in front of the stop (56.5 mm total), inside SFF-8432's 10 mm maximum. The LC plug in it is its
+    own instance (boot-lc.glb)."""
     clear_scene()
-    # Representative optical module uses 9mm front protrusion (56.5mm total),
-    # while remaining inside SFF-8432's 10mm maximum. The LC plug in it is its own instance (boot-lc.glb).
-    sockets = [bevelled('sfp-lc-socket', (0.0050, 0.0060, 0.0003), (side * 0.003125, -0.0002, -0.0090), DARK, 0) for side in (-1, 1)]
-    obj = join(sfp_module_parts(0.009, (0.05, 0.05, 0.055)) + sockets, 'sfp-lc-termination')
+    obj = join(sfp_module_parts(0.009, rgb), 'sfp-lc-termination')
     add_material(obj, 'sfp-lc-neutral', WHITE)
-    export_glb(obj, 'connector-sfp-lc.glb')
+    export_glb(obj, f'{connector}.glb')
+    clear_scene()
+    export_module(sfp_module_parts(0.009, rgb), module)
+
+
+def build_sfp_lc():
+    """Single-mode optic, blue bail."""
+    build_sfp_optic(BLUE_1310, 'connector-sfp-lc', 'xcvr-sfp-lc')
+
+
+def build_sfp_lc_mm():
+    """Multimode optic, beige bail."""
+    build_sfp_optic(BEIGE_850, 'connector-sfp-lc-mm', 'xcvr-sfp-lc-mm')
+
+
+SFP_OPTICS = {'connector-sfp-lc': build_sfp_lc, 'xcvr-sfp-lc': build_sfp_lc, 'connector-sfp-lc-mm': build_sfp_lc_mm, 'xcvr-sfp-lc-mm': build_sfp_lc_mm}
+
+
+def sfp_dac_parts():
+    return [bevelled('sfp-dac-shell', (0.01355, 0.00855, 0.0475), (0, 0, 0.02375), ZINC, 0.0004, 2),
+            bevelled('sfp-dac-head', (0.0133, 0.0084, 0.0100), (0, 0, -0.0050), (0.10, 0.10, 0.11), 0.0014, 3),
+            bevelled('sfp-dac-label', (0.0080, 0.0003, 0.0040), (0, -0.0042, -0.0056), (0.36, 0.36, 0.35), 0),
+            *module_body_parts(0.01355, 0.00855, 0.0475, 5, 0.024)]
 
 
 def build_sfp_dac():
@@ -468,23 +543,40 @@ def build_sfp_dac():
     without baking a false one-size cable diameter.
     """
     clear_scene()
-    parts = [bevelled('sfp-dac-shell', (0.01355, 0.00855, 0.0475), (0, 0, 0.02375), ZINC, 0.0004, 1),
-             bevelled('sfp-dac-head', (0.0133, 0.0084, 0.0100), (0, 0, -0.0050), (0.10, 0.10, 0.11), 0.0014, 3),
-             bevelled('sfp-dac-label', (0.0080, 0.0003, 0.0040), (0, -0.0042, -0.0056), (0.36, 0.36, 0.35), 0)]
-    obj = join(parts, 'sfp-dac-module')
+    obj = join(sfp_dac_parts(), 'sfp-dac-module')
     add_material(obj, 'sfp-dac-neutral', WHITE)
     export_glb(obj, 'connector-sfp-dac.glb')
+    clear_scene()
+    export_module(sfp_dac_parts(), 'xcvr-sfp-dac')
 
 
-def qsfp_module_parts(nose_rgb):
+def qsfp_module_parts(nose_rgb, nose=None):
     """QSFP+/QSFP28: SFF-8661 max 18.4 x 13.5 x 72.4 mm; the 8.5 mm body slides in the cage, only the nose uses the full height.
 
     Source: https://members.snia.org/document/dl/25959 . The cage-datum
     split is a placement cue; total module length remains the verified max.
     """
-    return [bevelled('qsfp-shell', (0.01835, 0.0085, 0.0589), (0, 0, 0.02945), ZINC, 0.0005, 1),
-            bevelled('qsfp-nose', (0.0184, 0.0135, 0.0135), (0, 0, -0.00675), nose_rgb, 0.0016, 3),
-            bevelled('qsfp-step', (0.0120, 0.0003, 0.0050), (0, -0.0067, -0.0070), (0.36, 0.36, 0.35), 0)]
+    solid = [bevelled('qsfp-nose', (0.0184, 0.0135, 0.0135), (0, 0, -0.00675), nose_rgb, 0.0016, 3),
+             bevelled('qsfp-step', (0.0120, 0.0003, 0.0050), (0, -0.0067, -0.0070), (0.36, 0.36, 0.35), 0)]
+    return [bevelled('qsfp-shell', (0.01835, 0.0085, 0.0589), (0, 0, 0.02945), ZINC, 0.0005, 2),
+            *(nose or solid), *module_body_parts(0.01835, 0.0085, 0.0589, 7, 0.030)]
+
+
+def qsfp_tab_parts(rgb):
+    """The coloured mark on the exposed nose of an optic (its pull loop is a part of its own, connector-qsfp-pull-loop.glb)."""
+    return [bevelled('qsfp-colour', (0.0130, 0.0004, 0.0062), (0, -0.0067, -0.0066), rgb, 0.0001, 1)]
+
+
+def mpo_receptacle_parts():
+    """Open MPO-12 receptacle in the nose: frame, dark bore, the ferrule face behind it and its two guide pins."""
+    w, h, front, ow, oh = 0.0184, 0.0135, 0.0135, 0.0128, 0.0080
+    parts = [bevelled('mpo-back', (ow, oh, 0.0004), (0, 0, -0.0030), DARK, 0),
+             bevelled('mpo-ferrule', (0.0066, 0.0026, 0.0030), (0, 0, -0.0046), (0.10, 0.10, 0.11), 0.0002, 1)]
+    for side in (-1, 1):
+        parts += [bevelled('mpo-cheek', ((w - ow) / 2, h, front), (side * (w + ow) / 4, 0, -front / 2), ZINC, 0.0012, 3),
+                  bevelled('mpo-lip', (ow, (h - oh) / 2, front), (0, side * (h + oh) / 4, -front / 2), ZINC, 0.0003, 1),
+                  lathe('mpo-pin', [(-0.0060, 0.00035), (-0.0080, 0.00035), (-0.0085, 0.00015)], SPRING, x=side * 0.0023, sides=8)]
+    return parts
 
 
 def build_qsfp_dac():
@@ -492,22 +584,32 @@ def build_qsfp_dac():
     obj = join(qsfp_module_parts((0.10, 0.10, 0.11)), 'qsfp-dac-module')
     add_material(obj, 'qsfp-dac-neutral', WHITE)
     export_glb(obj, 'connector-qsfp-dac.glb')
+    clear_scene()
+    export_module(qsfp_module_parts((0.10, 0.10, 0.11)), 'xcvr-qsfp-dac')
 
 
 def build_qsfp_optical(interface):
     """MSA-sized QSFP optical head; its MPO plug is modelled seated, an LC plug is its own instance (boot-lc.glb). The outer 18.4 x 13.5 mm envelope is verified by SFF-8661:
     https://members.snia.org/document/dl/25959 ; the MPO plug body (12.4 x 7.6 mm) is an authored cue."""
     clear_scene()
-    parts = qsfp_module_parts(ZINC)
-    if interface == 'lc':
-        parts += [bevelled('qsfp-lc-socket', (0.0050, 0.0060, 0.0003), (side * 0.003125, 0, -0.0135), DARK, 0) for side in (-1, 1)]
-    else:
+    rgb = BLUE_1310 if interface == 'lc' else BEIGE_850  # LR4/DR against SR4
+    nose = lc_receptacle_nose(0.0184, 0.0135, 0.0135, ZINC) if interface == 'lc' else None
+    parts = qsfp_module_parts(ZINC, nose) + qsfp_tab_parts(rgb)
+    if interface == 'mpo':
         parts += [bevelled('mpo-body', (0.0124, 0.0076, 0.0170), (0, 0, -0.0215), (0.05, 0.05, 0.055), 0.0010),
                   bevelled('mpo-sleeve', (0.0136, 0.0088, 0.0070), (0, 0, -0.0230), (0.09, 0.09, 0.10), 0.0012),
                   bevelled('mpo-tail', (0.0090, 0.0068, 0.0040), (0, 0, -0.0315), DARK, 0.0010)]
     obj = join(parts, f'qsfp-{interface}-termination')
     add_material(obj, f'qsfp-{interface}-neutral', WHITE)
     export_glb(obj, f'connector-qsfp-{interface}.glb')
+    clear_scene()
+    nose = lc_receptacle_nose(0.0184, 0.0135, 0.0135, ZINC) if interface == 'lc' else mpo_receptacle_parts()
+    export_module(qsfp_module_parts(ZINC, nose) + qsfp_tab_parts(rgb), f'xcvr-qsfp-{interface}')
+    if interface == 'mpo':
+        clear_scene()
+        obj = join(qsfp_module_parts(ZINC, mpo_receptacle_parts()) + qsfp_tab_parts(rgb), 'qsfp-mpo-open')
+        add_material(obj, 'qsfp-mpo-neutral', WHITE)
+        export_glb(obj, 'connector-qsfp-mpo-open.glb')
 
 
 def build_sfp_rj45():
@@ -520,17 +622,27 @@ def build_sfp_rj45():
     """
     clear_scene()
     parts = [bevelled('copper-sfp-rear', (0.01355, 0.00855, 0.0475), (0, 0, 0.02375), ZINC, 0.0004, 1),
-             bevelled('copper-sfp-nose', (0.0148, 0.0133, 0.0227), (0, 0, -0.01135), ZINC, 0.0009),
-             bevelled('copper-sfp-mouth', (0.0122, 0.0100, 0.0004), (0, 0, -0.0225), DARK, 0)]
+             bevelled('copper-sfp-neck', (0.0148, 0.0133, 0.0105), (0, 0, -0.00525), ZINC, 0.0009),
+             *module_body_parts(0.01355, 0.00855, 0.0475, 5, 0.024)]
+    w, h, ow, oh, front = 0.0148, 0.0133, 0.0119, 0.0092, 0.0126  # a real 8P8C opening in the nose
+    for side in (-1, 1):
+        parts += [bevelled('copper-sfp-cheek', ((w - ow) / 2, h, front), (side * (w + ow) / 4, 0, -0.0227 + front / 2), ZINC, 0.0005, 2),
+                  bevelled('copper-sfp-lip', (ow, (h - oh) / 2, front), (0, side * (h + oh) / 4, -0.0227 + front / 2), ZINC, 0.0003, 1)]
+    jack = join(rj45_jack_parts(), 'copper-sfp-jack')
+    jack.rotation_euler, jack.location = (math.pi, 0, 0), (0, 0, -0.0223)
+    bpy.ops.object.select_all(action='DESELECT')
+    jack.select_set(True)
+    bpy.context.view_layer.objects.active = jack
+    bpy.ops.object.transform_apply(location=True, rotation=True)
+    parts.append(jack)
     obj = join(parts, 'coherent-fclf8522p2btl-envelope')
     add_material(obj, 'copper-sfp-neutral', WHITE)
     export_glb(obj, 'connector-sfp-rj45.glb')
 
 
-def build_jack_rj45():
+def rj45_jack_parts():
     """Front opening of an RJ45 jack behind a drawn faceplate (11.9 x 9.2 mm): shield lip, latch notch at the bottom, eight sprung
     contacts from the roof. Mouth at Z=0, body towards -Z, +Y up."""
-    clear_scene()
     W, H, D, SHIELD, WALL, GOLD = 0.0119, 0.0092, 0.0118, (0.42, 0.43, 0.45), (0.045, 0.046, 0.05), (0.62, 0.36, 0.05)
     parts = [bevelled('jack-back', (W, H, 0.0004), (0, 0, -D), (0.012, 0.012, 0.014), 0),
              bevelled('jack-roof', (W, 0.0004, D), (0, H / 2 - 0.0002, -D / 2), WALL, 0),
@@ -542,7 +654,12 @@ def build_jack_rj45():
         parts.append(bevelled('jack-lip', (W + 0.0006, 0.0005, 0.0008), (0, side * (H / 2 + 0.0001), 0), SHIELD, 0.0002, 1))
     for i in range(8):
         parts.append(sloped_bar('jack-contact', (0.0005, 0.0004, 0.0080), ((i - 3.5) * 0.00102, H / 2 - 0.0021, -0.0068), 14, GOLD, 0))
-    obj = join(parts, 'jack-rj45')
+    return parts
+
+
+def build_jack_rj45():
+    clear_scene()
+    obj = join(rj45_jack_parts(), 'jack-rj45')
     add_material(obj, 'jack-rj45', WHITE)
     export_glb(obj, 'jack-rj45.glb')
 
@@ -1852,6 +1969,7 @@ def build_legacy_assets():
     build_rj45()
     build_lc()
     build_sfp_lc()
+    build_sfp_lc_mm()
     build_sfp_dac()
     build_qsfp_dac()
     build_qsfp_optical('lc')
@@ -1924,9 +2042,10 @@ if __name__ == '__main__':
                     fast.setdefault(os.path.splitext(os.path.basename(rel.strip("'")))[0], current)
         # f-string paths are invisible to the scan above: map those stems to their builder by hand
         fast.update({stem: build_passive_assets for stem in ('panduit-dp246x88tgy', 'panduit-dp48688tgy')})
-        fast.update({'boot-rj45': build_rj45, 'connector-rj45-hood': build_rj45_hood, 'boot-lc': build_lc, 'connector-sfp-lc': build_sfp_lc,
+        fast.update({'boot-rj45': build_rj45, 'connector-rj45-hood': build_rj45_hood, 'boot-lc': build_lc, **SFP_OPTICS,
+                     **{f'xcvr-qsfp-{i}': (lambda i=i: build_qsfp_optical(i)) for i in ('lc', 'mpo')}, 'xcvr-sfp-dac': build_sfp_dac, 'xcvr-qsfp-dac': build_qsfp_dac,
                      'connector-sfp-dac': build_sfp_dac, 'connector-qsfp-dac': build_qsfp_dac, 'connector-sfp-rj45': build_sfp_rj45,
-                     'connector-qsfp-lc': lambda: build_qsfp_optical('lc'), 'connector-qsfp-mpo': lambda: build_qsfp_optical('mpo'),
+                     'connector-qsfp-lc': lambda: build_qsfp_optical('lc'), 'connector-qsfp-mpo': lambda: build_qsfp_optical('mpo'), 'connector-qsfp-mpo-open': lambda: build_qsfp_optical('mpo'),
                      'connector-iec-c13': lambda: build_iec_plug('c13'), 'connector-iec-c19': lambda: build_iec_plug('c19'),
                      'connector-qsfp-pull-loop': build_qsfp_pull_loop, 'jack-rj45': build_jack_rj45, 'jack-lc': build_jack_lc, 'plug-battery': build_battery_plug, 'adapter-wall': build_adapter_wall, 'plug-dc-barrel': build_plug_dc_barrel, 'ferrule': build_ferrule, 'mcb-bridge': build_mcb_bridge, 'mcb-lever': build_mcb_lever, 'lug-ring': build_lug_ring, 'lug-ring-small': build_lug_ring_small, 'lug-fork': build_lug_fork, 'lug-ring-90': build_lug_ring_90, 'lug-two-hole-90': build_lug_two_hole_90, 'plug-epc': build_plug_epc, 'plug-dc-inline': build_plug_dc_inline, 'plug-dc-dsub': build_plug_dc_dsub,
                      'outlet-iec-c13': lambda: build_outlet_iec('c13'), 'outlet-iec-c19': lambda: build_outlet_iec('c19'),

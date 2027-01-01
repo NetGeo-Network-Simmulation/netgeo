@@ -25,8 +25,8 @@ import { fetchGlb } from './glbFetch';
 
 export type BootFamily =
   | 'rj45' | 'lc' | 'mpo'
-  | 'sfp-lc' | 'sfp-dac' | 'sfp-rj45'
-  | 'qsfp-dac' | 'qsfp-lc' | 'qsfp-mpo'
+  | 'sfp-lc' | 'sfp-lc-mm' | 'sfp-dac' | 'sfp-rj45'
+  | 'qsfp-dac' | 'qsfp-lc' | 'qsfp-mpo' | 'qsfp-mpo-open'
   | 'rj45-hood' | 'qsfp-pull-loop' | 'iec-c13' | 'iec-c19';
 /** Rack-PDU outlet tiles and the plugs that fit them, per national standard. */
 /** What a -48 V lead ends in. Which one goes where: `DC_END` in rack3d.ts. */
@@ -219,11 +219,13 @@ const URLS: Record<Exclude<AssetFamily, ChassisFamily>, string> = {
   // intentionally omitted from the Blender asset table.
   mpo: '',
   'sfp-lc': '/3d/connector-sfp-lc.glb',
+  'sfp-lc-mm': '/3d/connector-sfp-lc-mm.glb',
   'sfp-dac': '/3d/connector-sfp-dac.glb',
   'sfp-rj45': '/3d/connector-sfp-rj45.glb',
   'qsfp-dac': '/3d/connector-qsfp-dac.glb',
   'qsfp-lc': '/3d/connector-qsfp-lc.glb',
   'qsfp-mpo': '/3d/connector-qsfp-mpo.glb',
+  'qsfp-mpo-open': '/3d/connector-qsfp-mpo-open.glb',
   'rj45-hood': '/3d/connector-rj45-hood.glb',
   'outlet-iec-c13': '/3d/outlet-iec-c13.glb', 'outlet-iec-c19': '/3d/outlet-iec-c19.glb',
   'plug-battery': '/3d/plug-battery.glb', 'adapter-wall': '/3d/adapter-wall.glb', 'plug-dc-barrel': '/3d/plug-dc-barrel.glb',

@@ -305,6 +305,10 @@ function adaptRackDevices(
       chassisAsset,
       hasLcd: dt.hasLcd,
       moduleMounts,
+      optics: (node.installed_modules ?? []).flatMap((m) => {
+        const port = m.port ? devicePorts.findIndex((p) => p.name === m.port) : -1;
+        return port >= 0 ? [{ port, part: m.part }] : [];
+      }),
       powerInlets,
       bayLeds,
     });
