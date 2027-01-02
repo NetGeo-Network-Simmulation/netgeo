@@ -154,6 +154,12 @@ class Relay:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1 << 20)
         self._register(key, Port(sock=sock, remote=remote))
 
+    def add_socket(self, key: PortKey, sock: socket.socket) -> None:
+        """A connected, non-blocking socket that carries one frame per message (a VirtualBox tunnel)."""
+        port = Port(sock=sock)
+        port.connected = True
+        self._register(key, port)
+
     def add_tap(self, key: PortKey, fd: int) -> None:
         os.set_blocking(fd, False)
         self._register(key, Port(fd=fd))
@@ -283,6 +289,8 @@ class Relay:
                 frame = port.recv()
             except BlockingIOError:
                 return
+            except (ConnectionResetError, ConnectionRefusedError):  # UDP: nobody listened to an earlier frame of ours
+                continue
             if len(frame) < 14:  # shorter than an Ethernet header
                 return
             port.rx += 1

@@ -25,7 +25,7 @@ NetGeo dibuat untuk insinyur dan mahasiswa jaringan. Gambar topologinya, konfigu
 - **Konsol 14 NOS.** Cisco IOS, NX-OS, dan IOS-XR, Arista EOS, Juniper Junos, Huawei VRP, MikroTik RouterOS, FortiOS, PAN-OS, Nokia SR OS dan SR Linux, VyOS, FRR, serta ZTE, masing-masing dengan sintaksnya sendiri. Contoh siap pakai ada di [cheat sheet](network/cheatsheets/README.md).
 - **PC virtual.** Konsol Linux dan Windows untuk menguji jaringan dari sisi pengguna.
 - **Analisis.** Tangkap paket per kabel ke pcapng, putar ulang waktu, dan telusuri alasan di balik setiap keputusan routing.
-- **Emulasi.** Jalankan FRR, BIRD, Open vSwitch, atau image milik Anda di container, QEMU, dan Dynamips (Linux, atau Windows dengan WSL 2).
+- **Emulasi.** Jalankan FRR, BIRD, Open vSwitch, atau image milik Anda di container, QEMU, dan Dynamips (Linux, atau Windows dengan WSL 2), serta sambungkan mesin dari VirtualBox Anda.
 - **Konfigurasi.** Susun konfigurasi multi-vendor dari satu rancangan, atau impor konfigurasi yang sudah ada.
 - **Pembelajaran.** Aktivitas dengan penilaian otomatis dan laporan PDF.
 

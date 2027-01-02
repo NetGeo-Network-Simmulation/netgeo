@@ -8,9 +8,11 @@ from fastapi import APIRouter, Depends, Response
 
 from app.api.deps import get_current_user, repo, translate_not_found
 from app.models import Topology
-from app.services.vm_lab import get_vm_lab
+from app.services.vm_lab import get_vm_lab, vbox_enabled
 from app.store import MemoryRepository
 from app.store import NotFound as StoreNotFound
+from engine.emulation import vbox_adaptor
+from engine.emulation.vm_adaptor import VmError
 
 router = APIRouter(tags=["emulation"])
 User = Annotated[dict, Depends(get_current_user)]
@@ -27,6 +29,17 @@ async def _topo(r: MemoryRepository, node_id: str) -> Topology:
 @router.get("/emulation/vms")
 async def vm_host(user: User) -> dict:
     return await asyncio.to_thread(get_vm_lab().host, user["sub"])
+
+
+@router.get("/emulation/virtualbox")
+async def virtualbox_machines(user: User) -> dict:
+    """The machines of the user's own VirtualBox that can become a device."""
+    if reason := vbox_enabled():
+        return {"reason": reason, "machines": []}
+    try:
+        return {"reason": None, "machines": await asyncio.to_thread(vbox_adaptor.machines)}
+    except VmError as exc:
+        return {"reason": str(exc), "machines": []}
 
 
 @router.get("/nodes/{node_id}/vm")

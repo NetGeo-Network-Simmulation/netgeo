@@ -565,6 +565,7 @@ def _start_wsl_backend(distro: str) -> tuple[str, object, threading.Thread]:
     _ensure_secret_key()
     _own_state_file("native-offline")
     from app.services import wsl_host
+    from engine.emulation import vbox_adaptor
 
     port, setup_token, native_secret = _free_port(), secrets.token_urlsafe(24), secrets.token_urlsafe(32)
     folder = Path("~/.config/netgeo").expanduser()
@@ -572,6 +573,9 @@ def _start_wsl_backend(distro: str) -> tuple[str, object, threading.Thread]:
     hello = {"setup": setup_token, "native": native_secret,
              "env": {"NETGEO_WSL": distro, "SECRET_KEY": os.environ["SECRET_KEY"], "ENVIRONMENT": os.environ["ENVIRONMENT"]},
              "paths": {**paths, "NETGEO_FRONTEND_DIST": str(FRONTEND_DIST)}}
+    if vboxmanage := vbox_adaptor.program():
+        hello["paths"]["NETGEO_VBOXMANAGE"] = vboxmanage
+        hello["helper"] = [*_relaunch_argv(), "vbox-wire"]
     engine_origin = _origin("127.0.0.1", port)
     try:
         proc = wsl_host.start(distro, port, hello, lambda line: _log("INFO", "wsl: %s", line))
@@ -604,6 +608,8 @@ def _wsl_hello() -> dict:
 
     for name, value in hello["paths"].items():
         os.environ[name] = linux_path(value)
+    if helper := hello.get("helper"):  # a Windows program, started from here through WSL's interop
+        os.environ["NETGEO_WINDOWS_HELPER"] = json.dumps([linux_path(helper[0]), *helper[1:]])
     FRONTEND_DIST = Path(os.environ["NETGEO_FRONTEND_DIST"])
     return hello
 
@@ -2176,6 +2182,11 @@ def main() -> None:
         return
     if args[:1] == ["engine"]:  # hidden from --help, like --window-child
         _run_engine(args[1:])
+        return
+    if args[:1] == ["vbox-wire"]:  # hidden: VirtualBox's network tunnels for the engine in WSL
+        from engine.emulation.vbox_adaptor import serve_wire
+
+        serve_wire(sys.stdin.buffer, sys.stdout.buffer)
         return
     if "--check-switch" in args:
         _check_switch(args)

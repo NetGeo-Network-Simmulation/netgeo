@@ -70,6 +70,7 @@ class VmSpec:
     idle_pc: str | None = None
     owner: str = ""
     max_file_bytes: int = 0  # largest file the VM may write (0 = no limit)
+    wired: tuple[int, ...] = ()  # NICs with a cable at the start (VirtualBox takes settings only then)
 
 
 @dataclass(slots=True)
@@ -513,6 +514,7 @@ class QemuAdaptor(VmAdaptor):
             if vm.proc.poll() is not None:
                 raise self.failure(vm)
             try:
+                (vm.run_dir / "qmp").lstat()  # opened after the console; without it a cable could not be plugged yet
                 sock = connect_socket(vm.run_dir / "con")
             except OSError:
                 await asyncio.sleep(0.05)
@@ -615,7 +617,7 @@ class Hypervisor:
 
         return ns_connect(self.ns_pid, port)
 
-    def send(self, *words: object, timeout: float = 10.0) -> list[str]:
+    def send(self, *words: object, timeout: float = 30.0) -> list[str]:
         """One command; returns its data lines. Raises VmError on an error reply or a closed hypervisor."""
         line = " ".join(hv_arg(w) for w in words)
         with self.lock:
@@ -626,7 +628,10 @@ class Hypervisor:
             data, out, total = b"", [], 0
             while True:
                 while b"\n" not in data:
-                    chunk = self.sock.recv(65536)
+                    try:
+                        chunk = self.sock.recv(65536)
+                    except TimeoutError:
+                        raise VmError("Dynamips did not answer in time; the computer may be too busy", "VM_FAILED") from None
                     total += len(chunk)
                     if not chunk or total > HV_REPLY_MAX:  # a sandboxed process must not grow our memory
                         raise VmError("the Dynamips hypervisor stopped", "VM_FAILED")

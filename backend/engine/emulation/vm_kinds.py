@@ -19,7 +19,7 @@ MAX_NICS = 16
 @dataclass(frozen=True, slots=True)
 class VmKind:
     label: str
-    engine: Literal["qemu", "dynamips"]
+    engine: Literal["qemu", "dynamips", "virtualbox"]
     nos: str  # suggested Node.nos (a label; the VM itself decides its CLI)
     ram_mb: int
     vcpus: int = 1
@@ -86,6 +86,10 @@ VM_KINDS: dict[str, VmKind] = {
     # doc: 4 GB RAM and 10 GB storage minimum.
     "vyos": VmKind("VyOS", "qemu", "vyos", 4096, vcpus=2, ports=("eth{n}",), vendor_url="https://vyos.io/legal",
                    doc="https://docs.vyos.io/en/latest/installation/install.html", verified=True),
+    # Not an image: a machine of the user's own VirtualBox (``VmConfig.image`` is its UUID), see vbox_adaptor.
+    "virtualbox": VmKind("VirtualBox machine", "virtualbox", "frr", 1024, nics=1, ports=("Adapter {n}",), first=1,
+                         doc="https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/networkingdetails.html",
+                         verified=True, note="RAM, CPUs and disks are set in VirtualBox, and its window is the screen."),
 }
 
 # --- Dynamips -----------------------------------------------------------------------------------

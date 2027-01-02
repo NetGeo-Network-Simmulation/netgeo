@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { HardDrive, Play, RotateCw, Search, Square, Trash2 } from 'lucide-react';
-import { emulationImagesApi, vmApi, type ApiError, type VmHost, type VmKind } from '@/api/client';
+import { emulationImagesApi, vmApi, type ApiError, type VirtualBoxMachine, type VmHost, type VmKind } from '@/api/client';
 import type { NodeModel, VmConfig } from '@/api/types';
 import { useVm } from '@/hooks/useVm';
 import { useUiStore } from '@/store/uiStore';
@@ -19,6 +19,7 @@ const btnCls =
 
 /** Why this computer cannot run `kind`, in plain words, or null. */
 export function vmProblem(host: VmHost, kind?: VmKind): string | null {
+  if (kind?.engine === 'virtualbox') return host.virtualbox ? host.virtualbox.reason : 'VirtualBox cannot be used here.';
   if (!host.enabled) return host.reason;
   if (!kind) return null;
   if (kind.engine === 'dynamips') {
@@ -37,6 +38,11 @@ export function defaultVm(kind: VmKind, image: string | null): VmConfig {
     kind: kind.key, image, ram_mb: kind.ram_mb, vcpus: kind.vcpus, nic_model: kind.nic_model, nics: kind.nics,
     disk_bus: kind.disk_bus, chassis: kind.default_chassis ?? null, slots: [], wics: [], idle_pc: null,
   };
+}
+
+/** The settings of a device that is a VirtualBox machine: everything but its ports stays in VirtualBox. */
+export function virtualBoxVm(kind: VmKind, m: VirtualBoxMachine): VmConfig {
+  return { ...defaultVm(kind, m.uuid), ram_mb: Math.max(32, m.ram_mb), vcpus: m.cpus, nics: m.adapters };
 }
 
 function Num({ label, value, min, max, disabled, onCommit }: {
@@ -79,6 +85,8 @@ export function VmPanel({ node, patch }: { node: NodeModel; patch: (p: Partial<N
   const hostQ = useQuery({ queryKey: ['vm-host'], queryFn: vmApi.host, refetchInterval: 15_000 });
   const imagesQ = useQuery({ queryKey: ['emulation-images'], queryFn: emulationImagesApi.list });
   const vm = node.vm ?? null;
+  const vboxUsable = hostQ.data?.virtualbox?.reason === null;
+  const vboxQ = useQuery({ queryKey: ['virtualbox'], queryFn: vmApi.virtualbox, enabled: vboxUsable, staleTime: 15_000 });
   const { status, act, busy, error, setError } = useVm(node.id, !!vm);
   const [confirmErase, setConfirmErase] = useState(false);
   const [idle, setIdle] = useState<{ value: string; count: number; applied?: boolean }[] | null>(null);
@@ -86,12 +94,15 @@ export function VmPanel({ node, patch }: { node: NodeModel; patch: (p: Partial<N
 
   const host = hostQ.data;
   if (!host) return null;
-  if (!host.enabled && !vm) {
+  if (!host.enabled && !vm && !vboxUsable) {
     return <p className="rounded-md bg-fg/5 px-2.5 py-2 text-[11px] leading-snug text-fg/50">{host.reason}</p>;
   }
 
   const kinds = new Map(host.kinds.map((k) => [k.key, k]));
   const kind = vm ? kinds.get(vm.kind) : undefined;
+  const isVbox = kind?.engine === 'virtualbox';
+  const machines = vboxQ.data?.machines ?? [];
+  const machine = isVbox ? machines.find((m) => m.uuid === vm?.image) : undefined;
   const images = (imagesQ.data ?? []).filter((i) => kinds.has(i.kind));
   const running = status?.state === 'running';
   const locked = running || busy;
@@ -101,11 +112,14 @@ export function VmPanel({ node, patch }: { node: NodeModel; patch: (p: Partial<N
   const usage = host.usage;
   const total = (usage?.ram_mb ?? 0) + (vm && !running ? vm.ram_mb : 0);
   const chassis = kind?.chassis?.find((c) => c.name === vm?.chassis);
-  const image = images.find((i) => i.id === vm?.image);
+  const image = isVbox ? machine : images.find((i) => i.id === vm?.image);
 
   const choose = (id: string) => {
     if (id === 'add') return openSettings('nos');
     if (id === '') return patch({ vm: null });
+    const picked = machines.find((m) => m.uuid === id);
+    const vboxKind = kinds.get('virtualbox');
+    if (picked && vboxKind) return patch({ vm: virtualBoxVm(vboxKind, picked) });
     const row = images.find((i) => i.id === id);
     const k = row && kinds.get(row.kind);
     if (k) patch({ vm: vm?.kind === k.key ? { ...vm, image: id } : defaultVm(k, id) });
@@ -143,16 +157,25 @@ export function VmPanel({ node, patch }: { node: NodeModel; patch: (p: Partial<N
           ...images.map((i) => ({
             value: i.id, label: `${i.image_ref} (${kinds.get(i.kind)?.label ?? i.kind})${i.eula_ack ? '' : ', licence not accepted'}`,
           })),
-          { value: 'add', label: 'Add image…' },
+          ...machines.map((m) => ({ value: m.uuid, label: `${m.name} (VirtualBox)` })),
+          ...(host.enabled ? [{ value: 'add', label: 'Add image…' }] : []),
         ]}
       />
 
       {vm && kind && (
         <>
           {problem && <p role="alert" className="text-xs text-warning">{problem}</p>}
-          {!image && <p className="text-xs text-warning">This device has no image. Choose one of your images, or add one.</p>}
+          {!image && !isVbox && <p className="text-xs text-warning">This device has no image. Choose one of your images, or add one.</p>}
+          {!image && isVbox && !problem && !vboxQ.isLoading && <p className="text-xs text-warning">{vboxQ.data?.reason ?? 'This machine is not in your VirtualBox.'}</p>}
+          {isVbox && !host.enabled && (
+            <p className="text-[11px] leading-snug text-fg/50">
+              On this engine it can be cabled to other VirtualBox machines. To reach Cisco, MikroTik or container devices, run the engine in Linux: Settings, Runtime.
+            </p>
+          )}
           {kind.note && <p className="text-[11px] leading-snug text-fg/50">{kind.note}</p>}
-          <div className="grid grid-cols-2 gap-2">
+          {isVbox ? (machine && (
+            <p className="text-[11px] text-fg/50">{machine.ram_mb} MB RAM, {machine.cpus} CPU, {machine.adapters} network adapter{machine.adapters === 1 ? '' : 's'}. Adapters with a cable here are connected by NetGeo while it runs, then given back.</p>
+          )) : <div className="grid grid-cols-2 gap-2">
             <Num label="RAM (MB)" value={vm.ram_mb} min={32} max={131072} disabled={locked} onCommit={(v) => set({ ram_mb: v })} />
             {kind.engine === 'qemu' ? (
               <>
@@ -220,9 +243,9 @@ export function VmPanel({ node, patch }: { node: NodeModel; patch: (p: Partial<N
                 )}
               </>
             )}
-          </div>
+          </div>}
 
-          {limits && usage && (
+          {limits && usage && !isVbox && (
             <p className={`text-[11px] ${total > limits.ram_mb ? 'text-danger' : 'text-fg/50'}`}>
               Your VMs {running ? 'use' : 'would use'} {total} of {limits.ram_mb} MB RAM allowed. This computer has {limits.host_ram_mb} MB
               {host.free_ram_mb != null ? `, ${host.free_ram_mb} MB free` : ''}.
@@ -238,12 +261,12 @@ export function VmPanel({ node, patch }: { node: NodeModel; patch: (p: Partial<N
             ) : (
               <button type="button" className={btnCls} disabled={busy || !!problem || !image} onClick={() => void act('start')}><Play className="h-3.5 w-3.5" />{busy ? 'Starting…' : 'Start'}</button>
             )}
-            <button
+            {!isVbox && <button
               type="button" className={btnCls} disabled={locked || !status?.disk_mb} title="Erase what this VM saved; your image is not touched"
               onClick={() => setConfirmErase(true)}
             >
               <Trash2 className="h-3.5 w-3.5" />Erase disk{status?.disk_mb ? ` (${status.disk_mb} MB)` : ''}
-            </button>
+            </button>}
           </div>
           {running && !status?.mine && <p className="text-[11px] text-fg/50">Another user started this VM.</p>}
           {(error ?? status?.error) && <p role="alert" className="text-xs text-danger">{error ?? status?.error}</p>}

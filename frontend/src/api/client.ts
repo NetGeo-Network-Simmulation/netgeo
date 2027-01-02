@@ -1598,7 +1598,7 @@ export const emulationImagesApi = {
 export interface VmKind {
   key: string;
   label: string;
-  engine: 'qemu' | 'dynamips';
+  engine: 'qemu' | 'dynamips' | 'virtualbox';
   nos: string;
   ram_mb: number;
   vcpus: number;
@@ -1619,6 +1619,8 @@ export interface VmHost {
   enabled: boolean;
   reason: string | null;
   kinds: VmKind[];
+  /** `reason`: why the user's VirtualBox machines cannot be used here, or null. */
+  virtualbox?: { reason: string | null };
   qemu?: boolean;
   kvm?: 'ok' | 'denied' | 'missing';
   dynamips?: boolean;
@@ -1651,7 +1653,20 @@ export interface VmStatus {
   }[];
 }
 
+/** A machine of the user's own VirtualBox. */
+export interface VirtualBoxMachine {
+  uuid: string;
+  name: string;
+  ram_mb: number;
+  cpus: number;
+  adapters: number;
+  state: string;
+  os: string;
+}
+
 export const vmApi = {
+  virtualbox: () =>
+    http.get<{ reason: string | null; machines: VirtualBoxMachine[] }>('/emulation/virtualbox', { timeout: 200_000 }).then((r) => r.data),
   host: () => http.get<VmHost>('/emulation/vms').then((r) => r.data),
   status: (nodeId: string) => http.get<VmStatus>(`/nodes/${nodeId}/vm`).then((r) => r.data),
   action: (nodeId: string, action: 'start' | 'stop' | 'reload') =>

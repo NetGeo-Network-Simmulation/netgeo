@@ -26,6 +26,25 @@ Code: `backend/app/services/wsl_host.py`, `_start_wsl_backend` in `packaging/lau
   it changes with whichever system started last, and membership of `kvm` does not hold.
 - The cloud node's NAT uplink (`netgeo-wire`) is not in the Windows package yet.
 
+## VirtualBox machines
+
+On the desktop app a device can also be a machine of the user's own VirtualBox (Properties, Mode EMUL, Image, "name
+(VirtualBox)"), the way GNS3 does it. Code: `backend/engine/emulation/vbox_adaptor.py`. Measured on VirtualBox 7.2.20:
+RouterOS 6.49 in VirtualBox on Windows got a DHCP lease from, and answered, a Cisco 7200 in Dynamips in WSL.
+
+- VirtualBox runs the machine and shows its screen in its own window; RAM, CPUs and disks are set there.
+- An adapter with a cable in NetGeo is attached to VirtualBox's "UDPTunnel" driver (one UDP datagram on the loopback =
+  one frame). Other adapters keep the user's setting, so one can stay on NAT for the internet. What NetGeo changes is
+  written down first and put back when the machine is off.
+- Stop presses the power button and waits 30 s; a machine that stays on is saved (VirtualBox "saved state"), never cut
+  off. Closing NetGeo leaves machines running; their adapters are given back the next time NetGeo starts VirtualBox use.
+- With the Windows engine a VirtualBox machine reaches other VirtualBox machines. With the engine in WSL it also reaches
+  QEMU, Dynamips and containers: frames go over the standard streams of `netgeo.exe vbox-wire`, no port is opened
+  between Windows and WSL.
+- VirtualBox listens on the tunnel's UDP port on all addresses of the computer (GNS3 has the same); Windows Firewall
+  blocks it from outside by default.
+- One machine is one device at a time; no linked clones and no serial console yet. VMware is not supported yet.
+
 ## Settings (environment)
 
 | Variable | Default | Meaning |

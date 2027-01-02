@@ -25,7 +25,7 @@ NetGeo is made for network engineers and students. Draw the topology, configure 
 - **Consoles for 14 NOS.** Cisco IOS, NX-OS and IOS-XR, Arista EOS, Juniper Junos, Huawei VRP, MikroTik RouterOS, FortiOS, PAN-OS, Nokia SR OS and SR Linux, VyOS, FRR and ZTE, each with its own syntax. Ready-made examples are in the [cheat sheet](network/cheatsheets/README.md) (in Indonesian).
 - **Virtual PCs.** Linux and Windows consoles for testing the network from the user's side.
 - **Analysis.** Capture packets per cable to pcapng, replay time, and trace the reason behind every routing decision.
-- **Emulation.** Run FRR, BIRD, Open vSwitch or your own images in containers, QEMU and Dynamips (Linux, or Windows with WSL 2).
+- **Emulation.** Run FRR, BIRD, Open vSwitch or your own images in containers, QEMU and Dynamips (Linux, or Windows with WSL 2), and cable in machines from your own VirtualBox.
 - **Configuration.** Write multi-vendor configuration from one design, or import what you already have.
 - **Teaching.** Activities with automatic grading and PDF reports.
 

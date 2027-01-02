@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emulationImagesApi, vmApi, type EmulationImage, type VmHost, type VmKind, type VmStatus } from '@/api/client';
 import type { NodeModel } from '@/api/types';
-import { VmPanel, defaultVm, vmProblem } from './VmPanel';
+import { VmPanel, defaultVm, virtualBoxVm, vmProblem } from './VmPanel';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -56,6 +56,21 @@ afterEach(() => {
 });
 
 describe('VmPanel', () => {
+  it('offers VirtualBox machines even where NetGeo cannot run its own', async () => {
+    const vboxKind: VmKind = { ...chr, key: 'virtualbox', engine: 'virtualbox', label: 'VirtualBox machine' };
+    const machine = { uuid: 'u-1', name: 'router-mikrotik', ram_mb: 1024, cpus: 2, adapters: 4, state: 'poweroff', os: '' };
+    vi.spyOn(vmApi, 'virtualbox').mockResolvedValue({ reason: null, machines: [machine] });
+    const windows: VmHost = { enabled: false, reason: 'Virtual machines run in Linux.', kinds: [vboxKind], virtualbox: { reason: null } };
+    expect(virtualBoxVm(vboxKind, machine)).toMatchObject({ kind: 'virtualbox', image: 'u-1', nics: 4, ram_mb: 1024 });
+    await render(node(virtualBoxVm(vboxKind, machine)), windows);
+    await act(async () => { await new Promise((r) => setTimeout(r, 10)); }); // the list is asked after the host answers
+    expect(el!.textContent).toContain('4 network adapters');
+    expect(el!.textContent).toContain('run the engine in Linux');
+    expect(btn('Erase disk')).toBeUndefined();
+    expect(btn('Start').disabled).toBe(false);
+    expect(vmProblem({ ...windows, virtualbox: { reason: 'VirtualBox is not installed on this computer.' } }, vboxKind)).toContain('not installed');
+  });
+
   it('explains instead of offering VMs where they cannot run', async () => {
     await render(node(), { enabled: false, reason: 'Virtual machines need Linux with KVM.', kinds: [] });
     expect(el!.textContent).toBe('Virtual machines need Linux with KVM.');

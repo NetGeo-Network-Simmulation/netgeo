@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import shutil
 import sys
@@ -18,6 +19,7 @@ from app.core.native_session import native_session_enabled
 from app.exceptions.base import NotFound, SimulationError
 from app.models import LinkStatus, Node, NodeKind, NodeMode, Topology
 from app.services import byoi
+from engine.emulation import vbox_adaptor
 from engine.emulation.cloud_nat import CloudFailed, CloudNat
 from engine.emulation.kinds import KINDS
 from engine.emulation.netns_tap import TapFailed, open_tap
@@ -33,9 +35,12 @@ from engine.emulation.vm_adaptor import (
     reap_orphans,
     vm_id,
 )
+from engine.emulation.vm_images import ImageFacts
 from engine.emulation.vm_kinds import VM_KINDS, port_names
 from engine.emulation.vm_relay import PortKey, Relay
 from engine.netstack.device import Device
+
+logger = logging.getLogger(__name__)
 
 OVERHEAD_MB = 150  # QEMU's own memory beside the guest RAM (about 60-120 MB measured on RouterOS)
 
@@ -64,6 +69,13 @@ def vm_enabled() -> str | None:
     if not native_session_enabled():
         return "Virtual machines run only in the desktop app; a server administrator can enable them."
     return None
+
+
+def vbox_enabled() -> str | None:
+    """None when the user's VirtualBox machines may be used here: only by the desktop app, never by a server."""
+    if not native_session_enabled():
+        return "VirtualBox machines can be used only in the desktop app."
+    return None if vbox_adaptor.program() else "VirtualBox is not installed on this computer."
 
 
 def sandboxed(argv: list[str], image: str) -> list[str]:
@@ -122,6 +134,7 @@ class VmLab:
         self._adaptors: dict[str, VmAdaptor] = {}
         self._lock = asyncio.Lock()
         self._sync_lock = asyncio.Lock()
+        self._tasks: set[asyncio.Task] = set()
         self._owner: dict[str, str] = {}  # node id -> user who started it
         self._project: dict[str, str] = {}
         self._errors: dict[str, str] = {}
@@ -144,6 +157,10 @@ class VmLab:
 
     def adaptor(self, kind: str) -> VmAdaptor:
         engine = VM_KINDS[kind].engine
+        if engine == "virtualbox" and engine not in self._adaptors:
+            root = self.data_root()
+            vbox = self._adaptors[engine] = vbox_adaptor.VirtualBoxAdaptor(root / "virtualbox", root, self.relay)
+            vbox.restore_all()
         if engine not in self._adaptors:
             cls = QemuAdaptor if engine == "qemu" else DynamipsAdaptor
             self._adaptors[engine] = cls(self.run_root(), self.data_root(), self.relay, bwrap=bwrap_path())
@@ -192,7 +209,8 @@ class VmLab:
                 "host_ram_mb": total}
 
     def usage(self, user: str) -> dict[str, int]:
-        mine = [a.vms[n].spec for n, a in self._live().items() if self._owner.get(n) == user and a.running(n)]
+        mine = [a.vms[n].spec for n, a in self._live().items()
+                if a.name != "virtualbox" and self._owner.get(n) == user and a.running(n)]
         return {"vms": len(mine), "ram_mb": sum(s.ram_mb for s in mine), "vcpus": sum(s.vcpus for s in mine),
                 "disk_mb": sum(b for _, o, b in self.disks() if o == user) >> 20}
 
@@ -238,11 +256,16 @@ class VmLab:
         from app.services.emul_lab import get_emul_lab_manager
 
         node = self._node(topo, node_id)
-        if reason := vm_enabled():
+        vbox = VM_KINDS[node.vm.kind].engine == "virtualbox"
+        if reason := vbox_enabled() if vbox else vm_enabled():
             raise VmRefused(reason, code="VM_OFF")
         user = self._mine(node_id)
         if node.power_state == "off":
             raise VmRefused("The device is powered off; switch it on first.", code="VM_POWERED_OFF")
+        if vbox:
+            await self._start_vbox(topo, node, user)
+            await self.sync(topo)
+            return await asyncio.to_thread(self.status, topo, node_id)
         async with self._lock:
             manager = get_emul_lab_manager()
             if not manager._holds_lease():
@@ -263,12 +286,31 @@ class VmLab:
                 self._drop(node_id)
                 self._errors[node_id] = str(exc)
                 raise VmRefused(str(exc), code=exc.code) from None
-            except OSError:
+            except OSError as exc:
+                logger.warning("vm %s did not start: %r", vm_id(node_id), exc)
                 self._drop(node_id)
                 raise VmRefused("The VM could not be started.", code="VM_FAILED") from None
             byoi.audit.info("vm.start user=%s kind=%s vm=%s", user, v.kind, vm_id(node_id))
         await self.sync(topo)
         return self.status(topo, node_id)
+
+    async def _start_vbox(self, topo: Topology, node: Node, user: str) -> None:
+        linked = {i for link in topo.links if link.status == LinkStatus.up for i in (link.a_iface, link.b_iface)}
+        wired = tuple(sorted(nic for iface, nic in nic_map(node).items() if iface in linked))
+        uuid = node.vm.image or ""
+        async with self._lock:
+            adaptor = await asyncio.to_thread(self.adaptor, node.vm.kind)
+            self._errors.pop(node.id, None)
+            adaptor.prepare(node.id, VmSpec(kind=node.vm.kind, image=ImageFacts(uuid, "virtualbox", 0, 0, uuid),
+                                            ram_mb=node.vm.ram_mb, nics=node.vm.nics, owner=user, wired=wired))
+            self._owner[node.id], self._project[node.id] = user, topo.project.id
+            try:
+                await adaptor.spawn(Device(name=node.name, node_id=node.id, nos=str(node.nos), mode="emul"))
+            except (VmError, OSError) as exc:
+                self._drop(node.id)
+                self._errors[node.id] = why = str(exc) if isinstance(exc, VmError) else "The machine could not be started."
+                raise VmRefused(why, code=getattr(exc, "code", "VM_FAILED")) from None
+            byoi.audit.info("vm.start user=%s kind=virtualbox vm=%s", user, vm_id(node.id))
 
     async def stop(self, topo: Topology, node_id: str) -> dict:
         self._node(topo, node_id)
@@ -281,6 +323,10 @@ class VmLab:
         adaptor = self._live().get(node_id)
         if adaptor is not None:
             await adaptor.stop(node_id)
+            if adaptor.name == "virtualbox" and node_id in adaptor.saved:
+                adaptor.saved.discard(node_id)
+                self._errors[node_id] = ("The machine did not shut down when asked, so VirtualBox saved it. The next start "
+                                         "continues where it was.")
         self._drop(node_id)
 
     def _drop(self, node_id: str) -> None:
@@ -333,6 +379,12 @@ class VmLab:
             self._uncloud(node_id)
 
     async def shutdown_all(self) -> None:
+        """NetGeo ends. VirtualBox machines are the user's own and have their own window: they stay as they are, and
+        their adapters are given back at the next start (``restore_all``)."""
+        if vbox := self._adaptors.pop("virtualbox", None):
+            for node_id in list(vbox.vms):
+                vbox.detach(node_id)
+                self._drop(node_id)
         await asyncio.gather(*(self._stop(n) for n in list(self._live())), return_exceptions=True)
         for node_id in list(self._clouds):
             self._uncloud(node_id)
@@ -352,7 +404,12 @@ class VmLab:
         for node_id in list(mine):
             node = nodes.get(node_id)
             if node is None or not is_vm(node) or node.power_state == "off":
-                await self._stop(node_id)
+                if (adaptor := self._live().get(node_id)) and adaptor.name == "virtualbox":
+                    task = asyncio.create_task(self._stop(node_id))  # its shutdown takes up to half a minute
+                    self._tasks.add(task)
+                    task.add_done_callback(self._tasks.discard)
+                else:
+                    await self._stop(node_id)
                 mine.discard(node_id)
         live = self._live()
         owner = {i.id: n.id for n in topo.nodes for i in n.interfaces}
@@ -471,11 +528,15 @@ class VmLab:
     def status(self, topo: Topology, node_id: str) -> dict:
         node = self._node(topo, node_id)
         adaptor = self._live().get(node_id)
+        vbox = adaptor is not None and adaptor.name == "virtualbox"
+        if vbox and adaptor.ended(node_id):  # shut down in its own window
+            self._drop(node_id)
+            adaptor = None
         state, error, rss = "stopped", self._errors.get(node_id), None
         boot = adaptor.vms[node_id].proc.pid if adaptor else None
         if adaptor is not None:
             if adaptor.running(node_id):
-                state, error, rss = "running", None, _group_rss_mb(adaptor.vms[node_id].proc.pid)
+                state, error, rss = "running", None, None if vbox else _group_rss_mb(adaptor.vms[node_id].proc.pid)
             else:
                 state, error = "failed", str(adaptor.failure(adaptor.vms[node_id]))
         names = port_names(node.vm.kind, node.vm.nics, node.vm.chassis, node.vm.slots, node.vm.wics)
@@ -498,6 +559,8 @@ class VmLab:
                        if peer.mode != NodeMode.emul else
                        (self._tap_errors.get(peer_iface) if state == "running" else None)
                        if not is_vm(peer) else f"{peer.name} is stopped, or the link is down" if state == "running" else None)
+            if adaptor is not None and vbox and (refused := adaptor.refused.get((node_id, nic))):
+                why = refused
             ports.append({"nic": nic, "name": name, "interface_id": iface.id if iface else None,
                           "interface": iface.name if iface else None, "peer": peer.name if peer else None,
                           "connected": bool(port and port.peer), "why": why,
@@ -514,7 +577,7 @@ class VmLab:
                   "nic_model": v.nic_model, "nics": v.nics, "disk_bus": v.disk_bus, "vendor_url": v.vendor_url,
                   "doc": v.doc, "verified": v.verified, "note": v.note, **_dynamips_choices(k)}
                  for k, v in VM_KINDS.items()]
-        out: dict = {"enabled": reason is None, "reason": reason, "kinds": kinds}
+        out: dict = {"enabled": reason is None, "reason": reason, "kinds": kinds, "virtualbox": {"reason": vbox_enabled()}}
         if reason is None:
             kvm = ("ok" if os.access("/dev/kvm", os.R_OK | os.W_OK)
                    else "denied" if os.path.exists("/dev/kvm") else "missing")
@@ -532,6 +595,8 @@ class VmLab:
         adaptor = self._live().get(node_id)
         if adaptor is None:
             raise VmRefused("The VM is stopped. Start it in Properties.", code="VM_STOPPED")
+        if adaptor.name == "virtualbox":
+            raise VmRefused("The screen and keyboard of this machine are in its VirtualBox window.", code="VM_UNSUPPORTED")
         try:
             return adaptor.open_serial(node_id)
         except (VmError, RuntimeError) as exc:

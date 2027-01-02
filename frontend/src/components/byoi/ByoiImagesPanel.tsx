@@ -230,7 +230,7 @@ function VmImageForm({ host, onAdded, onCancel }: { host: VmHost; onAdded: (row:
     <form className="space-y-3 rounded-lg border border-fg/25 bg-fg/5 p-4" aria-label={copy.vmTitle} onSubmit={(event) => { event.preventDefault(); add.mutate(); }}>
       <label className="block text-xs font-medium text-fg/75">
         {copy.vmKind}
-        <Select aria-label={copy.vmKind} value={kind} onChange={(v) => { setKind(v); add.reset(); }} options={host.kinds.map((k) => ({ value: k.key, label: k.label }))} className="mt-1 w-full" />
+        <Select aria-label={copy.vmKind} value={kind} onChange={(v) => { setKind(v); add.reset(); }} options={host.kinds.filter((k) => k.engine !== 'virtualbox').map((k) => ({ value: k.key, label: k.label }))} className="mt-1 w-full" />
         {spec && (
           <span className="mt-1 block text-[11px] font-normal text-fg/50">
             {spec.ram_mb} MB RAM{spec.engine === 'qemu' ? `, ${spec.vcpus} CPU` : ''}. {spec.note} {!spec.verified && copy.unverified}{' '}

@@ -97,6 +97,8 @@ def check_vm_image(kind: str, path: str) -> ImageFacts:
     own = (str(Path(settings.NETGEO_VM_STORE).expanduser()),
            str(Path(settings.NETGEO_IMAGES_STORE or "~/.config/netgeo/x").expanduser().parent))
     try:
+        if VM_KINDS[kind].engine == "virtualbox":
+            raise ByoiRefused("choose VirtualBox machines in the device's Properties", code="VM_IMAGE_REJECTED")
         if VM_KINDS[kind].engine == "dynamips":
             return check_ios(path, settings.NETGEO_VM_IMAGE_DIR, own)
         return check_disk(path, shutil.which("qemu-img"), settings.NETGEO_VM_IMAGE_DIR, own, wrap=sandboxed)
