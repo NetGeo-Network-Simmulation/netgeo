@@ -7,8 +7,24 @@ licence, then choose it in the device's Properties.
 ## Needs
 
 Linux, `qemu-system-x86_64`, `qemu-img`, access to `/dev/kvm` (group `kvm`), `bubblewrap` (recommended for QEMU, required
-for Dynamips), `util-linux` (`prlimit`, `nsenter`). Without them, or on Windows and macOS, NetGeo explains what is missing
-and everything else works as before.
+for Dynamips), `util-linux` (`prlimit`, `nsenter`). Without them, or on macOS, NetGeo explains what is missing and
+everything else works as before.
+
+### Windows: the engine in WSL 2
+
+Settings, Runtime, "Virtual machines on Windows" runs the engine in a Linux the user already has (Python 3.12 or newer).
+Code: `backend/app/services/wsl_host.py`, `_start_wsl_backend` in `packaging/launcher.py`.
+
+- The window stays on Windows. The engine's source travels in the app (`wsl-engine.tar.gz`) and is unpacked, with its own
+  Python environment, in `~/.local/share/netgeo/wsl-engine` of that Linux. Missing packages (apt or dnf) are installed
+  as root only after the user presses the button that names them. Fedora has no Dynamips package: build it from source.
+- Projects, account and preferences are the files of the Windows app, used through `/mnt`. Only one engine runs at a
+  time; the launcher on Windows holds the lock. Saved VM disks stay in the Linux.
+- Secrets go over stdin. The engine ends when that pipe closes, so it cannot outlive the app.
+- Images may be given by their Windows path. They are read through WSL: the first router of a 131 MB IOS image took 41 s.
+- Every start sets `/dev/kvm` to 0666 (systemd's own default). All WSL systems share one `/dev`, so the group that owns
+  it changes with whichever system started last, and membership of `kvm` does not hold.
+- The cloud node's NAT uplink (`netgeo-wire`) is not in the Windows package yet.
 
 ## Settings (environment)
 

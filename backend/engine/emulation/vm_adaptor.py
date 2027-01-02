@@ -772,7 +772,7 @@ class DynamipsAdaptor(VmAdaptor):
             for words in (("set_ios", spec.image.path), ("set_ram", spec.ram_mb), ("set_ghost_status", 1),
                           ("set_ghost_file", path)):
                 hv.send("vm", words[0], name, *words[1:])
-            hv.send("vm", "start", name, timeout=60)
+            hv.send("vm", "start", name, timeout=180)
             hv.send("vm", "stop", name, timeout=30)
         except VmError:
             path.unlink(missing_ok=True)
@@ -838,7 +838,7 @@ class DynamipsAdaptor(VmAdaptor):
             hv.send("vm", "slot_add_nio_binding", name, slot, port, f"{name}n{nic}")
         con = free_port()
         hv.send("vm", "set_con_tcp_port", name, con)
-        hv.send("vm", "start", name, timeout=30)
+        hv.send("vm", "start", name, timeout=180)
         deadline = time.monotonic() + CONSOLE_WAIT_S
         while True:
             try:

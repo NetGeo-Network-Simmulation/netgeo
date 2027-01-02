@@ -9,6 +9,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -216,6 +217,8 @@ def validated_switch_command(command: dict) -> dict:
     if mode == "native-remote":
         allow = command.get("allowInsecureLan") is True
         return remote_profile(normalize_engine_origin(str(command.get("engineOrigin", "")), allow), allow)
+    if mode == "native-wsl" and re.fullmatch(r"[\w.-]{1,64}", str(command.get("engineOrigin", ""))):
+        return {"mode": mode, "engineOrigin": command["engineOrigin"]}  # the name of a Linux in WSL
     raise RuntimeError(f"Unsupported runtime switch mode: {mode}")
 
 

@@ -1655,13 +1655,46 @@ export const vmApi = {
   host: () => http.get<VmHost>('/emulation/vms').then((r) => r.data),
   status: (nodeId: string) => http.get<VmStatus>(`/nodes/${nodeId}/vm`).then((r) => r.data),
   action: (nodeId: string, action: 'start' | 'stop' | 'reload') =>
-    // A guest may take 10 s to shut down cleanly before it is stopped.
-    http.post<VmStatus>(`/nodes/${nodeId}/vm/${action}`, undefined, { timeout: 60_000 }).then((r) => r.data),
+    // A guest may take 10 s to shut down cleanly before it is stopped. The first router of an IOS image on a Windows
+    // drive unpacks it through WSL: 41 s measured for 131 MB.
+    http.post<VmStatus>(`/nodes/${nodeId}/vm/${action}`, undefined, { timeout: 200_000 }).then((r) => r.data),
   idlePc: (nodeId: string) =>
     http
       .post<{ candidates: { value: string; count: number; applied?: boolean }[] }>(`/nodes/${nodeId}/vm/idle-pc`, undefined, { timeout: 60_000 })
       .then((r) => r.data.candidates),
   eraseDisk: (nodeId: string) => http.delete(`/emulation/vms/${nodeId}/disk`).then(() => undefined),
+};
+
+/* --------------------------- Engine in WSL (Windows app) -------------------------- */
+export interface WslStatus {
+  name: string;
+  os: string;
+  user: string;
+  python: string;
+  ready: boolean;
+  /** The engine's own files and Python packages are in place. */
+  prepared: boolean;
+  problem: string | null;
+  kvm: 'ok' | 'denied' | 'missing';
+  qemu: boolean;
+  dynamips: boolean;
+  sandbox: boolean;
+  manager: string;
+  packages: string[];
+}
+export interface WslHost {
+  supported: boolean;
+  /** The Linux this engine runs in, when it does. */
+  active: string | null;
+  distros: { name: string; default: boolean }[];
+  job: { distro: string | null; state: 'idle' | 'running' | 'done' | 'failed'; log: string[] };
+  error: string | null;
+}
+export const wslApi = {
+  host: () => http.get<WslHost>('/system/wsl', { timeout: 30_000 }).then((r) => r.data),
+  // A stopped Linux starts first.
+  status: (distro: string) => http.get<WslStatus>(`/system/wsl/${distro}`, { timeout: 70_000 }).then((r) => r.data),
+  install: (distro: string) => http.post<WslHost['job']>(`/system/wsl/${distro}/install`, undefined, { timeout: 70_000 }).then((r) => r.data),
 };
 
 /* --------------------------- Host system / NICs -------------------------- */

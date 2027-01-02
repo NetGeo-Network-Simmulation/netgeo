@@ -30,6 +30,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
 import shutil
 import struct
@@ -203,7 +204,7 @@ _L3_ROLES = {"leaf", "spine", "dc-tor", "datacenter-spine", "datacenter-core", "
 _DEVICES_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[3])) / "network" / "devices"
 _PACKS_DIR = _DEVICES_DIR / "packs"
 _PACKS_STATE_FILE = _DEVICES_DIR / "packs_enabled.json"
-_USER_PACKS_DIR = Path("~/.config/netgeo/device-packs").expanduser()
+_USER_PACKS_DIR = Path(os.environ.get("NETGEO_USER_PACKS_DIR") or "~/.config/netgeo/device-packs").expanduser()
 _USER_PACKS_STATE_FILE = _USER_PACKS_DIR / "enabled.json"
 _GLB_KINDS = {"chassis-glb", "rackmount-accessory-glb", "module-glb"}
 _PACKS_LOCK = threading.RLock()  # One process owns the in-memory repository and pack state.

@@ -12,7 +12,7 @@
  * on drag-stop only (not on every frame).
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ReactFlow,
   Background,
@@ -59,7 +59,7 @@ import { useTopologyStore } from '@/store/topologyStore';
 import { useUiStore } from '@/store/uiStore';
 import { useLabStore } from '@/store/labStore';
 import { routingOf, useTopoUiStore, type OverlayKey } from '@/store/topoUiStore';
-import { nodesApi, linksApi, physicalApi, projectsApi } from '@/api/client';
+import { nodesApi, linksApi, physicalApi, projectsApi, vmApi, type VmStatus } from '@/api/client';
 import { copyNodes, deleteLinkNow, deleteNodeNow, deleteNodesNow, linkEntry, moveNodesNow, nodeEntry, nodesEntry, nodeSnapshot, pasteClip, type CanvasClip, type Position, withFeeds } from '@/lib/canvasEdits';
 import { CanvasContextMenu, type CanvasMenu } from './CanvasContextMenu';
 import { recordEdit, useHistoryStore } from '@/store/historyStore';
@@ -99,6 +99,12 @@ const isTyping = (el: EventTarget | null) => {
   const t = el as HTMLElement | null;
   return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
 };
+
+/** Canvas status of every virtual machine the server has answered for. */
+export function vmStatuses(results: { data?: VmStatus }[]): Record<string, NodeModel['status']> {
+  const shown = { running: 'running', stopped: 'stopped', failed: 'error' } as const;
+  return Object.fromEntries(results.flatMap(({ data }) => (data ? [[data.node_id, shown[data.state]]] : [])));
+}
 
 function annotationToolKind(tool: string): AnnotationKind | null {
   return tool === 'rectangle' || tool === 'ellipse' || tool === 'text' ? tool : null;
@@ -271,7 +277,13 @@ export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: Reac
 
   const simState = useUiStore((s) => s.simState);
   // While the sim runs, a powered node the API still reports 'stopped' is up (RC6 N06); down/errored states pass through.
-  const effStatus = (n: NodeModel): NodeModel['status'] => (simState === 'running' && n.status === 'stopped' && n.power_state !== 'off' ? 'running' : n.status);
+  // A real machine (VM) is what its own process says, whatever the simulation does.
+  const vmIds = useMemo(() => Array.from(nodesMap.values()).filter((n) => n.mode === 'emul' && n.vm).map((n) => n.id), [nodesMap]);
+  const vmStatus = useQueries({
+    queries: vmIds.map((id) => ({ queryKey: ['vm', id], queryFn: () => vmApi.status(id), refetchInterval: 5000, retry: false })),
+    combine: vmStatuses,
+  });
+  const effStatus = (n: NodeModel): NodeModel['status'] => vmStatus[n.id] ?? (simState === 'running' && n.status === 'stopped' && n.power_state !== 'off' ? 'running' : n.status);
   // Project store Maps -> React Flow nodes/edges (memoized by identity).
   const selectedSet = useMemo(() => new Set(selectedNodeIds), [selectedNodeIds]);
   const networkRfNodes: Node<DeviceNodeData>[] = useMemo(
@@ -306,7 +318,7 @@ export function TopologyCanvas({ topLeftExtra, reported }: { topLeftExtra?: Reac
           },
         };
       }),
-    [nodesMap, selectedSet, overlays, protoActive, simState],
+    [nodesMap, selectedSet, overlays, protoActive, simState, vmStatus],
   );
 
   const rfNodes: Node<FlowNodeData>[] = useMemo(() => {

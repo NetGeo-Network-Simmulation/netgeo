@@ -25,7 +25,7 @@ NetGeo is made for network engineers and students. Draw the topology, configure 
 - **Consoles for 14 NOS.** Cisco IOS, NX-OS and IOS-XR, Arista EOS, Juniper Junos, Huawei VRP, MikroTik RouterOS, FortiOS, PAN-OS, Nokia SR OS and SR Linux, VyOS, FRR and ZTE, each with its own syntax. Ready-made examples are in the [cheat sheet](network/cheatsheets/README.md) (in Indonesian).
 - **Virtual PCs.** Linux and Windows consoles for testing the network from the user's side.
 - **Analysis.** Capture packets per cable to pcapng, replay time, and trace the reason behind every routing decision.
-- **Emulation.** Run FRR, BIRD, Open vSwitch or your own images in containers (Linux).
+- **Emulation.** Run FRR, BIRD, Open vSwitch or your own images in containers, QEMU and Dynamips (Linux, or Windows with WSL 2).
 - **Configuration.** Write multi-vendor configuration from one design, or import what you already have.
 - **Teaching.** Activities with automatic grading and PDF reports.
 
@@ -84,7 +84,7 @@ A server with PostgreSQL and in-app updates uses `install.sh`, or `install.ps1` 
 - IS-IS is level 2 with a single area. OSPFv3 and BGP for IPv6 are not simulated.
 - FortiOS and PAN-OS blocking rules are stored but not enforced.
 - BGP is not available in the ZTE console.
-- Container emulation runs on Linux only, and not in sandbox mode yet.
+- Containers and virtual machines need Linux. On Windows NetGeo uses a Linux you have in WSL 2 (Settings > Runtime). Not in sandbox mode yet.
 - The server edition does not separate data between users.
 
 ## Contributing

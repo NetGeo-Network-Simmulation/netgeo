@@ -52,6 +52,8 @@ def vm_enabled() -> str | None:
     """None when VMs may run here, else the reason in plain words."""
     settings = get_settings()
     if not sys.platform.startswith("linux"):
+        if sys.platform == "win32":
+            return "Virtual machines run in Linux: choose your WSL system in Settings > Runtime."
         return "Virtual machines need Linux with KVM; on this system use simulated devices."
     if settings.NETGEO_VM == "off":
         return "Virtual machines are switched off on this installation."

@@ -89,8 +89,9 @@ def _store():
 def check_vm_image(kind: str, path: str) -> ImageFacts:
     """Validate a VM image file (untrusted). Raises ByoiRefused with a plain reason."""
     from app.services.vm_lab import sandboxed, vm_enabled
+    from app.services.wsl_host import linux_path
 
-    settings = get_settings()
+    settings, path = get_settings(), linux_path(path)
     if reason := vm_enabled():
         raise ByoiRefused(reason, code="VM_OFF")
     own = (str(Path(settings.NETGEO_VM_STORE).expanduser()),

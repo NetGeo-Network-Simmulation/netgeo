@@ -44,6 +44,7 @@ import {
   remoteTransport,
   remoteTransportError,
 } from '@/config/runtimeProfile';
+import { WslEngine } from '@/components/WslEngine';
 
 const invalidatePackAssetRegistry = () => void import('@/lib/three/bootAssets').then((m) => m.invalidatePackAssetRegistry()); // brings three.js along
 
@@ -211,6 +212,8 @@ function RuntimeSection() {
           Choose how this client reaches NetGeo. Native mode restarts its engine lifecycle; browser mode reloads so REST and WebSocket reconnect together.
         </p>
       </div>
+
+      <WslEngine />
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium text-fg/85">Engine execution</legend>

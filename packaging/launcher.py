@@ -46,7 +46,7 @@ if FROZEN:
 else:
     REPO_ROOT = Path(__file__).resolve().parent.parent
     sys.path.insert(0, str(REPO_ROOT / "backend"))
-    FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
+    FRONTEND_DIST = Path(os.environ.get("NETGEO_FRONTEND_DIST") or REPO_ROOT / "frontend" / "dist")
     ICONS_DIR = REPO_ROOT / "packaging" / "icons"
     sys.path.insert(0, str(Path(__file__).resolve().parent))  # shell_contract sits beside this file
 
@@ -464,6 +464,11 @@ def _load_runtime_profile(args: list[str]) -> dict:
             return _remote_profile(_normalize_engine_origin(str(stored.get("engineOrigin", "")), allow), allow)
         except SystemExit:
             pass
+    if isinstance(stored, dict) and stored.get("mode") == "native-wsl" and sys.platform == "win32":
+        try:
+            return _validated_switch_command(stored)
+        except RuntimeError:
+            pass
     return {"mode": "native-offline", "engineOrigin": ""}
 
 
@@ -548,16 +553,72 @@ def _own_state_file(mode: str) -> None:
     sys.exit(f"[netgeo-launcher] NetGeo is already running with {path}; use its window, or stop it first.")
 
 
-def _start_local_backend(host: str, port: int, mode: str) -> tuple[str, object, threading.Thread]:
+_WSL_SHARED = {  # setting -> file in NetGeo's folder on Windows: both engines work on the same projects and account
+    "NETGEO_STATE_STORE": "state.json", "NETGEO_AUTH_STORE": "auth.json", "NETGEO_PREFS_STORE": "preferences.json",
+    "NETGEO_IMAGES_STORE": "emulation-images.json", "NETGEO_OFFLINE_MAP_PATH": "offline-map.mbtiles",
+    "NETGEO_USER_PACKS_DIR": "device-packs",
+}
+
+
+def _start_wsl_backend(distro: str) -> tuple[str, object, threading.Thread]:
+    """The engine in the user's Linux (WSL 2); this process keeps the lock on the state file for it."""
+    _ensure_secret_key()
+    _own_state_file("native-offline")
+    from app.services import wsl_host
+
+    port, setup_token, native_secret = _free_port(), secrets.token_urlsafe(24), secrets.token_urlsafe(32)
+    folder = Path("~/.config/netgeo").expanduser()
+    paths = {name: os.environ.get(name) or str(folder / file) for name, file in _WSL_SHARED.items()}
+    hello = {"setup": setup_token, "native": native_secret,
+             "env": {"NETGEO_WSL": distro, "SECRET_KEY": os.environ["SECRET_KEY"], "ENVIRONMENT": os.environ["ENVIRONMENT"]},
+             "paths": {**paths, "NETGEO_FRONTEND_DIST": str(FRONTEND_DIST)}}
+    engine_origin = _origin("127.0.0.1", port)
+    try:
+        proc = wsl_host.start(distro, port, hello, lambda line: _log("INFO", "wsl: %s", line))
+        try:
+            for left in range(20, -1, -1):  # WSL opens the port on the Windows side a moment later
+                try:
+                    _check_remote_health(engine_origin, 2)
+                    break
+                except SystemExit:
+                    if not left:
+                        raise wsl_host.WslError("the engine runs, but Windows cannot reach it: allow localhostForwarding "
+                                                "in .wslconfig") from None
+                    time.sleep(0.25)
+        except BaseException:
+            wsl_host.stop(proc)
+            raise
+    except wsl_host.WslError as exc:
+        raise RuntimeError(str(exc)) from exc
+    thread = threading.Thread(target=proc.wait, daemon=True)
+    thread.start()
+    return shell_contract.claim_url(engine_origin, setup_token, "native-offline", native_secret), proc, thread
+
+
+def _wsl_hello() -> dict:
+    """In WSL: the first stdin line, from `_start_wsl_backend` on Windows. Sets this engine's settings and folders."""
+    global FRONTEND_DIST
+    hello = json.loads(sys.stdin.readline())
+    os.environ.update(hello["env"])
+    from app.services.wsl_host import linux_path
+
+    for name, value in hello["paths"].items():
+        os.environ[name] = linux_path(value)
+    FRONTEND_DIST = Path(os.environ["NETGEO_FRONTEND_DIST"])
+    return hello
+
+
+def _start_local_backend(host: str, port: int, mode: str, hello: dict | None = None) -> tuple[str, object, threading.Thread]:
     _ensure_secret_key()  # before anything reads the settings
-    _own_state_file(mode)
+    if hello is None:  # in WSL the launcher on Windows holds the lock
+        _own_state_file(mode)
     uvicorn, app = _bundled_backend()
     _mount_frontend(app)
     # Security context for this engine instance: only loopback Host values on the
     # bound port are served, and first-run setup needs a token that only this
     # launcher (via the claim URL below) and the console know.
     hosts = _loopback_hosts(port)
-    setup_token = secrets.token_urlsafe(24)
+    setup_token = hello["setup"] if hello else secrets.token_urlsafe(24)
     _allow_hosts(hosts)
     os.environ["NETGEO_SETUP_TOKEN"] = setup_token
     # Password-less desktop session: only the native window (never the headless /
@@ -567,7 +628,7 @@ def _start_local_backend(host: str, port: int, mode: str) -> tuple[str, object, 
     if mode == "native-offline":
         from app.core.native_session import enable_native_session
 
-        native_secret = secrets.token_urlsafe(32)
+        native_secret = hello["native"] if hello else secrets.token_urlsafe(32)
         enable_native_session(native_secret)
     # proxy_headers off: request.client must be the real TCP peer, never a value
     # taken from X-Forwarded-For.
@@ -1810,6 +1871,14 @@ def _relaunch_argv() -> list[str]:
     return [sys.executable, str(Path(__file__).resolve())]
 
 
+def _relaunch(args: list[str]) -> None:
+    """Start the app again after this process let go of the state file (the new one waits for the lock)."""
+    env = {**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+    for name in ("NETGEO_ALLOWED_HOSTS", "NETGEO_SETUP_TOKEN", "NETGEO_WSL_ERROR"):
+        env.pop(name, None)
+    subprocess.Popen([*_relaunch_argv(), *args], env=env, close_fds=True)
+
+
 def _webview2_shell() -> Path | None:
     """Windows: the Rust WebView2 window (tools/netgeo-shell) that replaced the QtWebEngine child. Qt showed stale
     compositor frames there: whole panels blinked in and out (Surya QA 19 Dec 2026). PYWEBVIEW_GUI=qt still forces Qt
@@ -1829,6 +1898,13 @@ def _check_switch(args: list[str]) -> None:
         command = shell_contract.validated_switch_command(request)
         remote = command["mode"] == "native-remote"
         version = _check_remote_health(command["engineOrigin"]) if remote else "local"
+        if command["mode"] == "native-wsl":
+            from app.services import wsl_host
+
+            facts = wsl_host.status(command["engineOrigin"])
+            if facts["problem"]:
+                raise RuntimeError(facts["problem"])
+            version = facts["os"]
     except (RuntimeError, ValueError) as exc:
         sys.exit(str(exc))
     _write_json_atomic(Path(args[args.index("--control-file") + 1]), command)
@@ -2024,6 +2100,10 @@ def _start_runtime(profile: dict, args: list[str], headless_ui: bool = False):
             f"frontend-only UI on {urlsplit(url).scheme}://{urlsplit(url).netloc}"
         )
         return url, "static", server, thread
+    if profile.get("mode") == "native-wsl":
+        url, proc, thread = _start_wsl_backend(profile["engineOrigin"])
+        print(f"[netgeo-launcher] engine in WSL ({profile['engineOrigin']}) on {urlsplit(url).netloc}")
+        return url, "wsl", proc, thread
     host, port = _local_bind(args)
     _refuse_busy_port(host, port)
     launch_mode = "headless" if headless_ui else "native-offline"
@@ -2039,6 +2119,10 @@ def _stop_runtime(runtime) -> None:
     _url, kind, server, thread = runtime
     if kind == "uvicorn":
         _stop_uvicorn(server, thread)
+    elif kind == "wsl":
+        from app.services import wsl_host
+
+        wsl_host.stop(server)
     else:
         _stop_static_server(server, thread)
 
@@ -2054,7 +2138,10 @@ def _run_engine(args: list[str]) -> None:
     port = int(raw) or _free_port("127.0.0.1")  # shortcut: free_port has a small bind race, fine on loopback
     _setup_diagnostics("engine")
     ready_out, sys.stdout = sys.stdout, sys.stderr  # stdout carries only the ready line
-    _, server, thread = _start_local_backend("127.0.0.1", port, "headless")
+    if "--native" in args:  # started by the Windows app in WSL
+        _, server, thread = _start_local_backend("127.0.0.1", port, "native-offline", _wsl_hello())
+    else:
+        _, server, thread = _start_local_backend("127.0.0.1", port, "headless")
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
@@ -2126,7 +2213,16 @@ def main() -> None:
     reason = _no_window_reason(args)
     no_browser = os.environ.get("NETGEO_NO_BROWSER") == "1"
     # No window either way: no native session, and the first-run claim link goes to the log (service installs, #15).
-    runtime = _start_runtime(profile, args, headless_ui=bool(reason) or no_browser)
+    try:
+        runtime = _start_runtime(profile, args, headless_ui=bool(reason) or no_browser)
+    except RuntimeError as exc:
+        if profile["mode"] != "native-wsl":
+            raise
+        # The projects are the same on both sides: open with the Windows engine and say why (Settings > Runtime).
+        os.environ["NETGEO_WSL_ERROR"] = str(exc)
+        print(f"[netgeo-launcher] the engine in WSL did not start, using the Windows engine: {exc}", file=sys.stderr)
+        profile = {"mode": "native-offline", "engineOrigin": ""}
+        runtime = _start_runtime(profile, args)
     try:
         if no_browser:
             runtime[3].join()
@@ -2151,6 +2247,13 @@ def main() -> None:
             next_runtime = None
             try:
                 command = _validated_switch_command(command)
+                if "native-wsl" in (command["mode"], profile["mode"]):
+                    # Both engines work on one state file, so never two at once: save, stop, start the app afresh.
+                    _save_runtime_profile(command)
+                    _stop_runtime(runtime)
+                    runtime = None
+                    _relaunch(args)
+                    return
                 next_runtime = _start_runtime(command, args)
             except (OSError, RuntimeError, SystemExit) as exc:
                 if next_runtime is not None:
@@ -2182,7 +2285,8 @@ def main() -> None:
                     continue
             profile = command
     finally:
-        _stop_runtime(runtime)
+        if runtime is not None:
+            _stop_runtime(runtime)
 
 
 if __name__ == "__main__":

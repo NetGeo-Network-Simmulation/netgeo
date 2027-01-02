@@ -27,6 +27,12 @@ All other output (including uvicorn) goes to stderr. The setup token and any
 secret are never printed. If startup fails the process exits non-zero without
 the line; a shell should time out and kill it.
 
+## In WSL (Windows)
+
+`engine --native --port N` is started by the Windows launcher inside WSL. The first stdin line is JSON: `setup` and
+`native` (the two secrets), `env` (settings) and `paths` (settings whose value is a Windows path). The engine then runs in
+mode `native-offline`, takes no lock on the state file (the launcher holds it) and prints the same ready line.
+
 ## Health
 
 `GET http://127.0.0.1:<n>/api/health` -> 200, JSON
