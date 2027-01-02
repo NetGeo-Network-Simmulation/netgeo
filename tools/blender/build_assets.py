@@ -1755,10 +1755,14 @@ def _panel(x, y, z, w=0.18, h=0.12):
             bevelled('hmi-lamp', (0.008, 0.004, 0.008), (x - w * 0.3, y - 0.0145, z - h * 0.36), (0.04, 0.5, 0.12), 0), bevelled('hmi-lamp', (0.008, 0.004, 0.008), (x - w * 0.18, y - 0.0145, z - h * 0.36), (0.6, 0.35, 0.02), 0)]
 
 
-def _room_export(parts, name):
+def _room_export(parts, name, also=None):
     obj = join(parts, name)
     add_material(obj, name, WHITE)
     export_glb(obj, name + '.glb')
+    if also:  # a bigger model of the same make
+        obj.scale = also[1]
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        export_glb(obj, also[0] + '.glb')
 
 
 def build_room_assets():
@@ -1829,7 +1833,8 @@ def build_room_assets():
         parts += [bevelled('terminal-box', (0.34, 0.26, 0.14), (0, -l / 2 + 0.32, 0.79), frame, 0.006), bevelled('panel-post', (0.05, 0.05, h - 0.62), (0, -l / 2 + 0.24, 0.42 + (h - 0.62) / 2), DARK_STEEL, 0),
                   bevelled('panel-case', (0.44, 0.17, 0.30), (0, -l / 2 + 0.13, h - 0.16), DARK_STEEL, 0.008)]
         parts += _panel(0, -l / 2 + 0.045, h - 0.15, 0.26, 0.17) + [bevelled('stop-button', (0.034, 0.02, 0.034), (0.17, -l / 2 + 0.036, h - 0.24), (0.55, 0.02, 0.02), 0.008, 3)]
-        _room_export(parts, name)
+        # the 900 kVA set: same layout, stretched to its envelope (its own details are UNVERIFIED)
+        _room_export(parts, name, ('room-genset-900', (1.731 / w, 4.280 / l, 2.379 / h)) if name == 'room-genset-50' else None)
 
     # automatic transfer switch in a steel wall enclosure (NetGeo NG-ATS100): the switch shows through the door window
     clear_scene()
@@ -1841,7 +1846,7 @@ def build_room_assets():
     parts += _panel(0, -d / 2, 0.53, 0.2, 0.12) + [bevelled('door-lock', (0.02, 0.012, 0.05), (w / 2 - 0.035, -d / 2 - 0.006, h / 2), DARK_STEEL, 0.003)]
     parts += [bevelled('hinge', (0.012, 0.016, 0.05), (-w / 2 + 0.002, -d / 2 + 0.006, z), DARK_STEEL, 0.002) for z in (0.12, h - 0.12)]
     parts += [bevelled('gland', (0.05, 0.05, 0.03), (x, 0.01, -0.013), DARK_STEEL, 0.008, 2) for x in (-0.14, 0.0, 0.14)]
-    _room_export(parts, 'room-ats')
+    _room_export(parts, 'room-ats', ('room-ats-630', (0.8 / w, 0.3 / d, 1.2 / h)))
 
     # cable entry through the room wall: a flanged steel frame packed with sealing blocks, centred on the hole, depth along y
     clear_scene()

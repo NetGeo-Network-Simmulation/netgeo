@@ -31,6 +31,10 @@
         "chassis": "chassis-cisco-n93180yc-fx3",
         "glb": "/3d/brands/cisco/n93180yc-fx3.glb"
       },
+      "switches:cisco-n9k-c9364d-gx2a-spine": {
+        "chassis": "chassis-cisco-n9364d-gx2a",
+        "glb": "/3d/brands/cisco/n9364d-gx2a.glb"
+      },
       "wireless-ap:cisco-c9166-wifi6e": {
         "chassis": "chassis-cisco-c9166",
         "glb": "/3d/brands/cisco/c9166.glb"
@@ -118,11 +122,17 @@
       "modules:NXA-FAN-35CFM-PI": {
         "glb": "/3d/modules/nxa-fan-35cfm-pi.glb"
       },
+      "modules:NXA-PAC-3200W-PI": {
+        "glb": "/3d/modules/nxa-pac-3200w-pi.glb"
+      },
       "modules:NXA-PAC-650W-PE": {
         "glb": "/3d/modules/nxa-pac-650w-pe.glb"
       },
       "modules:NXA-PAC-650W-PI": {
         "glb": "/3d/modules/nxa-pac-650w-pi.glb"
+      },
+      "modules:NXASFAN-160CFM2PI": {
+        "glb": "/3d/modules/nxasfan-160cfm2pi.glb"
       },
       "modules:PWR-2KW-DC-V2": {
         "glb": "/3d/modules/pwr-2kw-dc-v2.glb"
@@ -189,6 +199,7 @@
     "switches:cisco-c9300-48p-access",
     "switches:cisco-c9500-distribution",
     "switches:cisco-n9k-c93180yc-fx3-leaf",
+    "switches:cisco-n9k-c9364d-gx2a-spine",
     "wireless-ap:cisco-c9166-wifi6e"
   ],
   "families": [
@@ -239,6 +250,14 @@
       "id": "switch/leaf",
       "kind": "switch",
       "subcategory": "leaf"
+    },
+    {
+      "devices": [
+        "switches:cisco-n9k-c9364d-gx2a-spine"
+      ],
+      "id": "switch/spine",
+      "kind": "switch",
+      "subcategory": "spine"
     }
   ],
   "modules": [
@@ -271,8 +290,10 @@
     "modules:NIM-4T",
     "modules:NXA-FAN-35CFM-PE",
     "modules:NXA-FAN-35CFM-PI",
+    "modules:NXA-PAC-3200W-PI",
     "modules:NXA-PAC-650W-PE",
     "modules:NXA-PAC-650W-PI",
+    "modules:NXASFAN-160CFM2PI",
     "modules:PWR-2KW-DC-V2",
     "modules:PWR-3KW-AC-V2",
     "modules:PWR-C1-1100WAC-P",
@@ -337,6 +358,7 @@
       "switches:cisco-c9300-48p-access",
       "switches:cisco-c9500-distribution",
       "switches:cisco-n9k-c93180yc-fx3-leaf",
+      "switches:cisco-n9k-c9364d-gx2a-spine",
       "wireless-ap:cisco-c9166-wifi6e"
     ]
   },

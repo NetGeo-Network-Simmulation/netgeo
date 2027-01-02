@@ -251,14 +251,15 @@ def _headroom(kind: str, capacity: float | None, load: float, warnings: list) ->
 
 
 def _ab_balance(feeds: list[dict]) -> dict:
-    """Watts the rack's consumers pull through side A and side B feeds, per basis."""
+    """Watts the rack's consumers pull through the feeds of side A, B and, where there is one, C, per basis."""
     out = {}
+    names = ("A", "B", "C") if any(f["side"] == "C" for f in feeds) else ("A", "B")
     for basis in BASES:
-        a = sum(f[basis] for f in feeds if f["side"] == "A")
-        b = sum(f[basis] for f in feeds if f["side"] == "B")
-        pct = round(100 * abs(a - b) / (a + b), 1) if a + b else 0.0
-        out[basis] = {"A_w": round(a, 3), "B_w": round(b, 3), "imbalance_pct": pct,
-                      "status": "none" if not a + b else "single-sided" if not (a and b)
+        watts = {s: sum(f[basis] for f in feeds if f["side"] == s) for s in names}
+        total = sum(watts.values())
+        pct = round(100 * (max(watts.values()) - min(watts.values())) / total, 1) if total else 0.0
+        out[basis] = {**{f"{s}_w": round(w, 3) for s, w in watts.items()}, "imbalance_pct": pct,
+                      "status": "none" if not total else "single-sided" if sum(1 for w in watts.values() if w) < 2
                       else "imbalanced" if pct > AB_IMBALANCE_WARN_PCT else "balanced"}
     return out
 

@@ -2,6 +2,10 @@
   "asset_status": {},
   "assets": {
     "devices": {
+      "servers:nvidia-dgx-h100": {
+        "chassis": "chassis-nvidia-dgx-h100",
+        "glb": "/3d/brands/nvidia/dgx-h100.glb"
+      },
       "switches:nvidia-sn5600-spine-400g": {
         "chassis": "chassis-nvidia-sn5600",
         "glb": "/3d/brands/nvidia/sn5600.glb"
@@ -13,13 +17,25 @@
       },
       "modules:930-9SPSU-00RA-00B": {
         "glb": "/3d/modules/930-9spsu-00ra-00b.glb"
+      },
+      "modules:DGX-H100-PSU-3300W": {
+        "glb": "/3d/modules/dgx-h100-psu-3300w.glb"
       }
     }
   },
   "devices": [
+    "servers:nvidia-dgx-h100",
     "switches:nvidia-sn5600-spine-400g"
   ],
   "families": [
+    {
+      "devices": [
+        "servers:nvidia-dgx-h100"
+      ],
+      "id": "server/ai-server",
+      "kind": "server",
+      "subcategory": "ai-server"
+    },
     {
       "devices": [
         "switches:nvidia-sn5600-spine-400g"
@@ -31,7 +47,8 @@
   ],
   "modules": [
     "modules:930-9SFAN-00RM-00A",
-    "modules:930-9SPSU-00RA-00B"
+    "modules:930-9SPSU-00RA-00B",
+    "modules:DGX-H100-PSU-3300W"
   ],
   "nos_profile": "hardware-only",
   "rights": {
@@ -39,10 +56,12 @@
     "rights_note_missing_packs": [],
     "rights_note_packs": [
       "modules",
+      "servers",
       "switches"
     ],
     "trademark_pending": true,
     "trademark_pending_assets": [
+      "servers:nvidia-dgx-h100",
       "switches:nvidia-sn5600-spine-400g"
     ]
   },

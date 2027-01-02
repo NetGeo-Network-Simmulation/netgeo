@@ -36,6 +36,7 @@ logger = logging.getLogger(__name__)
 
 MAX_ADAPTERS = 8
 STOP_WAIT_S = 30.0
+SERIAL_WAIT_S = 200.0  # a little longer than a start may take
 _UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 # showvminfo's name for what an attachment is connected to -> the modifyvm option that sets it again
 _TARGETS = {"bridged": ("bridgeadapter", "--bridgeadapter"), "hostonly": ("hostonlyadapter", "--hostonlyadapter"),
@@ -134,6 +135,14 @@ def udp_pair() -> tuple[socket.socket, int, int]:
     return sock, sock.getsockname()[1], theirs
 
 
+def listener() -> socket.socket:
+    """Where a machine's serial port connects to: one caller, from this computer only."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(("127.0.0.1", 0))
+    sock.listen(1)
+    return sock
+
+
 _HEAD = struct.Struct(">HI")  # channel, length; channel 0xffff carries JSON control messages
 _CONTROL = 0xFFFF
 
@@ -160,6 +169,7 @@ def serve_wire(stdin, stdout) -> None:
     stdin. Hidden launcher mode ``vbox-wire``."""
     sel, lock = selectors.DefaultSelector(), threading.Lock()
     socks: dict[int, socket.socket] = {}
+    lines: set[int] = set()  # channels that are a serial line (a stream), not frames
     wake_r, wake_w = socket.socketpair()
     sel.register(wake_r, selectors.EVENT_READ, None)
 
@@ -174,9 +184,21 @@ def serve_wire(stdin, stdout) -> None:
                 if key.data is None:
                     wake_r.recv(4096)
                     continue
+                if isinstance(key.data, tuple):  # VirtualBox connects its serial port
+                    sel.unregister(key.fileobj)
+                    line, _ = key.fileobj.accept()
+                    key.fileobj.close()
+                    socks[key.data[0]] = line
+                    sel.register(line, selectors.EVENT_READ, key.data[0])
+                    continue
                 try:
                     frame = key.fileobj.recv(65536)
                 except OSError:  # nobody listens on VirtualBox's side yet
+                    frame = None
+                if key.data in lines and not frame:  # the machine is off
+                    sel.unregister(key.fileobj)
+                    key.fileobj.close()
+                if frame is None or key.data in lines and not frame:
                     continue
                 try:
                     write(key.data, frame)
@@ -188,7 +210,15 @@ def serve_wire(stdin, stdout) -> None:
         while True:
             channel, data = _read_message(stdin)
             if channel == _CONTROL:
-                number = int(json.loads(data)["open"])
+                request = json.loads(data)
+                if "line" in request:
+                    number, sock = int(request["line"]), listener()
+                    lines.add(number)
+                    sel.register(sock, selectors.EVENT_READ, (number,))
+                    wake_w.send(b"x")
+                    write(_CONTROL, json.dumps({"open": number, "port": sock.getsockname()[1]}).encode())
+                    continue
+                number = int(request["open"])
                 sock, ours, theirs = udp_pair()
                 socks[number] = sock
                 sel.register(sock, selectors.EVENT_READ, number)
@@ -196,7 +226,7 @@ def serve_wire(stdin, stdout) -> None:
                 write(_CONTROL, json.dumps({"open": number, "ours": ours, "theirs": theirs}).encode())
             elif sock := socks.get(channel):
                 with contextlib.suppress(OSError):
-                    sock.send(data)
+                    sock.sendall(data) if channel in lines else sock.send(data)
     except (EOFError, ValueError, KeyError):
         return
 
@@ -233,7 +263,7 @@ class RemoteWire:
                         self._answered.notify_all()
                 elif sock := self._inner.get(channel):
                     with contextlib.suppress(OSError):  # the port is gone, or its queue is full: Ethernet drops
-                        sock.send(data)
+                        sock.sendall(data) if sock.type == socket.SOCK_STREAM else sock.send(data)
         except (EOFError, ValueError, KeyError, OSError):
             self.close()
 
@@ -243,13 +273,22 @@ class RemoteWire:
                 self._send(channel, frame)
 
     def open(self) -> tuple[socket.socket, int, int]:
+        ours, answer = self._ask("open", socket.SOCK_SEQPACKET)
+        return ours, answer["ours"], answer["theirs"]
+
+    def line(self) -> tuple[socket.socket, int]:
+        """A serial line: (our end of it, the port on Windows a machine connects to)."""
+        ours, answer = self._ask("line", socket.SOCK_STREAM)
+        return ours, answer["port"]
+
+    def _ask(self, what: str, kind: int) -> tuple[socket.socket, dict]:
         with self._lock:
             channel = self._next
             self._next += 1
-        ours, inner = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+        ours, inner = socket.socketpair(socket.AF_UNIX, kind)
         self._inner[channel] = inner
         try:
-            self._send(_CONTROL, json.dumps({"open": channel}).encode())
+            self._send(_CONTROL, json.dumps({what: channel}).encode())
         except OSError:
             raise VmError("the connection to VirtualBox on Windows ended", "VM_FAILED") from None
         with self._answered:
@@ -258,7 +297,7 @@ class RemoteWire:
             answer = self._answers.pop(channel)
         ours.setblocking(False)
         threading.Thread(target=self._to_helper, args=(channel, inner), daemon=True).start()
-        return ours, answer["ours"], answer["theirs"]
+        return ours, answer
 
     def close(self) -> None:
         with contextlib.suppress(OSError):
@@ -294,17 +333,19 @@ class VirtualBoxAdaptor(VmAdaptor):
         self._plugged: dict[tuple[str, int], bool] = {}  # adapters in our tunnel -> cable in
         self.refused: dict[tuple[str, int], str] = {}  # adapters that could not be plugged, and why
         self.saved: set[str] = set()  # devices whose machine did not shut down and was saved instead
+        self._starting: set[str] = set()
         self._lock = threading.RLock()
 
     # --- what we changed, and putting it back ------------------------------------------------------------------------
     def _record_path(self, uuid: str) -> Path:
         return self.data_root / "virtualbox" / f"{uuid}.json"
 
-    def _remember(self, uuid: str, facts: dict[str, str], nics: list[int]) -> None:
+    def _remember(self, uuid: str, facts: dict[str, str], nics: list[int], more: dict[str, list[str]] | None = None) -> None:
         path = self._record_path(uuid)
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         saved = json.loads(path.read_text()) if path.is_file() else {}
-        fresh = {str(n): original(facts, n) for n in nics if str(n) not in saved}  # the first record is the user's own
+        now = {str(n): original(facts, n) for n in nics} | (more or {})
+        fresh = {k: v for k, v in now.items() if k not in saved}  # the first record is the user's own
         if fresh:
             tmp = path.with_suffix(".tmp")
             tmp.write_text(json.dumps({**saved, **fresh}))
@@ -338,13 +379,33 @@ class VirtualBoxAdaptor(VmAdaptor):
     def port_count(self, spec: VmSpec) -> int:
         return min(spec.nics, MAX_ADAPTERS)
 
-    def _open(self) -> tuple[socket.socket, int, int]:
+    def _remote(self) -> RemoteWire | None:
         helper = os.environ.get("NETGEO_WINDOWS_HELPER")
-        if not helper:
-            return udp_pair()
-        if self._wire is None or not self._wire.alive():
+        if helper and (self._wire is None or not self._wire.alive()):
             self._wire = RemoteWire(json.loads(helper))
-        return self._wire.open()
+        return self._wire if helper else None
+
+    def _open(self) -> tuple[socket.socket, int, int]:
+        wire = self._remote()
+        return wire.open() if wire else udp_pair()
+
+    def _connect_serial(self, node_id: str, uuid: str) -> None:
+        """Lend the machine's first serial port, when the user has none there, to NetGeo's console. VirtualBox calls us, so no port is open to others."""
+        if wire := self._remote():
+            end, port = wire.line()
+            self.relay.add_console(node_id, end)
+        else:
+            waiting = listener()
+            port = waiting.getsockname()[1]
+            waiting.settimeout(SERIAL_WAIT_S)
+
+            def accept() -> None:
+                with waiting, contextlib.suppress(OSError):
+                    line, _ = waiting.accept()
+                    self.relay.add_console(node_id, line) if node_id in self.vms or node_id in self._starting else line.close()
+            threading.Thread(target=accept, daemon=True, name="vbox-serial").start()
+        manage("modifyvm", uuid, "--uart1", "0x3F8", "4")
+        manage("modifyvm", uuid, "--uart-mode1", "tcpclient", f"127.0.0.1:{port}")
 
     async def spawn(self, device: Device) -> EmulatedNodeHandle:
         spec = self._specs[device.node_id]
@@ -371,10 +432,15 @@ class VirtualBoxAdaptor(VmAdaptor):
             sock, ours, theirs = self._open()
             self.relay.add_socket((node_id, nic), sock)
             self._ports[node_id, nic] = (ours, theirs)
+        self._starting.add(node_id)
         try:
             if state in ("poweroff", "aborted"):  # settings can change only now; later cables are plugged by ``carrier``
                 wired = [n for n in spec.wired if n < self.port_count(spec)]
-                self._remember(uuid, info(uuid), [n + 1 for n in wired])
+                facts = info(uuid)
+                lend = facts.get("uart1", "off") == "off"
+                self._remember(uuid, facts, [n + 1 for n in wired], {"uart1": ["--uart1", "off"]} if lend else None)
+                if lend:
+                    self._connect_serial(node_id, uuid)
                 for nic in wired:
                     manage("modifyvm", uuid, *self._tunnel(nic, (node_id, nic)))
                     self._plugged[node_id, nic] = True
@@ -383,14 +449,17 @@ class VirtualBoxAdaptor(VmAdaptor):
             elif state != "running":
                 manage("startvm", uuid, "--type", "gui", timeout=180)
         except BaseException:
+            self._starting.discard(node_id)
             self._forget(node_id)
             self.restore(uuid)
             raise
         self.vms[node_id] = Vm(node_id, spec, _Machine(uuid), self.run_dir(node_id), self.port_count(spec), [])
+        self._starting.discard(node_id)
         logger.info("virtualbox machine started vm=%s", vm_id(node_id))
 
     def _forget(self, node_id: str) -> None:
         self.vms.pop(node_id, None)
+        self.relay.remove_console(node_id)
         for key in [k for k in self.relay.ports if k[0] == node_id]:
             self.relay.remove_port(key)
         for table in (self._ports, self._plugged, self.refused):
@@ -484,7 +553,10 @@ class VirtualBoxAdaptor(VmAdaptor):
         raise VmError("NetGeo does not touch the disks of VirtualBox machines", "VM_UNSUPPORTED")
 
     def open_serial(self, node_id: str):
-        raise VmError("its screen and keyboard are in the VirtualBox window", "VM_UNSUPPORTED")
+        if self.running(node_id) and node_id not in self.relay.consoles:
+            raise VmError("This machine has no serial line to NetGeo: its first serial port is in use, or it was already on when NetGeo "
+                          "took it over. Use its VirtualBox window, or shut it down and start it here.", "VM_UNSUPPORTED")
+        return super().open_serial(node_id)
 
 
 def _state(uuid: str) -> str:

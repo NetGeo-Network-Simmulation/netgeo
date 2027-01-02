@@ -62,7 +62,9 @@ describe('every device of the catalogue', () => {
       u += h + 1;
       return { id: `n${i}`, name: e.id, kind: 'switch', nos: 'generic', device_type_id: e.id, rack_id: `r${rack}`, ru_start: at, ru_span: h, interfaces: [], installed_modules: null };
     });
-    const racks = Array.from({ length: rack + 1 }, (_, i) => ({ id: `r${i}`, name: `R${i}`, project_id: 'p', site_id: null, ru_height: 42, power_domain: 'mixed', enclosure_profile: 'apc' }));
+    const racks = Array.from({ length: rack + 1 }, (_, i) => ({ id: `r${i}`, name: `R${i}`, project_id: 'p', site_id: null, ru_height: 42, power_domain: 'mixed',
+      // NVIDIA asks for a rack of 600 x 1200 mm at least for a DGX H100 (897 mm deep); the others go into the common 1070 mm one
+      enclosure_profile: nodes.some((n) => n.rack_id === `r${i}` && Number(types.get(n.device_type_id)?.physical?.depth_mm ?? 0) > 890) ? 'vertiv-wide' : 'apc' }));
     const found: string[] = [];
     for (const [i, r] of racks.entries()) {
       const a = adaptTopology({ nodes, racks, links: [], cables: [], sites: [] } as unknown as Topology, [r.id], types, modules)!;

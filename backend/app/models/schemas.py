@@ -812,7 +812,7 @@ class CableUpdate(_Base):
     wiring: CableWiring | None = None
 
 
-PowerSide = Literal["A", "B"]
+PowerSide = Literal["A", "B", "C"]   # C: a third, independent source (NVIDIA DGX racks: any two of three carry the load)
 PowerPhase = Literal["L1", "L2", "L3", "3P"]
 
 

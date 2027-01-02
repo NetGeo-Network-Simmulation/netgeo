@@ -13,6 +13,7 @@
 import type { InletType } from '@/api/client';
 import { cableGeometry, type CableEnd } from './cableGeometry';
 import * as THREE from 'three';
+import './fastCurve';
 import { cableBody, type CableBody, CABLE_BODIES, evenly, settleCable, type Obstacle } from './cablePhysics';
 import { FEEDER_POLES, dcDrop, dcFeeders, type DcFeeder } from './dcFeeders';
 import { PLENUM, RECTIFIERS, powerRuns, runLength, type DcRun, type PduFeed } from './powerRuns';
@@ -4121,13 +4122,14 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
     const bodies: SolidCable[] = laid.flatMap((c) => [{ curve: registry.instancer.large ? c.curve : lieRight({ curve: c.curve, mediaKey: c.media, minBendM: c.minBendM, tied: c.tied }, depth && ((p) => depth(p, c.radiusM))), radiusM: c.radiusM, minBendM: c.minBendM, holdM: c.holdM, fixed: c.firm, soft: !c.media.startsWith('pwr') }, ...(c.spare ? [{ curve: c.spare.curve, radiusM: c.radiusM, coil: true }] : [])]);
     const placed: THREE.Curve<THREE.Vector3>[] = registry.instancer.large ? bodies.map((c) => c.curve) : solidCables([...solid, ...bodies], undefined, roomFor).slice(solid.length);
     // making way may have bent one too tight: it is drawn out again as far as the others leave it room
+    const taken = new Map<THREE.Curve<THREE.Vector3>, THREE.Vector3[]>(), along = (c: THREE.Curve<THREE.Vector3>) => { let p = taken.get(c); if (!p) taken.set(c, p = c.getSpacedPoints(Math.ceil(c.getLength() / 0.005))); return p; };
     let first = 0;
     for (const c of laid) {
       const at = first, body = { curve: placed[at]!, mediaKey: c.media, minBendM: c.minBendM, tied: c.tied };
       first += c.spare ? 2 : 1;
       if (!depth || registry.instancer.large || badness(body) <= 1) continue;
       const own = new THREE.Box3().setFromPoints(body.curve.getSpacedPoints(60)).expandByScalar(0.02);
-      const others = [...solid, ...bodies.map((b, i) => ({ ...b, curve: placed[i]! }))].flatMap((b) => (b.curve === body.curve ? [] : b.curve.getSpacedPoints(Math.ceil(b.curve.getLength() / 0.005)).filter((p) => own.containsPoint(p)).map((p) => ({ p, r: b.radiusM }))));
+      const others = [...solid, ...bodies.map((b, i) => ({ ...b, curve: placed[i]! }))].flatMap((b) => (b.curve === body.curve ? [] : along(b.curve).filter((p) => own.containsPoint(p)).map((p) => ({ p, r: b.radiusM }))));
       placed[at] = lieRight(body, (p) => others.reduce((m, o) => Math.max(m, c.radiusM + o.r - o.p.distanceTo(p)), depth(p, c.radiusM)));
     }
     let k = 0;
@@ -4337,6 +4339,15 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
   const C19_R = 0.005, C19_BEND = 0.05; // SJT 12/3 ~10 mm OD, 5xOD (UNVERIFIED OD)
   for (const b of bays) {
     const rack = registry.racks[b.key]!;
+    /** Points every 6 mm of the cables laid so far that pass behind this rack, in cells of 2 cm: a cord looks only at what is next to it. */
+    const CELL = 0.02, cells = new Map<string, { p: THREE.Vector3; r: number }[]>(), entered = new Set<THREE.Curve<THREE.Vector3>>();
+    const enter = (laid: readonly SolidCable[]) => { for (const o of laid) { if (entered.has(o.curve)) continue; entered.add(o.curve);
+      for (const p of o.curve.getSpacedPoints(Math.ceil(o.curve.getLength() / 0.006))) { if (Math.abs(p.x - rack.x) >= 0.35) continue;
+        const key = `${Math.floor(p.x / CELL)},${Math.floor(p.y / CELL)},${Math.floor(p.z / CELL)}`, at = cells.get(key); if (at) at.push({ p, r: o.radiusM }); else cells.set(key, [{ p, r: o.radiusM }]); } } };
+    /** Nothing laid within `gap(radius)` of `q`, looking 0.3 m above and below `y`. */
+    const freeAt = (q: THREE.Vector3, y: number, gap: number) => { const a = Math.floor(q.x / CELL), b = Math.floor(q.y / CELL), c = Math.floor(q.z / CELL);
+      for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) for (let k = c - 1; k <= c + 1; k++) for (const o of cells.get(`${i},${j},${k}`) ?? []) if (Math.abs(o.p.y - y) < 0.3 && o.p.distanceTo(q) <= o.r + gap) return false;
+      return true; };
     // every cord gets an outlet of its own: the nearest free one, preferring its own type (a combination C13/C19 outlet takes both)
     const standard = b.outletStandard ?? 'iec', spec = OUTLET_STANDARDS[standard];
     const outlets = { A: pduOutlets(rack.h * 0.78, standard), B: pduOutlets(rack.h * 0.78, standard) };
@@ -4955,8 +4966,8 @@ export function buildScene(input: BuildOptions, part?: RowPart): BuiltScene {
             if (upstream || Math.abs(e.x - s.x) < 0.26) return undefined;
             const passes = slots.some((o) => o.inlet !== inlet && (rack.x + o.x - s.x) * way > 0.02 && Math.abs(o.y - y) < 0.03), door = -rack.d / 2 + 0.024, V = (a: number, b: number, c: number) => new THREE.Vector3(a, b, c);
             // where a cord laid before it runs there is no room: pushed aside, a tied cord would kink
-            const laidPts = [...solid, ...cords].flatMap((o) => o.curve.getSpacedPoints(Math.ceil(o.curve.getLength() / 0.006)).filter((p) => Math.abs(p.x - rack.x) < 0.35 && Math.abs(p.y - s.y) < 0.3).map((p) => ({ p, gap: o.radiusM + r + 0.0015 })));
-            const clear = (c: THREE.Curve<THREE.Vector3>) => c.getSpacedPoints(Math.ceil(c.getLength() / 0.006)).every((q) => laidPts.every((o) => Math.abs(o.p.y - q.y) > o.gap || o.p.distanceTo(q) > o.gap));
+            enter(solid); enter(cords);
+            const clear = (c: THREE.Curve<THREE.Vector3>) => c.getSpacedPoints(Math.ceil(c.getLength() / 0.006)).every((q) => freeAt(q, s.y, r + 0.0015));
             const across = V(way, 0, 0), rearward = V(0, 0, -1);
             const heights = [s.y, e.y - into.y * 0.09, e.y - into.y * 0.17, s.y - 0.06, e.y - into.y * 0.13, s.y - 0.09, s.y - 0.12].map((ly) => ly - (side === 'B' ? 0.024 : 0)).filter((ly) => ly < s.y + 0.02); // two feeds that cross pass one above the other
             for (const extra of passes ? [0.055, 0] : [0]) for (const ly of heights.filter((h) => !passes || extra || h < s.y - 0.045)) for (const c of [0.13, 0.11, 0.09, 0.15]) for (const off of [0.95, 0.75, 0.5, 0.3]) {

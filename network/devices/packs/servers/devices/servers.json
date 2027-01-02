@@ -1167,6 +1167,262 @@
         }
       },
       "datasheet_note": "DL380 Gen12 8SFF CTO base: the current generation of the DL380 family. Network slots stay empty until an exact adapter part number is selected. Converted from R-IND4 2026-10-17; chassis GLB added (GLB-IND2)."
+    },
+    {
+      "id": "nvidia-dgx-h100",
+      "display_name": "NVIDIA DGX H100 (8U, 8 x H100 GPU)",
+      "vendor": "NVIDIA",
+      "vendor_options": [
+        "NVIDIA"
+      ],
+      "kind": "server",
+      "subcategory": "ai-server",
+      "tags": [
+        "server",
+        "ai",
+        "gpu",
+        "datacenter",
+        "rack-8u"
+      ],
+      "icon": {
+        "name": "server",
+        "emoji": "🖥️"
+      },
+      "nos": [
+        "linux",
+        "forgeos"
+      ],
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "OSFP1P{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 400000,
+          "role": "compute",
+          "note": "OSFP cage carrying two 400 Gb/s ports, one per ConnectX-7; the pack port vocabulary has no osfp type, qsfp is the closest"
+        },
+        {
+          "pattern": "OSFP2P{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 400000,
+          "role": "compute",
+          "note": "OSFP cage carrying two 400 Gb/s ports, one per ConnectX-7; the pack port vocabulary has no osfp type, qsfp is the closest"
+        },
+        {
+          "pattern": "OSFP3P{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 400000,
+          "role": "compute",
+          "note": "OSFP cage carrying two 400 Gb/s ports, one per ConnectX-7; the pack port vocabulary has no osfp type, qsfp is the closest"
+        },
+        {
+          "pattern": "OSFP4P{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 400000,
+          "role": "compute",
+          "note": "OSFP cage carrying two 400 Gb/s ports, one per ConnectX-7; the pack port vocabulary has no osfp type, qsfp is the closest"
+        },
+        {
+          "pattern": "Slot1P{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 400000,
+          "role": "data-nic",
+          "note": "Dual-port ConnectX-7, 10 to 400 GbE (storage and in-band)"
+        },
+        {
+          "pattern": "Slot2P{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 400000,
+          "role": "data-nic",
+          "note": "Dual-port ConnectX-7, 10 to 400 GbE (storage and in-band)"
+        },
+        {
+          "pattern": "Slot3P{n}",
+          "count": 2,
+          "type": "qsfp",
+          "speed_mbps": 100000,
+          "role": "data-nic",
+          "note": "Dual-port 100 GbE card"
+        },
+        {
+          "pattern": "eno3",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 10000,
+          "role": "host",
+          "note": "10 GbE RJ45, host management"
+        },
+        {
+          "pattern": "bmc",
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "1 GbE RJ45, remote system management"
+        }
+      ],
+      "power": {
+        "typical_w": 10200,
+        "max_w": 10200,
+        "psu": "6 x 3.3 kW, 4+2 redundant",
+        "feed": "AC 200-240V"
+      },
+      "physical": {
+        "ru": 8,
+        "form_factor": "8U-rackmount, 482.3x897.1x356mm",
+        "width_mm": 482.3,
+        "depth_mm": 897.1,
+        "height_mm": 356,
+        "weight_kg": 130.45,
+        "psu_slots": 6
+      },
+      "slots": [
+        {
+          "id": "psu1",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "DGX-H100-PSU-3300W",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "DGX-H100-PSU-3300W",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu3",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "DGX-H100-PSU-3300W",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu4",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "DGX-H100-PSU-3300W",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu5",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "DGX-H100-PSU-3300W",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu6",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "DGX-H100-PSU-3300W",
+          "accepts": [
+            "psu"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "ru": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "8U rackmount."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "Height 356 mm, width 482.3 mm, depth 897.1 mm, all maximum."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "130.45 kg maximum."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "4 x OSFP serving 8 single-port ConnectX-7, 2 x dual-port ConnectX-7, one dual-port 100 GbE card, 10 GbE RJ45 and 1 GbE RJ45 BMC. USB, VGA and serial are not topology ports."
+        },
+        "interface_names": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "OSFPnPn, SlotnPn and eno3 are the port designations of Table 5; 'bmc' is a NetGeo label."
+        },
+        "port_positions": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "Measured on the rear panel and port view pictures; millimetres are derived from the picture scale."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/planning.html",
+          "note": "Expected average power 10,200 W: the guide says these systems run at or near peak continuously under AI work."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "10.2 kW maximum system power."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "6 x 3.3 kW, 4+2 redundancy; 3300 W at 200-240 V, 16 A, 50-60 Hz each. The SuperPOD electrical guide: four of the six must be energised (https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/electrical.html)."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "Six supplies side by side at the bottom of the rear. The order of PSU0-PSU5 from left to right is UNVERIFIED."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-service-manual/psu-replacement.html",
+          "note": "A supply is replaced while the system runs, with at least four others working (psu1-psu6)."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "All six ship with the system. The part name is a NetGeo label, NVIDIA's own was not read."
+        },
+        "nos": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "DGX OS, an Ubuntu Linux; drawn with the Linux dialect."
+        }
+      },
+      "datasheet_note": "DGX H100: 8 x H100 SXM5, 10.2 kW, 1105 CFM front to back, 5-30 C inlet. NVIDIA asks for racks of at least 48U, 600 x 1200 mm."
     }
   ]
 }

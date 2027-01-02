@@ -176,6 +176,7 @@
     "power:pylontech-us2000c": ["R1"],
     "room:fgwilson-p33-3": ["R5"],
     "room:fgwilson-p50-3": ["R5"],
+    "room:fgwilson-p900-1": ["R5"],
     "room:floor_tiles": ["R5"],
     "room:netgeo-ng-bs32": ["R5"]
   }

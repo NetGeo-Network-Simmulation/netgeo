@@ -1,5 +1,10 @@
 {
-  "asset_status": {},
+  "asset_status": {
+    "power:vertiv-vp6u60a2": {
+      "reason": "no chassis GLB is registered for this device in the pack manifests or frontend bootAssets.ts",
+      "status": "placeholder"
+    }
+  },
   "assets": {
     "devices": {
       "power:vertiv-geist-vp8886": {
@@ -52,7 +57,8 @@
     "power:vertiv-liebert-gxt5-3000irt2uxl",
     "power:vertiv-netsure-7100-17k5",
     "power:vertiv-netsure-inverter-cassette",
-    "power:vertiv-pss4850-23gv"
+    "power:vertiv-pss4850-23gv",
+    "power:vertiv-vp6u60a2"
   ],
   "families": [
     {
@@ -65,7 +71,8 @@
     },
     {
       "devices": [
-        "power:vertiv-geist-vp8886"
+        "power:vertiv-geist-vp8886",
+        "power:vertiv-vp6u60a2"
       ],
       "id": "pdu",
       "kind": "pdu",

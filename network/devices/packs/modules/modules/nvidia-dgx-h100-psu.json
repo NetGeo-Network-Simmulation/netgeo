@@ -1,0 +1,53 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "DGX-H100-PSU-3300W",
+      "display_name": "NVIDIA DGX H100 power supply, 3.3 kW AC",
+      "vendor": "NVIDIA",
+      "category": "psu",
+      "input": "ac",
+      "inlet_type": "iec-c20",
+      "airflow": "front-to-back",
+      "power": {
+        "rated_w": 3300
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:nvidia-dgx-h100"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "3300 W at 200-240 V, 16 A, 50-60 Hz."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "200-240 V AC."
+        },
+        "inlet_type": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "Cord set 'C19/C20', 250 V: a C20 inlet on the supply."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "The system blows front to back."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-service-manual/psu-replacement.html",
+          "note": "Replaced while the system runs, with at least four others working."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html",
+          "note": "Six in each DGX H100."
+        }
+      }
+    }
+  ]
+}

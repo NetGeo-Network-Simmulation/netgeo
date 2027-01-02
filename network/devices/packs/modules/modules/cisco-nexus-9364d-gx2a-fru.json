@@ -1,0 +1,81 @@
+{
+  "$schema": "netgeo.modules.v1",
+  "modules": [
+    {
+      "part": "NXA-PAC-3200W-PI",
+      "display_name": "Cisco NXA-PAC-3200W-PI (3200 W AC/HVDC power supply, port-side intake)",
+      "vendor": "Cisco",
+      "category": "psu",
+      "input": "ac",
+      "inlet_type": "iec-c20",
+      "airflow": "front-to-back",
+      "power": {
+        "rated_w": 3200
+      },
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:cisco-n9k-c9364d-gx2a-spine"
+      ],
+      "field_provenance": {
+        "power": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "3200 W."
+        },
+        "input": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "200-240 VAC, 16 A maximum, 50/60 Hz."
+        },
+        "inlet_type": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "Its rack PDU cord is CAB-C19-CBN, 16 A 250 V: a C20 inlet; also drawn so in the overview figure."
+        },
+        "airflow": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "Port-side intake: cold air in at the ports, which NetGeo draws as the front."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "One supply can be replaced during operation."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-743854.html",
+          "note": "Listed for the N9364D-GX2A."
+        }
+      }
+    },
+    {
+      "part": "NXASFAN-160CFM2PI",
+      "display_name": "Cisco NXASFAN-160CFM2PI (fan module, port-side intake)",
+      "vendor": "Cisco",
+      "category": "fan",
+      "airflow": "front-to-back",
+      "hot_swap": true,
+      "compatible_hosts": [
+        "device:cisco-n9k-c9364d-gx2a-spine"
+      ],
+      "field_provenance": {
+        "airflow": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "Port-side intake, burgundy."
+        },
+        "hot_swap": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "One fan module can be replaced during operation."
+        },
+        "compatibility": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "Four in each N9K-C9364D-GX2A."
+        }
+      }
+    }
+  ]
+}

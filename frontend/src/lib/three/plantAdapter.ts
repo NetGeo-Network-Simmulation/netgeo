@@ -164,6 +164,9 @@ function dcLoadOf(devices: readonly DeviceDef[], nodes: readonly NodeModel[], de
 /** The inlet of a supply whose maker does not publish it. AC: a C14 up to what its 10 A carry at 230 V (IEC 60320-1), above that a C20. */
 const usualInlet = (domain: 'ac' | 'dc', ratedW?: number | null): InletType => (domain === 'dc' ? 'dc-ring-lug' : (ratedW ?? 0) > 2300 ? 'iec-c20' : 'iec-c14');
 
+/** A rack is drawn with two PDU strips: cords of a third source (C) go to the strip of B. */
+const strip = (side?: PowerFeed['side']) => (side === 'C' ? 'B' : side);
+
 function powerInletsForNode(
   node: NodeModel,
   pack: CatalogEntry | undefined,
@@ -193,7 +196,7 @@ function powerInletsForNode(
       const feed = feedBySlot.get(slot.id);
       return [{
         slotId: slot.id, domain, inletType, part,
-        side: feed?.side ?? (index % 2 === 0 ? 'A' : 'B'),
+        side: strip(feed?.side) ?? (index % 2 === 0 ? 'A' : 'B'),
         feedId: feed?.id, circuitId: feed?.circuit_id ?? undefined, sourceDev: feed?.from_node_id ?? undefined,
         inferred: inferredInlet || !feed, ...(inferredInlet ? { unpublished: true } : {}),
       }];
@@ -213,7 +216,7 @@ function powerInletsForNode(
       return {
         slotId, domain,
         inletType: known ?? usualInlet(domain, fixed.rated_w),
-        side: feed?.side ?? (index % 2 === 0 ? 'A' : 'B'),
+        side: strip(feed?.side) ?? (index % 2 === 0 ? 'A' : 'B'),
         feedId: feed?.id, circuitId: feed?.circuit_id ?? undefined, sourceDev: feed?.from_node_id ?? undefined,
         inferred: true, ...(known ? {} : { unpublished: true }),
         ...(fixed.kind === 'external-adapter' ? { adapter: true } : {}),

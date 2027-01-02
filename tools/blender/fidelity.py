@@ -276,7 +276,8 @@ class Model:
                 self.port_leds(n, s)
         for name, (x, _, z), extras in self.empties:
             if name.startswith('port_') and not extras.get('virtual'):
-                near = [s for s in self.sockets if abs(s['x'] - x) < 1 and abs(s['z'] - z) < 1 and s['p'].name == extras.get('plane')]
+                off = 5 if extras.get('cage') == 'osfp' else 1  # a twin-port OSFP cage has a port in each half
+                near = [s for s in self.sockets if abs(s['x'] - x) < off and abs(s['z'] - z) < 1 and s['p'].name == extras.get('plane')]
                 if near:
                     extras['recess_mm'] = round(near[-1]['depth'], 1)
 

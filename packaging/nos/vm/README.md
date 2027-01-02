@@ -33,6 +33,9 @@ On the desktop app a device can also be a machine of the user's own VirtualBox (
 RouterOS 6.49 in VirtualBox on Windows got a DHCP lease from, and answered, a Cisco 7200 in Dynamips in WSL.
 
 - VirtualBox runs the machine and shows its screen in its own window; RAM, CPUs and disks are set there.
+- NetGeo's console is the machine's first serial port (COM1, 0x3F8), lent while it runs when the user has none there; VirtualBox
+  connects to a port on the loopback (`tcpclient`). The system inside must have a login there: RouterOS has, Linux needs
+  `console=ttyS0`.
 - An adapter with a cable in NetGeo is attached to VirtualBox's "UDPTunnel" driver (one UDP datagram on the loopback =
   one frame). Other adapters keep the user's setting, so one can stay on NAT for the internet. What NetGeo changes is
   written down first and put back when the machine is off.

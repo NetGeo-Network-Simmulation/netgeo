@@ -72,10 +72,10 @@ class Port:
 
 
 class Console:
-    """A VM's serial console: one fd to the VM, any number of viewers."""
+    """A VM's serial console: one fd, or a socket where the system has no fds for those (Windows), and any number of viewers."""
 
-    def __init__(self, fd: int, strip: bytes = b"", telnet: bool = False) -> None:
-        self.fd, self.strip, self.telnet = fd, strip, telnet  # ``strip``: bytes a user must not send
+    def __init__(self, end: int | socket.socket, strip: bytes = b"", telnet: bool = False) -> None:
+        self.end, self.strip, self.telnet = end, strip, telnet  # ``strip``: bytes a user must not send
         self.carry = b""  # an unfinished telnet command
         self.backlog: deque[bytes] = deque()
         self.size = 0
@@ -84,7 +84,19 @@ class Console:
         self.pending = bytearray()  # input waiting for the VM
 
     def fileno(self) -> int:
-        return self.fd
+        return self.end if isinstance(self.end, int) else self.end.fileno()
+
+    def read(self) -> bytes:
+        return os.read(self.end, 65536) if isinstance(self.end, int) else self.end.recv(65536)
+
+    def write(self, data: bytes) -> int:
+        return os.write(self.end, data) if isinstance(self.end, int) else self.end.send(data)
+
+    def close(self) -> None:
+        if isinstance(self.end, int):
+            os.close(self.end)
+        else:
+            self.end.close()
 
     def remember(self, data: bytes) -> None:
         self.backlog.append(data)
@@ -201,11 +213,14 @@ class Relay:
         return bool(port and port.peer)
 
     # --- consoles ----------------------------------------------------------------------------
-    def add_console(self, vm: str, fd: int, strip: bytes = b"", telnet: bool = False) -> None:
-        os.set_blocking(fd, False)
+    def add_console(self, vm: str, end: int | socket.socket, strip: bytes = b"", telnet: bool = False) -> None:
+        if isinstance(end, int):
+            os.set_blocking(end, False)
+        else:
+            end.setblocking(False)
         with self._lock:
             self._ensure()
-            console = self.consoles[vm] = Console(fd, strip, telnet)
+            console = self.consoles[vm] = Console(end, strip, telnet)
             self._sel.register(console, selectors.EVENT_READ, ("console", vm))
         self._poke()
 
@@ -217,7 +232,7 @@ class Relay:
             with contextlib.suppress(KeyError, ValueError):
                 self._sel.unregister(console)
             with contextlib.suppress(OSError):
-                os.close(console.fd)
+                console.close()
             for sock in list(console.viewers):
                 self._drop_viewer(console, sock)
 
@@ -306,12 +321,12 @@ class Relay:
 
     def _console(self, vm: str, console: Console, mask: int) -> None:
         if mask & selectors.EVENT_WRITE and console.pending:
-            sent = os.write(console.fd, bytes(console.pending[:4096]))
+            sent = console.write(bytes(console.pending[:4096]))
             del console.pending[:sent]
             self._interest(console, ("console", vm), bool(console.pending))
         if not mask & selectors.EVENT_READ:
             return
-        data = os.read(console.fd, 65536)
+        data = console.read()
         if not data:
             raise OSError(errno.EIO, "console closed")
         if console.telnet and not (data := console.untelnet(data)):

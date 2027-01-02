@@ -24,7 +24,7 @@ def node(did, nid="n", ru=1):
 
 
 def test_pack_devices_are_power_category_without_chassis_asset():
-    assert len(DEVICES) == 22 and len(POWER_MODULES) == 18
+    assert len(DEVICES) == 23 and len(POWER_MODULES) == 18
     for d in DEVICES.values():
         assert d.category == "power" and d.power_source and d.chassis_asset is None, d.id
     kinds = {d.power_source["kind"] for d in DEVICES.values()}

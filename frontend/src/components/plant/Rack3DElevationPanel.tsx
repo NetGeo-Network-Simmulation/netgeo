@@ -60,6 +60,7 @@ import { emptyModuleFor, loadModuleAssets } from '@/lib/three/moduleAssets';
 import { createRackRenderScheduler, rackPixelRatio } from '@/lib/three/rackRenderScheduler';
 import { clampPose, panCameraByPixels, zoomCameraAtCursor, type RackCameraPose } from '@/lib/three/rackCamera';
 import { beginInteraction, endInteraction } from '@/hooks/useInteractionQuality';
+import '@/lib/three/fastPick';
 import { plantToolbarLayout } from '@/lib/dockLayout';
 import { mountElevationM, structureSpecFor } from '@/lib/three/outdoorPlacement';
 import { RackDevicePicker } from './RackDevicePicker';
@@ -253,7 +254,6 @@ export function Rack3DElevationPanel() {
   const [webglError, setWebglError] = useState(() => !webglAvailable());
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
   const toolbarLayout = plantToolbarLayout(viewportWidth);
-  const narrowToolbar = toolbarLayout.width < 300; // 980 px: compact buttons, no horizontal scroll (R19-09)
   useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth);
     window.addEventListener('resize', onResize);
@@ -437,7 +437,7 @@ export function Rack3DElevationPanel() {
 
   // NG-PH3D P3: shared helpers with the old 2D panel's rollups (deleted;
   // these numbers used to need to agree between the two views).
-  const unplaced = useMemo(() => unplacedNodes(topoQ.data?.nodes ?? []).filter((n) => !topoQ.data?.sites?.some((s) => s.room?.mounts?.some((m) => m.id === n.id)) && n.kind !== 'cloud' && !(n.kind === 'ap' && n.lat != null)), [topoQ.data]); // a cloud is a line through the wall, an antenna on the map stands outside: neither is a box to place
+  const unplaced = useMemo(() => unplacedNodes(topoQ.data?.nodes ?? []).filter((n) => !topoQ.data?.sites?.some((s) => s.room?.mounts?.some((m) => m.id === n.id)) && n.kind !== 'cloud' && !(n.kind === 'ap' && n.lat != null) && !(n.rack_id && deviceTypesById?.get(n.device_type_id ?? '')?.physical?.ru === 0)), [topoQ.data, deviceTypesById]); // a cloud is a line through the wall, an antenna on the map stands outside: neither is a box to place. A zero-U PDU takes no units: in its rack it is placed
   const overLength = useMemo(
     () => overLengthCables(topoQ.data?.cables ?? [], plantQ.data?.links),
     [topoQ.data, plantQ.data],
@@ -2889,8 +2889,9 @@ export function Rack3DElevationPanel() {
         ]}
       />
       <div
-        className="ng-scroll pointer-events-none absolute bottom-12 top-3 z-10 flex flex-col items-start gap-2 overflow-y-auto overflow-x-hidden pr-1"
-        style={{ left: toolbarLayout.left + 64, width: toolbarLayout.width - (narrowToolbar ? 24 : 12) }}
+        className="ng-scroll pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap content-start items-start gap-2 overflow-y-auto overflow-x-hidden pr-1"
+        /* the navigation rail (470 px, centred in its band) starts at half the height less 204 px: cards stay above it, side by side */
+        style={{ width: 'min(calc(100% - 24px), 760px)', maxHeight: 'calc(max(136px, 50% - 204px) - 24px)' }}
       >
         {/* Site being viewed: every rack in it renders, no manual per-rack picking (permintaan Surya). */}
         <div className="glass-strong pointer-events-auto flex max-w-full items-center gap-1.5 rounded-xl border border-fg/15 py-1 pl-2.5 pr-1 text-xs text-fg/70 shadow-glass">
@@ -2999,7 +3000,7 @@ export function Rack3DElevationPanel() {
           nowhere in the 2.5D elevation to click on, so list + edit their
           mount here instead of losing them silently. */}
       {projectId && (
-        <div className="glass pointer-events-auto max-w-xl overflow-hidden rounded-xl shadow-glass">
+        <div className="glass pointer-events-auto w-96 max-w-full overflow-hidden empty:hidden rounded-xl shadow-glass">
           <UnrackedDevicesPanel
             projectId={projectId}
             nodes={plantQ.data?.unracked_nodes[viewSiteId] ?? []}

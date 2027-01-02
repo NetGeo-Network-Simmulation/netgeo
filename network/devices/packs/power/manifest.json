@@ -5,7 +5,7 @@
   "categories": [
     "power"
   ],
-  "device_count": 22,
+  "device_count": 23,
   "module_count": 18,
   "assets": {
     "chassis-cyberpower-pdu81105": {"body": "/3d/brands/cyberpower/pdu81105.glb", "trademark_pending": true},

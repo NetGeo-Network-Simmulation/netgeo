@@ -12,7 +12,7 @@ export const PDU_CIRCUIT_A = 32;
 /** What the equipment draws or gives at full rating (network/devices/room_equipment.json; powerRuns.test.ts keeps them equal). */
 export const RATED: Record<string, { w?: number; efficiency?: number; a?: number }> = {
   'delta-modulon-dph-80k': { w: 80000, efficiency: 0.962 }, 'huawei-ups5000-e-120k': { w: 120000, efficiency: 0.96 },
-  'fgwilson-p33-3': { w: 26400 }, 'fgwilson-p50-3': { w: 40000 }, 'netgeo-ng-ats100': { a: 100 },
+  'fgwilson-p33-3': { w: 26400 }, 'fgwilson-p50-3': { w: 40000 }, 'fgwilson-p900-1': { w: 713600 }, 'netgeo-ng-ats100': { a: 100 }, 'netgeo-ng-ats630': { a: 630 },
 };
 
 /** Rectifier shelves by model asset: modules at full rating, the part whose datasheet is used (packs/power/modules/power-modules.json). */

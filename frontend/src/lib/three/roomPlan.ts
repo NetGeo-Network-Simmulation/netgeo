@@ -25,7 +25,9 @@ export const ROOM_MODELS: Record<string, RoomModel> = {
   'vertiv-hpl-p1': { kind: 'battery', label: 'Vertiv HPL P1 lithium', w: 0.6, d: 1.1, h: 2, asset: 'room-cabinet' },
   'fgwilson-p33-3': { kind: 'genset', label: 'FG Wilson P33-3 generator', w: 0.76, d: 1.57, h: 1.229, asset: 'room-genset-33' },
   'fgwilson-p50-3': { kind: 'genset', label: 'FG Wilson P50-3 generator', w: 0.76, d: 1.68, h: 1.336, asset: 'room-genset-50' },
+  'fgwilson-p900-1': { kind: 'genset', label: 'FG Wilson P900-1 generator', w: 1.731, d: 4.28, h: 2.379, asset: 'room-genset-900' },
   'netgeo-ng-ats100': { kind: 'ats', label: 'NetGeo NG-ATS100 transfer switch', w: 0.5, d: 0.2, h: 0.7, asset: 'room-ats', up: 1.1 },
+  'netgeo-ng-ats630': { kind: 'ats', label: 'NetGeo NG-ATS630 transfer switch', w: 0.8, d: 0.3, h: 1.2, asset: 'room-ats-630', up: 0.9 },
   'netgeo-ng-bs32': { kind: 'battery', label: 'NetGeo NG-BS32 stand', w: 1, d: 0.7, h: 1.8, asset: 'room-battery' },
 };
 const FIRST: Record<RoomKind, string> = { cooler: 'vertiv-pdx-px011', inrow: 'apc-inrow-rc-acrc301s', ups: 'delta-modulon-dph-80k', battery: 'vertiv-hpl-p1', genset: 'fgwilson-p33-3', ats: 'netgeo-ng-ats100' };

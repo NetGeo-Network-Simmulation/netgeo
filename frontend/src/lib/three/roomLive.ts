@@ -10,8 +10,8 @@ export const roomShapeKey = (room: SiteRoom | null) =>
 const SCREEN: Record<string, { x: number; y: number; w: number; h: number; out: number }> = {
   'room-cooler': { x: 0.21, y: 1.533, w: 0.196, h: 0.098, out: 0.0172 }, 'room-inrow': { x: 0, y: 1.889, w: 0.13, h: 0.067, out: 0.0172 },
   'room-cabinet': { x: 0, y: 1.616, w: 0.245, h: 0.123, out: 0.0172 }, 'room-battery': { x: 0, y: 1.44, w: 0.2, h: 0.034, out: 0.003 },
-  'room-ats': { x: 0, y: 0.5396, w: 0.164, h: 0.0744, out: 0.0172 },
-  'room-genset-33': { x: 0, y: 1.0926, w: 0.21, h: 0.1, out: -0.0275 }, 'room-genset-50': { x: 0, y: 1.1996, w: 0.21, h: 0.1, out: -0.0275 },
+  'room-ats': { x: 0, y: 0.5396, w: 0.164, h: 0.0744, out: 0.0172 }, 'room-ats-630': { x: 0, y: 0.9250, w: 0.2624, h: 0.1275, out: 0.0258 },
+  'room-genset-33': { x: 0, y: 1.0926, w: 0.21, h: 0.1, out: -0.0275 }, 'room-genset-50': { x: 0, y: 1.1996, w: 0.21, h: 0.1, out: -0.0275 }, 'room-genset-900': { x: 0, y: 2.1361, w: 0.4783, h: 0.1781, out: -0.0701 },
   'chassis-delta-modulon-dph-80k': { x: 0, y: 1.2625, w: 0.224, h: 0.13, out: 0.012 }, 'chassis-huawei-ups5000-e-120k-fm': { x: 0, y: 1.78, w: 0.2, h: 0.1, out: 0.012 },
 };
 const CELL_W = 256, CELL_H = 128;

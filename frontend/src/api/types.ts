@@ -440,7 +440,7 @@ export interface PowerFeed {
   to_node_id: string;
   to_psu: string | null;
   to_inlet: string | null;
-  side: 'A' | 'B';
+  side: 'A' | 'B' | 'C';
   phase: 'L1' | 'L2' | 'L3' | '3P' | null;
   power_type: 'ac' | 'dc' | null;
   circuit_id: string | null;

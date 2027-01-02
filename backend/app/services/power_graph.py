@@ -449,13 +449,13 @@ def _verdict(ins: list[PowerFeed], shared: list[dict], psu: dict | None) -> dict
     if k == 0:
         return {"status": None, "nominal": None, "feeds": 0, "single_fed": False, "spof": False, "spof_nodes": []}
     sides = [f.side for f in ins]
-    nominal = "N" if k == 1 else "2N" if k % 2 == 0 and sides.count("A") == sides.count("B") else "N+1"
+    nominal = "N" if k == 1 else "2N" if k % 2 == 0 and "C" not in sides and sides.count("A") == sides.count("B") else "N+1"
     status = "N" if shared else nominal
     capped = False
     if psu and (status == "2N" and psu.get("two_n") is False or status in ("2N", "N+1") and psu.get("n_plus_1") is False):
         status, capped = ("N+1" if status == "2N" and psu.get("n_plus_1") is not False else "N"), True
     return {"status": status, "nominal": nominal, "feeds": k, "single_fed": k == 1, "spof": bool(shared), "spof_nodes": shared,
-            "capacity_limited": capped, "sides": {"A": sides.count("A"), "B": sides.count("B")}}
+            "capacity_limited": capped, "sides": {s: sides.count(s) for s in ("A", "B", *(("C",) if "C" in sides else ()))}}
 
 
 def analyze(nodes: dict[str, Node], feeds: list[PowerFeed], devices: dict[str, DeviceType], catalog: Catalog,

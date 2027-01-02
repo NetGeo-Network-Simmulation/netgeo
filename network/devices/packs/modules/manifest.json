@@ -6,8 +6,11 @@
     "modules"
   ],
   "device_count": 0,
-  "module_count": 249,
+  "module_count": 252,
   "assets": {
+    "module:DGX-H100-PSU-3300W": {"body": "/3d/modules/dgx-h100-psu-3300w.glb"},
+    "module:NXA-PAC-3200W-PI": {"body": "/3d/modules/nxa-pac-3200w-pi.glb"},
+    "module:NXASFAN-160CFM2PI": {"body": "/3d/modules/nxasfan-160cfm2pi.glb"},
     "module:A9K-24X10GE-1G-SE": {"body": "/3d/modules/a9k-24x10ge-1g-se.glb"},
     "module:A9K-4X100GE-QSFP28": {"body": "/3d/modules/a9k-4x100ge-qsfp28.glb"},
     "module:A9K-RSP5-SE": {"body": "/3d/modules/a9k-rsp5-se.glb"},

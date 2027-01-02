@@ -509,7 +509,7 @@ def _rear_parts(m, rear, sku):
             fx.sfp_cage(rear, x, z)
         elif kind == 'sc':
             fx.sc_apc(rear, x, z)
-        elif kind == 'qsfp':
+        elif kind in ('qsfp', 'qsfpdd'):
             fx.qsfp_cage(rear, x, z)
         elif kind == 'mdp':  # mini DisplayPort
             fx.socket(rear, x, z, 7.8, 4.4, depth=6)
@@ -1596,6 +1596,8 @@ BUILDERS = {
     'forcepoint-n60l': (_rollout('forcepoint-n60l'), os.path.join('brands', 'forcepoint', 'n60l.glb')),
     'baicells-neutrino430': (_rollout('baicells-neutrino430'), os.path.join('brands', 'baicells', 'neutrino430.glb')),
     'cisco-n93180yc-fx3': (_rollout('cisco-n93180yc-fx3'), os.path.join('brands', 'cisco', 'n93180yc-fx3.glb')),
+    'cisco-n9364d-gx2a': (_rollout('cisco-n9364d-gx2a'), os.path.join('brands', 'cisco', 'n9364d-gx2a.glb')),
+    'nvidia-dgx-h100': (_server('nvidia-dgx-h100'), os.path.join('brands', 'nvidia', 'dgx-h100.glb')),
     'nokia-ixr-d3l': (_rollout('nokia-ixr-d3l'), os.path.join('brands', 'nokia', '7220-ixr-d3l.glb')),
     'nokia-sr1se': (_rollout('nokia-sr1se'), os.path.join('brands', 'nokia', '7750-sr-1se.glb')),
     'hpe-dl380-gen12': (_server('hpe-dl380-gen12'), os.path.join('brands', 'hpe', 'dl380-gen12-8sff.glb')),

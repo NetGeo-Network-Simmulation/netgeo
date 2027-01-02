@@ -74,6 +74,18 @@ def test_active_standby_loads_the_preferred_side_only_and_n_plus_1_shares_equall
     assert [round(f["max"], 3) for f in nplus["feeds"].values()] == [133.333] * 3
 
 
+def test_three_sources_are_n_plus_1_and_the_loss_of_one_leaves_the_others_half_each():
+    """Any two of three carry the load (NVIDIA DGX SuperPOD electrical guide): never called 2N, and A/B/C balance together."""
+    ns = [node("s", "p:three", psus=3, ru=5)]
+    fs = [feed(k, f"utility:UPS-{k.upper()}", "s", side=k.upper()) for k in "abc"]
+    g = graph(ns, fs)
+    assert g["nodes"]["s"]["redundancy"]["sides"] == {"A": 1, "B": 1, "C": 1}
+    assert g["nodes"]["s"]["redundancy"]["nominal"] == "N+1"
+    assert [g["feeds"][k]["max"] for k in "abc"] == pytest.approx([400 / 3] * 3, abs=1e-2)
+    report = rack_power(RACK, ns, DEVS, CAT, fs)
+    assert report["ab_balance"]["max"]["status"] == "balanced" and report["ab_balance"]["max"]["C_w"] == pytest.approx(400 / 3, abs=1e-2)
+
+
 def test_an_ats_takes_side_a_and_falls_back_to_b():
     ns = [node("sw", "p:ats"), node("s", "p:one", psus=1, ru=5)]
     feeds = [feed("a", "utility:PLN", "sw"), feed("b", "utility:GEN", "sw", "B"), feed("o", "sw", "s")]

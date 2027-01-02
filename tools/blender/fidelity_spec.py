@@ -323,6 +323,7 @@ for _name, _face, _accent, _aspect, _light in (
     ('netberg', (39, 43, 47), (43, 151, 202), 4.2, False),
     ('ufispace', (42, 45, 49), (243, 130, 35), 4.3, False),
     ('nvidia', (42, 45, 48), (118, 185, 0), 4.1, False),
+    ('nvidia-dgx', (190, 178, 148), (118, 185, 0), 4.1, True),  # champagne bezel
     ('ciena', (215, 218, 220), (24, 91, 164), 3.7, True),
     ('smartoptics', (225, 227, 226), (30, 146, 192), 4.8, True),
     ('padtec', (221, 223, 222), (16, 117, 181), 4.0, True),
@@ -346,6 +347,7 @@ for _name, _face, _accent, _aspect, _light in (
         'accent': _accent, 'ear': 'ear-white' if _light else 'ear-black',
         'font': 'arialbd', 'logo': _name, 'logo_aspect': _aspect,
     }
+SKINS['nvidia-dgx']['logo'] = 'nvidia'
 
 # R5b ONU, RAN and wireless-AP skins. These are neutral authored paint cues;
 # exact vendor paint codes are not asserted by the device records.
@@ -2551,6 +2553,59 @@ def cisco_n93180yc_fx3():
     return _hooked(sku, h)
 
 
+def cisco_n9364d_gx2a():
+    # 2RU, 439.4 x 87.6 x 756.5 mm (data sheet). Hardware Installation Guide port-side drawing (719 x 243 px): the body spans 701 px
+    # => 0.631 mm/px. Two blocks of 16 QSFP-DD columns, odd port above even (1/2 ... 31/32, then 33/34 ... 63/64). Rear drawing:
+    # fan 1 (left) to 4, supply 1 above supply 2 at the right.
+    xs = [round(-156.8 + 23.69 * i, 1) for i in range(16)]
+    q = [(x, z) for block in ((28.1, 12.3), (-12.3, -26.8)) for x in xs for z in block]
+    extras = [('console', -179, 28.1, '', 0), ('usb', -198, -25, 'USB', -36), ('led-green', -202, 27, 'STS', 31), ('led-off', -194, 27, 'ENV', 31)]
+    psu, fans = [(168.5, 21.3), (168.5, -21.9)], [-173.5, -90.8, -8.1, 74.6]
+    sku = _r5_rack('cisco-n9364d-gx2a', 'cisco', 439.4, 87.6, 756.5, 'N9K-C9364D-GX2A',
+                   [('qsfpdd', q, 1), ('sfp', [(-179, -12.3), (-179, -26.8)], 65), ('rj45', [(-179, 12.6)], ['MGMT'])], extras) | {
+        'rear_frus': {'psu': psu, 'fan': fans}, 'psu_wh': (87, 41), 'fan_wh': (81, 80), 'bay_depth': 14,
+        'rear': [('text', x, 41.6, f'FAN {i + 1}', 1.3, 'c', 'ink') for i, x in enumerate(fans)] + [('text', 168.5, 42.4, 'PSU 1-2', 1.1, 'c', 'ink')]}
+    h = Hooks().run('front', 'qsfpdd', 'qsfp', 1, q, [f'Ethernet1/{i}' for i in range(1, 65)], 'sfp', cage='qsfp-dd')
+    h.run('front', 'sfp', 'sfp+', 65, [(-179, -12.3), (-179, -26.8)], ['Ethernet1/65', 'Ethernet1/66'], 'sfp', cage='sfp+')
+    h.port('front', 'rj45', 'eth', 67, -179, 12.6, 'mgmt0', 'rj45', role='mgmt')
+    h.led('front', 'led_sys_status', -202, 27, 1.8, 1.8, palette='led-green')
+    sku['atlas_w'] = 4096
+    return _hooked(sku, h)
+
+
+def nvidia_dgx_h100():
+    # 8U, 356 x 482.3 x 897.1 mm; the body between the ears is 451 mm wide. Places measured on the rear panel (2624 px wide, 0.299 mm/px) and port
+    # view pictures of the DGX H100/H200 User Guide: GPU tray above, motherboard tray, six supplies side by side below.
+    # An OSFP cage carries two 400 Gb/s ports, one per ConnectX-7: two hooks in each cage. Supply order left to right is UNVERIFIED.
+    W, H, L = 451, 356, 897.1
+    osfp, cx = [(-39.1, -80), (-13.5, -80), (14.6, -80), (38.6, -80)], [(-77.4, 1, ((-139.7, 1), (-162.7, 2))), (-77.4, 2, ((128.0, 1), (105.5, 2))), (-56.5, 3, ((-139.7, 1), (-162.7, 2)))]
+    psu = [(round(-183.4 + 72.44 * i, 1), -153.5) for i in range(6)]
+    h, n = Hooks(), 1
+    for c, (x, z) in enumerate(osfp):
+        for p, dx in ((1, -4.5), (2, 4.5)):
+            h.port('rear', 'qsfpdd', 'qsfp', n, x + dx, z, f'OSFP{c + 1}P{p}', None, cage='osfp', role='compute')
+            n += 1
+    for z, slot, pair in cx:
+        for x, p in pair:
+            h.port('rear', 'qsfp', 'qsfp', n, x, z, f'Slot{slot}P{p}', 'sfp', role='data-nic', cage='qsfp112' if slot < 3 else 'qsfp28')
+            n += 1
+    h.port('rear', 'rj45', 'eth', n, -29.9, -112, 'eno3', 'rj45', role='host')
+    h.port('rear', 'rj45', 'eth', n + 1, -51.3, -112, 'bmc', 'rj45', role='mgmt')
+    h.btn('front', 'btn_power', 231.5, 98.0).btn('front', 'btn_id', 231.5, 77.5).led('front', 'led_sys_status', 231.5, 98.0, 2.4, 2.4, palette='led-green')
+    parts = [('qsfpdd', x, z) for x, z in osfp] + [('qsfp', x, z) for z, _s, pair in cx for x, _p in pair] + [('rj45', -51.3, -112), ('rj45', -29.9, -112), ('vga', -109.6, -114), ('usb', -164, -114), ('usb', -143, -114), ('vga', 133.6, -114), ('slot', 43, -111, 36, 17)]
+    label = lambda x, z, t, s=2.0: ('text', x, z, t, s, 'c', 'ink')  # noqa: E731
+    rear = [('vents', -213, -28, 213, 170, 6.6, 5.2, 'hex'), _frame(-219, -34, 219, 175), _frame(-219, -126, 219, -39),
+            ('vents', -52, -67, 50, -46, 5, 3.6, 'hex'), ('vents', -122, -84, -84, -50, 6, 3, 'slot'), ('vents', -206, -102, -84, -90, 5, 3.4, 'hex'),
+            ('vents', 62, -66, 190, -48, 5, 3.4, 'hex'), ('vents', 62, -102, 190, -90, 5, 3.4, 'hex'),
+            label(-51.3, -122, 'BMC'), label(-29.9, -122, 'LAN'), label(-109.6, -123, 'VGA')]
+    rear += [label(x, -90, f'OSFP{i + 1}', 1.8) for i, (x, _z) in enumerate(osfp)] + [label(-74, -56.5, 'SLOT 3', 1.8), label(-74, -77.4, 'SLOT 1', 1.8), label(150, -77.4, 'SLOT 2', 1.8)]
+    return _hooked({'prefix': 'nvidia-dgx-h100', 'skin': 'nvidia-dgx', 'W': W, 'H': H, 'L': L,
+                    'front': [('vents', -128, -170, 213, 170, 6.0, 4.6, 'hex'), ('vents', -213, -170, -207, 170, 6.0, 4.6, 'hex'), ('frame', -204, -166, -133, 163, 1.2, 'ink_dim'),
+                              ('logo', 'nvidia-dgx', -196, 128, 13.5)],
+                    'rear': rear, 'top': [('text', 0, 0, 'DGX H100', 6, 'c', 'ink_dim')], 'ports': {}, 'extras': [], 'bays': [], 'rear_frus': {'psu': psu}, 'psu_wh': (70, 43.6),
+                    'bay_depth': 14, 'rear_parts': parts, 'screws': True}, h)
+
+
 def nokia_ixr_d3l():
     # 1RU, 438.4 x 43.2 x 515 mm (Nokia 7220 IXR-D data sheet), 2 PSU and 6 fan modules. 32 x QSFP28 + 2 x SFP+ are V;
     # the connector offsets and the management / USB / console positions are authored cues (UNVERIFIED).
@@ -3125,7 +3180,7 @@ SKUS = {
     'hitron-nova2208': hitron_nova2208, 'actiontec-xg99m': actiontec_xg99m,
     'vantiva-fxa530z': vantiva_fxa530z, 'humax-bgw320': humax_bgw320,
     'ericsson-baseband-6648': ericsson_baseband_6648,
-    'cisco-n93180yc-fx3': cisco_n93180yc_fx3, 'nokia-ixr-d3l': nokia_ixr_d3l, 'nokia-sr1se': nokia_sr1se,
+    'cisco-n93180yc-fx3': cisco_n93180yc_fx3, 'cisco-n9364d-gx2a': cisco_n9364d_gx2a, 'nvidia-dgx-h100': nvidia_dgx_h100, 'nokia-ixr-d3l': nokia_ixr_d3l, 'nokia-sr1se': nokia_sr1se,
     'solid-nbiu': solid_nbiu, 'benetel-ran650': benetel_ran650,
     'airspan-airstrand2200': airspan_airstrand2200, 'samsung-mt6402': samsung_mt6402,
     'mavenir-mr44ea': mavenir_mr44ea, 'comba-cws4240': comba_cws4240,

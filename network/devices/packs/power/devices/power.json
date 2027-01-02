@@ -2635,6 +2635,160 @@
         }
       },
       "datasheet_note": "DCDU-12B: ten 30 A -48 V outputs for base-station and transport equipment."
+    },
+    {
+      "id": "vertiv-vp6u60a2",
+      "display_name": "Vertiv PowerIT VP6U60A2 (0U monitored 3-phase rack PDU, 43.4 kW)",
+      "vendor": "Vertiv",
+      "kind": "pdu",
+      "tags": [
+        "power",
+        "pdu"
+      ],
+      "physical": {
+        "ru": 0,
+        "form_factor": "0U-vertical",
+        "width_mm": 97,
+        "depth_mm": 76,
+        "height_mm": 1683
+      },
+      "power_source": {
+        "kind": "pdu",
+        "rated_w": 43400,
+        "phases_in": 3,
+        "phases_out": 3,
+        "banks": [
+          {
+            "id": "b1",
+            "breaker_a": 20
+          },
+          {
+            "id": "b2",
+            "breaker_a": 20
+          },
+          {
+            "id": "b3",
+            "breaker_a": 20
+          },
+          {
+            "id": "b4",
+            "breaker_a": 20
+          },
+          {
+            "id": "b5",
+            "breaker_a": 20
+          },
+          {
+            "id": "b6",
+            "breaker_a": 20
+          },
+          {
+            "id": "b7",
+            "breaker_a": 20
+          },
+          {
+            "id": "b8",
+            "breaker_a": 20
+          },
+          {
+            "id": "b9",
+            "breaker_a": 20
+          },
+          {
+            "id": "b10",
+            "breaker_a": 20
+          },
+          {
+            "id": "b11",
+            "breaker_a": 20
+          },
+          {
+            "id": "b12",
+            "breaker_a": 20
+          }
+        ],
+        "inlets": [
+          {
+            "type": "iec-60309-3p+n+e-6h",
+            "count": 1,
+            "rating_a": 63
+          }
+        ],
+        "outlets": [
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b1"
+          },
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b2"
+          },
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b3"
+          },
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b4"
+          },
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b5"
+          },
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b6"
+          },
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b7"
+          },
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b8"
+          },
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b9"
+          },
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b10"
+          },
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b11"
+          },
+          {
+            "type": "iec-cx",
+            "count": 3,
+            "bank": "b12"
+          }
+        ]
+      },
+      "field_provenance": {
+        "power_source": {
+          "status": "V",
+          "source": "https://www.vertiv.com/4aa4de/globalassets/shared/vp6u60a2.pdf",
+          "note": "60/63 A, 346-415 V wye, 43.4 kW at 63 A (CE); 12 single-pole 20 A breakers with 3 outlets each; 36 combination C13/C19 outlets; plug IEC 60309 3P+N+E, 60/63 A."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.vertiv.com/4aa4de/globalassets/shared/vp6u60a2.pdf",
+          "note": "1683 x 97 x 76 mm (L x W x D). Shipping weight 9.98 kg; the net weight is not printed."
+        }
+      }
     }
   ]
 }

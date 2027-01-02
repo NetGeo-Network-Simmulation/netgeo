@@ -595,11 +595,11 @@ class VmLab:
         adaptor = self._live().get(node_id)
         if adaptor is None:
             raise VmRefused("The VM is stopped. Start it in Properties.", code="VM_STOPPED")
-        if adaptor.name == "virtualbox":
-            raise VmRefused("The screen and keyboard of this machine are in its VirtualBox window.", code="VM_UNSUPPORTED")
         try:
             return adaptor.open_serial(node_id)
         except (VmError, RuntimeError) as exc:
+            if getattr(exc, "code", "") == "VM_UNSUPPORTED":
+                raise VmRefused(str(exc), code="VM_UNSUPPORTED") from exc
             raise VmRefused("The VM has stopped. Start it in Properties.", code="VM_STOPPED") from exc
 
     def capture_target(self, topo: Topology, node_id: str, interface_id: str) -> tuple[VmAdaptor, str]:

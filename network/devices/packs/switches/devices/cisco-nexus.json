@@ -226,6 +226,225 @@
         }
       },
       "datasheet_note": "Cisco Nexus 9300-FX3 ToR leaf: 48x25G SFP28 + 6x100G QSFP28, 3.6 Tbps, NX-OS 9.3.7+. Successor of the end-of-sale N9K-C93180YC-FX."
+    },
+    {
+      "id": "cisco-n9k-c9364d-gx2a-spine",
+      "display_name": "Cisco Nexus 9364D-GX2A (N9K-C9364D-GX2A, NX-OS)",
+      "vendor": "Cisco",
+      "vendor_options": [
+        "Cisco"
+      ],
+      "kind": "switch",
+      "subcategory": "spine",
+      "tags": [
+        "datacenter",
+        "spine",
+        "leaf",
+        "ai-fabric",
+        "400g",
+        "nx-os"
+      ],
+      "icon": {
+        "name": "switch-spine",
+        "emoji": "🌲"
+      },
+      "nos": [
+        "nxos",
+        "forgeos"
+      ],
+      "sku": "N9K-C9364D-GX2A",
+      "default_mode": "sim",
+      "emulation": {
+        "available": false,
+        "image": null,
+        "ram_mb": null
+      },
+      "ports": [
+        {
+          "pattern": "Ethernet1/{n}",
+          "base": 1,
+          "count": 64,
+          "type": "qsfp",
+          "speed_mbps": 400000,
+          "role": "uplink",
+          "note": "400G QSFP-DD; also takes QSFP56, QSFP28 and QSFP+ modules"
+        },
+        {
+          "pattern": "Ethernet1/{n}",
+          "base": 65,
+          "count": 2,
+          "type": "sfp+",
+          "speed_mbps": 10000,
+          "role": "access",
+          "note": "1/10G SFP+"
+        },
+        {
+          "pattern": "mgmt{n}",
+          "base": 0,
+          "count": 1,
+          "type": "eth",
+          "speed_mbps": 1000,
+          "role": "mgmt",
+          "note": "RJ-45 management port at the port side; the SFP management port next to it is not modelled"
+        }
+      ],
+      "power": {
+        "typical_w": 1380,
+        "max_w": 3124,
+        "psu": "redundant",
+        "feed": "AC/DC/HVDC"
+      },
+      "physical": {
+        "ru": 2,
+        "form_factor": "2U-fixed, 439.4x756.5x87.6mm",
+        "width_mm": 439.4,
+        "depth_mm": 756.5,
+        "height_mm": 87.6,
+        "weight_kg": 26.3,
+        "psu_slots": 2,
+        "fan_tray_slots": 4
+      },
+      "slots": [
+        {
+          "id": "psu1",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "NXA-PAC-3200W-PI",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "psu2",
+          "hot_swappable": true,
+          "slot_type": "psu",
+          "position": "rear",
+          "group": "power",
+          "default_module": "NXA-PAC-3200W-PI",
+          "accepts": [
+            "psu"
+          ]
+        },
+        {
+          "id": "fan1",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "NXASFAN-160CFM2PI",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan2",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "NXASFAN-160CFM2PI",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan3",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "NXASFAN-160CFM2PI",
+          "accepts": [
+            "fan"
+          ]
+        },
+        {
+          "id": "fan4",
+          "hot_swappable": true,
+          "slot_type": "fan",
+          "position": "rear",
+          "group": "cooling",
+          "default_module": "NXASFAN-160CFM2PI",
+          "accepts": [
+            "fan"
+          ]
+        }
+      ],
+      "field_provenance": {
+        "lifecycle": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-743854.html",
+          "note": "Listed in the N9300-GX2 data sheet updated 16 July 2026."
+        },
+        "nos": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-743854.html",
+          "note": "NX-OS or ACI; the NetGeo dialect is the NX-OS one."
+        },
+        "ru": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-743854.html",
+          "note": "2RU."
+        },
+        "dimensions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-743854.html",
+          "note": "3.45 x 17.3 x 29.78 in = 8.76 x 43.94 x 75.65 cm (H x W x D). The installation guide prints 44.23 cm wide and 75.76 cm deep."
+        },
+        "weight": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-743854.html",
+          "note": "58 lb (26.3 kg) without supplies and fans."
+        },
+        "port_inventory": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "64 x 400G QSFP-DD, 2 x 10G SFP+, one RJ-45 and one SFP management port, console, USB."
+        },
+        "port_positions": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "Measured on the port-side drawing (719 x 243 px, 0.631 mm/px): two blocks of 16 columns, odd port above even."
+        },
+        "power_typical_w": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-743854.html",
+          "note": "1380 W; the installation guide prints 1378 W."
+        },
+        "power_max_w": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-743854.html",
+          "note": "3124 W; the installation guide prints 3000 W. The larger figure is used."
+        },
+        "psu": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_n93xxx_system_specs.html",
+          "note": "Two supplies, 1+1: 3200 W AC/HVDC, 200-240 VAC 16 A."
+        },
+        "psu_slots": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "Slot 1 above slot 2, at the right of the rear."
+        },
+        "psu_default": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/datasheet-c78-743854.html",
+          "note": "Port-side intake supply NXA-PAC-3200W-PI."
+        },
+        "fan_slots": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "Four fan modules, 1 (left) to 4 (right)."
+        },
+        "hot_swappable": {
+          "status": "V",
+          "source": "https://www.cisco.com/c/en/us/td/docs/dcn/hw/nx-os/nexus9000/9364d-gx2a/cisco-nexus-9364d-gx2a-nx-os-mode-switch-hardware-installation-guide/m_overview1.html",
+          "note": "The fan and power supply modules are field replaceable, one at a time during operation."
+        }
+      },
+      "datasheet_note": "25.6 Tb/s leaf or spine with 64 ports of 400G, port-side intake, 0-40 C."
     }
   ],
   "_notes": "Cisco Nexus 9300-FX3 leaf added by PACK-NOS1 so the nxos dialect has a pack device. ids stay bare; the loader prefixes 'switches:'."

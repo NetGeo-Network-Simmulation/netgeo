@@ -27,7 +27,7 @@ class FakeBox:
         self.ignores_power_button = False
         self.vms = {u: {"name": n, "memory": "256", "cpus": "1", "vmstate": "poweroff", "nic1": "nat", "nic2": "bridged",
                         "bridgeadapter2": "Wi-Fi 6", "nic3": "null", "cableconnected1": "on", "cableconnected2": "on",
-                        "cableconnected3": "off"} for u, n in ((A, "chr one"), (B, "chr two"))}
+                        "cableconnected3": "off", "uart1": "off"} for u, n in ((A, "chr one"), (B, "chr two"))}
 
     def manage(self, *args, timeout=30) -> str:
         self.calls.append(args)
@@ -41,6 +41,9 @@ class FakeBox:
             return "".join(f'{k.replace("vmstate", "VMState")}="{v}"\r\n' for k, v in vm.items())
         if args[0] == "modifyvm":
             assert vm["vmstate"] in ("poweroff", "aborted"), "settings changed on a machine that is on"
+            if args[2].startswith("--uart"):
+                vm[args[2].lstrip("-")] = " ".join(args[3:])
+                return ""
             for option, value in zip(args[2::2], args[3::2], strict=True):
                 vm[option.lstrip("-") + ("." + value.split("=")[0] if "property" in option else "")] = value
         elif args[0] == "startvm":
@@ -226,3 +229,65 @@ async def test_api_offers_machines_only_to_the_desktop_app(client, monkeypatch, 
             break
         await asyncio.sleep(0.05)
     assert box.vms[B]["vmstate"] == "poweroff" and box.vms[B]["nic1"] == "nat"
+
+
+async def _console_text(box, node, want: bytes) -> bytes:
+    for _ in range(100):
+        if want in (text := box.relay.console_text(node)):
+            return text
+        await asyncio.sleep(0.05)
+    return box.relay.console_text(node)
+
+
+async def test_the_serial_port_is_the_console_and_is_given_back(box):
+    await start(box, "r1", A)
+    vm = box.vms[A]
+    assert vm["uart1"] == "0x3F8 4" and vm["uart-mode1"].startswith("tcpclient 127.0.0.1:")
+    with pytest.raises(VmError, match="no serial line"):       # VirtualBox has not connected yet
+        box.adaptor.open_serial("r1")
+    with socket.create_connection(("127.0.0.1", int(vm["uart-mode1"].rsplit(":", 1)[1])), timeout=5) as line:
+        line.sendall(b"MikroTik Login: ")
+        assert b"Login" in await _console_text(box, "r1", b"Login")
+        session = box.adaptor.open_serial("r1")
+        assert b"Login" in session.pending
+        session.sock.sendall(b"admin\r")
+        assert await asyncio.to_thread(line.recv, 100) == b"admin\r"
+        session.sock.close()
+        await box.adaptor.stop("r1")
+    assert vm["uart1"] == "off" and not box.relay.consoles
+
+
+async def test_a_serial_port_the_user_set_up_is_left_alone(box):
+    box.vms[A]["uart1"] = "0x3f8,4"
+    await start(box, "r1", A)
+    assert box.vms[A]["uart1"] == "0x3f8,4" and "uart-mode1" not in box.vms[A]
+    with pytest.raises(VmError, match="first serial port is in use"):
+        box.adaptor.open_serial("r1")
+
+
+@pytest.mark.skipif(not hasattr(socket, "AF_UNIX") or os.name == "nt", reason="the engine's end runs on Linux")
+def test_the_serial_line_crosses_the_helper(tmp_path):
+    import sys
+    from pathlib import Path
+
+    script = tmp_path / "helper.py"
+    script.write_text(f"import sys; sys.path.insert(0, {str(Path(vbox.__file__).parents[2])!r})\n"
+                      "from engine.emulation.vbox_adaptor import serve_wire\nserve_wire(sys.stdin.buffer, sys.stdout.buffer)\n")
+    wire = vbox.RemoteWire([sys.executable, str(script)])
+    try:
+        ours, port = wire.line()
+        ours.setblocking(True)
+        ours.settimeout(5)
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as line:
+            line.sendall(b"boot text" * 20000)
+            got = b""
+            while len(got) < 180000:
+                got += ours.recv(65536)
+            assert got == b"boot text" * 20000
+            ours.sendall(b"ls\r")
+            line.settimeout(5)
+            assert line.recv(10) == b"ls\r"
+        frames, _mine, _theirs = wire.open()   # frames still pass next to it
+        assert frames.type == socket.SOCK_SEQPACKET
+    finally:
+        wire.close()

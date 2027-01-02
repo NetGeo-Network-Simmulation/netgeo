@@ -35,7 +35,7 @@ export type MainsFamily = TerminalFamily | 'mcb-bridge' | 'mcb-lever' | 'plug-ba
 export type CageFamily = 'cage-sfp' | 'cage-qsfp' | 'cage-rj11' | 'jack-rj45' | 'jack-lc';
 export type EnclosureFamily = 'cabinet-outdoor' | RoomFamily;
 /** Free-standing room equipment, front towards +z, origin on the floor. */
-export type RoomFamily = 'room-cooler' | 'room-inrow' | 'room-cabinet' | 'room-battery' | 'room-genset-33' | 'room-genset-50' | 'room-ats' | 'tray-dropout' | 'wall-entry' | 'wall-conduit' | 'j-hook';
+export type RoomFamily = 'room-cooler' | 'room-inrow' | 'room-cabinet' | 'room-battery' | 'room-genset-33' | 'room-genset-50' | 'room-genset-900' | 'room-ats' | 'room-ats-630' | 'tray-dropout' | 'wall-entry' | 'wall-conduit' | 'j-hook';
 export type StructureFamily = 'tower-monopole' | 'tower-lattice4' | 'tower-lattice3';
 export type ChassisFamily =
   | 'chassis-mikrotik-ccr2004'
@@ -126,6 +126,7 @@ export type ChassisFamily =
   | 'chassis-ericsson-router6671'
   | 'chassis-edgecore-as7726-32x'
   | 'chassis-cisco-n93180yc-fx3'
+  | 'chassis-cisco-n9364d-gx2a'
   | 'chassis-nokia-7220-ixr-d3l'
   | 'chassis-nokia-7750-sr-1se'
   | 'chassis-nvidia-sn5600'
@@ -170,6 +171,7 @@ export type ChassisFamily =
   | 'chassis-paloalto-pa560'
   | 'chassis-fortinet-fg900g'
   | 'chassis-hpe-dl380-gen12'
+  | 'chassis-nvidia-dgx-h100'
   | 'chassis-ale-os6560-p48x4'
   | 'chassis-juniper-ex4400-48p'
   | 'chassis-zte-zxr10-5960-4m-hc'
@@ -243,7 +245,7 @@ const URLS: Record<Exclude<AssetFamily, ChassisFamily>, string> = {
   'jack-rj45': '/3d/jack-rj45.glb',
   'jack-lc': '/3d/jack-lc.glb',
   'cabinet-outdoor': '/3d/cabinet-outdoor.glb',
-  'room-cooler': '/3d/room-cooler.glb', 'room-inrow': '/3d/room-inrow.glb', 'room-cabinet': '/3d/room-cabinet.glb', 'wall-entry': '/3d/wall-entry.glb', 'j-hook': '/3d/j-hook.glb', 'wall-conduit': '/3d/wall-conduit.glb', 'room-genset-33': '/3d/room-genset-33.glb', 'room-genset-50': '/3d/room-genset-50.glb', 'room-battery': '/3d/room-battery.glb', 'room-ats': '/3d/room-ats.glb', 'tray-dropout': '/3d/tray-dropout.glb',
+  'room-cooler': '/3d/room-cooler.glb', 'room-inrow': '/3d/room-inrow.glb', 'room-cabinet': '/3d/room-cabinet.glb', 'wall-entry': '/3d/wall-entry.glb', 'j-hook': '/3d/j-hook.glb', 'wall-conduit': '/3d/wall-conduit.glb', 'room-genset-33': '/3d/room-genset-33.glb', 'room-genset-50': '/3d/room-genset-50.glb', 'room-genset-900': '/3d/room-genset-900.glb', 'room-battery': '/3d/room-battery.glb', 'room-ats': '/3d/room-ats.glb', 'room-ats-630': '/3d/room-ats-630.glb', 'tray-dropout': '/3d/tray-dropout.glb',
   'tower-monopole': '/3d/tower-monopole.glb',
   'tower-lattice4': '/3d/tower-lattice4.glb',
   'tower-lattice3': '/3d/tower-lattice3.glb',
@@ -311,7 +313,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-netberg-aurora830', 'chassis-ruckus-icx7850-32q', 'chassis-draytek-q2200x',
   'chassis-watchguard-m695', 'chassis-ruckus-r770', 'chassis-moxa-edr-g9010',
   'chassis-ericsson-router6671',
-  'chassis-cisco-n93180yc-fx3', 'chassis-nokia-7220-ixr-d3l', 'chassis-nokia-7750-sr-1se',
+  'chassis-cisco-n93180yc-fx3', 'chassis-cisco-n9364d-gx2a', 'chassis-nokia-7220-ixr-d3l', 'chassis-nokia-7750-sr-1se',
   'chassis-edgecore-as7726-32x', 'chassis-nvidia-sn5600', 'chassis-ufispace-s9600-72xc',
   'chassis-ciena-6500-dwdm', 'chassis-smartoptics-dcp-m-mux',
   'chassis-padtec-combiner-10g-odu-xc', 'chassis-ekinops-ekinops360-c200hc',
@@ -327,7 +329,7 @@ const VISUAL_CHASSIS: ReadonlySet<ChassisFamily> = new Set<ChassisFamily>([
   'chassis-ericsson-router6678',
   'chassis-celestica-ds5000', 'chassis-celestica-es1500-48',
   'chassis-fortinet-fg700g', 'chassis-fortinet-fg200g', 'chassis-sonicwall-nssp15700',
-  'chassis-juniper-mx301', 'chassis-mikrotik-e50ug', 'chassis-paloalto-pa560', 'chassis-fortinet-fg900g', 'chassis-hpe-dl380-gen12',
+  'chassis-juniper-mx301', 'chassis-mikrotik-e50ug', 'chassis-paloalto-pa560', 'chassis-fortinet-fg900g', 'chassis-hpe-dl380-gen12', 'chassis-nvidia-dgx-h100',
   // PWR-1 power pack (GLB-PWR)
   'chassis-ale-os6560-p48x4', 'chassis-juniper-ex4400-48p', 'chassis-zte-zxr10-5960-4m-hc', 'chassis-zte-zxr10-5960-56qu-hc', 'chassis-zte-zxr10-9904-s', 'chassis-zte-zxr10-9908', 'chassis-bdcom-gp3600-8cgp', 'chassis-cdata-fd1700s',
   'chassis-vsol-v5600x7', 'chassis-extreme-slx-9740-40c', 'chassis-cyberpower-pdu81105', 'chassis-delta-dps-2900b-48-3', 'chassis-pylontech-us2000c', 'chassis-huawei-dcdu-12b', 'chassis-eaton-5px1500rtng2', 'chassis-eaton-9px3000irt2u', 'chassis-eaton-9px3000rt', 'chassis-vertiv-geist-vp8886',
@@ -463,6 +465,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'ericsson-router-6671': 'chassis-ericsson-router6671',
   'edgecore-as7726-32x': 'chassis-edgecore-as7726-32x',
   'cisco-n9k-c93180yc-fx3-leaf': 'chassis-cisco-n93180yc-fx3',
+  'cisco-n9k-c9364d-gx2a-spine': 'chassis-cisco-n9364d-gx2a',
   'nokia-7220-ixr-d3l-leaf': 'chassis-nokia-7220-ixr-d3l',
   'nokia-7750-sr-1se-edge': 'chassis-nokia-7750-sr-1se',
   'nvidia-sn5600-spine-400g': 'chassis-nvidia-sn5600',
@@ -507,6 +510,7 @@ const CHASSIS_BY_DEVICE_SLUG: Record<string, ChassisFamily> = {
   'paloalto-pa560-ngfw': 'chassis-paloalto-pa560',
   'fortinet-fortigate-900g-ngfw': 'chassis-fortinet-fg900g',
   'hpe-dl380-gen12-8sff': 'chassis-hpe-dl380-gen12',
+  'nvidia-dgx-h100': 'chassis-nvidia-dgx-h100',
   'ale-os6560-p48x4': 'chassis-ale-os6560-p48x4',
   'juniper-ex4400-48p': 'chassis-juniper-ex4400-48p',
   'zte-zxr10-5960-4m-hc': 'chassis-zte-zxr10-5960-4m-hc',
