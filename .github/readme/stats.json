@@ -1,6 +1,6 @@
 {
   "backend_tests": {
-    "functions": 2615
+    "functions": 2619
   },
   "categories": {
     "cell-site": {
@@ -13,7 +13,7 @@
     },
     "modules": {
       "devices": 0,
-      "modules": 249
+      "modules": 252
     },
     "olt": {
       "devices": 13,
@@ -32,7 +32,7 @@
       "modules": 0
     },
     "power": {
-      "devices": 22,
+      "devices": 23,
       "modules": 18
     },
     "routers": {
@@ -40,11 +40,11 @@
       "modules": 0
     },
     "servers": {
-      "devices": 12,
+      "devices": 13,
       "modules": 0
     },
     "switches": {
-      "devices": 34,
+      "devices": 35,
       "modules": 0
     },
     "wireless-ap": {
@@ -52,8 +52,8 @@
       "modules": 0
     }
   },
-  "devices": 172,
-  "modules": 267,
+  "devices": 175,
+  "modules": 270,
   "nos": {
     "config_targets": 13,
     "dialect_levels": {
@@ -148,7 +148,7 @@
     },
     "power": {
       "UNVERIFIED": 23,
-      "V": 109
+      "V": 111
     },
     "routers": {
       "UNVERIFIED": 55,
@@ -156,11 +156,11 @@
     },
     "servers": {
       "UNVERIFIED": 46,
-      "V": 78
+      "V": 91
     },
     "switches": {
       "UNVERIFIED": 122,
-      "V": 302
+      "V": 316
     },
     "wireless-ap": {
       "UNVERIFIED": 20,
@@ -169,11 +169,11 @@
   },
   "three_d": {
     "bundle_asset_status": {
-      "placeholder": 6
+      "placeholder": 7
     },
-    "devices_with_glb": 168,
-    "glb_files": 579,
-    "modules_with_glb": 265
+    "devices_with_glb": 170,
+    "glb_files": 589,
+    "modules_with_glb": 268
   },
   "vendors": 104,
   "version": "1.3.0"

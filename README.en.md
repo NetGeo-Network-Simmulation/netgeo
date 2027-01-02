@@ -12,7 +12,7 @@ An open-source network lab that runs entirely on your own computer or server.
 [![Release](https://img.shields.io/github/v/release/NetGeo-Network-Simmulation/netgeo?include_prereleases)](https://github.com/NetGeo-Network-Simmulation/netgeo/releases)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-<sub><!-- stats:begin -->v1.3.0 | 104 vendors | 172 device records | 267 modules | 168/172 devices with a model | 13 config targets | 2615 test functions<!-- stats:end --></sub>
+<sub><!-- stats:begin -->v1.3.0 | 104 vendors | 175 device records | 270 modules | 170/175 devices with a model | 13 config targets | 2619 test functions<!-- stats:end --></sub>
 
 </div>
 
