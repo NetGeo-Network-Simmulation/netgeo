@@ -289,6 +289,9 @@ async def test_orphans_are_killed_and_strangers_are_not(rig):
 async def test_links_planted_by_a_vm_are_not_followed(rig):
     """A compromised VM process can write its own folders: nothing NetGeo writes or connects to may follow that."""
     await rig.start()
+    port = rig.relay.ports[("n1", 0)]
+    while not os.path.exists(port.remote):  # the stand-in VM opens its sockets just after it starts, this one last
+        await asyncio.sleep(0.02)
     victim = rig.tmp / "victim"
     victim.write_text("mine")
     for folder in (rig.qemu.run_dir("n1"), rig.qemu.data_dir("n1")):
@@ -298,7 +301,6 @@ async def test_links_planted_by_a_vm_are_not_followed(rig):
     (rig.qemu.run_dir("n1") / "qmp").symlink_to(rig.qemu.run_dir("n1") / "con")
     with pytest.raises(OSError, match="not a socket"):
         rig.qemu.qmp(rig.qemu.vms["n1"], "quit")
-    port = rig.relay.ports[("n1", 0)]
     os.unlink(port.remote)
     os.symlink("/run/systemd/notify", port.remote)
     port.send(b"x" * 64)
