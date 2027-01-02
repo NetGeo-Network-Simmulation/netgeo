@@ -658,8 +658,8 @@ def _netns_child(pid: int) -> int | None:
 
 
 class DynamipsAdaptor(VmAdaptor):
-    """UNTESTED with a real router image (none may be used in development): with a fake hypervisor speaking the
-    protocol and with the real dynamips 0.2.23 for what needs no image (create, slots, NIOs, delete)."""
+    """Measured with dynamips 0.2.23 and a real c7200 image (IOS 15.3, tests/test_vm_real.py): boot, link, ping, saved
+    configuration, idle-PC. The other platforms were only run with a stand-in image."""
 
     name = "dynamips"
     binary = "dynamips"

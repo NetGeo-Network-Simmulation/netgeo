@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import os
+import re
 import shutil
 import socket
 import tempfile
@@ -106,6 +107,7 @@ async def test_real_dynamips_hypervisor_in_its_sandbox(tmp_path):
 # --- the founder's own images through the API (opt-in; nothing here is downloaded or written into an image) -----------
 CHR = os.environ.get("NETGEO_VM_TEST_CHR", "")  # a RouterOS CHR .img
 VJUNOS = os.environ.get("NETGEO_VM_TEST_VJUNOS", "")  # a vJunos-router .qcow2 (5 GB RAM, 4 vCPUs)
+IOS = os.environ.get("NETGEO_VM_TEST_IOS", "")  # an unpacked Cisco 7200 image the developer is licensed to use
 
 
 class Con:
@@ -115,7 +117,7 @@ class Con:
         self.lab, self.node, self.seen = lab, node, 0
 
     def text(self) -> str:
-        return self.lab.relay.console_text(self.node).decode(errors="replace")
+        return re.sub(r"\x1b\[[0-9;]*m", "", self.lab.relay.console_text(self.node).decode(errors="replace"))
 
     async def expect(self, *words: str, timeout: float = 120) -> str:
         for _ in range(int(timeout * 4)):
@@ -170,7 +172,7 @@ async def real_lab(monkeypatch, tmp_path):
     from app.services import byoi, emul_lab, vm_lab
     from app.services.byoi import ImageRegistry
 
-    folder = Path(CHR or VJUNOS).parent
+    folder = Path(CHR or VJUNOS or IOS).parent
     run = Path(tempfile.mkdtemp(prefix="ngvm"))
     monkeypatch.setattr(emul_lab, "LEASE_PATH", run / "lease.lock")
     monkeypatch.setattr(emul_lab, "socket_reachable", lambda: False)
@@ -221,7 +223,7 @@ async def test_real_chr_pair_boots_links_and_keeps_config(client, real_lab):
     ca, cb = Con(lab, a), Con(lab, b)
     for con, ip in ((ca, "10.99.0.1/30"), (cb, "10.99.0.2/30")):
         await chr_login(con)
-        await con.send(f"/ip/address/add address={ip} interface=ether1", "] >")
+        await con.send(f"/ip address add address={ip} interface=ether1", "] >")
     assert (await client.get(f"/api/nodes/{a}/vm")).json()["ports"][0]["connected"]
     for _ in range(5):
         if "received=3" in await ca.send("/ping 10.99.0.2 count=3", ("received=3", "received=0", "received=1",
@@ -235,8 +237,84 @@ async def test_real_chr_pair_boots_links_and_keeps_config(client, real_lab):
     assert (await client.post(f"/api/nodes/{a}/vm/start")).json()["state"] == "running"
     ca = Con(lab, a)
     await chr_login(ca, "ngtest-pw1")
-    await ca.send("/ip/address/print", "] >")
+    await ca.send("/ip address print", "] >")
     assert "10.99.0.1/30" in ca.text()[-600:]
+
+
+async def ios_enable(con: Con) -> None:
+    """From power-on to the privileged prompt, past the setup question of an empty router."""
+    con.seen = 0
+    if await con.expect("[yes/no]:", "Press RETURN", timeout=400) == "[yes/no]:":
+        await con.send("no", "Press RETURN", timeout=120)
+    await asyncio.sleep(5)
+    for _ in range(20):  # log lines bury the prompt for a while
+        await con.send("")
+        await asyncio.sleep(3)
+        if ">" in con.text()[con.seen:]:
+            break
+    await con.send("enable", "#")
+    await con.ask("terminal length 0", "#")
+
+
+async def _cpu(lab, node: str, seconds: float = 6) -> float:
+    """CPU use (% of one core) of the hypervisor that runs ``node``."""
+    group = lab._live()[node].vms[node].proc.pid
+
+    def ticks() -> int:
+        total = 0
+        for stat in Path("/proc").glob("[0-9]*/stat"):
+            try:
+                f = stat.read_text().rsplit(")", 1)[1].split()
+            except OSError:
+                continue
+            if int(f[3]) == group or int(f[2]) == group:  # session or process group
+                total += int(f[11]) + int(f[12])
+        return total
+
+    before = ticks()
+    await asyncio.sleep(seconds)
+    return (ticks() - before) / os.sysconf("SC_CLK_TCK") / seconds * 100
+
+
+@pytest.mark.skipif(not IOS or not shutil.which("dynamips"), reason="NETGEO_VM_TEST_IOS or dynamips not set")
+async def test_real_ios_pair_boots_links_and_keeps_config(client, real_lab):
+    lab, started = real_lab, time.monotonic()
+    pid = (await client.post("/api/projects", json={"name": "real-ios"})).json()["id"]
+    image = await _image(client, IOS, "c7200")
+    a = await _node(client, pid, "a", image, "c7200", ["FastEthernet0/0"], ram_mb=512)
+    b = await _node(client, pid, "b", image, "c7200", ["FastEthernet0/0"], ram_mb=512)
+    await client.post("/api/links", json={"project_id": pid, "a_iface": "a-FastEthernet0/0",
+                                          "b_iface": "b-FastEthernet0/0"})
+    for n in (a, b):
+        r = await client.post(f"/api/nodes/{n}/vm/start")
+        assert r.json()["state"] == "running", r.text
+    ca, cb = Con(lab, a), Con(lab, b)
+    for con, ip in ((ca, "10.96.0.1"), (cb, "10.96.0.2")):
+        await ios_enable(con)
+        for line in ("configure terminal", "no logging console", "interface FastEthernet0/0",
+                     f"ip address {ip} 255.255.255.252", "no shutdown", "end"):
+            await con.ask(line, "#")
+    print(f"REAL ios configured after {time.monotonic() - started:.0f} s")
+    for _ in range(6):
+        if "!!!" in (await ca.ask("ping 10.96.0.2", "#", timeout=60), ca.text()[-400:])[1]:
+            break
+    else:
+        raise AssertionError(ca.text()[-800:])
+    busy = await _cpu(lab, a)
+    for n in (a, b):
+        r = await client.post(f"/api/nodes/{n}/vm/idle-pc")
+        assert r.status_code == 200, r.text
+    rested = await _cpu(lab, a)
+    print(f"REAL ios idle-pc {r.json()['candidates'][:3]}: CPU {busy:.0f} % -> {rested:.0f} %")
+    assert rested < busy / 2
+    print("REAL ios a:", (await client.get(f"/api/nodes/{a}/vm")).json())
+    await ca.ask("write memory", "#")
+    await client.post(f"/api/nodes/{a}/vm/stop")
+    assert (await client.post(f"/api/nodes/{a}/vm/start")).json()["state"] == "running"
+    ca = Con(lab, a)
+    await ios_enable(ca)
+    await ca.ask("show running-config interface FastEthernet0/0", "#")
+    assert "ip address 10.96.0.1 255.255.255.252" in ca.text()[-600:]
 
 
 async def junos_cli(con: Con) -> None:
@@ -263,7 +341,7 @@ async def test_real_vjunos_and_chr_link(client, real_lab):
         assert r.json()["state"] == "running", r.text
     cc, cj = Con(lab, c), Con(lab, j)
     await chr_login(cc)
-    await cc.send("/ip/address/add address=10.98.0.1/30 interface=ether1", "] >")
+    await cc.send("/ip address add address=10.98.0.1/30 interface=ether1", "] >")
     await cj.prompt("login:", timeout=1500, quiet=5)
     print(f"REAL vjunos login prompt after {time.monotonic() - started:.0f} s")
     await cj.send("root", ("root@:~ # ", "assword:"))
@@ -332,7 +410,7 @@ async def test_real_chr_links_to_sr_linux_through_a_tap(tmp_path):
         assert (await srl.push_config(node, config))["applied"]
         con = Con(type("L", (), {"relay": relay})(), "c")
         await chr_login(con)
-        await con.send("/ip/address/add address=10.97.0.1/30 interface=ether1", "] >")
+        await con.send("/ip address add address=10.97.0.1/30 interface=ether1", "] >")
         for _ in range(10):
             if "received=3" in await con.send("/ping 10.97.0.2 count=3", ("received=3", "received=0", "received=1",
                                                                            "received=2"), timeout=30):

@@ -135,7 +135,9 @@ for _p, _ram in (("c1700", 128), ("c2600", 128), ("c2691", 192), ("c3600", 192),
                  ("c7200", 512)):
     VM_KINDS[_p] = VmKind(f"Dynamips {_p}", "dynamips", "ios", _ram, nics=0, vendor_url="https://www.cisco.com/c/en/us/"
                           "about/legal/cloud-and-software/end_user_license_agreement.html",
-                          note="You need your own licence for the image; NetGeo has only tested this with a stand-in.")
+                          note="You need your own licence for the image. " + (
+                              "Tested with IOS 15.3 on two linked routers." if _p == "c7200" else
+                              "NetGeo has tested this platform only with a stand-in."))
 
 _IDLE_PC = re.compile(r"0x[0-9a-f]{8,16}")
 

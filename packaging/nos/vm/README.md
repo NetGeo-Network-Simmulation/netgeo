@@ -43,7 +43,8 @@ and everything else works as before.
   while any of its devices is linked to a VM (today it runs on its own virtual clock).
 - Link bandwidth, delay and loss are not applied to VM links; link up/down is. VM captures take the frames inside NetGeo.
 - Deleting a device keeps its saved disk (a delete can be undone); erase disks in Properties.
-- Dynamips is untested with a real router image (only a stand-in file and a fake hypervisor are used in development).
+- Dynamips was tested with one real image: c7200, IOS 15.3 (two linked routers, ping, saved configuration, idle-PC: CPU
+  203 % -> 10 %). The other platforms have only run with a stand-in file.
 
 ## Dynamips: how it runs
 
